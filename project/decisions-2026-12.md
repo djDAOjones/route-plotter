@@ -5144,3 +5144,235 @@ Added on 2026-12-24, after the merge: the owner approved it by card, by about
 merge no longer waits for him; the three wishes named above still do.
 **Supersedes:** 2026-12-09 — REFRESH-514 — The project takes pm-skills 5.1.4 by the refresh route: five tools and the stamp replaced, the record and the settings kept
 **Deferred:** none
+
+## 2026-12-24 — FEAT-08 — Stage 1's shape, settled on paper, not yet built
+**Decision:** An added feature's settings live under an optional `features`
+key on the scene, a route, a point and a line, checked by a new schema kind and
+handed in by whoever reads the catalogue; added modules get their own two
+contracts and their own catalogue list, because that leaves every file, frame
+and test of today unchanged. Not yet compiled or run.
+**Rationale:** Settled from two blind drafts of the same sources at d98d6bc:
+Codex's (gpt-6-astra at max, the lane's `DRAFT-feat-08-codex.md`) and three by
+Opus helpers with a judge's paper and a checker's 19 corrections. Each point
+below was checked against the code by this session (Fable 5.2, xhigh). The
+build may still correct it; a correction is a new entry.
+
+Where the drafts differ, and what is taken:
+- No feature added. Codex: an empty `features` on every holder. Taken: no key
+  at all, and an empty one left out by the check. A required key breaks tests
+  outside the paths that build a point by hand
+  (`src/core/timing/timeline.test.ts:31`), changes every saved file, and so
+  would raise the format's version in stage 1, which is ruled out.
+- A point's settings. Codex: `{ stop?, start? }` under each id. Taken: one
+  group for each feature on a point, `pointSettings`; whether it means a stop
+  or a start is the feature's, and when its part shows is stage 3's.
+- A point or line with no key reads as the declared defaults, one shared
+  object, so a default is stated once. A feature's point and line defaults
+  must therefore mean "nothing set".
+- The picture's shape. Codex: a new `widthToHeight`. Taken: `aspect`, height
+  over width, the number every core function a module calls already takes
+  (`src/core/geometry/units.ts:11`); the comment says which way round.
+- Order. The judge: added modules before the core's on a route, so an edge
+  falls under its line. Codex: an underlay slot inside each route's lines.
+  Taken: neither. The plan's order stands (the core's modules, then added, in
+  catalogue order) and two layers are added: `lineEdges` under `lines`, and
+  `arrivalEffects` under `markers`. Every edge then lies under every line, as
+  a map's casing does, and one route's glow never covers another's marker.
+- A marker's size: an added route module may give `markerScales`, by point id,
+  from its evaluation. It replaces the marker's own scale, as v3's did
+  (`v3/src/services/RenderingService.js:2367`); the first given is kept; none
+  given changes nothing. The drawing reads it from the frame.
+- Timing. Codex puts a `timing` offer (an intro, and pauses) in stage 1. Not
+  taken yet: the intro is the lead's "Starts at" already (the plan, line 321),
+  and whether an effect may hold the lead is the owner's, asked below. It
+  would be one optional member, so adding it later changes no builder's code.
+- The version: stage 2 raises it, as PLAN-10's A4 and the brief say. Stage 1
+  writes nothing new into a file with no feature.
+
+The shape:
+- `src/core/schema`: a kind `added`, a map from feature id to a group. The
+  key may be absent; a present id must be declared, else it is reported as
+  unknown by its path; each value is checked and filled as its group, and only
+  inside ids that are present.
+- `src/core/model/added.ts`, new: `Added`, the declarations by id for route
+  and scene features (`settings`, and optional `pointSettings` and
+  `lineSettings`, each a group so it can carry rules), and `NO_ADDED`.
+  `sceneOf(added)` builds the scene's declaration; `SCENE` is
+  `sceneOf(NO_ADDED)`; `checkScene(value, imageIds, added = NO_ADDED)`. One
+  new rule: a point's or line's id needs that feature on its route, or on the
+  scene for a scene feature.
+- `src/core/feature/contract.ts`: `AddedRouteModel<S, P, L, R>` is given its
+  own `settings`; `core`, the route's core settings; `route`, the shape and
+  timeline with `features` hidden by type; `own.point(id)` and `own.line(id)`;
+  `aspect`, `seed`, `scale`; and, for a moment, `timeMs`, `lead` and
+  `lessMotion`. `end` is never told `lessMotion`. Optional: `pointSettings`,
+  `lineSettings`, `traveller`, `markerScales`. `AddedSceneModel<S, P, R>` is
+  given `settings`, `aspect`, `seed`, `scale` and `followed(ref)`, which
+  answers only for what `refersTo` names: that route's shape and timeline,
+  `point(id)` for this feature's settings there, and `endMs`, when what it
+  follows has ended; and, for a moment, `timeMs`, `travellerAt`,
+  `contentEndMs` and `lessMotion`. Optional: `pointSettings`, `view`. The Add
+  list's groups are the plan's §9: travellers, at stops, background, line,
+  view.
+- `src/features/catalogue.ts`: `Catalogue.added?`, two ordered lists, and
+  `declarationsOf(catalogue)`, which refuses a declaration that repeats an id
+  or holds an id or a reference.
+- `src/player/compose.ts`: an added module is bound, ended, evaluated and
+  drawn only where its id is held. `FrameRequest.lessMotion?` and
+  `Frame.markerScales?` are optional, since tests outside the paths build
+  both by hand. A scene module's view is kept inside the picture, as v3's was
+  (`v3/src/services/CameraService.js:165`), and `Frame.view` carries the view
+  as kept.
+- `src/adapters/render`: `createRadialGradient` on `DrawContext`; the
+  recorder writes its circles and stops.
+- `splitLine` copies the line's `features` to both halves.
+- Proof: a feature made for the tests in `src/player`, in no catalogue; and
+  one test there that composes whatever scenes each feature keeps in its own
+  folder, found by a glob, so no feature needs `src/player/goldens.test.ts`.
+
+Assumptions, each with its undo:
+- FEAT-08.A1: the two layers. Undo: drop them and draw added modules first.
+- FEAT-08.A2: the view kept inside the picture by the composer, not by the
+  camera. Undo: remove it, and hand scene modules the frame's shape.
+- FEAT-08.A3: added settings hold no id and no reference, so no picture and
+  no stop by reference; a name is text and its module says what it does when
+  the thing is gone (FEAT-04's release, FEAT-06's route). Undo: allow an
+  optional reference and have the core's delete clear it.
+- FEAT-08.A4: `followed(ref).endMs`, so a camera can settle after a crowd.
+  Undo: drop it; the camera then ends with the lead alone.
+- FEAT-08.A5: the test that finds each feature's scenes. Undo: each feature
+  asks the owner for `src/player/goldens.test.ts`.
+
+§16.1, for the four new shared parts (the `added` kind with `Added`, the two
+added contracts, `markerScales`, the two layers): each answers yes but
+question 7, where the first stands on a trust boundary (Open) and the rest on
+cohesion with the composer, both to be said in their headers. Optional
+members: four on a route model, two on a scene model, two in a declaration,
+and `Catalogue.added`, `FrameRequest.lessMotion`, `Frame.markerScales`.
+
+Not this item's, and said to the orchestrator: FEAT-03's angle of view needs
+the lead's heading, which is in the lead's own model and not the core's
+(FEAT-08.1); the contract hands on the core's own lead moment, so it changes
+with it. The paused preview under a reveal or a camera, FEAT-09's line-width
+rule and CORE-22's place in the phase are those items' questions.
+
+For the owner: should a ripple hold the lead at its stop until its last ring
+has gone, as v3's "Wait during ripple" did? It is asked in this session's
+chat; FEAT-10's criterion names "the ripple's wait", and nothing in v4 lets a
+feature change the lead's times.
+
+Wishes, new: FEAT-08.1, the lead's heading; FEAT-08.2, a start on a bend has
+no stop panel for a crowd's share; FEAT-08.3, an added range narrowed later
+has no home. Stage 2's and stage 3's open questions are in the item's Notes.
+
+Standards: record-only; house conventions (80-character Markdown lines, a
+wish line for what lies outside the item).
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-24 — CORE-11 — Stage 1: the diagnostics report and the open page's version
+**Decision:** The editor gains, with nothing on the page yet, a diagnostics
+report that can hold ten listed technical facts, the time it was made and the
+version of its shape, and nothing else, and a rule that names the open page's
+version only when the site's `version.json` was built from the commit built into
+that page, because a kept page can stand beside a newer `version.json` and must
+never claim its number.
+**Rationale:** The report (`src/adapters/diagnostics/report.ts`) is v3's
+`DiagnosticsService`, ported with its tests: facts handed in, listed ones alone
+read, none made into text, a browser's text left out whole when it holds a web
+address, a place on a disk or a file's name in a form its patterns know. They
+know more forms than v3's: one inside brackets or after a colon, any folder
+where v3 knew six, and an address with no scheme whose host ends in letters.
+Seven ordinary browser texts pass whole.
+It is a net, not a proof. It lets through a name straight after a "/", as
+"photos/map.png", since Android writes "Build/AP2A.240805.005.A1" so; and an
+address such as "localhost:5173/plan" or "192.168.0.1/plan", and a file such as
+"clip.3gp", since Firefox writes "rv:133.0". A test holds each. So the author is
+to be shown the whole text before it goes anywhere, which stage 3 does.
+A version is taken only in
+the form the publishing step gives one, where v3 took any single word.
+One thing of v3's is not ported: its one frozen bundle, which gave the preview,
+the copy and the download. Here the types alone say read-only, and the caller
+makes the text once and keeps it, which stage 3 does.
+The version (`src/editor/help/version.ts`). A preview is numbered after it is
+built (`scripts/publish.mjs`), so a page cannot hold its number.
+`vite.config.mjs` builds in the commit, in the editor's build alone, and
+`version.json` names its own as `source`. Only this folder's own repository is
+asked. PLAN-10 left the way to the builder and named this one. A build made with
+changes of its own names the commit they stand on; none is published, since the
+publishing step refuses a checkout that is not clean.
+What it costs, from stage 2, when the page first uses the mark: every commit
+gives other bytes, so the publishing step's "Nothing new" no longer stops a
+publish. A merge that changes only v4's tests or tools publishes a new number,
+and so does a publish asked for by hand twice. A record-only merge still
+publishes nothing. The other way, reading `version.json` alone, costs the
+criterion: the live site lets a page be kept for ten minutes.
+Supersession, in part: GATE-02's entry says that a merge of the pack, the
+measures or the step's files alone "commits nothing when v4's build is what
+`docs/` already holds". That one sentence ends at stage 2; the rest stands.
+Outside the third criterion's paths, by name: `project/architecture.md`, whose
+line on the adapters now names the report; and `project/decisions-2026-12.md`
+with `project/archive-index.md`, where `tools/archive.mjs` moved the oldest
+entry, on the owner's standing word (CORE-20, 2026-12-21).
+Proved: 51 tests; eighteen faults planted one at a time, eighteen red, by a
+script run by hand whose output is not kept. Three of the tests answer Codex's
+read of a6673c6 on 25 Dec, each seen red first: a pixel ratio too large or too
+small to be a number once rounded is null, and a copy with no history, stood
+inside another repository, builds in no commit.
+Not proved: the mark in a published page, which stage 2 shows. No shared
+abstraction is added: each part has one user. Standards: jsdoc rules 1 and 2;
+house-conventions, a focused test for each new utility and minimal change;
+app-opinion, the core and adapters free of React.
+The owner's answers, by card in the chat "Questions walkthrough" on 24 Dec 2026,
+by 21:52 GMT, as that chat wrote them down: to CORE-11.A1, "Accept
+(Recommended)" (not chosen: "Don't mark the build"); to A2, one of six on a
+card, "Accept them all (Recommended)" (not chosen: "Step through them").
+**Assumption:** CORE-11.A1 — the commit is a second line in
+`vite.config.mjs`, where the criterion names one for the tests; and its cost
+is taken: from stage 2 each merge of v4's tests or tools publishes a new
+number — undo: take out `define`; Help then has no version to show, and such a
+merge publishes nothing.
+**Assumption:** CORE-11.A2 — the report's shape is version 2: it adds the
+commit, and has IndexedDB and Web Locks, which autosave stands on, in place of
+MediaRecorder and captureStream, which v4 never uses — undo: v3's names.
+**Supersedes:** 2026-11-19 — GATE-02 — The gate places the accessibility pack, the step's files and the measures; a replayed run fails
+**Reviewed:** CORE-11.A1, CORE-11.A2
+**Deferred:** none
+
+## 2026-12-24 — FEAT-04 — Stage 2, Codex round 4: where one line meets the next
+**Decision:** A dot nearer than a ten-millionth of the picture's width to the
+end of a line is on the next one, wherever lines meet: along a leg, from leg to
+leg, at a fork and round a ring; because Codex found a swaying dot on one side
+of a corner in one lap and on the other 506 laps on, 40 pixels apart.
+**Rationale:** One blocking finding, on 514d705 (the land tool's round 3 of 7;
+its round 4 is the approval below), reproduced in a test before it was mended.
+A dot turns its sway only where one line gives way to another, and there a
+rounded distance was held against one not rounded. Rounds 2 and 3 moved where
+the flip fell; this puts it where no corner is, wider than any sum strays in a
+day.
+So the test asks for the whole class, not the case: over made routes, each dot
+at each corner, fork and end it comes to, in its first lap and its 506th and
+9,999th, a hair to either side and from lap to lap, must be in one place. 48,000
+routes by hand passed; the code before failed on the first. A fault planted in
+each use of the rule turns it or another test red. 112 tests; frames take as
+long as before.
+The gate was red once on this, on one browser test of 679, the route-change
+journey of wish CORE-12.57, known to fail by chance: nothing outside the crowd's
+folder imports it. It was run again whole, the test untouched.
+Codex then approved 93674e2, but the new test took 7.4 s on GitHub, over
+Vitest's 5: it asserted at every moment. It now gathers what differs and asserts
+once a route, in a third of the time, over as many routes, and compares lap with
+lap, Codex's one new limit. It follows a dot ten legs now, not twenty: twice
+round a ring made here, and past the end of any other route.
+Its limit: some moment must divide the two, now a hair before the corner, and
+within some ten-billionths of a millisecond of it two laps may still fall to
+either side; a frame hardly ever lands there. Nor can points be placed by hand
+nearer to each other than the hair.
+The smaller limits: the owner's review names what it supersedes, lines over 80
+characters are wrapped, and the close names the builder's model and effort. A1,
+A8 and wish FEAT-04.1 stand as they are.
+Of round 2's entry only what it says of `lapped` is superseded, here and by
+round 3: a lap wraps by time now, and `lapped`, for rings and laps ended for
+want of a way out, by the hair above.
+**Supersedes:** 2026-12-24 — FEAT-04 — Stage 2, Codex round 2: a lap's very end
+**Deferred:** FEAT-04

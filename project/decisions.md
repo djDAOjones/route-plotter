@@ -25,6 +25,57 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-26 — FEAT-02 — Stage 1 closes: what is held, what stays open
+**Decision:** Stage 1, circles and rectangles at stops, closes on main's
+composer as FEAT-08, FEAT-10 and FEAT-06 landed it, its recordings unchanged,
+and with one more scene, an area under the camera, because the camera is now
+there to record it with. Every criterion of the item stays open, since each also
+needs something a later stage builds, a drawn shape's look included, or an open
+app shows.
+**Rationale:** Built by two writers in turn. Codex read it at 397f5be,
+4fec2213 and after, and found nothing that would stop a landing. Its small
+points are mended: long lines wrapped, two comments put right, and this entry
+now the close that the one of 25 December says it is. It replayed all six
+recordings itself, 34 frames, each the same. The gate was red once: a comment
+named a file of the record, which no code may; it is reworded.
+
+What the tests hold:
+- An area stands on its stop, and goes with it when the stop is moved, until it
+  is placed; each way by itself (A1).
+- Its size is a share of the picture, under the background's zoom too (A2).
+- A fade takes its own time through another stop's pause and at line speeds of
+  half and twice; a late fade out lengthens the scene, and a fixed length cuts
+  it (A3). These are times at normal speed: played faster, a fade is as much
+  shorter as all else in the scene.
+- A bend shows none (A4); fades out of 0 at the first and last stops (A5).
+- An edge is at least 1.5 CSS pixels wide in the preview alone.
+- In the new scene, with the camera 3 times close, the area carries the same
+  transform as the picture in each of its five frames, and lies beneath the
+  line. The camera's settings are written out there, as no feature reads
+  another's folder.
+
+What they do not:
+- An exported page drawing its areas as the preview does: FEAT-08's stage 2.
+- The faint view while paused: FEAT-02.1, with FEAT-08's stage 3.
+- Three flashes a second (WCAG 2.3.2): FEAT-02.2. Areas over one another at
+  stops close together can pass it, at normal speed already. The owner took no
+  limit on overlapping effects (FEAT-10.A5); areas were not on that card.
+
+How main was taken in: `node tools/lanes.mjs union` refused
+`project/decisions.md`, as this branch held FEAT-08's entries as they were
+before it landed. So main's files were taken whole and this item's own entries
+and wishes added by hand, as PLAN-10's entry of 25 December allows.
+
+Standards: house conventions (a focused test for each new part; 80 characters
+for Markdown); JSDoc rules 1 and 2; WCAG 2.2 (2.3.2 not claimed).
+**Assumption:** FEAT-02.A6 — stage 1 lands with no bound on several areas
+lighting over one another; one is built, or the owner says none is wanted,
+before an area can reach a viewer by any route: before FEAT-08's stage 2 or this
+item's stage 2, whichever lands first, as for FEAT-10's effects — undo: owe it
+before this item's stage 2 alone.
+**Supersedes:** none
+**Deferred:** FEAT-02, FEAT-08
+
 ## 2026-12-25 — CORE-23 — The owner answers its plan's two questions
 **Decision:** The sentence beside Export HTML is to name every picture drawn on
 a head or a marker, once pages draw them, in place of the words the owner
@@ -1699,6 +1750,49 @@ the orchestrator took the recommended option on the owner's word of 25 Dec 2026
 outline; Escape keeps the route
 **Deferred:** CORE-07
 
+## 2026-12-25 — FEAT-02 — Stage 1 whole: recorded, and mended on review
+**Decision:** Highlighted areas have their line in the catalogue and five
+recorded scenes, so stage 1 has all its parts; the owner accepts FEAT-02.A1 to
+A5 as built and adds one thing, a least width for an area's edge in the editor's
+preview; and a read-only review's eleven points are mended, because three of
+them left the record untrue or silent. Nothing in the app shows an area yet, and
+this entry closes nothing: the one of 26 December does.
+**Rationale:** The scenes, through FEAT-08's composer (982fb8a): a circle fading
+in and out at a paused stop; a dashed rectangle with no fill; an area placed
+away from its stop; two areas under the background's zoom; and a fade out past
+the lead, which lengthens the scene. In each, areas lie beneath the line and no
+frame gives a report; no other recording changed. An area under the camera is
+recorded since (26 December); one in an exported page is not yet proved.
+His answers by card, 2026-12-25, each option word for word. A1:
+"Yes, until placed by hand (Recommended)" (not chosen: "No, it stays put"). A2:
+"The picture (Recommended)" (not chosen: "The video frame"). A3: "Run on through
+a pause (Recommended)" (not chosen: "Match the labels"). A4, on a card with
+three of other items: "Accept all four (Recommended)". Thin edges: "Yes, preview
+only (Recommended)"; "The video itself is unchanged." A5, at about 02:05: "As
+built (Recommended)" (not chosen: "As in version 3").
+So an edge is at least 1.5 CSS pixels on screen in the preview, as a line is,
+its dashes with it; the rule is copied from the line's drawing, as no feature
+reads another. Fades take whole milliseconds alone, as the core's times do:
+free now, and not once a file can hold one (wish FEAT-08.3). Tests now open
+every limit and word, hold each area to a path of its own, and hold the set-up
+kept between frames; each was seen to fail on a planted fault. This item's
+entry of 24 December is corrected in place, as it is not on main: A1, A3 and its
+Deferred line.
+Deferred, as wish FEAT-02.1: showing the author, while paused, an area that does
+not show at that moment. His answer, that same card round: "Yes, show faintly
+(Recommended)" (not chosen: "No, as in the video"); "In the editor only; videos
+and shared pages don't change." It is built with FEAT-08's stage 3, in shared
+editor files; this item says what "showing at that moment" means for an area.
+Standards: house conventions (Testing; Minimal change); JSDoc rules 1 and 2.
+**Assumption:** FEAT-02.A5 — with a fade out of 0, the first stop's area shows
+while the lead stands there, all of Hold at start, then goes, and the last
+stop's stays to the end, where v3 never showed the one and removed the other;
+so too, rarely, the area before a last line of no length whose stop has no
+pause — undo: in `notFadedOut`, hide it at the leaving and at a last stop
+**Supersedes:** none
+**Reviewed:** FEAT-02.A1, FEAT-02.A2, FEAT-02.A3, FEAT-02.A4, FEAT-02.A5
+**Deferred:** FEAT-02
+
 ## 2026-12-24 — FEAT-10 — A ripple holds the lead by a switch: its own side
 **Decision:** A ripple holds the lead at its stop until its last ring has
 gone, by its own switch, and never cuts a longer pause short, because the owner
@@ -1829,6 +1923,45 @@ zoom on the stops alone, as v3, and a crowd's apart.
 **Supersedes:** none
 **Deferred:** none
 
+## 2026-12-24 — FEAT-02 — Stage 1: circles and rectangles, timed and drawn
+**Decision:** A stop keeps one highlighted area, a circle or a rectangle, in
+the feature's own folder, and v3's looks, ranges and curves are ported but for
+the four points assumed below, because v3's sizes and fades depended on the
+canvas and on the route's length. Not closed: its catalogue line and its
+recorded scenes wait for FEAT-08's composer.
+**Rationale:** Built on FEAT-08's contract as it stands at 5a662ab, which it
+fits with no change; a throwaway run through the draft composer (e36cea6) drew
+areas under the lines, faded as set, with no report. A route keeps no shared
+look, as v3 kept none, so its own group is empty. The modes take the markers'
+words. A value past its control's range is refused at Open, where v3 took a
+wider one. An area with neither fill nor edge is not drawn and adds no time.
+
+Each assumption is free to undo until a file can hold an added feature
+(FEAT-08's stage 2); the owner has since accepted all four (the entry of 25
+December).
+
+Standards: house conventions (a focused test for each new part; comments say
+why); JSDoc rules 1 and 2; WCAG 2.2: nothing moves, so less motion changes
+nothing here; flashes are not held (wish FEAT-02.2); the controls are stage 2's.
+**Assumption:** FEAT-02.A1 — an area is centred on its stop, and moves with it,
+until the author places it; then it stays where it was put on the picture, each
+way by itself, so one placed only across still follows its stop up and down —
+undo: copy the stop's place when a shape is chosen, as v3 did.
+**Assumption:** FEAT-02.A2 — an area's size is a share of the picture, not of
+the canvas as in v3, so it covers the same part of the picture in every shape
+of video — undo: measure by the frame's size in the drawing.
+**Assumption:** FEAT-02.A3 — a fade is an exact time that runs on through a
+pause, and a fade out after the lead's end lengthens the scene until it is over,
+by 10 s at most, unless the scene has a fixed length, which cuts it; v3 held it
+during a pause, stretched or shortened it with each line's speed and cut it at
+the end, and a label's fade stands still in a pause, by the owner's choice
+(D203) — undo: work it in the lead's moving time, as the labels do, and give no
+end.
+**Assumption:** FEAT-02.A4 — a bend keeps its area and shows none, as with its
+label, where v3 showed it — undo: drop the one test of the point's kind.
+**Supersedes:** none
+**Deferred:** FEAT-02
+
 ## 2026-12-24 — FEAT-08 — Stage 1 built outside the player; four points mended
 **Decision:** The shape is built as settled, but for what follows, because a
 review of the paper found four gaps two features would fill differently, and
@@ -1932,235 +2065,3 @@ no other feature and no core module — undo: widen the pattern in
 **Supersedes:** 2026-12-24 — FEAT-08 — Stage 1's shape, settled on paper, not
 yet built
 **Deferred:** none
-
-## 2026-12-24 — FEAT-08 — Stage 1's shape, settled on paper, not yet built
-**Decision:** An added feature's settings live under an optional `features`
-key on the scene, a route, a point and a line, checked by a new schema kind and
-handed in by whoever reads the catalogue; added modules get their own two
-contracts and their own catalogue list, because that leaves every file, frame
-and test of today unchanged. Not yet compiled or run.
-**Rationale:** Settled from two blind drafts of the same sources at d98d6bc:
-Codex's (gpt-6-astra at max, the lane's `DRAFT-feat-08-codex.md`) and three by
-Opus helpers with a judge's paper and a checker's 19 corrections. Each point
-below was checked against the code by this session (Fable 5.2, xhigh). The
-build may still correct it; a correction is a new entry.
-
-Where the drafts differ, and what is taken:
-- No feature added. Codex: an empty `features` on every holder. Taken: no key
-  at all, and an empty one left out by the check. A required key breaks tests
-  outside the paths that build a point by hand
-  (`src/core/timing/timeline.test.ts:31`), changes every saved file, and so
-  would raise the format's version in stage 1, which is ruled out.
-- A point's settings. Codex: `{ stop?, start? }` under each id. Taken: one
-  group for each feature on a point, `pointSettings`; whether it means a stop
-  or a start is the feature's, and when its part shows is stage 3's.
-- A point or line with no key reads as the declared defaults, one shared
-  object, so a default is stated once. A feature's point and line defaults
-  must therefore mean "nothing set".
-- The picture's shape. Codex: a new `widthToHeight`. Taken: `aspect`, height
-  over width, the number every core function a module calls already takes
-  (`src/core/geometry/units.ts:11`); the comment says which way round.
-- Order. The judge: added modules before the core's on a route, so an edge
-  falls under its line. Codex: an underlay slot inside each route's lines.
-  Taken: neither. The plan's order stands (the core's modules, then added, in
-  catalogue order) and two layers are added: `lineEdges` under `lines`, and
-  `arrivalEffects` under `markers`. Every edge then lies under every line, as
-  a map's casing does, and one route's glow never covers another's marker.
-- A marker's size: an added route module may give `markerScales`, by point id,
-  from its evaluation. It replaces the marker's own scale, as v3's did
-  (`v3/src/services/RenderingService.js:2367`); the first given is kept; none
-  given changes nothing. The drawing reads it from the frame.
-- Timing. Codex puts a `timing` offer (an intro, and pauses) in stage 1. Not
-  taken yet: the intro is the lead's "Starts at" already (the plan, line 321),
-  and whether an effect may hold the lead is the owner's, asked below. It
-  would be one optional member, so adding it later changes no builder's code.
-- The version: stage 2 raises it, as PLAN-10's A4 and the brief say. Stage 1
-  writes nothing new into a file with no feature.
-
-The shape:
-- `src/core/schema`: a kind `added`, a map from feature id to a group. The
-  key may be absent; a present id must be declared, else it is reported as
-  unknown by its path; each value is checked and filled as its group, and only
-  inside ids that are present.
-- `src/core/model/added.ts`, new: `Added`, the declarations by id for route
-  and scene features (`settings`, and optional `pointSettings` and
-  `lineSettings`, each a group so it can carry rules), and `NO_ADDED`.
-  `sceneOf(added)` builds the scene's declaration; `SCENE` is
-  `sceneOf(NO_ADDED)`; `checkScene(value, imageIds, added = NO_ADDED)`. One
-  new rule: a point's or line's id needs that feature on its route, or on the
-  scene for a scene feature.
-- `src/core/feature/contract.ts`: `AddedRouteModel<S, P, L, R>` is given its
-  own `settings`; `core`, the route's core settings; `route`, the shape and
-  timeline with `features` hidden by type; `own.point(id)` and `own.line(id)`;
-  `aspect`, `seed`, `scale`; and, for a moment, `timeMs`, `lead` and
-  `lessMotion`. `end` is never told `lessMotion`. Optional: `pointSettings`,
-  `lineSettings`, `traveller`, `markerScales`. `AddedSceneModel<S, P, R>` is
-  given `settings`, `aspect`, `seed`, `scale` and `followed(ref)`, which
-  answers only for what `refersTo` names: that route's shape and timeline,
-  `point(id)` for this feature's settings there, and `endMs`, when what it
-  follows has ended; and, for a moment, `timeMs`, `travellerAt`,
-  `contentEndMs` and `lessMotion`. Optional: `pointSettings`, `view`. The Add
-  list's groups are the plan's §9: travellers, at stops, background, line,
-  view.
-- `src/features/catalogue.ts`: `Catalogue.added?`, two ordered lists, and
-  `declarationsOf(catalogue)`, which refuses a declaration that repeats an id
-  or holds an id or a reference.
-- `src/player/compose.ts`: an added module is bound, ended, evaluated and
-  drawn only where its id is held. `FrameRequest.lessMotion?` and
-  `Frame.markerScales?` are optional, since tests outside the paths build
-  both by hand. A scene module's view is kept inside the picture, as v3's was
-  (`v3/src/services/CameraService.js:165`), and `Frame.view` carries the view
-  as kept.
-- `src/adapters/render`: `createRadialGradient` on `DrawContext`; the
-  recorder writes its circles and stops.
-- `splitLine` copies the line's `features` to both halves.
-- Proof: a feature made for the tests in `src/player`, in no catalogue; and
-  one test there that composes whatever scenes each feature keeps in its own
-  folder, found by a glob, so no feature needs `src/player/goldens.test.ts`.
-
-Assumptions, each with its undo:
-- FEAT-08.A1: the two layers. Undo: drop them and draw added modules first.
-- FEAT-08.A2: the view kept inside the picture by the composer, not by the
-  camera. Undo: remove it, and hand scene modules the frame's shape.
-- FEAT-08.A3: added settings hold no id and no reference, so no picture and
-  no stop by reference; a name is text and its module says what it does when
-  the thing is gone (FEAT-04's release, FEAT-06's route). Undo: allow an
-  optional reference and have the core's delete clear it.
-- FEAT-08.A4: `followed(ref).endMs`, so a camera can settle after a crowd.
-  Undo: drop it; the camera then ends with the lead alone.
-- FEAT-08.A5: the test that finds each feature's scenes. Undo: each feature
-  asks the owner for `src/player/goldens.test.ts`.
-
-§16.1, for the four new shared parts (the `added` kind with `Added`, the two
-added contracts, `markerScales`, the two layers): each answers yes but
-question 7, where the first stands on a trust boundary (Open) and the rest on
-cohesion with the composer, both to be said in their headers. Optional
-members: four on a route model, two on a scene model, two in a declaration,
-and `Catalogue.added`, `FrameRequest.lessMotion`, `Frame.markerScales`.
-
-Not this item's, and said to the orchestrator: FEAT-03's angle of view needs
-the lead's heading, which is in the lead's own model and not the core's
-(FEAT-08.1); the contract hands on the core's own lead moment, so it changes
-with it. The paused preview under a reveal or a camera, FEAT-09's line-width
-rule and CORE-22's place in the phase are those items' questions.
-
-For the owner: should a ripple hold the lead at its stop until its last ring
-has gone, as v3's "Wait during ripple" did? It is asked in this session's
-chat; FEAT-10's criterion names "the ripple's wait", and nothing in v4 lets a
-feature change the lead's times.
-
-Wishes, new: FEAT-08.1, the lead's heading; FEAT-08.2, a start on a bend has
-no stop panel for a crowd's share; FEAT-08.3, an added range narrowed later
-has no home. Stage 2's and stage 3's open questions are in the item's Notes.
-
-Standards: record-only; house conventions (80-character Markdown lines, a
-wish line for what lies outside the item).
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-24 — CORE-11 — Stage 1: the diagnostics report and the open page's version
-**Decision:** The editor gains, with nothing on the page yet, a diagnostics
-report that can hold ten listed technical facts, the time it was made and the
-version of its shape, and nothing else, and a rule that names the open page's
-version only when the site's `version.json` was built from the commit built into
-that page, because a kept page can stand beside a newer `version.json` and must
-never claim its number.
-**Rationale:** The report (`src/adapters/diagnostics/report.ts`) is v3's
-`DiagnosticsService`, ported with its tests: facts handed in, listed ones alone
-read, none made into text, a browser's text left out whole when it holds a web
-address, a place on a disk or a file's name in a form its patterns know. They
-know more forms than v3's: one inside brackets or after a colon, any folder
-where v3 knew six, and an address with no scheme whose host ends in letters.
-Seven ordinary browser texts pass whole.
-It is a net, not a proof. It lets through a name straight after a "/", as
-"photos/map.png", since Android writes "Build/AP2A.240805.005.A1" so; and an
-address such as "localhost:5173/plan" or "192.168.0.1/plan", and a file such as
-"clip.3gp", since Firefox writes "rv:133.0". A test holds each. So the author is
-to be shown the whole text before it goes anywhere, which stage 3 does.
-A version is taken only in
-the form the publishing step gives one, where v3 took any single word.
-One thing of v3's is not ported: its one frozen bundle, which gave the preview,
-the copy and the download. Here the types alone say read-only, and the caller
-makes the text once and keeps it, which stage 3 does.
-The version (`src/editor/help/version.ts`). A preview is numbered after it is
-built (`scripts/publish.mjs`), so a page cannot hold its number.
-`vite.config.mjs` builds in the commit, in the editor's build alone, and
-`version.json` names its own as `source`. Only this folder's own repository is
-asked. PLAN-10 left the way to the builder and named this one. A build made with
-changes of its own names the commit they stand on; none is published, since the
-publishing step refuses a checkout that is not clean.
-What it costs, from stage 2, when the page first uses the mark: every commit
-gives other bytes, so the publishing step's "Nothing new" no longer stops a
-publish. A merge that changes only v4's tests or tools publishes a new number,
-and so does a publish asked for by hand twice. A record-only merge still
-publishes nothing. The other way, reading `version.json` alone, costs the
-criterion: the live site lets a page be kept for ten minutes.
-Supersession, in part: GATE-02's entry says that a merge of the pack, the
-measures or the step's files alone "commits nothing when v4's build is what
-`docs/` already holds". That one sentence ends at stage 2; the rest stands.
-Outside the third criterion's paths, by name: `project/architecture.md`, whose
-line on the adapters now names the report; and `project/decisions-2026-12.md`
-with `project/archive-index.md`, where `tools/archive.mjs` moved the oldest
-entry, on the owner's standing word (CORE-20, 2026-12-21).
-Proved: 51 tests; eighteen faults planted one at a time, eighteen red, by a
-script run by hand whose output is not kept. Three of the tests answer Codex's
-read of a6673c6 on 25 Dec, each seen red first: a pixel ratio too large or too
-small to be a number once rounded is null, and a copy with no history, stood
-inside another repository, builds in no commit.
-Not proved: the mark in a published page, which stage 2 shows. No shared
-abstraction is added: each part has one user. Standards: jsdoc rules 1 and 2;
-house-conventions, a focused test for each new utility and minimal change;
-app-opinion, the core and adapters free of React.
-The owner's answers, by card in the chat "Questions walkthrough" on 24 Dec 2026,
-by 21:52 GMT, as that chat wrote them down: to CORE-11.A1, "Accept
-(Recommended)" (not chosen: "Don't mark the build"); to A2, one of six on a
-card, "Accept them all (Recommended)" (not chosen: "Step through them").
-**Assumption:** CORE-11.A1 — the commit is a second line in
-`vite.config.mjs`, where the criterion names one for the tests; and its cost
-is taken: from stage 2 each merge of v4's tests or tools publishes a new
-number — undo: take out `define`; Help then has no version to show, and such a
-merge publishes nothing.
-**Assumption:** CORE-11.A2 — the report's shape is version 2: it adds the
-commit, and has IndexedDB and Web Locks, which autosave stands on, in place of
-MediaRecorder and captureStream, which v4 never uses — undo: v3's names.
-**Supersedes:** 2026-11-19 — GATE-02 — The gate places the accessibility pack, the step's files and the measures; a replayed run fails
-**Reviewed:** CORE-11.A1, CORE-11.A2
-**Deferred:** none
-
-## 2026-12-24 — FEAT-04 — Stage 2, Codex round 4: where one line meets the next
-**Decision:** A dot nearer than a ten-millionth of the picture's width to the
-end of a line is on the next one, wherever lines meet: along a leg, from leg to
-leg, at a fork and round a ring; because Codex found a swaying dot on one side
-of a corner in one lap and on the other 506 laps on, 40 pixels apart.
-**Rationale:** One blocking finding, on 514d705 (the land tool's round 3 of 7;
-its round 4 is the approval below), reproduced in a test before it was mended.
-A dot turns its sway only where one line gives way to another, and there a
-rounded distance was held against one not rounded. Rounds 2 and 3 moved where
-the flip fell; this puts it where no corner is, wider than any sum strays in a
-day.
-So the test asks for the whole class, not the case: over made routes, each dot
-at each corner, fork and end it comes to, in its first lap and its 506th and
-9,999th, a hair to either side and from lap to lap, must be in one place. 48,000
-routes by hand passed; the code before failed on the first. A fault planted in
-each use of the rule turns it or another test red. 112 tests; frames take as
-long as before.
-The gate was red once on this, on one browser test of 679, the route-change
-journey of wish CORE-12.57, known to fail by chance: nothing outside the crowd's
-folder imports it. It was run again whole, the test untouched.
-Codex then approved 93674e2, but the new test took 7.4 s on GitHub, over
-Vitest's 5: it asserted at every moment. It now gathers what differs and asserts
-once a route, in a third of the time, over as many routes, and compares lap with
-lap, Codex's one new limit. It follows a dot ten legs now, not twenty: twice
-round a ring made here, and past the end of any other route.
-Its limit: some moment must divide the two, now a hair before the corner, and
-within some ten-billionths of a millisecond of it two laps may still fall to
-either side; a frame hardly ever lands there. Nor can points be placed by hand
-nearer to each other than the hair.
-The smaller limits: the owner's review names what it supersedes, lines over 80
-characters are wrapped, and the close names the builder's model and effort. A1,
-A8 and wish FEAT-04.1 stand as they are.
-Of round 2's entry only what it says of `lapped` is superseded, here and by
-round 3: a lap wraps by time now, and `lapped`, for rings and laps ended for
-want of a way out, by the hair above.
-**Supersedes:** 2026-12-24 — FEAT-04 — Stage 2, Codex round 2: a lap's very end
-**Deferred:** FEAT-04

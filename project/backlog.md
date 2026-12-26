@@ -75,7 +75,7 @@
 - [~] FEAT-10 — Arrival effects — step: Routine build — since 2026-12-24 — (from: PLAN-6, 2026-11-18)
 - [ ] FEAT-03 — Reveal background — step: Routine build — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
 - [~] FEAT-06 — The camera — step: Routine build — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
-- [ ] FEAT-02 — Highlighted areas — step: Routine build — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
+- [~] FEAT-02 — Highlighted areas — step: Routine build — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
 - [ ] STACK-10 — Vite 8.3.8, clearing its development server's advisories — step: Routine build — since 2026-12-25 — (from: PLAN-8, 2026-11-21)
 - [ ] FEAT-01 — The Add feature list — step: Routine build — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
 - [ ] CORE-22 — The core's missing controls — step: Routine build — since 2026-12-24 — (from: CORE-12, 2026-12-10)
