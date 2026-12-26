@@ -1,4 +1,4 @@
-// FEAT-02: highlighted areas, an added route feature (the plan's §7 and §9; the criteria in project/items/FEAT-02.md):
+// FEAT-02: highlighted areas, an added route feature (the plan's §7 and §9; the criteria in the item's own file):
 // a shape on the picture at each stop that has one, shown as the lead comes and goes. Ported from v3's
 // AreaHighlightRenderer (v3/src/services/AreaHighlightRenderer.js). A route keeps nothing of its own for them, as v3
 // did not: each stop holds its area whole. Stage 1 has the circle and the rectangle; a drawn shape is stage 3's.
