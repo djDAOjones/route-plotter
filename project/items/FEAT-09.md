@@ -72,9 +72,8 @@ Open question: None.
 - 2026-12-25 — Stage 1's parts complete. The owner's instructions in force,
   labels he selected, written by the asking chat: the name, "Line edge
   (Recommended)"; a thin edge in a small preview, "Yes, preview only
-  (Recommended)". The edge's
-  recorded scenes came in stage 1, not stage 2, since FEAT-08's scenes test
-  refuses an added feature without them: three, in
+  (Recommended)". The edge's recorded scenes came in stage 1, not stage 2, since
+  FEAT-08's scenes test refuses an added feature without them: three, in
   `src/features/line-glow/scenes.ts`.
 - 2026-12-24 — The owner's instruction in force, word for word: "I open Phase
   8, features as modules, today." His requirement (D161) is quoted whole in the

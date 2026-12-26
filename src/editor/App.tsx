@@ -196,7 +196,14 @@ export function App() {
           <RecoveryOffer offer={offer} fallback={openProject} />
         </>
       }
-      outline={<Outline store={pageSession().store} subscribe={toldOfChange} announce={pageSession().announce} />}
+      outline={
+        <Outline
+          store={pageSession().store}
+          subscribe={toldOfChange}
+          announce={pageSession().announce}
+          withdraw={pageSession().withdraw}
+        />
+      }
       pointsList={<Lists store={pageSession().store} subscribe={toldOfChange} announce={pageSession().announce} withdraw={pageSession().withdraw} mac={MAC} />}
       panels={
         <>

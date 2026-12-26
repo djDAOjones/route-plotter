@@ -25,8 +25,10 @@
 .export-video__offers .cds--btn { max-inline-size: 100%; }
 /* 1.4.6: Carbon's tertiary draws #0f62fe text and edge on white, 5.0:1; as the lists' "Add point" (listLook.css) and
    the recovery offer's "Restore" (offerLook.css): blue 70 #0043ce at rest, 7.8:1; under the pointer, with focus and
-   pressed, its filled look in blue 80 #002d9c under white text, 11.3:1. */
+   pressed, its filled look in blue 80 #002d9c under white text, 11.3:1. Carbon fades the ground in over 70 ms while
+   the words turn white at once, 2.9:1 half way (Codex round 1 on stage 4), so here the two change together. */
 .export-video__offers .cds--btn--tertiary {
+  transition: none;
   border-color: #0043ce;
   color: #0043ce;
 }

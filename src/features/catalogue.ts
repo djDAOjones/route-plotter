@@ -12,10 +12,15 @@ import type { AddedRouteModel, AddedSceneModel, RouteFeatureModel, SceneFeatureM
 import { groupsOf, type Added } from '../core/model/added';
 import { check } from '../core/schema/check';
 import { defaultsOf, type Field, type Fields, type GroupField } from '../core/schema/field';
+import { ARRIVAL_EFFECT_DRAWINGS } from './arrival-effects/draw/arrivalEffects';
+import { ARRIVAL_EFFECTS } from './arrival-effects/model/arrivalEffects';
 import { BACKGROUND_DRAWINGS } from './background/draw/background';
 import { BACKGROUND } from './background/model/background';
+import { CAMERA } from './camera/model/camera';
 import { CLOCK } from './clock/model/clock';
 import { EXPORT } from './export/model/export';
+import { AREA_DRAWINGS } from './highlighted-areas/draw/areas';
+import { HIGHLIGHTED_AREAS } from './highlighted-areas/model/areas';
 import { LABEL_DRAWINGS } from './labels/draw/labels';
 import { LABELS } from './labels/model/labels';
 import { LEAD_DRAWINGS } from './lead/draw/lead';
@@ -68,7 +73,14 @@ export const CATALOGUE: Catalogue = {
     { ...PAUSES, layers: {} },
   ],
   scene: [{ ...BACKGROUND, layers: BACKGROUND_DRAWINGS }, CLOCK, EXPORT],
-  added: { route: [{ ...LINE_GLOW, layers: LINE_GLOW_DRAWINGS }], scene: [] },
+  added: {
+    route: [
+      { ...ARRIVAL_EFFECTS, layers: ARRIVAL_EFFECT_DRAWINGS },
+      { ...HIGHLIGHTED_AREAS, layers: AREA_DRAWINGS },
+      { ...LINE_GLOW, layers: LINE_GLOW_DRAWINGS },
+    ],
+    scene: [CAMERA],
+  },
 };
 
 /** The first field, by its path, that no added feature may keep (FEAT-08.A3), at any depth: an id or a reference. */

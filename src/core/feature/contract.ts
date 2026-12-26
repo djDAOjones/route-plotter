@@ -7,7 +7,8 @@
 // only on a route or a scene that holds them. They are apart because they are handed different things: a core module
 // reads its settings out of the route's, where they are saved field by field, while an added one is given its own, with
 // what it keeps on each point and line, and the route's core settings to read. Neither pair could be the other without
-// members one side never uses. They live beside each other for cohesion with the composer, which binds both (§16.1, 7).
+// members one side never uses. They live beside each other for cohesion with the composer, which binds both (§16.1,
+// 7).
 import type { ImagePoint } from '../geometry/units';
 import type { Route, Scene } from '../model/scene';
 import type { Fields, GroupField, Values } from '../schema/field';
@@ -161,6 +162,15 @@ export interface AddedRouteBasis<S extends Fields, P extends Fields, L extends F
   };
 }
 
+/**
+ * What an added route feature is given before its route is timed: its basis, less the timeline, which is built from
+ * the waits it then asks for (`pauses`), and less what belongs to a frame. So the lead's times are every viewer's.
+ */
+export interface AddedRouteUntimed<S extends Fields, P extends Fields, L extends Fields>
+  extends Pick<AddedRouteBasis<S, P, L>, 'settings' | 'core' | 'own'> {
+  readonly shape: AddedRouteView['shape'];
+}
+
 /** What an added route feature is given for one moment. */
 export interface AddedRouteInput<S extends Fields, P extends Fields, L extends Fields>
   extends AddedRouteBasis<S, P, L> {
@@ -189,6 +199,15 @@ export interface AddedRouteModel<S extends Fields, P extends Fields, L extends F
    * out keeps its marker's own scale. The first feature to name a stop is kept.
    */
   markerScales?(value: R): ReadonlyMap<string, number>;
+  /**
+   * How long the lead is to wait at stops, in milliseconds by point id, asked before the route is timed (FEAT-10's
+   * ripple, which holds the lead until its last ring has gone). A stop takes the longest of its own pause and every
+   * wait asked for it, so no pause is cut short; a stop left out keeps its own. A wait is taken up to the longest pause
+   * a stop may have (`LIMITS.pauseMs`). One at a bend, or at the lead's start, where no pause is taken, changes
+   * nothing. Every timeline the feature is then given holds the waits. A plain function, told no `this`: the composer
+   * keeps what it gives for as long as it is the same function, declared with the same point and line settings.
+   */
+  pauses?(this: void, input: AddedRouteUntimed<S, P, L>): ReadonlyMap<string, number>;
 }
 
 /** The declaration of a feature that keeps nothing on a point, or on a line. */
@@ -218,6 +237,12 @@ export interface AddedSceneInput<S extends Fields, P extends Fields> extends Add
   readonly contentEndMs: number;
   /** Whether the viewer asked for less motion: handed in, never read from the browser. No end is told it. */
   readonly lessMotion: boolean;
+  /**
+   * How large the picture is placed, the core background's `placement`: 1 is the image fitted to the frame, 2 twice
+   * that. It is here because a view shows that much less of a larger picture, so one that must keep something in sight,
+   * as the camera its lead, cannot tell how far it may trail without it.
+   */
+  readonly placement: number;
 }
 
 /** An added scene feature's model: evaluated once a frame, while the scene holds its settings. */

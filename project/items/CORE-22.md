@@ -50,12 +50,13 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-24
+Updated: 2026-12-25
 
-Next step: wait for the owner's word, then stage 1.
+Next step: stage 1, after STACK-10; its first half may land before FEAT-08's
+stage 3. Head colour goes under More; only the arrow turns yet (the owner,
+2026-12-25).
 
-Open question: Owner: should this be in Phase 8? The session proposed it; v3
-had these controls and the plan of 2026-11-18 gave them no item.
+Open question: None.
 
 ## Context and sources
 
@@ -69,3 +70,6 @@ had these controls and the plan of 2026-11-18 gave them no item.
   8, features as modules, today." This item is the session's proposal
   (PLAN-10.A2), not his word: the fields are on main and drawn, and v3 had each
   control.
+- 2026-12-25 — The open question, whether this belongs in Phase 8, is cleared:
+  the owner had answered by card on 24 Dec, "Yes, include it (Recommended)". His
+  three answers on stage 1's plan are in the decisions, under this item's ID.

@@ -1,10 +1,10 @@
 // CORE-04: the fixed layers every frame is drawn in, bottom first (the plan's §8, P4). Within a layer the composer
 // draws routes in their list order and, within a route, modules in catalogue order. The background mask is drawn to a
-// surface of its own: what reveals uncover there, the background is then drawn through. The editor's overlays are not
-// a layer: they are a separate list the editor alone draws, after these and in screen space, so no export or player
-// frame can hold one (DEF-99.1). Two layers are added features' alone (FEAT-08.A1): every line edge lies under every
-// line, as a map's casing does, and what an arrival sets off (a ripple, a glow) lies under every marker, whatever the
-// route.
+// surface of its own: what reveals uncover there, the background and its effects are then drawn through. The editor's
+// overlays are not a layer: they are a separate list the editor alone draws, after these and in screen space, so no
+// export or player frame can hold one (DEF-99.1). Two layers are added features' alone (FEAT-08.A1): every line edge
+// lies under every line, as a map's casing does, and what an arrival sets off (a ripple, a glow) lies under every
+// marker, whatever the route.
 import type { View } from '../../core/feature/contract';
 import type { ImageBounds, Size } from '../../core/geometry/transform';
 import type { DrawContext } from './context';
