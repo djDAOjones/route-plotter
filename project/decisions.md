@@ -25,6 +25,48 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-27 — MODEL-01 — The second model's line follows the model policy
+**Decision:** The rules file's "Second model" line names `gpt-6.3-astra` at max,
+because the model policy does; MODEL-01's own check before the merge runs on
+that model too, because the landing tool reads the line from the branch it
+lands, and every other check keeps `gpt-6-astra` until the owner merges; by the
+orchestrator, the owner's merge being his review of the line.
+**Rationale:** One line of `project/rules.md` changes, and nothing else there.
+- The ruling changed. PLAN-10's entry of 25 Dec, named below, has every check
+  run `gpt-6-astra` at max until the owner merges this change. This item's own
+  check cannot: `begin` in `tools/land.mjs`, which `check` and `land` both run,
+  reads `project/rules.md` in the checkout it runs from, and an answer from any
+  model but the one named there is not counted. Only that point is superseded;
+  the rest of that entry stands.
+- Whose word. That change of ruling is the orchestrator's, grade A in its log
+  (27 Dec 2026, 13:24), asked for by Codex. The owner accepted it by card the
+  same day: "Accept both, and future ones (Recommended)". The card said that he
+  still merges MODEL-01 himself.
+- What the line held was the owner's choice: by card on 8 Dec 2026, "codex
+  gpt-6-astra max" (REFRESH-512's entry of that date), before the policy came
+  with pm-skills 5.1.8 on 24 Dec. PLAN-10's entry of 27 Dec, "The second model's
+  name joins Phase 8 as MODEL-01", says he has said nothing of this line, and
+  the item's first note the same; both missed it. This change replaces that one
+  value of REFRESH-512's; nothing else in that entry changes.
+- The item's first criterion is reworded, its meaning unchanged: it no longer
+  spells out the old model's name. A test of the progress page,
+  `scripts/publish-progress.test.mjs`, takes that name in an open item's shown
+  criteria for a process line that leaked, so it had failed on main since
+  fa8f6114. With the new words, the item still open, 30 of its 30 tests pass,
+  where 29 did. The test is not touched; its mark is now the old name:
+  MODEL-01.1.
+- Left as they are: the profile's Handoff line (PLAN-10.5) and the policy's
+  By-task row (REFRESH-517.3).
+- The record checker's 13 warnings were on main before this change. Each has its
+  line: the rules file's Always section and the app opinion's digest, CORE-07.3;
+  `DEV-INFRASTRUCTURE.md`, GATE-01.2; the order of the trajectory's phases,
+  TST-18.2; nine paths missing from item files, GATE-07.2.
+Undo: close the pull request unmerged; after a merge, put the old name back by
+another that he merges.
+Standards: record-only; house conventions, 80 characters for Markdown.
+**Supersedes:** 2026-12-25 — PLAN-10 — How the orchestrator works on that word
+**Deferred:** none
+
 ## 2026-12-27 — PLAN-10 — A fifth record slice on a hand-written brief
 **Decision:** The exception that lets a brief for PLAN-10 be written by hand
 covers this fifth record slice, and this one alone, because `tools/brief.mjs`
@@ -1446,34 +1488,6 @@ type the feature kept for it gives way to the contract's `AddedRouteUntimed`.
   other three recordings are unchanged.
 - Still to come before the landing: the gate, Codex's review, and FEAT-08's
   stage 1 on main.
-
-Standards: house conventions (a focused test for each new part); JSDoc rules 1
-and 2 (every export says why).
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-25 — FEAT-10 — The catalogue's line and the recorded scenes
-**Decision:** The app now holds the arrival effects, by one line in
-`src/features/catalogue.ts`, with three recorded scenes in the same commit;
-nothing in the editor adds them yet, and a ripple's wait still waits for its
-member of FEAT-08's contract.
-**Rationale:** Built on FEAT-08's composer and scenes test, taken in at 521184f,
-which refuses scenes whose feature the catalogue lacks, and was seen to.
-
-- The scenes (`src/features/arrival-effects/scenes.ts`): a ripple round a stop
-  on the walk, a glow at its last stop, a ripple on a branch. Each names moments
-  counted from the lead's arrival, so a recorded frame falls inside each
-  effect's window whatever the scene's length (the item's fifth criterion;
-  wishes CORE-04.16 and INTAKE.21). The effects' calls were read in every frame,
-  against the times and sizes worked out by hand.
-- Both ripples have their wait switched off, so that applying the wait changes
-  no recording. The scene of a ripple holding the lead comes with it.
-- A glow's opacities are written in thousandths. A screen has 256 steps, so
-  nothing looks different, and a recording no longer hangs on a sum's last bit.
-- The wait's proof gains a join and the walk's last stop.
-- The determinism guard (`src/core/model/purity.test.ts`) had failed since
-  e668787, unseen, as only narrow runs were made: it takes a field renamed while
-  it is unpacked for a global. A false alarm; the line is written without it.
 
 Standards: house conventions (a focused test for each new part); JSDoc rules 1
 and 2 (every export says why).

@@ -11,6 +11,7 @@
 ## Phase 8 — features as modules — the owner's word of 2026-12-24 (PLAN-10)
 
 - LAND-01 — the landing tool finishes its cleanup where GitHub had closed the pull request first, and still stops where it is open or cannot be read; `tools/land.mjs` now differs from pm-skills 5.1.8's, by a pull request the owner alone merges (2026-12-27) — see decisions
+- MODEL-01 — the rules file's "Second model" line names `gpt-6.3-astra` at max, as the model policy does, by a pull request the owner alone merges (2026-12-27) — see decisions
 
 ## pm-skills 5.1.8 — the owner's word of 2026-12-23
 
