@@ -87,15 +87,15 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-26
+Updated: 2026-12-27
 
-Next step: wait. Stage 2, in and out, does not start before the limit on
-flashing is built (the orchestrator's reading of his answers): a fast ripple
-(FEAT-10.4), areas and effects that overlap (FEAT-02.2, FEAT-10.2) and reveals
-(FEAT-03.6). The owner, 26 Dec: "Yes, fix it first (Recommended)"; "Limit areas
-and effects (Recommended)". Then Save, Open, autosave and the exported page take
-the catalogue's declarations, the save format's version goes up once, and the
-check gains the 20,000 crowd dots in all (wish FEAT-08.4).
+Next step: wait. Stage 2, in and out, does not start before two things are
+built: the fast ripple's fix (FEAT-10.4) and the shared limit on flashing over
+areas and effects (FEAT-02.2, FEAT-10.2) and reveals (FEAT-03.6), which still
+has to be planned. The owner, 27 Dec: "Yes, wait for both (Recommended)". Then
+Save, Open, autosave and the exported page take the catalogue's declarations,
+the save format's version goes up once, and the check gains the 20,000 crowd
+dots in all (wish FEAT-08.4).
 
 Open question: None.
 
@@ -151,3 +151,7 @@ Open question: None.
   sensitive to motion have no still preview."; to a ripple played faster than
   normal, "Yes, fix it first (Recommended)", its text "Cost: opening and sharing
   projects with added features (FEAT-08 stage 2) waits for it."
+- 2026-12-27 — The owner, by card, word for word: to what stage 2 waits for,
+  "Yes, wait for both (Recommended)", its text "The shared limit still has to be
+  planned." Both are the fast ripple's fix and the shared limit on overlapping
+  areas, effects and reveals. Not chosen: "Only the ripple's fix".

@@ -6580,3 +6580,380 @@ Standards: wcag-2.2-aaa, the exception to its proof named; house conventions, 80
 characters.
 **Supersedes:** none
 **Deferred:** CORE-11
+
+## 2026-12-25 — FEAT-10 — Four points of a review mended, the feature's id first
+**Decision:** The feature's id is `arrival-effects`, its folder's name, because
+a saved file will hold it for good and its scenes are found by it; a ripple
+where the lead starts asks for no wait, and a glow fades away whole.
+**Rationale:** A read-only review of e668787 (the lane's `REVIEW-feat-10.md`)
+found no blocker; each point was checked at source. The owner was asleep and
+had left word, as the orchestrator quoted it: "continue development through to
+08:00, I am going to bed so cannot answer any questions". So each choice of his
+takes the answer recommended on the lane's `OWNER-REVIEW-2.md` (R13 to R15),
+as an assumption below, and waits for his review.
+
+Superseded in the entry named below, on these points alone, the rest standing:
+- the id, `arrivalEffects` there; the layer keeps that name;
+- the settings, four on the route and on a stop since `rippleWait`;
+- the ripple's wait, "not built" there: worked out since, by the entry of
+  24 Dec 2026 on the switch.
+
+- The start (R13): `rippleWaits` listed it at 4 s, though the core takes no
+  pause there, so whatever shows or adds up the waits would have been wrong.
+  The switch's description says so now.
+- The glow (R14): its heart was solid until its last frame, as v3's, and
+  reached past the marker: at the default size, about 80% solid at the marker's
+  edge just before it vanished. All of it now takes the glow's own opacity.
+- The tests: each of the four things a set-up is kept by, changed alone on one
+  kept timeline; v3's limits as numbers, opened at each end. Both pass on the
+  code as it was, so each was shown to fail on a planted fault.
+- `src/features/markers/draw/markers.test.ts` came with 52499b2, outside the
+  item's list of paths, and was not named then. The list is his and is as he
+  left it.
+- Flashes are, as before, bounded for each effect at normal speed, not for
+  several together (wish FEAT-10.2) nor when played faster (FEAT-10.4). What the
+  outline shows is wish FEAT-10.3.
+- The scenes test is to refuse a scene whose feature the catalogue lacks, so
+  stage 1's one catalogue line, in `src/features/catalogue.ts`, comes in the
+  commit that records them. The editor's line waits for stage 3.
+
+Standards: house conventions (a focused test for each fault mended); WCAG 2.2
+(2.3.2, three flashes, at normal speed only: no effect flashes more than it
+did).
+**Assumption:** FEAT-10.A4 — a ripple where the lead starts holds nothing, as in
+v3 (R13) — undo: list the start in `rippleWaits` again, and have
+`src/core/timing/timeline.ts` take a pause there.
+**Assumption:** FEAT-10.A5 — with markers set never to show, a ripple is not
+drawn and holds nothing, where v3 still held the lead — undo: drop the first
+line of `rippleWaits`.
+**Assumption:** FEAT-10.A6 — a glow fades away whole, where v3's heart stayed
+solid and then vanished (R14) — undo: the plain colour at the gradient's start
+in `src/features/arrival-effects/draw/arrivalEffects.ts`.
+**Assumption:** FEAT-10.A7 — the test of the markers' drawing stays beside what
+it tests, though the item's paths do not name it (R15) — undo: write the same
+test in `src/player`, then take this one away.
+**Supersedes:** 2026-12-24 — FEAT-10 — Stage 1's ripple and glow built, not in
+use yet
+**Deferred:** none
+
+## 2026-12-25 — PLAN-10 — The owner reviews the night's assumptions himself
+**Decision:** CORE-07.A30 to A38, FEAT-04.A11 and A12, FEAT-08.A8, CORE-10.A36
+to A41 and CORE-11.A9 are accepted by the owner himself, with Save's change to
+CORE-07.A16; and Play, Save and Export count as done "from the outline" at their
+own controls; because he answered so by card.
+**Rationale:** The owner's answers by card on 25 Dec 2026, times local (GMT),
+each the label chosen, word for word as the orchestrator wrote them down (the
+lane's JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md, section 11; the
+session writing this did not see the cards). They take the place of "owner
+review pending" in this date's entries on these assumptions, whose other rulings
+and conditions stand.
+- By 19:16, to Save keeping a label being typed, which changes part of A16:
+  "Accept the change (Recommended)" (not chosen: "Put it back"). So the part of
+  A16 that the entry "Save enters a rename as typed, the last typed winning"
+  changed is now his own decision.
+- By 19:18, to CORE-07.A30 to A36 and A38: "Accept them all (Recommended)", the
+  card saying "Recorded as your own review." (not chosen: "Add "Delete line"";
+  "Try them first"). It gave A38 in short: "Save and Export confirm a label
+  you're typing, as Enter would, with one Undo step".
+- By 19:20, to the part of A38 that card left out, two renames of one stop open
+  and typed in: "The last one typed wins (Recommended)", the card saying "Undo
+  brings the other text back. If either label is refused, neither goes in, and
+  focus moves to the refused one." (not chosen: "Allow only one at a time"). One
+  case does not do so yet, as A38 says: wish CORE-07.49.
+- By 19:20, to the rename box marked as of unknown language, and Join's reason
+  at the line limit, neither of which has an id: "Accept both (Recommended)",
+  the card saying "Not yet tested with a real screen reader, and the record says
+  so." (not chosen: "Undo one or both"). That test is still owed (A11Y-03).
+- By 19:18, to FEAT-04.A11 and A12: "Accept both (Recommended)" (not chosen:
+  "Speed 0 finishes at once"; "Match version 3's speeds").
+- By 19:18, to CORE-10.A36 to A41, CORE-11.A9, FEAT-08.A8 and CORE-07.A37:
+  "Accept them all (Recommended)", the card saying "The missing accessibility
+  scan is owed before this phase closes." (not chosen: "Change something"). It
+  described CORE-10.A37 and A41, CORE-11.A9 and FEAT-08.A8, and called the
+  others "mostly about testing". The scan is wish CORE-11.4.
+- By 19:18, to CORE-07's open question on criterion 2, whether Play, Save and
+  Export count as done "from the outline" at their own controls: "Yes, that
+  counts (Recommended)" (not chosen: "No, put them in the outline"). The
+  question is cleared in the item's file.
+CORE-10.A36, A37, A38, A39, A40 and A41 and CORE-11.A9 are not on main yet, so
+the Reviewed line below cannot name them. His review of each is given here; the
+stage that brings the id names it in its own Reviewed line and points here. The
+file does not say in which form the card put A41, which the orchestrator had
+changed by then (the entry "The orchestrator settles A36 to A41, three
+choices"). Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Reviewed:** CORE-07.A30, CORE-07.A31, CORE-07.A32, CORE-07.A33, CORE-07.A34,
+CORE-07.A35, CORE-07.A36, CORE-07.A37, CORE-07.A38, FEAT-04.A11, FEAT-04.A12,
+FEAT-08.A8
+**Deferred:** CORE-07, CORE-10, CORE-11
+
+## 2026-12-25 — PLAN-10 — The owner says carry on; building stops at 85%
+**Decision:** Building goes on at once and stops at 85% of the week's usage, in
+place of the rule that no builder starts while more than 5 points over the line,
+because the owner chose "Carry on now"; and the hand-written brief is allowed
+for two record slices more, by the orchestrator, owner review pending.
+**Rationale:** His card of 25 Dec 2026, by 19:16 (GMT), on the pause, as the
+orchestrator wrote it down (the same file and section as the entry above):
+"Carry on now", the card saying "Restarts at once and stops at 85% of the week.
+Cost: about 1 to 2 points an hour while building, shared with your other
+projects." It was not the recommended option (not chosen: "When usage is back
+near plan (Recommended)"; "Stay paused"). The card gave usage as 23%, all
+models, at 19:15. At 19:20 he typed: "Carry on now. My latest answers are in
+section 11 of JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md." The entry
+superseded is so in two parts only, its Pace line and the reach of its exception
+on briefs; the rest of it stands. The orchestrator's own additions to his word,
+owner review pending, from its log at 19:40, checked by Codex
+(`CODEX-DECISION-decisions-b4-r1.md`, D7):
+- It reads usage before every start, and every two hours, hourly above 75%.
+  Undo: the two-hourly reading alone.
+- It tells him at 50% and at 70%. Undo: tell him at 85% alone.
+- If Fable alone passes 60% it starts nothing new and asks him, since his other
+  projects share it. Undo: let the 85% alone stop the work.
+- At 85% it stops its background runner and asks the working writer to hand over
+  at its next safe point. Undo: he names another ceiling or pace.
+The exception to `verbs/orchestrate.md`, rule 3, covered the first record of
+PLAN-10 alone. It now covers this one and the next, his answers to the plans'
+questions, because `tools/brief.mjs` still refuses PLAN-10, a closed item. Rule
+1's reading is kept, and no item is invented. Taken at 19:40, on Codex's word to
+extend it by name (the same report, D4). Undo: the record waits for the tool.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** 2026-12-25 — PLAN-10 — How the orchestrator works on that word
+**Deferred:** none
+
+## 2026-12-25 — PLAN-10 — The owner gives the orchestrator every decision
+**Decision:** While the owner's word of 25 December stands, the orchestrator
+takes every decision, logs each with a grade for his review, and has Codex check
+them; Opus builds and Codex checks the work; because he asked for continuous
+development with it "taking all decision".
+**Rationale:** His words, typed on 25 Dec 2026 (GMT), as the orchestrators wrote
+them down in the lane folder; the session writing this did not see them typed.
+The first three, to the first orchestrator chat, are in
+`notes-archive-2026-12-25-0348.md`; the last three, to the present one, in
+`OWNER-WORDS-2026-12-25-this-chat.md`, copied from that chat's transcript.
+- About 03:10: "change of situation: design me a strategy to cope. I am going to
+  do the usage reset now. This means subsequently we should orchestrate with
+  fable, but build with opus (any effort is ok) and cross check regularly using
+  codex astra on max effort (not pro effort). there is no time limit for the
+  work. how should this be approached to achieve optimal performance on this
+  computer? I need continuous development with you taking all decision but
+  keeping a log of decisions for review, graded by importance. Please prepare a
+  prompt to execute the strategy. existing chats can finish off, but any work
+  done without codex should be thoroughly checked by codex astra (max effort)".
+- About 03:20: "good. do up to 7 codex rounds per issue. I will start a fresh
+  chat. it should take over and optimise all other chats".
+- About 03:28: "the orchestrator decisions should be checked with codex also, up
+  to 3 rounds."
+- At 03:32: the message of about 03:10 again, word for word, as far as "Please
+  prepare a prompt to execute the strategy", where it ends.
+- About 03:40: "usage reset, permissions bypassed".
+- About 03:42: "your recommendations supported on all matters, crack on".
+
+What they grant, as the orchestrator reads them: it takes each choice, those
+that were the owner's included, by the option it recommends; it logs each with a
+grade (A, look at this; B, worth a glance; C, routine), why and how to undo it;
+and Codex checks its decisions, three rounds at most, and the work, seven.
+What they do not grant, as it reads them:
+- landing a change to a floor file, which `tools/land.mjs` leaves to the owner:
+  the contract, the profile, the rules file, the brief, the installed tools and
+  verbs, harness settings, CI workflows. It may prepare one for him to merge;
+- a change to `v3/`, which is frozen;
+- spending money.
+Nor is a choice so taken the owner's review. The entries of this date for
+CORE-07, CORE-10, CORE-11, FEAT-04 and FEAT-08 say "owner review pending"; none
+has a Reviewed line. The checker counts an assumption as not reviewed once the
+entry that makes it is on main: three of these today (FEAT-04.A11 and A12,
+FEAT-08.A8), the others when their stages land.
+The log is a working paper outside the repository (`DECISIONS-LOG.md` in the
+lane folder). Its grade A rulings to 10:09 that still bear on the work are
+recorded in the entries of this date, on how the orchestrator works in the next.
+The decisions file is archived to 45 with this change, its oldest entries moved
+word for word by `tools/archive.mjs`, on the owner's "Yes, at each landing
+(Recommended)" (2026-12-21, CORE-20).
+Standards: record-only; house conventions, 80 characters for Markdown.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-25 — PLAN-10 — How the orchestrator works on that word
+**Decision:** An action that would leave a rule of the record or a tool's limit
+unmet is parked for the owner; Codex reads every stage before its gate, as
+`gpt-6-astra` at max until the owner merges the change to `gpt-6.3-astra`; the
+stages that rest on this record land after it; by the orchestrator, owner review
+pending, because the owner told it to take every decision.
+**Rationale:** The orchestrator's rulings on its own work that last, its grade A
+ones and four of grade B, taken between 03:20 and 10:09 GMT on 25 Dec 2026 on
+the words the entry above quotes, from its log and its strategy
+(`STRATEGY-2026-12-25-v2.md` in the lane folder), each checked by Codex:
+- Its limits. After three rounds with Codex its decision stands only where the
+  matter is its own to judge, and Codex's objection is quoted. Where Codex shows
+  a rule of the record or a tool's limit unmet, the action is parked under
+  "Needs you". Each choice that was the owner's is listed in the log, quotes his
+  word, and is made only through the project's own tools.
+- The work. Codex checks every stage before its gate, and everything built on 24
+  and 25 December without it. A grade A decision is checked before it is acted
+  on.
+- The second model. The rules file's line is to name `gpt-6.3-astra` at max, as
+  `project/model-policy.md` does. `tools/land.mjs` will not land a change to the
+  rules file, so it is prepared and checked as a pull request, after the first
+  four landings, for the owner to merge; until he does, every check runs
+  `gpt-6-astra` at max, as that file says. Not made: wish PLAN-10.2.
+- What waits for this record: the landings of FEAT-02, FEAT-03, FEAT-06, FEAT-09
+  and FEAT-10, the close of CORE-10's stage 5, and CORE-11's stages 2 and 3.
+- Wakes and starts. The number `verbs/orchestrate.md` asks for in its rule 7 is
+  150, for wakes and for starts alike. At either the orchestrator notifies the
+  owner, asks for one word, and goes on with the chats it has.
+- Codex runs at once. Four at most for the reading of finished work, two when a
+  landing's round is due within ten minutes, a landing's rounds first. Codex
+  objected: "I recommend keeping two until a measured four-run trial is logged".
+  The log's answer: four at once ran twice that night, each run ending in 7 to
+  14 minutes, none refused. Undo: back to two.
+- Reading and handing over. The orchestrator checks at source whatever it acts
+  on, not a report's first lines alone. A successor takes the notes only on the
+  keeper's hand-over, on its written word that it acts no more, or when the
+  owner moves it aside. A hand-over over 1,200 words is trimmed before a chat
+  reads it. The profile's Session line stays at 300k.
+- One exception to `verbs/orchestrate.md`, rule 3, for the brief of this record
+  alone. The rule makes a brief from `tools/brief.mjs`'s output; the tool
+  refuses PLAN-10, a closed item, so the orchestrator wrote that one by hand,
+  with rule 1's reading kept, and invented no item. Undo: stop this record
+  before it lands.
+Of grade B, recorded because they last:
+- Locks. The orchestrator alone takes or hands on the gate's lock and the
+  landing's, after a confirmed release; a lock is released by rewriting its
+  owner note, never by removing it.
+- Gates. `tools/land.mjs` keeps a green gate under the tree and main's commit
+  together, so a gate run before the landing ahead of it is in counts for
+  nothing after it: none is run ahead.
+- Its decisions of grades B and C go to Codex every two hours.
+- Pace. The line is an even spending of the week's allowance. No builder starts
+  while usage is more than 5 points over it; the landing in hand goes on.
+A blank line is added above the entry V3-CONFIRM in
+`project/decisions-2026-10.md`: without it `node tools/lanes.mjs union` refuses
+the file. No word there is changed.
+Standards: record-only; house conventions, 80 characters for Markdown.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-25 — PLAN-10 — The owner answers PLAN-10.A1 to A5 and Q1 to Q3
+**Decision:** PLAN-10.A1 to A5 stand; CORE-22 and CORE-23 are in Phase 8,
+CORE-23 after CORE-22, and wait for his word no longer; version 4.0 is not
+declared yet; because the owner answered so by card.
+**Rationale:** The owner's answers by card in the chat "Questions walkthrough"
+on 24 Dec 2026, each the label chosen, word for word as that chat wrote them
+down (the lane's JOE-ANSWERS-2026-12-24-questions-walkthrough.md; the session
+writing this did not see the cards), times local (GMT).
+- By 21:55, to A1 (the plan is numbered 10), A3 (FEAT-01 is cut in four), A4
+  (the save format's version goes up once, in FEAT-08) and A5 (an item may be
+  built on another's branch before that lands), each described on one card:
+  "Accept all four (Recommended)" (not chosen: "Step through them").
+- By 21:56, to Q1, whether Phase 8 includes version 3's missing controls
+  (CORE-22): "Yes, include it (Recommended)" (not chosen: "Not in Phase 8").
+- By 21:56, to Q2, whether authors may use their own pictures for heads and
+  markers (CORE-23): "Yes, after CORE-22 (Recommended)" (not chosen: "Not in
+  Phase 8").
+- A2, that both items join the phase, is settled by those two answers, as the
+  card before had told him.
+- By 21:56, to Q3, whether he declares version 4.0 finished (V40-01): "Not yet
+  (Recommended)" (not chosen: "Declare it now"). V40-01 stays his.
+These are his own reviews. They have no Reviewed line because PLAN-10 wrote its
+assumptions as prose, which that field cannot name. The phase's list of items is
+unchanged. Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-25 — CORE-07 — The orchestrator accepts A30 to A36
+**Decision:** CORE-07.A30 to A36, stage 6's choices for the outline, are
+accepted as built, A34 on one condition; Save keeps a rename typed and not yet
+entered; and stage 6 is not complete until its line in `src/editor/App.tsx` is
+in and checked; by the orchestrator, owner review pending, because the owner
+told it to take every decision.
+**Rationale:** A30 to A36 were taken at 04:50 GMT on 25 Dec 2026, the rest at
+the times given, on the owner's words "you taking all decision" and "your
+recommendations supported on all matters, crack on" (PLAN-10's entry of this
+date quotes them whole). Stage 6 brings the ids and each one's undo; it was not
+on main at 08274ae, so each ruling is written out:
+- A30: a stop's marker and pause are reached from the outline by "Stop
+  settings", which goes to the stop panel, so each setting lives in one place.
+- A31: from the outline a line can be made one-way or two-way, reversed, hidden
+  or shown, and joined; there is no "Delete line". The keys do what the pointer
+  can do, and no more.
+- A32: a point's lines stand in the outline, not in the stop panel, which leaves
+  out bends, and bends have lines too.
+- A33: a join runs from the point chosen first to the point chosen second, the
+  only direction the author has stated.
+- A34: F2 and "Rename stop" both rename; F2 acts on the row with focus, on any
+  route; the Points list and the outline may each hold a rename of one stop, the
+  last Enter winning, since closing one would throw away typed words. The
+  condition, from Codex's reading of 1c03421: cancelling one rename must not
+  take back the other's refusal. Stage 6 meets it before it lands; Codex found
+  the mend in place at 10359de.
+- A35: an open rename stays in sight when "Scene" is closed, so no typed label
+  is lost.
+- A36: Cmd or Ctrl with Space, Enter or a click adds a point's row to the choice
+  or takes it away, the usual way to choose several; on a route's row or "Scene"
+  those keys do nothing.
+Codex's third round on the orchestrator's log came to 110 agree, 15 change and
+none disagree; these seven rulings are among the 110
+(`CODEX-DECISION-strategy-v2-r3.md:114-120` in the lane folder). That was a
+reading of the rulings, not a review of the stage, which its landing gives.
+A condition apart from the assumptions, ruled at 04:10: stage 6 is not complete
+until its line in `src/editor/App.tsx`, which hands the outline the session's
+`withdraw`, is in and checked, since without it a cancelled rename's error can
+still be announced. That file is among CORE-11's paths, so it passes to CORE-07
+only in a brief whose `Expected paths:` line names it, with `node
+tools/lanes.mjs overlap` run again on the briefs then active. The condition is
+open: the line is in the branch at 69b853f, not yet on main.
+A ruling of 09:42, which changes one part of CORE-07.A16, reviewed by the owner
+in its first form: Save keeps a stop's label that is still being typed. Until
+now Save left out a rename typed and not yet entered, so closing afterwards lost
+it, which the Codex round of stage 6's landing called blocking. Save is to hold
+the typed text whenever it differs from the label, in the outline and in the
+Points list. The rest of A16 stands, and Open still drops typed text, as the
+owner chose. Undo: hold only a refused rename, as before, one rule and one test.
+Stage 6 brings the change, its assumption (CORE-07.A38 on the branch) and the
+end of wish CORE-07.2, which asked for it; until that lands the wish is open.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** CORE-07
+
+## 2026-12-25 — CORE-10 — The orchestrator settles A36 to A41, three choices
+**Decision:** CORE-10.A36 to A40 are accepted as built, A37 with a duty for
+stage 6; A41 is changed, so picture ids are made neutral before stage 5 lands;
+browsers not tried are named as limits; by the orchestrator, owner review
+pending, because the owner told it to take every decision.
+**Rationale:** Taken between 04:10 and 04:50 GMT on 25 Dec 2026 on the owner's
+words "you taking all decision" and "your recommendations supported on all
+matters, crack on" (PLAN-10's entry of this date quotes them whole). Stage 5
+brings the ids and each one's undo; it is not on main, so each ruling is written
+out:
+- A36: the gate opens exported pages from disk, as a viewer does.
+- A37: an exported page says it has failed only when its first frame cannot be
+  drawn. Three cases are left out: a later frame that fails; a first frame drawn
+  late, because the picture's box had no size when the page opened; and the
+  status "Playing animation", which may then be false. In each the picture is
+  blank or stops, and only the browser's console is told. This departs from
+  Nielsen 1 (status visible) and 9 (errors say what next). It is accepted for
+  stage 5 because the first frame is where a broken page shows itself, and a
+  later stop needs a fault in the player itself. The duty: stage 6 gives words
+  when a page stops, or a wish line says why not (CORE-10.5, widened here). The
+  exception may be relied on only once stage 5's own record names the three
+  cases, the departure and this duty. Undo: hold stage 5 until the words are
+  built.
+- A38: the exported page is one state of the browser run; the rest is journeys.
+- A39: the coverage feature `page-set` stays absent, an exported page being one
+  page with no link.
+- A40, the first of the three choices: the harness's own reading of a screenshot
+  is answered inside that state's setup, and the page's policy stays as a viewer
+  has it. So `tests/a11y/helpers.ts` is not changed for this, and criterion 4 is
+  not widened for stage 5.
+- A41, the second choice, had put neutral picture ids off to stage 6. Codex
+  showed that ids kept in a shared page can hold names, so they are made neutral
+  in stage 5, before it lands, and wish CORE-10.15, on that stage's branch, is
+  stage 5's to pay. Undo: go back to A41.
+- The third choice has no id: Firefox, Safari and a real screen reader are named
+  as limits of stage 5 and offered to the owner in "What to try". Undo: hold the
+  stage for a hand check in each.
+Codex, in its third round on the orchestrator's log, asked for A37's three cases
+and the departure; both are above. Standards: Nielsen 1 and 9, the departure
+named; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** CORE-10

@@ -158,3 +158,10 @@ Open question: None.
   (Recommended)" (A4 and A18), and no such look is recorded; "Accept, keep the
   wish (Recommended)" (A6); "Accept 80 MB (Recommended)" (A2 and A14). Wishes
   CORE-20.1 and CORE-20.3 to CORE-20.8 stay open.
+- 2026-12-27 — The owner has looked at Choose image, and accepts it. By card on
+  27 Dec 2026, by 12:40: "I've looked, it's fine", its text "The record will say
+  you looked and accepted it." He chose it against the recommended option, "Not
+  yet, leave it closed (Recommended)" (also not chosen: "I want something
+  changed"). It puts right the note above of this date, which says that no look
+  by him is recorded, and completes "Accept, I'll look in preview 51
+  (Recommended)" (A4 and A18).

@@ -42,14 +42,15 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-26
+Updated: 2026-12-27
 
 Next step: stage 2, what the lead uncovered staying so. It is built on the
 branch feat-03/stage-2, over an older main, all but the exported page's frame
 test, which waits for FEAT-08's stage 2. No project can hold a reveal before
 that stage. Before it or this item's stage 3, whichever lands first, a reveal is
-kept within three flashes a second (FEAT-03.6, FEAT-03.A11). A reveal under the
-camera is recorded (`under-the-camera` in the module's scenes).
+kept within three flashes a second, under the limit shared with areas and
+effects: the owner's answer of 27 Dec (FEAT-03.6). A reveal under the camera is
+recorded (`under-the-camera` in the module's scenes).
 
 Open question: None.
 
@@ -102,3 +103,8 @@ Open question: None.
 - 2026-12-26 — That close of 25 December was over an older main and never
   landed. Stage 1 is closed again on main at d8de58c, with the reveal and the
   camera proved together by a recorded scene, as the note of 2026-12-24 asks.
+- 2026-12-27 — The owner, by card, word for word: to FEAT-03.A11, a reveal under
+  the shared limit of three flashes a second, "Yes, the same limit
+  (Recommended)", its text "Built before any viewer can see a reveal. Cost: a
+  little more to build, and a very quick back-and-forth route may look slower or
+  softer than you set it."
