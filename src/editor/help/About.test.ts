@@ -1,0 +1,311 @@
+// CORE-11 stage 2: Help's About and Privacy as they draw (react-dom/server, no page), and the version they are handed:
+// asked for once, told once, and never another version's. What a browser does with them is the page's to prove (the
+// journey help-about-and-privacy, tests/a11y/project.mjs).
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+import type { Project } from '../../adapters/io/format';
+import { decodeHeader, png, RETIRED_WORDS } from '../../adapters/io/fixtures';
+import { openProject } from '../../adapters/io/open';
+import { saveProject } from '../../adapters/io/save';
+import { openDatabase, type Store as Database } from '../../adapters/storage/indexeddb';
+import { STORES } from '../../adapters/storage/names';
+import { createRecovery } from '../../adapters/storage/recovery';
+import { fakeIndexedDb, memoryLocks } from '../../adapters/storage/standins';
+import { newRoute, newScene } from '../../core/model/scene';
+import { addPoint } from '../canvas/commands';
+import { createHtmlExporter, HTML_WORDS } from '../export/htmlExporterLogic';
+import { OFFER_WORDS } from '../recovery/offerLogic';
+import { holdForVisit } from '../shell/held';
+import { Help } from '../shell/Help';
+import { createStore } from '../store/store';
+import { About, Privacy } from './About';
+import { keepVersion, VERSION_LIMIT_MS, type PageVersion } from './version';
+import { ABOUT_WORDS, PRIVACY_WORDS, versionWords } from './words';
+
+const OPEN = 'd3496716febe8f14f8ab920e2070c482a55351e8';
+const NEWER = '852ab8d16806a8092b291c5fc063b1814ad6242c';
+const RECORD = { version: '4.0.0-preview.67', source: OPEN };
+const nothing = (): void => undefined;
+const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const about = (version: PageVersion) =>
+  renderToStaticMarkup(createElement(About, { version: holdForVisit(version) }));
+
+/** The paragraph about the browser's own copy. */
+const copyWords = () => PRIVACY_WORDS.paragraphs.find((words) => words.includes(OFFER_WORDS.title)) ?? '';
+
+/** A project of one route and one picture, told from another's by its name and its picture's width. */
+function project(name: string, width: number): Project {
+  let n = 0;
+  const id = () => `${name}${String((n += 1))}`;
+  return { scene: { ...newScene(id), routes: [newRoute(id)] },
+    images: [{ id: `${name}-picture`, type: 'image/png', bytes: png(width, 30) }] };
+}
+
+/** An editor just loaded: its project's store, and Export HTML's rule over it. */
+function editor(held: Project) {
+  let n = 0;
+  const store = createStore({ project: held, nextId: () => `new-${String((n += 1))}` });
+  const exporter = createHtmlExporter({
+    store, announce: nothing, withdraw: nothing, canPlay: () => true, enterDraft: () => true,
+    player: { read: () => '', take: () => Promise.resolve('') }, download: nothing, now: () => new Date(0),
+  });
+  const kept = () => ({
+    title: exporter.read().title, language: exporter.read().language, undo: store.getState().undo !== null,
+    redo: store.getState().redo !== null,
+  });
+  return { store, exporter, kept };
+}
+
+/** A browser's storage and locks, a recovery for each tab, and its refusing to write a session or delete a picture. */
+async function browser() {
+  const database = await openDatabase(fakeIndexedDb().factory);
+  let refuses = false, keepsPictures = false;
+  const store: Database = { ...database, put: async (name, key, value) => {
+    if (refuses && name === STORES.sessions) throw new Error('QuotaExceededError');
+    await database.put(name, key, value);
+  }, delete: async (name, key) => {
+    if (keepsPictures && name === STORES.images) throw new Error('UnknownError');
+    await database.delete(name, key);
+  } };
+  const locks = memoryLocks();
+  return {
+    recoveryOf: () => createRecovery({ store, locks, decode: decodeHeader }),
+    refuse: (on: boolean) => { refuses = on; },
+    keepPictures: () => { keepsPictures = true; },
+    kept: async () => [await database.keys(STORES.sessions), await database.keys(STORES.images)].map((k) => k.length),
+  };
+}
+
+describe('which version is open, in words', () => {
+  it('gives the number and the build when the number is known', () => {
+    expect(versionWords({ version: '4.0.0-preview.67', commit: OPEN }))
+      .toBe('Version 4.0.0-preview.67, build d349671.');
+  });
+
+  it('gives the build alone otherwise, why, and what to do', () => {
+    const words = versionWords({ version: null, commit: OPEN });
+    expect(words).toMatch(/^This is build d349671\. Its version number is not known: your browser may be showing an /);
+    expect(words).toMatch(/When you have finished working, .*reload the page to check\. /);
+  });
+
+  // Saving keeps the project alone, so "save, then reload" lost a title and a language not yet exported.
+  it('advises a reload only once the work is finished, and names what a save and a reload lose', async () => {
+    const before = editor(project('A', 40));
+    const route = before.store.getState().project.scene.routes[0]?.id ?? '';
+    before.store.dispatch(addPoint(route, { x: 0.5, y: 0.5, kind: 'stop' }));
+    before.store.dispatch(addPoint(route, { x: 0.6, y: 0.5, kind: 'stop' }));
+    before.store.undo();
+    before.exporter.retitle('Taith yr afon');
+    before.exporter.choose('cy');
+    expect(before.kept()).toEqual({ title: 'Taith yr afon', language: 'cy', undo: true, redo: true });
+    const version = keepVersion(OPEN, () => Promise.reject(new Error('offline')));
+    await vi.waitFor(() => { expect(version.read().waiting).toBeUndefined(); });
+
+    const saved = await saveProject(before.store.getState().project, decodeHeader);
+    if (!saved.ok) throw new Error('not saved');
+    const opened = await openProject(saved.bytes, decodeHeader);
+    if (!opened.ok) throw new Error('not opened');
+    const after = editor(project('B', 40));
+    after.store.open(opened.project);
+    expect(after.store.getState().project.scene).toEqual(before.store.getState().project.scene);
+    expect(after.kept()).toEqual({ title: HTML_WORDS.untitled, language: 'en', undo: false, redo: false });
+
+    const [advice = '', lost = ''] = versionWords(version.read()).split(/(?=A reload )/);
+    expect(advice).toMatch(new RegExp('^This is build d349671\\. .*\\. When you have finished working, ' +
+      'save your project and export anything you need, then reload the page to check\\. $'));
+    expect(lost).toContain(`page title and language you set for ${HTML_WORDS.button}`);
+    expect(lost).toContain('does not keep, including'); // the video format and the single-key switch go back too
+    expect(lost).toMatch(/the steps you could undo or redo\.$/);
+  });
+
+  it('gives the build alone while the number is awaited: no wait shown, no reason and nothing to do', () => {
+    expect(versionWords({ version: null, commit: OPEN, waiting: true }))
+      .toBe('This is build d349671.');
+  });
+
+  it('claims nothing when the build is not known either', () => {
+    expect(versionWords({ version: null, commit: null })).toBe('The version of this page is not known.');
+  });
+});
+
+describe('the page’s version, held', () => {
+  it('is its build at once and its number once the site answers, told once', async () => {
+    const load = vi.fn(() => Promise.resolve(RECORD));
+    const version = keepVersion(OPEN, load);
+    const told = vi.fn();
+    version.subscribe(told);
+    expect(version.read()).toEqual({ version: null, commit: OPEN, waiting: true });
+    await vi.waitFor(() => { expect(told).toHaveBeenCalledTimes(1); });
+    expect(version.read()).toEqual({ version: '4.0.0-preview.67', commit: OPEN });
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['another version’s record', () => Promise.resolve({ ...RECORD, source: NEWER })],
+    ['no record', () => Promise.resolve(null)],
+    ['a failure', () => Promise.reject(new Error('offline'))],
+  ])('stays its build after %s, and tells once that the wait is over, not before', async (_, load) => {
+    const version = keepVersion(OPEN, load);
+    const told = vi.fn();
+    version.subscribe(told);
+    expect(versionWords(version.read())).not.toMatch(/reload/);
+    await new Promise((resolve) => { setTimeout(resolve, 0); });
+    expect(version.read()).toEqual({ version: null, commit: OPEN });
+    expect(versionWords(version.read())).toMatch(/reload the page to check\. /);
+    expect(told).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits, with no advice to reload, for as long as a good answer is held', async () => {
+    let letGo: (record: unknown) => void = nothing;
+    const version = keepVersion(OPEN, () => new Promise((resolve) => { letGo = resolve; }));
+    await new Promise((resolve) => { setTimeout(resolve, 0); });
+    expect(versionWords(version.read())).toBe('This is build d349671.');
+    letGo(RECORD);
+    await vi.waitFor(() => {
+      expect(versionWords(version.read())).toBe('Version 4.0.0-preview.67, build d349671.');
+    });
+  });
+
+  it('waits for a time of its own, by which the browser run tells it from the player’s 30 s', () => {
+    expect(VERSION_LIMIT_MS).toBeGreaterThan(0);
+    expect(VERSION_LIMIT_MS).not.toBe(30_000); // PLAYER_LIMIT_MS, tests/a11y/project.mjs
+  });
+
+  it('asks the site nothing when the page does not know its own build', () => {
+    const load = vi.fn(() => Promise.resolve(RECORD));
+    expect(keepVersion('', load).read()).toEqual({ version: null, commit: null });
+    expect(load).not.toHaveBeenCalled();
+  });
+});
+
+describe('About, as it draws', () => {
+  it('is a section headed About with the version, the licence and its links', () => {
+    const html = about({ version: '4.0.0-preview.67', commit: OPEN });
+    expect(html).toMatch(/<section[^>]*aria-labelledby="help-about"[^>]*><h3 id="help-about">About<\/h3>/);
+    expect(html).toContain('Version 4.0.0-preview.67, build d349671.');
+    expect(html).toContain(escape(ABOUT_WORDS.licence));
+    expect(html.match(/<a /g)).toHaveLength(ABOUT_WORDS.links.length);
+  });
+
+  it('leads only to the project’s home, in a new tab that the link’s own words name and that cannot reach back', () => {
+    const links = [...about({ version: null, commit: OPEN }).matchAll(/<a ([^>]*)>([^<]*)<\/a>/g)];
+    expect(links.map((m) => m[2])).toEqual(ABOUT_WORDS.links.map(({ words }) => words));
+    for (const [, attributes, words] of links) {
+      expect(attributes).toMatch(/href="https:\/\/github\.com\/djDAOjones\/route-plotter(\/blob\/main\/[A-Z_]+\.md)?"/);
+      expect(attributes).toContain('target="_blank"');
+      expect(attributes).toContain('rel="noopener noreferrer"');
+      expect(words).toMatch(/\(opens in a new tab\)$/);
+    }
+  });
+});
+
+describe('Privacy, as it draws', () => {
+  it('is a section headed Privacy, each of its paragraphs drawn once', () => {
+    const html = renderToStaticMarkup(createElement(Privacy));
+    expect(html).toMatch(/<section[^>]*aria-labelledby="help-privacy"[^>]*><h3 id="help-privacy">Privacy<\/h3>/);
+    expect([...html.matchAll(/<p>([^<]*)<\/p>/g)].map((m) => m[1])).toEqual(PRIVACY_WORDS.paragraphs.map(escape));
+  });
+
+  it('says of a shared HTML page what Export HTML says, and names the saved sessions as the offer does', () => {
+    expect(PRIVACY_WORDS.paragraphs).toContain(`Export HTML makes a page that you can share. ${HTML_WORDS.sharing}`);
+    expect(PRIVACY_WORDS.paragraphs.filter((words) => words.includes(`“${OFFER_WORDS.title}”`))).toHaveLength(1);
+  });
+
+  it('says that a saved project holds the project’s settings, not the editor’s', () => {
+    expect(PRIVACY_WORDS.paragraphs.join(' ')).toContain('routes, labels, timings and project settings');
+  });
+
+  it('says every way the browser’s copy can go, and what to do to keep the work', () => {
+    const kept = copyWords();
+    for (const way of ['discard it there', 'clear the browser’s data', 'open another project in the same tab',
+      'the browser may also remove it', 'use Save project']) expect(kept).toContain(way);
+  });
+
+  it('says that an earlier project’s copy stays when a write of the next one’s is refused, as it does', async () => {
+    const { recoveryOf, refuse } = await browser();
+    const [first, second] = [project('a', 40), project('b', 41)];
+    // One tab: the first project's copy is written, then the second's in its place, refused, then taken. Both by
+    // recovery's own `write`: opening a project and changing it, which lead to one, are not done here.
+    const tab = recoveryOf();
+    await tab.start('tab');
+    await tab.write(first, 1);
+    refuse(true);
+    await expect(tab.write(second, 2)).rejects.toThrow('QuotaExceededError');
+    await tab.stop();
+    const next = recoveryOf();
+    const left = await next.restore('tab');
+    expect(left.ok && left.project).toEqual(first);
+    refuse(false);
+    await next.write(second, 3);
+    await next.stop();
+    const replaced = await recoveryOf().restore('tab');
+    expect(replaced.ok && replaced.project).toEqual(second);
+
+    expect(copyWords()).toContain('this browser tries to keep a copy');
+    expect(copyWords()).toContain('If the browser cannot save the newer copy, the older one stays');
+  });
+
+  it('promises no copy where there may be none: a first write refused leaves nothing to list or open', async () => {
+    const { recoveryOf, refuse } = await browser();
+    const tab = recoveryOf();
+    await tab.start('tab');
+    refuse(true);
+    await expect(tab.write(project('a', 40), 1)).rejects.toThrow('QuotaExceededError');
+    await tab.stop();
+    expect(await recoveryOf().offers()).toEqual([]);
+    expect((await recoveryOf().restore('tab')).ok).toBe(false);
+
+    expect(copyWords()).toContain(`any copy it finds is listed under “${OFFER_WORDS.title}”`);
+    expect(copyWords()).toContain('anyone who uses this browser after you may be able to open a copy it has kept');
+    expect(copyWords()).not.toMatch(/it is offered|can open it/);
+  });
+
+  it('says that a copy open in another tab is not listed, as it is not until that tab lets it go', async () => {
+    const { recoveryOf } = await browser();
+    const [tab, other] = [recoveryOf(), recoveryOf()];
+    await tab.start('tab');
+    await tab.write(project('a', 40), 1);
+    expect(await other.offers()).toEqual([]);
+    expect((await other.restore('tab')).ok).toBe(false);
+    await tab.stop();
+    expect(await other.offers()).toMatchObject([{ kind: 'restorable', id: 'tab' }]);
+
+    expect(copyWords()).toContain('unless it is open in another tab');
+  });
+
+  it('says picture data may remain after Discard or a newer copy, as it does if a delete is refused', async () => {
+    const { recoveryOf, keepPictures, kept } = await browser();
+    const tab = recoveryOf();
+    await tab.start('tab');
+    await tab.write(project('a', 40), 1);
+    keepPictures();
+    expect(await tab.write(project('b', 41), 2)).toEqual({ ok: true });
+    await tab.stop();
+    expect(await kept()).toEqual([1, 2]); // one session, the newer; its picture and the older one's
+    expect(await recoveryOf().discard('tab')).toEqual({ ok: true });
+    expect(await kept()).toEqual([0, 2]); // no session, both pictures
+
+    expect(copyWords()).toContain('Discard removes the saved session, and a newer copy replaces it, but data from ' +
+      'its pictures may remain in this browser if the browser refuses to delete it.');
+    expect(copyWords()).not.toMatch(/copy stays in this browser until|cleared later|in the end/);
+  });
+
+  it('uses none of the retired words', () => {
+    const all = [...PRIVACY_WORDS.paragraphs, ABOUT_WORDS.licence, ...ABOUT_WORDS.links.map(({ words }) => words),
+      versionWords({ version: null, commit: OPEN })];
+    for (const words of all) expect(words).not.toMatch(RETIRED_WORDS);
+  });
+});
+
+describe('Help with its sections', () => {
+  it('draws them after its switch, inside the dialog, and nothing of them while it is closed', () => {
+    const draw = (open: boolean) => renderToStaticMarkup(createElement(Help, {
+      opener: { current: null }, open, onClose: nothing, mac: true, singleKeys: holdForVisit(true),
+    }, createElement(Privacy)));
+    const html = draw(true);
+    expect(html).toContain('id="single-keys"'); // a missing switch is at -1, which anything comes after
+    expect(html.indexOf('id="help-privacy"')).toBeGreaterThan(html.indexOf('id="single-keys"'));
+    expect(draw(false)).not.toContain('help-privacy');
+  });
+});
