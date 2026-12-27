@@ -8,6 +8,10 @@
      items the canon record shipped before the migration, in v3's form;
      their why is in the frozen canon decision log (history.md). -->
 
+## Phase 8 — features as modules — the owner's word of 2026-12-24 (PLAN-10)
+
+- LAND-01 — the landing tool finishes its cleanup where GitHub had closed the pull request first, and still stops where it is open or cannot be read; `tools/land.mjs` now differs from pm-skills 5.1.8's, by a pull request the owner alone merges (2026-12-27) — see decisions
+
 ## pm-skills 5.1.8 — the owner's word of 2026-12-23
 
 - REFRESH-517 — the project runs pm-skills 5.1.8, canon's build fbc7483, from 5.1.4: the stamp, seven tools and four verbs replaced and canon's model policy added; a close records its run of the gate and the landing reads that record again before it publishes; the accessibility pack's four tools kept by decision; no settings file changed (2026-12-24) — see decisions

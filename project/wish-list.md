@@ -308,3 +308,5 @@
 - FEAT-03.8 — The assessment of the heading's move into `src/core/timing/heading.ts` under the abstraction plan's §16.1 (the entry "The lead's heading moves into the core", 2026-12-24) leaves out the evidence from Git's history that its second question asks for, "Same reason to change?" (Codex, a named limit at stage 1's landing) — (from: FEAT-03, 2026-12-26)
 - FEAT-09.8 — Faint bands still show in a soft edge of reach 14 at zoom 16 (the entry "Stage 1 mended: a fade that stays smooth enlarged", 2026-12-25; Codex, a named limit at stage 1's landing) — (from: FEAT-09, 2026-12-26)
 - FEAT-09.9 — FEAT-09 Markdown passes 80 chars — (from: FEAT-09, 2026-12-26)
+- LAND-01.1 — `tools/land.mjs` differs from the file pm-skills 5.1.8 installed: at the next refresh keep the mend by a `Migration edit` line, or drop it by decision where the new build has its own — (from: LAND-01, 2026-12-27)
+- LAND-01.2 — After a refused closing the landing tool reads the pull request once: if a landing's log shows GitHub still saying open for a moment, let it read again after a short wait; until then `land` run again finishes — (from: LAND-01, 2026-12-27)
