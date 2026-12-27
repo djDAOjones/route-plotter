@@ -70,7 +70,7 @@
 - GATE-07 — the full check takes six browser tests at once on the Mac, about 18 minutes where it took 73, with no test, limit or result changed; GitHub keeps one at a time, by pull request (2026-12-17) — see decisions
 - GATE-08 — GitHub's run of the gate takes four browser tests at once, about 20 minutes where it took 70, with no test or limit changed; one check now waits for a section to finish opening before it looks, by pull request (2026-12-17) — see decisions
 - CORE-19 — the settings say only what is drawn: Trail length ends at 80% and Tint at 60%, saved values past them lowered on opening, Marker turns waiting for drawn pictures; every slider shows its number; a stretch of line can be hidden, as with v3's "None", by pull request (2026-12-21) — see decisions
-- CORE-20 — an author starts from their own map: Choose image makes a PNG, JPEG or WebP the background as one undo step, autosaved and recovered, refused in words when it cannot be used, by pull request (2026-12-27) — see decisions
+- CORE-20 — an author starts from their own map: Choose image makes a PNG, JPEG or WebP the background as one undo step, autosaved and recovered, refused in words when it cannot be used, by pull request (2026-12-22) — see decisions
 - CORE-21 — a project or a browser session an earlier v4 preview saved opens in a later one, each field it lacks at its default; a newer file is refused in its own words, and any file opened can be saved, by pull request (2026-12-27) — see decisions
 
 ## The progress page's criteria — the owner's word of 2026-12-03
