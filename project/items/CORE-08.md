@@ -29,8 +29,9 @@ The owner chose "The core works end to end (Recommended)" as what makes v4 relea
 - [x] Stage 2: a frozen scene into frames, nothing on the page
 - [x] Stage 3: Export video on the page
 - [x] Stage 4: aspect presets and what to include; the preview turns white behind the route, as in the video, with Show image off and for a project with no picture
-- Stage 5: struck by the owner on 24 December 2026; CORE-07 built Save project
 - [ ] Stage 6: the close: one scripted run to export, held lines, records
+
+Stage 5 was struck by the owner on 24 December 2026; CORE-07 built Save project.
 
 Tick a stage in the commit that lands it on main.
 
@@ -532,3 +533,8 @@ drawn and encoded at 1920 by 1080.
   "Strike it (Recommended)"; to CORE-08.A30, "Hide everywhere (Recommended)"; to
   A31, "Accept as built (Recommended)"; to A29 and A32 to A35, "Accept all five
   (Recommended)". The decision of that day holds the whole.
+- 2026-12-27 — The struck stage 5 is a sentence under the Stages list, no longer
+  a bullet in it: the progress page counts every bullet there as a stage, so it
+  read "4 of 6 stages built" with one that will never be. It now counts five.
+  The owner asked by chat on 27 Dec 2026, of that page: "appears stuck for some
+  items, can you fix". No stage, criterion or scope changes.
