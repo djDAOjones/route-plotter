@@ -65,6 +65,7 @@
 - CORE-12 — a new route shows the core: the route and points lists, reordered by drag, keys and buttons, a point along its own run; Line and Lead for the route; Marker, Label and Pause for one or many stops, with "As route" and Reset to route; the scene's Background, Timing and Export; 15 controls on a new route; the preview first on narrow screens, by pull request (2026-12-17) — see decisions
 - GATE-07 — the full check takes six browser tests at once on the Mac, about 18 minutes where it took 73, with no test, limit or result changed; GitHub keeps one at a time, by pull request (2026-12-17) — see decisions
 - GATE-08 — GitHub's run of the gate takes four browser tests at once, about 20 minutes where it took 70, with no test or limit changed; one check now waits for a section to finish opening before it looks, by pull request (2026-12-17) — see decisions
+- CORE-19 — the settings say only what is drawn: Trail length ends at 80% and Tint at 60%, saved values past them lowered on opening, Marker turns waiting for drawn pictures; every slider shows its number; a stretch of line can be hidden, as with v3's "None", by pull request (2026-12-27) — see decisions
 
 ## The progress page's criteria — the owner's word of 2026-12-03
 
