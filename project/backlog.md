@@ -66,6 +66,7 @@
 ### Phase 8 — features as modules — the owner's word of 2026-12-24 (PLAN-10)
 
 - [~] FEAT-08 — The place added features are kept, checked and drawn — step: Routine build — since 2026-12-24 — (from: PLAN-6, 2026-11-18)
+- [ ] MODEL-01 — The rules file names the second model as the model policy does — step: Record-only — since 2026-12-27 — (from: PLAN-10, 2026-12-25)
 - [~] CORE-11 — Help, diagnostics and the privacy notice — step: Routine build — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
 - [~] FEAT-04 — The crowd — step: Routine build — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
 - [~] FEAT-09 — Line glow — step: Routine build — since 2026-12-24 — (from: PLAN-6, 2026-11-18)

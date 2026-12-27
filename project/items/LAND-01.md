@@ -32,9 +32,8 @@ pull request is closed and finish. Authors see nothing.
 
 Updated: 2026-12-27
 
-Next step: None; the owner's merge of the pull request finishes the item. The
-two criteria left unticked are met there: the pull request open, green in CI and
-merged by him, and the commit check run on the close commit.
+Next step: None; the owner has merged the pull request. The two criteria left
+unticked are to be ticked with their evidence (LAND-01.4).
 
 Open question: None.
 
@@ -57,3 +56,7 @@ Open question: None.
   date. The owner's instruction for this item still in force is his choice by
   card of 27 Dec 2026, "Accept all three (Recommended)", whose first part was
   this mend, next, as a pull request only he can merge.
+- 2026-12-27 — The owner merged pull request 313 himself at 12:42 (43148686, a
+  merge commit). Asked by card whether he would, he typed under Other: "I will
+  but step me through". Not verified: the mend against GitHub's real refusal,
+  which no landing has met since (LAND-01.3).
