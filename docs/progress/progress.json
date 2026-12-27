@@ -1,14 +1,14 @@
 {
- "asOf": "2026-12-26T05:10:08Z",
- "commit": "455297c",
+ "asOf": "2026-12-27T12:38:14Z",
+ "commit": "d6c37ba",
  "summary": {
-  "v4Items": 60,
-  "v4Done": 34,
-  "v4InProgress": 14,
+  "v4Items": 61,
+  "v4Done": 37,
+  "v4InProgress": 12,
   "v4SignOff": 3,
   "v4ToDo": 9,
-  "shipped": 106,
-  "open": 30
+  "shipped": 109,
+  "open": 28
  },
  "phases": [
   {
@@ -1338,11 +1338,11 @@
     {
      "id": "CORE-19",
      "name": "The six untrue controls and the sliders' number",
-     "status": "In progress",
-     "done": null,
-     "since": "2026-12-17",
+     "status": "Done",
+     "done": "2026-12-27",
+     "since": null,
      "criteria": {
-      "met": 7,
+      "met": 8,
       "total": 8,
       "shown": [
        {
@@ -1375,7 +1375,7 @@
        }
       ],
       "process": {
-       "met": 0,
+       "met": 1,
        "total": 1
       }
      },
@@ -1384,11 +1384,11 @@
     {
      "id": "CORE-20",
      "name": "Choose image: start from your own map",
-     "status": "In progress",
-     "done": null,
-     "since": "2026-12-21",
+     "status": "Done",
+     "done": "2026-12-27",
+     "since": null,
      "criteria": {
-      "met": 6,
+      "met": 7,
       "total": 7,
       "shown": [
        {
@@ -1417,7 +1417,7 @@
        }
       ],
       "process": {
-       "met": 0,
+       "met": 1,
        "total": 1
       }
      },
@@ -1426,36 +1426,36 @@
     {
      "id": "CORE-21",
      "name": "Older files open, anything missing at its default",
-     "status": "In progress",
-     "done": null,
-     "since": "2026-12-21",
+     "status": "Done",
+     "done": "2026-12-27",
+     "since": null,
      "criteria": {
-      "met": 0,
+      "met": 6,
       "total": 6,
       "shown": [
        {
-        "text": "A v4 file of any version from 1 to this preview's opens; each scene field it lacks, at any depth (a route's, a stop's, a line's, a group of settings), takes the default its declaration holds, with no second list of fields.",
-        "met": false
+        "text": "A v4 file of any version from 1 to this preview's opens; each scene field it lacks, at any depth (a route's, a stop's, a line's, a group of settings), takes the default its declaration holds, with no second list of fields. older.test.ts \"opens, and equals the same project saved by this preview\" and \"a field a route lacks, or a stop, takes its default\"; fill.test.ts \"gives each absent field its default at every depth\".",
+        "met": true
        },
        {
-        "text": "A value the file holds outside its range is refused as before; an id or a reference it lacks, which has no default, is refused as before; so is a file lacking its format's mark (`app`, `format`, `version`).",
-        "met": false
+        "text": "A value the file holds outside its range is refused as before; an id or a reference it lacks, which has no default, is refused as before; so is a file lacking its format's mark (`app`, `format`, `version`). older.test.ts \"is still refused for a field it holds outside its range, or an id it lacks\" and \"keeps the format’s mark its own\".",
+        "met": true
        },
        {
-        "text": "A file of a newer version than this preview's is refused whole, in words that say a newer preview of Route Plotter v4 made it.",
-        "met": false
+        "text": "A file of a newer version than this preview's is refused whole, in words that say a newer preview of Route Plotter v4 made it. older.test.ts \"is refused whole, in words that say a newer Route Plotter made it\"; open.test.ts \"an older v4 save format opens; a newer one is refused\".",
+        "met": true
        },
        {
-        "text": "A session an earlier preview kept in the browser restores the same way.",
-        "met": false
+        "text": "A session an earlier preview kept in the browser restores the same way. recovery.test.ts \"restores a session an earlier preview kept, each field it lacks at its default\".",
+        "met": true
        },
        {
-        "text": "A file opened, saved and opened again is the same project, saved in this preview's version; a file that, filled, Save would refuse is refused by Open, so any file opened can be saved.",
-        "met": false
+        "text": "A file opened, saved and opened again is the same project, saved in this preview's version; a file that, filled, Save would refuse is refused by Open, so any file opened can be saved. older.test.ts \"opens, saves as this preview’s format, and opens again the same\" and \"is refused in its own words when filled it would pass the limit\".",
+        "met": true
        },
        {
-        "text": "v3 files go to v3's message as before (Q14).",
-        "met": false
+        "text": "v3 files go to v3's message as before (Q14). open.test.ts \"a v3 file is refused, naming v3 and where to open it (Q14)\".",
+        "met": true
        }
       ],
       "process": {
@@ -1562,7 +1562,7 @@
      },
      "stages": {
       "built": 4,
-      "total": 6,
+      "total": 5,
       "list": [
        {
         "text": "Stage 1: the frame plan and the encoder, nothing on the page",
@@ -1579,10 +1579,6 @@
        {
         "text": "Stage 4: aspect presets and what to include; the preview turns white behind the route, as in the video, with Show image off and for a project with no picture",
         "built": true
-       },
-       {
-        "text": "Stage 5: struck by the owner on 24 December 2026; CORE-07 built Save project",
-        "built": false
        },
        {
         "text": "Stage 6: the close: one scripted run to export, held lines, records",
@@ -1738,6 +1734,44 @@
        }
       ]
      }
+    },
+    {
+     "id": "LAND-01",
+     "name": "The landing tool finishes where GitHub closed the pull request first",
+     "status": "In progress",
+     "done": null,
+     "since": "2026-12-26",
+     "criteria": {
+      "met": 0,
+      "total": 7,
+      "shown": [
+       {
+        "text": "Where GitHub has already closed the pull request when the tool asks, the tool says so, finishes its cleanup and ends as any landing does, exit 0.",
+        "met": false
+       },
+       {
+        "text": "Where GitHub refuses and the pull request is still open, or its state cannot be read, the tool still stops and names the refusal, as today.",
+        "met": false
+       },
+       {
+        "text": "Nothing the tool checks before its push is changed or weakened: the diff touches only the closing of the pull request.",
+        "met": false
+       },
+       {
+        "text": "Each of those cases is run against a stand-in for `gh`, the first seen to fail before the mend. The pull request says how, since the repository holds no test of that file and its gate runs the record checker alone for a change to `tools/`.",
+        "met": false
+       },
+       {
+        "text": "It is prepared as a pull request, checked by Codex read-only as `project/model-policy.md` says and green in CI, and the owner alone merges it. It is never landed by the tool, whose floor leaves `tools/` to him.",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 2
+      }
+     },
+     "stages": null
     },
     {
      "id": "CORE-11",
@@ -3012,8 +3046,13 @@
   },
   {
    "date": "2026-12-26",
-   "open": 30,
+   "open": 31,
    "shipped": 106
+  },
+  {
+   "date": "2026-12-27",
+   "open": 28,
+   "shipped": 109
   }
  ]
 }
