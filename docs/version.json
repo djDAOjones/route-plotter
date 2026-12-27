@@ -1,17 +1,18 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.74",
-  "preview": 74,
-  "source": "d6c37ba6b6a2438e29f640b95bef6420841803a5",
-  "published": "2026-12-27T12:40:34Z",
+  "version": "4.0.0-preview.75",
+  "preview": 75,
+  "source": "a4b8c0d3655152c8503d3d1baa00069c1601e4aa",
+  "published": "2026-12-27T18:44:33Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
-    "CORE-19 — the settings say only what is drawn: Trail length ends at 80% and Tint at 60%, saved values past them lowered on opening, Marker turns waiting for drawn pictures; every slider shows its number; a stretch of line can be hidden, as with v3's \"None\", by pull request (2026-12-27)",
-    "CORE-20 — an author starts from their own map: Choose image makes a PNG, JPEG or WebP the background as one undo step, autosaved and recovered, refused in words when it cannot be used, by pull request (2026-12-27)",
-    "CORE-21 — a project or a browser session an earlier v4 preview saved opens in a later one, each field it lacks at its default; a newer file is refused in its own words, and any file opened can be saved, by pull request (2026-12-27)"
+    "LAND-01 — the landing tool finishes its cleanup where GitHub had closed the pull request first, and still stops where it is open or cannot be read; `tools/land.mjs` now differs from pm-skills 5.1.8's, by a pull request the owner alone merges (2026-12-27)",
+    "CORE-19 — the settings say only what is drawn: Trail length ends at 80% and Tint at 60%, saved values past them lowered on opening, Marker turns waiting for drawn pictures; every slider shows its number; a stretch of line can be hidden, as with v3's \"None\", by pull request (2026-12-21)",
+    "CORE-20 — an author starts from their own map: Choose image makes a PNG, JPEG or WebP the background as one undo step, autosaved and recovered, refused in words when it cannot be used, by pull request (2026-12-22)",
+    "CORE-21 — a project or a browser session an earlier v4 preview saved opens in a later one, each field it lacks at its default; a newer file is refused in its own words, and any file opened can be saved, by pull request (2026-12-22)"
   ],
   "whatToTry": [
-    "Nothing in the app changes in this preview. The progress page does: CORE-19, CORE-20 and CORE-21 now show as done, and Video export shows 4 of 5 stages built.",
+    "Nothing in the app changes in this preview. The progress page now shows the days CORE-19, CORE-20 and CORE-21 were finished: 21, 22 and 22 December.",
     "From the last preview: draw a route from one stop to a second and straight back to a third at the first one's place, with no pauses, then play: the lead's arrow swings round one way at the turn, without flickering.",
     "With \"Scene\" closed in the outline, \"Add route\" is still there.",
     "Open \"Scene\" and a route. On a stop press F2, type a label, press Enter. It shows on the row and in the points list.",

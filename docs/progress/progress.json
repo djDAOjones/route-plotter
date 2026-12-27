@@ -1,13 +1,13 @@
 {
- "asOf": "2026-12-27T12:38:14Z",
- "commit": "d6c37ba",
+ "asOf": "2026-12-27T18:41:43Z",
+ "commit": "a4b8c0d",
  "summary": {
-  "v4Items": 61,
-  "v4Done": 37,
-  "v4InProgress": 12,
+  "v4Items": 62,
+  "v4Done": 38,
+  "v4InProgress": 11,
   "v4SignOff": 3,
-  "v4ToDo": 9,
-  "shipped": 109,
+  "v4ToDo": 10,
+  "shipped": 110,
   "open": 28
  },
  "phases": [
@@ -1339,7 +1339,7 @@
      "id": "CORE-19",
      "name": "The six untrue controls and the sliders' number",
      "status": "Done",
-     "done": "2026-12-27",
+     "done": "2026-12-21",
      "since": null,
      "criteria": {
       "met": 8,
@@ -1385,7 +1385,7 @@
      "id": "CORE-20",
      "name": "Choose image: start from your own map",
      "status": "Done",
-     "done": "2026-12-27",
+     "done": "2026-12-22",
      "since": null,
      "criteria": {
       "met": 7,
@@ -1427,7 +1427,7 @@
      "id": "CORE-21",
      "name": "Older files open, anything missing at its default",
      "status": "Done",
-     "done": "2026-12-27",
+     "done": "2026-12-22",
      "since": null,
      "criteria": {
       "met": 6,
@@ -1657,6 +1657,44 @@
    "name": "Features",
    "items": [
     {
+     "id": "LAND-01",
+     "name": "The landing tool finishes where GitHub closed the pull request first",
+     "status": "Done",
+     "done": "2026-12-27",
+     "since": null,
+     "criteria": {
+      "met": 7,
+      "total": 7,
+      "shown": [
+       {
+        "text": "Where GitHub has already closed the pull request when the tool asks, the tool says so, finishes its cleanup and ends as any landing does, exit 0.",
+        "met": true
+       },
+       {
+        "text": "Where GitHub refuses and the pull request is still open, or its state cannot be read, the tool still stops and names the refusal, as today.",
+        "met": true
+       },
+       {
+        "text": "Nothing the tool checks before its push is changed or weakened: the diff touches only the closing of the pull request.",
+        "met": true
+       },
+       {
+        "text": "Each of those cases is run against a stand-in for `gh`, the first seen to fail before the mend. The pull request says how, since the repository holds no test of that file and its gate runs the record checker alone for a change to `tools/`.",
+        "met": true
+       },
+       {
+        "text": "It is prepared as a pull request, checked by Codex read-only as `project/model-policy.md` says and green in CI, and the owner alone merges it. It is never landed by the tool, whose floor leaves `tools/` to him.",
+        "met": true
+       }
+      ],
+      "process": {
+       "met": 2,
+       "total": 2
+      }
+     },
+     "stages": null
+    },
+    {
      "id": "FEAT-08",
      "name": "The place added features are kept, checked and drawn",
      "status": "In progress",
@@ -1736,39 +1774,35 @@
      }
     },
     {
-     "id": "LAND-01",
-     "name": "The landing tool finishes where GitHub closed the pull request first",
-     "status": "In progress",
+     "id": "MODEL-01",
+     "name": "The rules file names the second model as the model policy does",
+     "status": "To do",
      "done": null,
-     "since": "2026-12-26",
+     "since": "2026-12-27",
      "criteria": {
       "met": 0,
-      "total": 7,
+      "total": 5,
       "shown": [
        {
-        "text": "Where GitHub has already closed the pull request when the tool asks, the tool says so, finishes its cleanup and ends as any landing does, exit 0.",
+        "text": "One line of `project/rules.md` changes and nothing else in that file: \"Second model: codex gpt-6-astra max\" names `gpt-6.3-astra` in place of `gpt-6-astra`.",
         "met": false
        },
        {
-        "text": "Where GitHub refuses and the pull request is still open, or its state cannot be read, the tool still stops and names the refusal, as today.",
+        "text": "The writer commits it with its record and does not push.",
         "met": false
        },
        {
-        "text": "Nothing the tool checks before its push is changed or weakened: the diff touches only the closing of the pull request.",
+        "text": "The orchestrator runs `node tools/land.mjs check MODEL-01` and then `node tools/land.mjs land MODEL-01`, which pushes the branch, opens the pull request, has Codex read the close and stops for the owner. The rules file is his, so the tool does not land it.",
         "met": false
        },
        {
-        "text": "Each of those cases is run against a stand-in for `gh`, the first seen to fail before the mend. The pull request says how, since the repository holds no test of that file and its gate runs the record checker alone for a change to `tools/`.",
-        "met": false
-       },
-       {
-        "text": "It is prepared as a pull request, checked by Codex read-only as `project/model-policy.md` says and green in CI, and the owner alone merges it. It is never landed by the tool, whose floor leaves `tools/` to him.",
+        "text": "The owner alone merges the pull request.",
         "met": false
        }
       ],
       "process": {
        "met": 0,
-       "total": 2
+       "total": 1
       }
      },
      "stages": null
@@ -3052,7 +3086,7 @@
   {
    "date": "2026-12-27",
    "open": 28,
-   "shipped": 109
+   "shipped": 110
   }
  ]
 }
