@@ -6549,3 +6549,34 @@ pause — undo: in `notFadedOut`, hide it at the leaving and at a last stop
 **Supersedes:** none
 **Reviewed:** FEAT-02.A1, FEAT-02.A2, FEAT-02.A3, FEAT-02.A4, FEAT-02.A5
 **Deferred:** FEAT-02
+
+## 2026-12-25 — CORE-11 — The orchestrator accepts A9, settles three changes
+**Decision:** CORE-11.A9 is accepted for stages 2 and 3, its missing scan due
+before Phase 8 closes; two changes to `UI-STANDARDS.md` and one to criterion 3
+are decided and not yet made; by the orchestrator, owner review pending, because
+the owner told it to take every decision.
+**Rationale:** Taken between 03:48 and 04:50 GMT on 25 Dec 2026 on the owner's
+words "you taking all decision" and "your recommendations supported on all
+matters, crack on" (PLAN-10's entry of this date quotes them whole).
+- A9, which stage 3 brings with its undo and which is not on main: the open
+  "Report a bug" report is proved by its journeys and is not a state the
+  accessibility pack scans, because the pack's Tab walk counts the controls
+  behind an open dialog as ones Tab must reach, as CORE-09.A24 found of another
+  dialog. So no axe scan, text spacing, forced colours or double-size text is
+  proved of the open report: an exception to how the standard is proved. The
+  duty is wish CORE-11.4: teach the walk to skip what lies behind a dialog, then
+  add the state, before Phase 8 is closed.
+- `UI-STANDARDS.md`, for version 4: "Report a bug" stands in Help alone; and a
+  dialog may give its own accessible status inside that dialog, with no wider
+  way round `announce()`. The owner chose the first and accepted the second by
+  card on 24 December (CORE-11.A6 and A8, whose record comes with stage 3). Not
+  made: wish CORE-11.3.
+- Criterion 3 is to name `src/editor/kit/Dialog.test.ts`, where the tests of the
+  fix he allowed in `src/editor/kit/Dialog.tsx` stand. Not made: wish CORE-11.5.
+Each change is made by a builder, quoting the owner's word, and lands by
+`tools/land.mjs`. CORE-11.3 and CORE-11.4 were first written on the branch
+core-11/drafts and are brought here under the same ids, CORE-11.4 with its date.
+Standards: wcag-2.2-aaa, the exception to its proof named; house conventions, 80
+characters.
+**Supersedes:** none
+**Deferred:** CORE-11

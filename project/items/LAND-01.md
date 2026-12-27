@@ -10,17 +10,17 @@ pull request is closed and finish. Authors see nothing.
 
 ## Acceptance criteria
 
-- [ ] Where GitHub has already closed the pull request when the tool asks, the
+- [x] Where GitHub has already closed the pull request when the tool asks, the
   tool says so, finishes its cleanup and ends as any landing does, exit 0.
-- [ ] Where GitHub refuses and the pull request is still open, or its state
+- [x] Where GitHub refuses and the pull request is still open, or its state
   cannot be read, the tool still stops and names the refusal, as today.
-- [ ] Nothing the tool checks before its push is changed or weakened: the diff
+- [x] Nothing the tool checks before its push is changed or weakened: the diff
   touches only the closing of the pull request.
-- [ ] Each of those cases is run against a stand-in for `gh`, the first seen to
+- [x] Each of those cases is run against a stand-in for `gh`, the first seen to
   fail before the mend. The pull request says how, since the repository holds no
   test of that file and its gate runs the record checker alone for a change to
   `tools/`.
-- [ ] It changes only `tools/land.mjs` and the record. The pull request says
+- [x] It changes only `tools/land.mjs` and the record. The pull request says
   that the file then differs from the one pm-skills 5.1.8 installed, so that the
   next refresh keeps the mend or drops it by decision.
 - [ ] It is prepared as a pull request, checked by Codex read-only as
@@ -30,11 +30,11 @@ pull request is closed and finish. Authors see nothing.
 
 ## Now
 
-Updated: 2026-12-26
+Updated: 2026-12-27
 
-Next step: prepare the mend on a branch of its own, beside the pull request for
-the second-model line in `project/rules.md` (wish PLAN-10.2) and before
-CORE-11's stages 2 and 3; then open the pull request and leave it to the owner.
+Next step: None; the owner's merge of the pull request finishes the item. The
+two criteria left unticked are met there: the pull request open, green in CI and
+merged by him, and the commit check run on the close commit.
 
 Open question: None.
 
@@ -52,3 +52,8 @@ Open question: None.
   rests on: "I need continuous development with you taking all decision but
   keeping a log of decisions for review, graded by importance." (25 Dec 2026,
   quoted in PLAN-10's entry of that date).
+- 2026-12-27 — Built and closed in one session, in two code commits (adf8169f,
+  97ae8d27). What was run and what was not is in the decisions, LAND-01 of this
+  date. The owner's instruction for this item still in force is his choice by
+  card of 27 Dec 2026, "Accept all three (Recommended)", whose first part was
+  this mend, next, as a pull request only he can merge.
