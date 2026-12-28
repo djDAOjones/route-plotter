@@ -25,6 +25,41 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-28 — PROG-04 — A leaked check line is known by what it says was done
+**Decision:** The progress page's test knows a leaked process line by marks of
+its own that name no model, not by the second model's name, because that name
+changes and some check lines carry none.
+**Rationale:** Built in `scripts/publish-progress.test.mjs` alone.
+- The marks (`LEAK_MARKS`): the gate is green; Codex has reviewed, reviews or
+  approves, whatever its brackets hold; 0 failures, or `npm run check:v4` exits
+  0, at the line's end; the `## What to try` section; a line that begins "It
+  changes only"; the held lines in the plan's §16. They stand in the test and
+  are not read from `progress/process-lines.json`: a test that borrowed the
+  page's own patterns could not see one of them stop working.
+- The plant, in the test's data only. With the page's three check-line patterns
+  dropped, 22 open items showed their check line, 21 naming `gpt-6.3-astra` and
+  STACK-10's naming no model; the test passed before the mend and fails after
+  it. The true record passes both times.
+- Kept as tests: eleven planted lines, each a leak when shown and none when
+  hidden, eight of which the old mark missed; every line the page hides in the
+  record, 151 today, known by the marks; and the near misses, none a leak. Each
+  of the seven marks, taken out, fails a test.
+- Codex's three points on this item (named limits at the landing of PLAN-10's
+  tenth record slice), each true at source: a check line that names no model,
+  and a scope line that does not say "these paths", are now caught; the Intent's
+  "Clients see nothing new" is put right.
+- One thing the old mark did is given up: a shown criterion that only mentions
+  the old model's name is no longer called a leak. It was a false alarm when it
+  came (MODEL-01, 2026-12-27).
+- Limit: a check line worded in none of these ways would still pass unseen.
+- Left open: the item's last two criteria, ticked after the merge (wish
+  PROG-04.1).
+Undo: revert the commit; the page itself is unchanged by it.
+Standards: house conventions, Testing and persistence (a focused test for a
+regression; no test deleted, skipped or weakened); 80 characters for Markdown.
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-28 — PLAN-10 — Codex's nineteen points on the ninth record slice
 **Decision:** Each of the nineteen points Codex named when the ninth record
 slice landed (af7e8a8) is mended, listed for CORE-24's first stage, tracked by a
@@ -1266,73 +1301,3 @@ What Codex named when it approved two landings, each now a line:
 Standards: record-only; house conventions, 80 characters.
 **Supersedes:** none
 **Deferred:** FEAT-03, FEAT-09
-
-## 2026-12-26 — FEAT-03 — Stage 1 closes: what is held, what stays open
-**Decision:** Stage 1, a spotlight or an angle of view that uncovers the picture
-at the lead, closes on main's composer as FEAT-08, FEAT-10, FEAT-06, FEAT-02 and
-FEAT-09 landed it, its four recordings unchanged and a fifth added under the
-real camera. Every criterion of the item stays open, since each also needs
-something a later stage builds or an open app shows.
-**Rationale:** The close of 25 December was made over an older main and never
-landed; this one stands in its place, and what it says of the scenes and of the
-one catalogue line still holds. Built by several writers in turn. Codex read it
-at 0d00861, 3fd2ae1 and 459483a, and found nothing that would stop a landing,
-and at the last nothing at all. Its points are mended: long lines wrapped, an
-export's doc comment, a stale comment, two Supersedes lines, one undo that could
-not have been followed, and the item's Now. It drew all 28 recorded frames of
-the five scenes itself, each the same.
-
-What the tests hold:
-- The mask is empty until the lead sets off, and on a route with nowhere to walk
-  (A2, A6). In the soft spotlight's recording that hides the picture while the
-  line, the markers and the labels show.
-- A shape stands at every head where the route branches, and at a hidden lead
-  or along a stretch with no colour (A1, A3, A4).
-- Two routes' shapes are both drawn into the one mask, and neither clears or
-  cuts the other.
-- The view faces as the lead's head does, by one working-out in the core. Where
-  the lead doubles straight back it turns one way through every frame (R10), at
-  60 frames a second on five such routes.
-- Sizes, angles and fades over the ranges version 3 had, and no throw at any
-  moment or setting the tests drew, 500 of each.
-- With the camera 3 times close, the shapes carry the same transform as the
-  picture in each of the recording's five frames, one at each lead's own place.
-  This is the proof the item's Notes ask of whichever of FEAT-03 and FEAT-06
-  landed second. The camera's settings are written out in the scene, as no
-  feature reads another's folder.
-- A darkened picture is hidden with its tint (R9).
-
-What they do not:
-- What stays uncovered behind the lead, the trail and the intro: stage 2.
-- The exported page's frame test, and an exported page showing a reveal as the
-  preview does: FEAT-08's stage 2, then this item's stage 2.
-- Three flashes a second: FEAT-03.6, FEAT-03.A11.
-- The paused preview: FEAT-03.5. The jump in soft edges at a fork: FEAT-03.4,
-  the owner's to judge on screen.
-- How it looks in the app: nobody has seen it there, since no screen adds a
-  reveal before stage 3.
-
-The owner reviewed stage 2's four choices by card on 25 Dec, written down word
-for word in the orchestrator's file of his answers and read there. FEAT-03.A7,
-the lead is not held while the shape grows: "Set off straight away
-(Recommended)"; not chosen: "Hold it, as version 3 did". FEAT-03.A9, soft shapes
-build up where they overlap: "Keep it, as version 3 (Recommended)"; not chosen:
-"Fade evenly". FEAT-03.A8, a view that stays faces as the lead did, and
-FEAT-03.A10, its slightly toothed long edges: "Accept both (Recommended)"; not
-chosen: "Smooth the edges"; "Ignore small turns, as version 3". All four are as
-built on the branch of stage 2, whose entry makes them and whose close names
-them on its Reviewed line; nothing of them is in stage 1.
-
-Two lines join the wish-list for FEAT-09, from the limits Codex named when it
-approved that item's landing, each checked at its source: FEAT-09.6 and
-FEAT-09.7. They decide nothing.
-
-The record checker gives 14 warnings. Thirteen stand on main already
-(TRIAL-01.7); the other counts the assumptions the owner has not reviewed, now
-five with FEAT-03.A11.
-
-Standards: house conventions (a focused test for each new part; 80 characters
-for Markdown); JSDoc rules 1 and 2; WCAG 2.2 (2.3.2 not claimed).
-**Supersedes:** 2026-12-25 — FEAT-03 — Stage 1 closed: the reveal drawn and
-recorded
-**Deferred:** FEAT-03, FEAT-08, FEAT-09
