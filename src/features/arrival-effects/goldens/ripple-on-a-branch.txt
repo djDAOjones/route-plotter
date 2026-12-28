@@ -1217,8 +1217,8 @@ save
 beginPath
 save
 beginPath
-arc 1104 918 104.254 0 6.283 clockwise @ 1 0 0 1 0 0
-stroke | @ 1 0 0 1 0 0 | strokeStyle=#d55e00 lineWidth=6 globalAlpha=0.78
+arc 1104 918 38.19 0 6.283 clockwise @ 1 0 0 1 0 0
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#d55e00 lineWidth=6
 restore
 beginPath
 restore
@@ -1856,7 +1856,7 @@ save
 beginPath
 save
 beginPath
-arc 1104 918 52.174 0 6.283 clockwise @ 1 0 0 1 0 0
+arc 1104 918 79.13 0 6.283 clockwise @ 1 0 0 1 0 0
 stroke | @ 1 0 0 1 0 0 | strokeStyle=#d55e00 lineWidth=6
 restore
 beginPath
@@ -3129,7 +3129,7 @@ save
 beginPath
 save
 beginPath
-arc 1104 918 40.014 0 6.283 clockwise @ 1 0 0 1 0 0
+arc 1104 918 30.01 0 6.283 clockwise @ 1 0 0 1 0 0
 stroke | @ 1 0 0 1 0 0 | strokeStyle=#d55e00 lineWidth=6
 restore
 beginPath
@@ -3768,8 +3768,8 @@ save
 beginPath
 save
 beginPath
-arc 1104 918 120.014 0 6.283 clockwise @ 1 0 0 1 0 0
-stroke | @ 1 0 0 1 0 0 | strokeStyle=#d55e00 lineWidth=6 globalAlpha=0.5
+arc 1104 918 90.01 0 6.283 clockwise @ 1 0 0 1 0 0
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#d55e00 lineWidth=6 globalAlpha=0.957
 restore
 beginPath
 restore
