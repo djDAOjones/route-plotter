@@ -70,7 +70,8 @@ in stage 1 at 19da4401, so it lacks what stage 1 landed with (2a9a6bb2), the
 change to `src/core/timing/sceneLength.ts` for one, and it lacks the three
 rings. Expect to merge by hand in the feature's folder.
 No screen adds an effect before stage 3, which waits for FEAT-08's stage 3. One
-ripple now keeps within three flashes at any speed. The owner, 26 Dec: effects
+ripple, played straight through with the view fixed, in either direction, now
+keeps within three flashes a second at any speed. The owner, 26 Dec: effects
 that overlap come under one limit shared with areas; reveals joined it by his
 answer of 27 Dec (CORE-24), and FEAT-08's stage 2 waits for it.
 
@@ -128,3 +129,8 @@ Open question: None.
 - 2026-12-28 — Moved out of the criteria, which the progress page shows: stage
   1b's limit, "It changes only src/features/arrival-effects/**", which it kept;
   and where v3 settles an effect for less motion, `BeaconRenderer.js:965`.
+- 2026-12-28 — The note above on `BeaconRenderer.js:965` is put right: that line
+  only reads the preference. For a viewer who asks for less motion, v3 left out
+  the ripple, glow and pulse, the marker held still, and kept pop and grow
+  moving (lines 1117 to 1129). It did not settle each effect, so criterion 6
+  overstates it; its rewording is wish FEAT-10.6.
