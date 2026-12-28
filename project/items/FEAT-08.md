@@ -46,8 +46,9 @@ opens, plays, exports and undoes.
 - [ ] A setting made by the editor for an added feature is scoped to that
   feature, one gesture one undo step, and is the same object at every draw, as
   the core's are.
-- [ ] The exported page plays a scene with an added feature the same as the
-  preview, and refuses one its player does not know in words.
+- [ ] In ordinary play up to double speed the exported page plays a scene with
+  an added feature the same as the preview; it refuses one its player does not
+  know in words.
 - [ ] It is proved with a feature made for the tests alone, never listed in the
   catalogues; `npm run measures` counts no file beyond the two catalogues that
   names an added feature (M1) and no feature importing another (M2).
