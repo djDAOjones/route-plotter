@@ -90,6 +90,65 @@ belongs to stages 2 to 5: no test holds these clauses yet. The clauses on
 counting, the fourth cue and the window (C, F and W) are being added. The list
 of questions below stays until every question is mapped to a clause.
 
+**Counting**
+
+- C1. An event is one element's rise in drawn strength and the fall after it:
+  one beginning, at the rise, and one ending, at the fall. A renewed rise is a
+  new event, even after a dip that does not reach nothing. What is lit in the
+  first frame begins at time 0. Held by: the example of such a dip in
+  `src/core/flashing/counterexamples.test.ts`. To prove: stage 2, by the rule.
+- C2. An area is one event while its fill and edge share one opacity; a form
+  that times them apart makes two elements. A ripple is three events, one a
+  ring; a glow is one. Pop and grow are one rise each. Pulse is one for each
+  renewed growth, its last partial growth included; at zero amplitude it has
+  none. Rests on: `src/features/highlighted-areas/draw/areas.ts`;
+  `src/features/arrival-effects/model/shapes.ts`; `swells.ts`, 43 to 97, on the
+  held branch. To prove: stage 3; pop, grow and pulse, FEAT-10's stage 2.
+- C3. A reveal is one event for each stretch (C4) of each head's travel, for a
+  spotlight and an angle of view alike. Softness moves its edge, not the count.
+  Rests on: `leadAt` in `src/core/timing/timeline.ts`, which answers for any
+  time; the reveal's `evaluate` sees one moment. To prove: stage 4.
+- C4. An event passes any point once at most. A path on the screen, after the
+  camera, starts as short straight pieces. Two are joined only within one
+  element, and only where a pure check shows that no point is left and met again
+  or has its strength renewed, as a dotted edge carried straight across it does;
+  changing size and heading are in the check. What is not proved is split.
+  Rests on: `src/features/highlighted-areas/draw/areas.ts`, 14 to 18 and 56 to
+  69. Held by: the example of an edge the camera carries, in the same test file.
+  To prove: stage 4. Open: how finely a dotted edge is split, for stage 4.
+- C5. Places. At stage 3 the whole frame is one place and every event touches
+  it. At stage 4 a fixed grid, in shares of the frame, replaces it: an event
+  touches each cell its whole swept footprint meets, through the camera. That
+  errs only toward softening. Author sees: at stage 3, areas far apart soften
+  each other. Held by: the example of a shape moving within one place. To prove:
+  stages 3 and 4. Open: the grid's fineness, by measurement in stage 4.
+  (CORE-24.A2)
+- C6. Only the author's own zoom and pan of the preview are outside the count,
+  and `project/a11y/coverage.json` is to say so; today's preview supplies
+  neither. The scene's camera and the background's placement are counted. Rests
+  on: `src/editor/shell/previewLogic.ts`, 30 to 35. To prove: stage 4.
+  (CORE-24.A2)
+- C7. Areas over one another are measured twice: in the recorded first second,
+  the first area counted at 0, and in the worst closed second of at least eleven
+  stops. A reveal has two measures, kept apart: flashes drawn at an end place
+  (the recorded four, and seven at 2×) and stretches charged. The held branch's
+  growing intro is measured apart from both. Author sees: a reveal softened more
+  than its drawn flashes need. Rests on: `reveal.ts` at d1772747, 162 to 169 and
+  242 to 259. To prove: stages 3 and 4. Open: the count of stretches, for
+  stage 4.
+- C8. The pass sits in `compose`: built once a scene, after `contentStage`, and
+  applied each frame before `viewStage`, the markers' scales included. The
+  result is kept for the same inputs, so a changed one builds it again; no
+  renderer keeps state. Rests on: `src/player/compose.ts`. To prove: stage 3.
+  Open: the cost at 1,000 and 10,000 stops, of a build, a frame and an edit, not
+  yet measured, for stage 5 at the latest.
+- C9. Each counted form has two halves: it lists its events, and it draws the
+  joined ones held. A test removes each half and must fail. Holding needs the
+  prepared shapes, since the evaluated value omits invisible areas and expired
+  effects. Rests on: `src/features/highlighted-areas/model/areas.ts`, 94 to 99;
+  `src/features/arrival-effects/model/arrivalEffects.ts`, 142 to 146. To prove:
+  stage 3; reveals, stage 4.
+
 **Presentation**
 
 - P1. A counted feature is an area, an effect or a reveal. A picture is true (as
