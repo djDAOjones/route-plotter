@@ -37,8 +37,8 @@ Updated: 2026-12-28
 
 Next step: stage 3, Report a bug: preview, copy, download, from the branch
 core-11/drafts, with CORE-11.5's correction to criterion 3 and the points on the
-shared journey, CORE-11.12 to CORE-11.22 and CORE-11.25. Its assumptions are A6
-to A9; the next free one is A15.
+shared journey, CORE-11.12 to CORE-11.22, CORE-11.25, CORE-11.38 and CORE-11.39.
+Its assumptions are A6 to A9; the next free one is A15.
 
 Open question: None.
 
@@ -78,16 +78,20 @@ Open question: None.
   `version.test.ts`, `About.test.ts` and the same journey, which answers with
   this build's record and another's and opens Help with no project; the
   published page's own number is checked after the merge.
-- 2026-12-28 — After the close at 8e6a22e (pull request 323), the landing's
-  review asked for one mend: a late answer about the version is announced
-  (8a9d36c1, 75b7ec11). The owner allowed seven more reads by Codex, in his
-  words "take another 7"; the first, its eighth, at 3c44b471, found nothing that
-  would stop a landing. Then 3c44b471 added his sentence to the notice, 50458a5c
-  made two of its phrases exact, afe8e782 made the journey hold the
-  announcement's whole history, and 1ade2a1f merged `main`. Still to come: the
-  ninth read, the gate on this head, CI, the landing's own review and the
-  published page. The stage's decision gives each commit's evidence and what it
-  does not show.
+- 2026-12-28 — The stage was closed at 300c3f17; 8e6a22e4 merged `main` into it
+  and is the head pushed as pull request 323. The landing's review asked for one
+  mend: a late answer about the version is announced (8a9d36c1, 75b7ec11).
+  3c44b471 added the owner's sentence to the notice. He allowed seven more reads
+  by Codex, in his words "take another 7"; the first, its eighth, read 3c44b471,
+  that sentence in it, and found nothing that would stop a landing. After it,
+  50458a5c made two of the notice's phrases exact, afe8e782 made the journey
+  hold the announcement's whole history, 1ade2a1f merged `main` and 59a088e1
+  brought the record up to date. The ninth read, at 59a088e1, found nothing that
+  would stop a landing; the corrections it listed are made in the record, and
+  its further limits are CORE-11.24 and CORE-11.38 to CORE-11.41. Still to come:
+  the gate on the close's tree, CI, the landing's own review and the published
+  page. The stage's decision gives each commit's evidence and what it does not
+  show.
 - 2026-12-28 — The owner's answers, by card: to CORE-11.A10, "Accept, and add
   the case (Recommended)"; to CORE-11.A11 and A12, "Accept both (Recommended)".
   This replaces the note above that none is recorded. CORE-11.A13 and A14 await
@@ -117,12 +121,12 @@ Open question: None.
   - R1.15 TRACKED CORE-11.17: the depth of the fade.
   - R1.16 TRACKED CORE-11.18: the journey's time at 25 frames a second.
   - R1.17 TRACKED CORE-11.19: contrast, focus and speech not checked.
-  - R1.18 STATED: "The journey hears the editor page's own HTTP requests
+  - R1.18 STATED: "The journey hears the editor page's own HTTP(S) requests
     alone".
   - R1.19 STATED: "Nor are drawing, choosing a picture or the browser's own
     Save window".
   - R1.20 NEW CORE-11.32: line 39 of `coverage.json`; this commit mends 47
-    and 51.
+    and 51. Since mended, and CORE-11.32 retired, after the ninth read.
   - R1.21 MENDED by this commit: what v3 said and kept, in the decision's
     Rationale and CORE-11.A3.
   - R1.22 MENDED by this commit: "though other journeys do open one project

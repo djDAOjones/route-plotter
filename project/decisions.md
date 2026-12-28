@@ -474,7 +474,8 @@ Export HTML's own sentence, imported, so one promise is written once.
   room at the foot of the last section, inside the scroller. Room on the
   scroller itself made the fade come and go (2.2.2), so the journey watches it
   over many frames and window heights. Both leave out the short dialog, where
-  Carbon draws no fade. Links are `max(44px, 2.75rem)` tall (2.5.5).
+  Carbon draws no fade. Links are at least `max(44px, 2.75rem)` tall (2.5.5):
+  words that wrap make one taller.
 - Codex (gpt-6.3-astra at max, read-only) read the one commit, as amended, seven
   times (`core-11-s2`): 1, 75f35540, two points; 2, 3d7827ce, revise: the notice
   promised too much, and five test weaknesses; 3, bb07c51e, nothing that would
@@ -490,8 +491,10 @@ Export HTML's own sentence, imported, so one promise is written once.
   write leaves the older copy; opening and changing a second project are not
   done there. The journey `help-about-and-privacy`, by the keyboard, answers
   `version.json` with this build's record and another's, opens both links, and
-  hears every request while a project is opened, exported as HTML and saved:
-  each only reads a file of the page's own site.
+  observes the editor page's own HTTP(S) requests while a project is opened,
+  exported as HTML and saved: each only reads a file of the page's own site. The
+  app supplies no credential of its own; its fetch does not itself leave out
+  credentials the browser manages for the same origin.
 - The orchestrator ran that journey and `reading-and-focus-order` by the pack's
   own command in a real browser, on cf5fd861: both passed. That narrowed run's
   report exits 1, with 79 rows unverified. The writers' planted cases ran only
@@ -522,8 +525,9 @@ Export HTML's own sentence, imported, so one promise is written once.
 - CORE-11.5, criterion 3's agreed correction, waits for stage 3: this stage
   changes neither `Dialog.tsx` nor its test, and the fix, its tests and the
   owner's word for them come with stage 3.
-- After the close at 8e6a22e, pushed as pull request 323, the landing's review
-  asked for one mend: with Help open before the version is known, a request that
+- The close was 300c3f17; 8e6a22e4, the merge of `main` into it, is the head
+  pushed as pull request 323. After that the landing's review asked for one
+  mend: with Help open before the version is known, a request that
   then fails changed About's words with nothing said to a screen reader (4.1.3).
   Two commits made it. 8a9d36c1 says About's words, as the wait ends, through
   the house's announcement queue, in an empty polite status region inside About
@@ -538,8 +542,9 @@ Export HTML's own sentence, imported, so one promise is written once.
   browser shows a status region's role, politeness and words, never speech. Real
   screen-reader speech is NOT verified.
 - The owner's word of 28 Dec 2026, "take another 7", allows this stage seven
-  more reads by Codex. The first of them, the eighth in all, read 3c44b471 and
-  found nothing that would stop a landing: eight new points to mend, six already
+  more reads by Codex. The first of them, the eighth in all, read 3c44b471, the
+  owner's sentence already in it, and found nothing that would stop a landing:
+  eight new points to mend, six already
   held as CORE-11.12 to CORE-11.17, and three small, the last already
   CORE-11.18. Points 1 and 2 are mended in afe8e782; 5, 6 and 7, and the other
   two small ones, in 50458a5c; 3, 4 and 8 are CORE-11.20 to CORE-11.22.
@@ -566,15 +571,33 @@ Export HTML's own sentence, imported, so one promise is written once.
 - The two landing reviews end with 28 and 26 named limits. Each has one home,
   listed one by one in a Note of 28 Dec in `project/items/CORE-11.md`: tracked
   by a wish 11 and 10, mended 5 and 3, stated in this entry 4 and 4, and a new
-  wish 8 and 9 (CORE-11.26 to CORE-11.37).
+  wish 8 and 9 (CORE-11.26 to CORE-11.37, of which CORE-11.32 is since paid).
 - Limits those reviews named that this entry had not said. The journey hears the
-  editor page's own HTTP requests alone, and knows the project by one label, so
-  it does not show that every possible request carries nothing of a project. Nor
-  are drawing, choosing a picture or the browser's own Save window in it: it
-  saves by download. The close at 8e6a22e did not report the close-out check of
+  editor page's own HTTP(S) requests alone, and knows the project by one label,
+  so it does not show that every possible request carries nothing of a project.
+  Nor are drawing, choosing a picture or the browser's own Save window in it: it
+  saves by download. The close, 300c3f17, did not report the close-out check of
   the console and of the version shown (`DEV-INFRASTRUCTURE.md` 142 to 151):
   both are NOT verified.
-- Outstanding as this is written: the ninth read, the gate on this head, CI, the
+- The ninth read (28 Dec 2026, `core-11-s2` round 9 of 14, 59a088e1 over
+  a477132e) found nothing that would stop a landing. It replayed reviewed
+  functions in memory, with controlled stand-ins: the journey's held timer,
+  where a cancelled clear still runs; its history, which starts after Help opens
+  and discards the busy property; a comparison of seven characters planted in
+  place of the version's rule, which passed the examples there are; and
+  recovery's write and clearing, where a refused first record whose clean-up is
+  refused too leaves a picture and no session. These, and the drag journey's
+  failure message, are CORE-11.24 and CORE-11.38 to CORE-11.41. Its corrections
+  to the record are made in this entry, the item's file and `coverage.json`.
+- What the ninth read did not check: it ran no build, browser, unit suite, gate
+  or record checker; it did not reproduce the orchestrator's three journeys on
+  the merged tree, the late look or the five planted faults; and it did not see
+  the owner's cards. Still unverified: real speech; painted contrast; focus seen
+  during a late answer and under the adaptations CORE-11.19 names; composition;
+  a real tab closed; storage the browser clears; video export; the links' live
+  destinations; CI; and the published page, its console and the version it shows
+  included.
+- Outstanding as this is written: the gate on the close's tree, CI, the
   landing's own review and the published page. The close commit carries the
   gate's result.
 - The announcement, the sentence and the two phrases were read against
@@ -585,10 +608,15 @@ Export HTML's own sentence, imported, so one promise is written once.
   none of its retired words is shown.
 - Exception to the house's 80 characters for Markdown: the wish lines this stage
   files, CORE-11.20 to CORE-11.25, because that file's form is one line an
-  entry. The same holds of CORE-11.1, CORE-11.2, CORE-11.8 to CORE-11.19 and
-  CORE-11.26 to CORE-11.37.
+  entry. The same holds of CORE-11.1, CORE-11.2, CORE-11.8 to CORE-11.19,
+  CORE-11.26 to CORE-11.31 and CORE-11.33 to CORE-11.41, and of line 5 of
+  `project/archive-index.md`, one line an entry too, which PLAN-10.4 tracks.
 Standards: wcag-2.2-aaa (A and AA: 1.4.3, 2.2.2, 2.4.11, 4.1.3; AAA: 1.4.6,
-1.4.8, 2.4.12, 2.4.13, 2.5.5, 3.2.5); carbon, its Link and type tokens; nielsen
+1.4.8, 2.4.12, 2.4.13, 2.5.5, 3.2.5); app-opinion, its level (AA the floor, AAA
+the aim, a shortfall recorded, then fixed or excepted, never silent: the faults
+found at 1.4.3, 2.2.2, 2.4.11 and 4.1.3 were mended, and what is not measured is
+CORE-11.19) and its targets, 44 px or a named exception to 2.5.5, none
+needed, by the journey's measure; carbon, its Link and type tokens; nielsen
 1, status visible and announced, 2 and 4, plain words with one meaning, 8 and
 10, short help, and 9, errors say what next; house-conventions, one source for a
 fact, a focused test for each claim, and line length; jsdoc 1 and 2.
@@ -635,7 +663,11 @@ you may be able to open a copy it has kept." Changed because a browser can
 refuse to save, or to delete pictures' data, and a copy open in another tab is
 not listed. Accepted by the owner on 28 Dec 2026 with the sentence on a page
 that closes added (3c44b471); two phrases changed after that (CORE-11.A14) —
-undo: the first draft in `words.ts`, untrue in those cases.
+undo: the first draft in `words.ts`, untrue in those cases. No decision on
+`main` is superseded: A10 as the close at 300c3f17 had it was pushed on the
+branch and never reached `main`. This entry keeps it: that first draft is the
+one above, and the wording it chose is the one above without the sentence
+3c44b471 added and with the two phrases CORE-11.A14 gives as "Was".
 **Assumption:** CORE-11.A11 — while the version is awaited, About shows the
 build alone, "This is build …". First draft: the words for a version not known,
 with "or not finished" and the advice to reload. Changed because nothing is
@@ -654,10 +686,13 @@ the steps, so the first advice could lose them. Accepted by the owner on 28 Dec
 to him — undo: the first draft in `words.ts`.
 **Assumption:** CORE-11.A13 — every late end of the wait for the version,
 whether found, not found or timed out, is announced politely in Help's own
-status region. First draft, as the landing's review asked: the one failure
-alone. Changed because About's words change at each of those ends, and an author
-who cannot see the change should hear it whichever it is — undo: in `heard.ts`,
-announce only when the version is not found.
+status region. First draft: the version not found alone. The landing's first
+review already named three such ends, a request that fails, one that times out
+and another build's answer, each leaving no number; announcing a number that is
+found, too, is this stage's own choice. Changed because About's words change at
+each of those ends, and an author who cannot see the change should hear it
+whichever it is — undo: in `heard.ts`, announce only when the version is not
+found.
 **Assumption:** CORE-11.A14 — two phrases of the notice's last paragraph changed
 after the owner accepted it (50458a5c). Was: "unless it is open in another tab."
 Now: "unless another tab is using or checking it." Was: "Discard removes the
