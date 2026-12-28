@@ -1,16 +1,17 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.76",
-  "preview": 76,
-  "source": "af3d51512828e910cef84f256707299070be060e",
-  "published": "2026-12-28T06:43:44Z",
+  "version": "4.0.0-preview.77",
+  "preview": 77,
+  "source": "c00d4aca7c256f3eddda09523028e7e0d1284947",
+  "published": "2026-12-28T09:56:11Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
-    "MODEL-01 — the rules file's \"Second model\" line names `gpt-6.3-astra` at max, as the model policy does, by a pull request the owner alone merges (2026-12-28)",
-    "PROG-04 — the progress page's test knows a leaked check line by what it says was done, whatever model it names or none, and a scope line however it goes on; the page is unchanged, by pull request (2026-12-28)"
+    "No item has shipped since the last publish."
   ],
   "whatToTry": [
-    "Nothing changes in the app. After the next publication, open the progress page and find \"The progress page's test knows a leak whatever the model\" under Phase 8. Open its criteria: you should see two, both ticked, then one last line that counts the build checks. No open item should show the line that begins \"The item's gate is green in CI\".",
-    "The checker's 13 warnings each have their line: the rules file's Always section and the app opinion's digest, CORE-07.3; DEV-INFRASTRUCTURE.md, GATE-01.2; the order of the trajectory's phases, TST-18.2; nine missing paths in item files, GATE-07.2."
+    "Nothing new shows yet from the three-ring ripple (FEAT-10 stage 1b): no screen adds an arrival effect until a later stage. These steps check that nothing was lost.",
+    "Open a project you have saved and play it: it should look and run as it did.",
+    "Export a video and an HTML page: both should be as before.",
+    "A correction to preview.76's note on PROG-04: on the progress page the item is under \"4. Features\", not \"Phase 8\"; and the line about checker warnings was no instruction."
   ]
 }
