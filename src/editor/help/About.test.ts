@@ -59,19 +59,30 @@ function editor(held: Project) {
   return { store, exporter, kept };
 }
 
-/** A browser's storage and locks, a recovery for each tab, and its refusing to write a session or delete a picture. */
+/**
+ * A browser's storage and locks, a recovery for each tab, its refusing to write a session or delete a
+ * picture, and a page closed as its session's record is written: that write never ends, and its locks go with it.
+ */
 async function browser() {
   const database = await openDatabase(fakeIndexedDb().factory);
   let refuses = false, keepsPictures = false;
+  let closed: (() => void) | null = null;
   const store: Database = { ...database, put: async (name, key, value) => {
     if (refuses && name === STORES.sessions) throw new Error('QuotaExceededError');
+    if (closed !== null && name === STORES.sessions) {
+      closed();
+      await new Promise<never>(nothing);
+    }
     await database.put(name, key, value);
   }, delete: async (name, key) => {
     if (keepsPictures && name === STORES.images) throw new Error('UnknownError');
     await database.delete(name, key);
   } };
-  const locks = memoryLocks();
+  let locks = memoryLocks();
   return {
+    closeAtRecord: () => new Promise<void>((resolve) => {
+      closed = () => { closed = null; locks = memoryLocks(); resolve(); };
+    }),
     recoveryOf: () => createRecovery({ store, locks, decode: decodeHeader }),
     refuse: (on: boolean) => { refuses = on; },
     keepPictures: () => { keepsPictures = true; },
@@ -361,6 +372,22 @@ describe('Privacy, as it draws', () => {
     expect(copyWords()).toContain('Discard removes the saved session, and a newer copy replaces it, but data from ' +
       'its pictures may remain in this browser if the browser refuses to delete it.');
     expect(copyWords()).not.toMatch(/copy stays in this browser until|cleared later|in the end/);
+  });
+
+  it('says a first copy cut short may leave pictures with no session listed, as a page closed then does', async () => {
+    const { recoveryOf, closeAtRecord, keepPictures, kept } = await browser();
+    const tab = recoveryOf();
+    await tab.start('tab');
+    const closing = closeAtRecord();
+    void tab.write(project('a', 40), 1); // never ends: the page is gone
+    await closing;
+    expect(await kept()).toEqual([0, 1]); // no session, its picture
+    keepPictures();
+    expect(await recoveryOf().offers()).toEqual([]); // the next visit lists none, and is refused its clearing
+    expect(await kept()).toEqual([0, 1]);
+
+    expect(copyWords()).toContain('If the page closes while the browser is saving its first copy of a project, the ' +
+      'project’s pictures may remain in this browser with no saved session listed.');
   });
 
   it('uses none of the retired words', () => {

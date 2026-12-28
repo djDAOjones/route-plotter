@@ -78,14 +78,18 @@ export const PRIVACY_WORDS = Object.freeze({
     // is neither listed nor opened (About.test.ts does both; recovery.test.ts, DEF-28.1).
     // Discard, and a write that takes an older one's place, answer done once the record is; pictures that the browser
     // refuses to delete stay behind, with no promise of when they go (recovery.ts, `tidy`; About.test.ts;
-    // pictures.test.ts).
+    // pictures.test.ts). A write puts the pictures first and the record last, so a page closed between the two, before
+    // any record is in, leaves pictures that no session lists (About.test.ts does it). The next listing tries to clear
+    // them (pictures.test.ts, "a listing deletes the pictures of a session with no record"): not promised here either.
     'As you work, this browser tries to keep a copy of your project and its pictures, in case the page closes. When ' +
       `you next open Route Plotter, any copy it finds is listed under “${OFFER_WORDS.title}”, unless it is open in ` +
       'another tab. A saved session stays in this browser until you discard it there, clear the browser’s data, or a ' +
       'newer copy replaces it: the browser tries to save one when you change the project, or open another project in ' +
       'the same tab and change it. If the browser cannot save the newer copy, the older one stays; the browser may ' +
       'also remove it to save space. Discard removes the saved session, and a newer copy replaces it, but data from ' +
-      'its pictures may remain in this browser if the browser refuses to delete it. To keep your work, use Save ' +
-      'project. On a shared computer, anyone who uses this browser after you may be able to open a copy it has kept.',
+      'its pictures may remain in this browser if the browser refuses to delete it. If the page closes while the ' +
+      'browser is saving its first copy of a project, the project’s pictures may remain in this browser with no ' +
+      'saved session listed. To keep your work, use Save project. On a shared computer, anyone who uses this browser ' +
+      'after you may be able to open a copy it has kept.',
   ],
 });
