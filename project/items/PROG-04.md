@@ -6,10 +6,11 @@ The client's progress page hides the lines every item repeats about how it is
 checked, and a test reads the real record to be sure that none leaks onto the
 page. That test, in `scripts/publish-progress.test.mjs`, about line 395, knows a
 leaked check line by the old second model's name, `gpt-6-astra`. Since
-2026-12-28 open items' check lines name `gpt-6.3-astra`, so the test would miss
-such a leak. The page is right today; the guard on it is not. The page's look
-and rules do not change; at the next publication clients see this item on it,
-with its first two criteria, as they see every v4 item.
+2026-12-28 most open items' check lines name `gpt-6.3-astra`, and STACK-10's
+names no model, so the test would miss such a leak. The page is right today; the
+guard on it is not. The page's look and rules do not change; at the next
+publication clients see this item on it, with its first two criteria, as they
+see every v4 item.
 
 ## Acceptance criteria
 
