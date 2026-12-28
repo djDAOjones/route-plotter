@@ -87,8 +87,8 @@ What follows is the settled design, not yet built. It was made from three
 readers' drafts on the code, the orchestrator's decisions, Codex's blind draft
 and four plan reviews, and the owner's answers of 27 and 28 Dec. The proof
 belongs to stages 2 to 5; a counterexample test holds part of a clause now only
-where the clause says `Held by:`. The clauses run C, F, W, P and O. The list
-of questions below stays until every question is mapped to a clause.
+where the clause says `Held by:`. The clauses run C, F, W, P and O. The earlier
+questions are mapped to them at the section's end.
 
 **Counting**
 
@@ -399,132 +399,67 @@ of questions below stays until every question is mapped to a clause.
   FEAT-08's stage 2, with accessibility tests. Open: the notice itself, for that
   stage.
 
-The mechanism is chosen: a schedule prepared when the scene is built, not a
-guard on the frames shown. It takes every added feature's lit stretches and
-holds the strength across the gap before a fourth flash. It is built for 2×, the
-exported page's fastest. The contract settles the rest:
+**Where the earlier questions went**
 
-- What is counted: events, not lit places. An event is one renewed rise of one
-  element's drawn strength: an area's opacity rising again after a fall, even
-  one that did not reach nothing; one ring's passage; a reveal's edge passing in
-  one stretch of the lead's travel. Backwards, a renewed fall. Proposed, and
-  for the contract to settle: fill, timed opacity and a separately drawn edge
-  each count if they rise.
-- An event passes any point once at most. Where the lead turns back or crosses
-  its own path within a reveal's reach, or the camera's travel reverses, the
-  stretch is split into a new event.
-- Places: a place on the screen counts every event whose whole swept footprint,
-  through the camera, touches it. That errs only toward softening. The whole
-  frame as one place is safe and harsh; a finer grid relaxes it.
-- When an event is charged: for the whole span in which its footprint could
-  cross the place, not at its beginning. Bridging is checked on the adjusted
-  drawing through the camera, since holding a moving shape's strength does not
-  by itself keep a place covered.
-- The still form: areas, effects and reveals are not drawn as usual, while the
-  route, the picture and the camera are. It is not `lessMotion`, under which the
-  camera gives its still view of the whole picture. Once entered it is held for
-  at least one real second.
-- One allowance at presentation: entering and leaving the still form, seeks
-  while paused, changes of direction (not every backward step) and the scheduled
-  exposures are charged to one rolling allowance, kept from the frames actually
-  painted. The preview schedules those apart from the transport's ticks. Where a
-  change cannot yet be admitted, the last safe picture is held, the camera too.
-- Changes without the playhead moving: a setting changed, undone or redone, a
-  rebuilt schedule, and a resume draw on the same allowance.
-- A suppressed reveal keeps the cover it had when the still form began.
-- Recovery: when scrubbing stops, one explicit redraw that the allowance admits
-  brings the true frame back. The preview then idles only if it is paused: a
-  scrub made while playing leaves it playing
-  (`src/editor/shell/timelineLogic.ts`, about lines 12 to 14). Nor is the true
-  frame promised at every release: a seek keeps the speed and goes on playing
-  (`src/player/transport/transport.ts`, about lines 218 to 221), so a drag let
-  go while 4× playback goes on cannot bring it back, since the protected picture
-  is still due there. When it comes back then is the contract's to say.
-- The brief's mandate: a flag chosen from what was shown before is a fourth
-  input beside the time, the project and the seed. Ordinary play in one
-  direction up to 2× keeps the three. No renderer keeps state.
-- Still open: where in the composer the pass belongs; whether the reveal's model
-  can see where the lead was; how pop, grow, pulse and the reveal's forms give
-  their stretches; the cost on a long scene.
-- Design questions Codex named when this plan landed (ad25ba1), none answered
-  here:
-  - Holding against redrawing: a changed setting must show at the next frame,
-    yet the last picture may be held. Recovery is given only after scrubbing, so
-    an edit, an undo or a redo refused while paused has no redraw promised (this
-    file, criteria and "What stage 1 must settle").
-  - The preview's held picture against `drawNow()`, which promises that a
-    pointer press never tests a frame older than the store
-    (`src/editor/shell/previewLogic.ts`, about lines 294 to 298).
-  - The fourth input as a flag: two earlier reveal covers may need different
-    kept masks at the same destination with the same flag (this file, "A
-    suppressed reveal" and "The brief's mandate").
-  - "Added features" are not drawn while the camera is kept, though the
-    catalogue lists the camera as an added feature (`src/features/catalogue.ts`,
-    about lines 78 to 85).
-  - The match up to 2× against the differences beside it. One is to come: a
-    shared page's viewer who asks for less motion, which FEAT-08's stage 2 still
-    owns; `src/exported/frame.ts` gives no `lessMotion` flag yet
-    (`project/decisions.md`, "One shared limit on flashing joins Phase 8 as
-    CORE-24"). Two exist, in the preview alone: the least width of an area's
-    edge (FEAT-02's "Stage 1 closes", 26 Dec), and the least widths of a line
-    and its glow (`src/features/line-glow/draw/lineGlow.ts`, about lines 44 to
-    60 and 75), which can also give different pictures at ordinary speed. The
-    owner's preview-only thin edge stands.
-  - The order of the proof against FEAT-10's stage 2 and FEAT-03's stage 2: both
-    bring forms the rule must count, and FEAT-03's test of the exported frame
-    itself waits for FEAT-08's stage 2, which waits for this item's stage 5
-    (this file, "Stages" and "Still open").
-  - CORE-24.A1's way back goes in a circle: it holds this item's last stage
-    until the author can be told, the telling needs FEAT-08's stage 3, and
-    FEAT-08's stage 2, before it, waits for this item's stage 5
-    (`project/items/FEAT-08.md`, "Stages" and "Now"). So that undo cannot be
-    used as written until stage 1 gives one that works.
-- Design questions Codex named at the next landing (af7e8a8), none answered here
-  either; its fourth, on the least widths, is in the question on the match
-  above:
-  - What is drawn during a drag, as against after it (this file, the criterion
-    on play above 2×, drags and jumps).
-  - Line glow in the still form: the catalogue lists it, too, as an added
-    feature (`src/features/catalogue.ts`; this file, "The still form").
-  - When ordinary play resumes, if the still form's one-second hold is still
-    running after a switch from fast play back to 1× (this file, "The still
-    form", and the criterion on the match up to 2×).
-- Design questions Codex named at the landing after that (b2e3a68), none
-  answered here either:
-  - The first frame: the first area is wholly visible at time zero where the
-    lead starts at once (`src/features/highlighted-areas/model/timing.ts`, about
-    lines 36 to 40). With a start delay of 500 ms and a fade of 100 ms it is not
-    visible then (`src/core/timing/timeline.ts`, about lines 77 and 119). Where
-    it is, does that count as a beginning, and did the recorded area counts
-    count it?
-  - Whether an area's fill and its edge are counted apart, as "What is counted"
-    proposes, and whether the recorded area counts did so.
-  - A drag's end: the editor sends seeks and no word that the thumb was let go,
-    so during playback a thumb held still and one let go look the same
-    (`src/editor/shell/timelineLogic.ts`, about lines 126 to 164).
-  - The permitted paths: the editor's timeline and transport files are outside
-    this item's list, should the answer on a drag's end need them.
-  - A jump made while paused, on its own: a redraw is promised after scrubbing
-    only, so the protected picture could stay until the next input (this file,
-    the criterion on play above 2×, drags and jumps, and "Recovery").
-  - Editing overlays in the match: the selection's rings stay during playback
-    (`src/editor/shell/previewLogic.ts`, about lines 314 to 328), while today's
-    comparison of frames leaves overlays out
-    (`src/exported/previewFrames.test.ts`, about line 112).
-- The abstraction plan's §16.1, all eleven questions. Areas, effects and reveals
-  are the consumers to compare.
+The earlier list held 31 questions: ten on the design, four marked "still open",
+sixteen from Codex at three landings, and the abstraction plan's. `Open:` names
+the clause that leaves the rest to a stage.
+
+- The mechanism chosen: C8, C9, F1 and W1. That 2× is the exported page's
+  fastest: not answered: only the criteria say so.
+- What is counted: C1 to C3; backwards, F3.
+- An event passes any point once at most: C4. Open: C4, for stage 4.
+- Places: C5. Open: C5, the grid's fineness, for stage 4.
+- When an event is charged: W3; the adjusted drawing, C4, F3 and F7. Open: W3,
+  a moving shape's whole crossing, for stage 4.
+- The still form: P2.
+- One allowance at presentation: P3, P5 and P6. Open: P6, for stage 4.
+- Changes without the playhead moving: P7 and C8. Open: P5, a resume that
+  changes nothing counted, for stage 5.
+- A suppressed reveal: P2 and P9. Open: P9, what is kept, for stage 5.
+- Recovery: P3, P10 and F12.
+- The brief's mandate: P9, C8 and O1.
+- Still open, where the pass belongs: C8.
+- Still open, whether the reveal's model sees where the lead was: C3.
+- Still open, how pop, grow, pulse and the reveal's forms give their stretches:
+  C2, C3 and C9. Open: C7, the count of a reveal's stretches, for stage 4.
+- Still open, the cost on a long scene: Open: C8, for stage 5 at the latest.
+- Codex at ad25ba1, holding against redrawing: P7 and P10.
+- The preview's held picture against `drawNow()`: P8.
+- The fourth input as a flag: P9. Open: P9, what is kept, for stage 5.
+- "Added features" and the camera: P1 and P2.
+- The match up to 2×: O1 and O2. Open: O2, real, unequal sizes, for stage 5.
+- The order of the proof: O4. Open: O4, later forms, for the stages that land
+  them.
+- CORE-24.A1's way back: O5 brings the notice to FEAT-08's stage 2. An undo that
+  works: not answered: no clause states a new one.
+- Codex at af7e8a8, what is drawn during a drag: P2 and P3.
+- Line glow in the still form: P2.
+- When ordinary play resumes: P2 and P3.
+- Codex at b2e3a68, the first frame: C1; the recorded counts, C7.
+- An area's fill and its edge: C2. Whether the recorded counts parted them: not
+  answered: C7 does not say.
+- A drag's end: P3 and P4. Open: P4, small, repeated seeks, for stage 5.
+- The permitted paths: P3 and P4, which need no word that the thumb was let go.
+- A jump made while paused: P3, P10 and F12.
+- Editing overlays in the match: O2.
+- The abstraction plan's §16.1, all eleven questions: not answered: no clause
+  takes them up.
 
 ## Now
 
 Updated: 2026-12-28
 
-Next step: Codex reads the corrected tests again. Then, once the owner has
-answered: the contract's text in this record, settling the sixteen questions
-under "What stage 1 must settle"; Codex's stage check, which the owner accepted
-in place of a further plan review; and stage 1's close.
+Next step: the counterexample tests' mends from Codex's second read. Then the
+record: the decisions, the owner's answers, the assumptions for his review and
+the wishes; Codex's stage check, which the owner accepted in place of a further
+plan review; and stage 1's close.
 
-Open question: Owner: when a fourth cue falls due in the same part of the picture
-within one second, is it left out, shown later or shown early?
+Open question: none on the fourth cue, which the owner answered on 28 Dec: two
+steps (F2 and F13). Four points no clause answers are the orchestrator's to
+settle: where the contract says that 2× is the exported page's fastest; an undo
+for CORE-24.A1 that works; whether the recorded area counts took an area's fill
+and its edge apart; and the abstraction plan's §16.1.
 
 ## Context and sources
 
@@ -555,3 +490,8 @@ within one second, is it left out, shown later or shown early?
   every place on the screen, in the frames tested. No test says what becomes of a
   fourth cue. Nothing is ticked: the rule is stage 2, and the contract's text and
   Codex's stage check are still to come.
+- 2026-12-28 — The contract's text was written on 28 Dec 2026 in five parts
+  (1aaa8cd4, 4fe50d0a, acd7246f, fce55f58 and the commit that adds this line),
+  from the owner's answers of 27 and 28 Dec, the orchestrator's decisions and
+  Codex's reads. The earlier questions were mapped to its clauses and their list
+  removed.
