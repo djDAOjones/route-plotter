@@ -1,6 +1,6 @@
 {
- "asOf": "2026-12-28T06:06:47Z",
- "commit": "af3d5151",
+ "asOf": "2026-12-28T09:16:04Z",
+ "commit": "c00d4aca",
  "summary": {
   "v4Items": 64,
   "v4Done": 40,
@@ -2112,7 +2112,7 @@
      "done": null,
      "since": "2026-12-24",
      "criteria": {
-      "met": 0,
+      "met": 1,
       "total": 11,
       "shown": [
        {
@@ -2136,12 +2136,12 @@
         "met": false
        },
        {
-        "text": "No effect flashes more than three times in any second at any setting (WCAG 2.3.2): open, held at normal speed only (FEAT-10.4). A viewer who asks for less motion sees each effect settled, never moving, in the preview and the exported page, as v3 did (BeaconRenderer.js:965); a video never changes with its author's computer. FEAT-08 hands the wish in.",
+        "text": "No effect flashes more than three times in any second at any setting (WCAG 2.3.2). Held now: one ripple, played straight through with the view fixed, at any speed. Still open: going back over an effect, a moving view, and effects that overlap, which the shared limit on flashing will cover (CORE-24). A viewer who asks for less motion sees each effect settled, never moving, in the preview and the exported page, as v3 did; a video never changes with its author's computer. FEAT-08 hands the wish in.",
         "met": false
        },
        {
-        "text": "Stage 1b: every ripple has three rings, at every size, in the total time it has today. The two recorded fast cases (500% at 2×, the default 1000% at 4×) fail before and pass after; every legal size at every speed the transport accepts, both ways, gives at most three flashes in a real second, one ripple played straight through with the view fixed; the ripple's wait and the scene's end do not change. It changes only src/features/arrival-effects/**.",
-        "met": false
+        "text": "Stage 1b: every ripple has three rings, at every size, in the total time it has today. The two recorded fast cases (500% at 2×, the default 1000% at 4×) fail before and pass after; every legal size at every speed the transport accepts, both ways, gives at most three flashes in a real second, one ripple played straight through with the view fixed; the ripple's wait and the scene's end do not change.",
+        "met": true
        },
        {
         "text": "The preview, a video and an exported page show the same effect at the same moment, in ordinary play up to double speed.",
@@ -2154,7 +2154,7 @@
       }
      },
      "stages": {
-      "built": 1,
+      "built": 2,
       "total": 4,
       "list": [
        {
@@ -2163,7 +2163,7 @@
        },
        {
         "text": "Stage 1b, Keep a fast ripple within the flash limit: three rings in the same total time",
-        "built": false
+        "built": true
        },
        {
         "text": "Stage 2: pop, grow and pulse through the marker's size",
