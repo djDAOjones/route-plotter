@@ -25,6 +25,192 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-28 — PLAN-10 — The seventh slice's owed lines; LAND-01.3 paid
+**Decision:** What Codex named when the seventh record slice landed (a0a5f9b) is
+put right here or tracked by a line, and the landing tool's mend is taken as
+proved on GitHub, because that landing's log shows it finish.
+**Rationale:** From `LAND-plan-10-record-7.log` in the lane folder.
+- LAND-01.3 — retired — paid: the log says pull request 318 "is closed already",
+  then that PLAN-10 landed as a0a5f9b, the branch gone, the worktree detached at
+  origin's main, and "land exit 0".
+- PLAN-10.7 — retired — paid by this slice's entries under FEAT-10 and CORE-24.
+  Two places had disagreed on which slice it waited for; it was this one.
+
+The other limits, on entries of 28 Dec:
+- "A writer reads its own context after each part" says the writer's commit was
+  unchanged afterwards. That held when the writer stopped, no longer: 75f35540
+  became 3d7827ce at 02:51 on 28 Dec, with `tests/a11y/project.mjs` changed.
+- The same entry points to an incident under CORE-11 not yet written: CORE-11.7.
+- It does not say which Codex rule the owner accepted with it. It is MODEL-01's
+  "A changed ground sends a grade A decision to Codex": PLAN-10.10.
+- "Whose the two usage limits are" gives no words for the 60% rule staying. The
+  lane's file, section 16, a summary of the card: "The card said the other
+  limits stay: nothing new starts and the owner is asked if Fable passes 60%".
+- "A home-folder path reached the public record" makes the decision of 2 Oct a
+  project-wide habit. It concerned the generated settings alone, and absolute
+  paths were added after it.
+- That entry's search lists file names, so it cannot show a new match in a file
+  that already had one, nor read a commit message: PLAN-10.11.
+- It names Codex's read of the seventh slice's brief without its outcome:
+  `CODEX-DECISION-decisions-b16-r1.md`, gpt-6.3-astra at max, D1, "CHANGE",
+  every correction taken; the path left unchanged, as Codex ruled.
+- The lines past 80 characters: PLAN-10.4.
+Undo: none needed; corrections of fact.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-28 — FEAT-08 — Stage 2 waits for two named stages
+**Decision:** FEAT-08's stage 2 starts once FEAT-10's stage 1b and CORE-24's
+last stage, stage 5, are on main, because those now build the two things the
+owner said it waits for.
+**Rationale:** "Stage 2 waits for the fast ripple and the shared limit", of 27
+Dec, left open which item or stage builds the limit. Nothing in it changes; this
+names the builders. FEAT-08's Now says so, since `tools/brief.mjs` prints that
+part into the stage's brief.
+Undo: his word.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** FEAT-10, CORE-24
+
+## 2026-12-28 — CORE-24 — Protected above double speed and after jumps
+**Decision:** The limit also covers play above double speed, dragging and
+jumping: the picture may then be held or shown without added features, a narrow
+exception to the brief's rule on what a frame depends on, because the owner
+chose it by card.
+**Rationale:** His card of 27 Dec 2026, by 20:39, as it was written down
+(section 17 of the lane's JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md; the
+session writing this did not see the card): "Yes, protect those too
+(Recommended)", its text "Cost: the exception to your brief, and authors
+skimming at 4x won't see areas and effects." (not chosen: "Don't limit
+dragging"; "Full limit up to 4x").
+- The file's summary of the card, not its text: it named the exception to
+  `project/brief.md` (a frame may also depend on what was just shown); it said
+  that a reveal keeps its cover and never shows the whole picture, and that
+  ordinary play up to double speed still matches in preview, video and page. The
+  file adds that he has therefore accepted that narrow exception.
+- The exception. The brief has the scene a pure function of (timelineMs,
+  projectState, seed). Ordinary play in one direction at up to 2× keeps those
+  three inputs. Fast play, drags, jumps, reversals and edits may hold the
+  picture or show it without added features.
+- Whose. The protection above double speed and of dragging and jumping, its cost
+  and the reveal's cover are the owner's. How reversals and edits are treated,
+  the second for which the still form is held, and the one allowance are the
+  settled plan's, by the orchestrator; CORE-24's stage 1 settles them.
+- The claim, no wider: the preview, a video and an exported page show the same
+  thing at the same moment in ordinary play up to 2×. So above 2× the preview no
+  longer shows what a video shows, which qualifies his reason of 26 Dec for the
+  preview's exception to WCAG 2.3.3; that exception stands.
+- `project/brief.md` is unchanged here: CORE-24.2.
+Undo: record dragging and jumping as an exception, the person's own hand; or
+build the schedule for 4×.
+Standards: WCAG 2.2 (2.3.2, three flashes: not met where several overlap, and
+not claimed); record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** CORE-24
+
+## 2026-12-28 — CORE-24 — At the limit a sequence softens, never slows
+**Decision:** Where added features would flash more than three times in a
+second, they soften and run together; the lead is not slowed and no scene gets
+longer, because the owner chose it by card.
+**Rationale:** His card of 27 Dec 2026, by 20:39, as it was written down
+(section 17 of the lane's JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md; the
+session writing this did not see the card): "Soften it (Recommended)", its text
+"Timing stays exactly as the author set it, and no scene gets longer. Cost: in
+very quick sequences, separate flashes run together." (not chosen: "Slow the
+lead instead").
+- It settles what "The owner wants one shared limit on flashing" (26 Dec) left
+  open, how a sequence is slowed or softened. His earlier cards had said "slower
+  or softer"; this narrows them to softer.
+- An author whose sequence is softened should be told. That note has no home
+  until FEAT-08's stage 3 brings the panels: CORE-24.1.
+Undo: his word.
+Standards: WCAG 2.2 (2.3.2, three flashes: not met where several overlap, and
+not claimed); record-only; house conventions, 80 characters.
+**Assumption:** CORE-24.A1 — until FEAT-08's stage 3 brings the panels, nothing
+tells an author that the limit has softened a sequence; a temporary omission, by
+the orchestrator, owner review pending — undo: hold CORE-24's last stage until
+the note can be shown.
+**Supersedes:** none
+**Deferred:** CORE-24
+
+## 2026-12-28 — FEAT-10 — Every ripple has three rings, in the same total time
+**Decision:** FEAT-10 gains stage 1b, "Keep a fast ripple within the flash
+limit", before its stage 2: every ripple, at every size, has three slower rings
+in the time its four take today, because the owner chose it by card.
+**Rationale:** His card of 27 Dec 2026, by 20:39, as it was written down
+(section 17 of the lane's JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md; the
+session writing this did not see the card): "Three rings (Recommended)", its
+text "Every ripple gets three slower rings. Cost: ripples no longer look exactly
+as they did in version 3, even at normal speed." (not chosen: "Keep four
+rings"). The file's summary adds that the card said stops and scene lengths do
+not change, and that a moving camera and going back over a ripple are the shared
+limit's.
+- The claim, no wider: three rings bound one ripple played straight through with
+  the view fixed. The rest is CORE-24's.
+- The time is kept, not the code as it is: `rippleMs`
+  (`src/features/arrival-effects/model/shapes.ts`) multiplies one ring's time by
+  the count of rings, so changing the count alone would shorten every ripple.
+  The stage makes the total time a value of its own.
+- Version 3's look: the item's intent brings v3's ripple, and no criterion names
+  its rings. His answer accepts the difference; no criterion is reworded.
+- FEAT-10.4 stays open until the stage proves it, and FEAT-10.5 now asks for
+  three rings.
+Undo: four rings again, the shortest ripples lasting longer.
+Standards: WCAG 2.2 (2.3.2, three flashes: one effect meets it at normal speed
+only, as before); record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** FEAT-10
+
+## 2026-12-28 — PLAN-10 — One shared limit on flashing joins Phase 8 as CORE-24
+**Decision:** The shared limit on flashing over areas, effects and reveals
+becomes the item CORE-24, first in Phase 8's queue and opening at Scoping,
+because FEAT-08's stage 2 waits for it by the owner's answer and no item held
+it; by the orchestrator, owner review pending.
+**Rationale:** Phase 8, since what it limits are that phase's features and what
+waits for it is that phase's stage. The findings it answers, each on record:
+- FEAT-02.2 — promoted to CORE-24 — nothing holds several areas to three flashes
+  a second (WCAG 2.3.2): five in the first second at normal speed, nine at 2×.
+- FEAT-03.6 — promoted to CORE-24 — nothing holds a reveal to it: four in a
+  second, seven at 2×.
+- FEAT-10.2 — promoted to CORE-24 — nothing bounds effects over one another.
+Their deadline moves with them: built before an area, an effect or a reveal can
+reach a viewer by any route.
+- The direction: a schedule prepared when the scene is built, not a guard that
+  compares the frames shown. The guard would keep state against the brief's
+  mandate, count a moving camera as flashing, and could only hold or skip.
+- How it was made, as the model policy's Scoping row asks. Two drafts written
+  unread of each other: the orchestrator's (Claude Fable 5.2) and Codex's, whose
+  foot says "GPT-6-based Codex", its effort "not exposed to me". The differences
+  were settled in writing. Codex reviewed that in two rounds, each foot saying
+  gpt-6-astra at max: 3 agree, 4 change, 1 disagree; then 5, 3 and 0. Every
+  change was taken. The files are in the lane folder, `*flash-limit*` and
+  `CODEX-DECISION-plan-flash-r1.md` and `-r2.md`; the item carries what a
+  builder needs of them.
+- The limit of the proof: counting events stands in for flashing. No validated
+  flash analyser is used, and WCAG 2.3.2 stays unverified beyond the evidence.
+- What stands: the author's preview moving under reduced motion (2.3.3), and a
+  shared page's viewer who asks for less motion being spared (FEAT-08, 26 Dec).
+- Deferred: the ripple's own repair, which needs nothing shared, to FEAT-10's
+  stage 1b, built first; the note to the author, CORE-24.1; the brief's
+  sentence, CORE-24.2.
+- The authority to plan and execute is the owner's instruction of 24 Dec, quoted
+  in "Phase 8, features as modules, opens beside Phase 7"
+  (`project/decisions-2026-12.md`).
+- This slice's brief was hand-written, and Codex read it first
+  (`CODEX-DECISION-decisions-b17-r1.md` in the lane folder, gpt-6.3-astra at
+  max): D1, "CHANGE", its corrections put into the brief.
+Undo: take the item out and file the three wishes again. Of the entry superseded
+only the list of items changes, by CORE-24 added; MODEL-01 has shipped since.
+Standards: WCAG 2.2 (2.3.2, three flashes: not met where several overlap, and
+not claimed); record-only; house conventions, 80 characters.
+**Supersedes:** 2026-12-27 — PLAN-10 — The second model's name joins Phase 8 as
+MODEL-01
+**Items:** CORE-24, FEAT-08, LAND-01, MODEL-01, CORE-11, FEAT-04, FEAT-09,
+FEAT-10, FEAT-03, FEAT-06, FEAT-02, STACK-10, FEAT-01, CORE-22, CORE-23,
+FEAT-05, FEAT-07
+**Deferred:** CORE-24, FEAT-10
+
 ## 2026-12-28 — PLAN-10 — Whose the two usage limits are
 **Decision:** Of the two limits the waiting entry calls the owner's, stopping at
 85% of the week is his; that nothing new starts once Fable alone passes 60%
@@ -1274,178 +1460,3 @@ writing this did not see the cards). The questions are those of
 Standards: record-only; house conventions, 80 characters.
 **Supersedes:** none
 **Deferred:** FEAT-07
-
-## 2026-12-25 — FEAT-08 — The owner answers its plans for stages 2 and 3
-**Decision:** Stage 2: under reduced motion every effect still moves in the
-author's preview; a page with an older player explains itself; the browser
-tests' sample project may change; today's size limits stay until measured. Stage
-3: a feature's stop settings stand under their own heading, and FEAT-01 builds
-adding and removing. Because the owner answered so by card.
-**Rationale:** His cards of 25 Dec 2026, times local (GMT), each the label
-chosen, word for word as the orchestrator wrote them down (the lane's
-JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md, section 11; the session
-writing this did not see the cards). The questions are those of
-`PLAN-feat-08-stage-2.md` and `PLAN-feat-08-stage-3.md` in the lane folder,
-section 5 of each.
-- Stage 2, question 3, by 19:15, effects in the author's preview under reduced
-  motion: "Yes, they move too (Recommended)", the card saying "Your preview
-  matches the video." (not chosen: "No, only the camera moves"). Viewers of a
-  shared page are spared. It carries his answer on the camera (R7) to every
-  effect, and changes stage 2's line in the item's file, by which the preview
-  hands in the viewer's wish for less motion: the exported page alone does. The
-  stage's builder rewords it, quoting this.
-- Stage 2, question 4, by 19:17, an editor holding an older player: "No, the
-  page explains itself (Recommended)" (not chosen: "Yes, refuse at export").
-  The plan keeps the refusal as a wish: FEAT-08.8.
-- By 19:18, three of the six on the card "Six choices in the plans", "Accept all
-  six (Recommended)" (not chosen: "Accept all but the limits"; "Change
-  something"): stage 2's question 1, the browser tests' sample project, so
-  `src/editor/shell/goldens/two-stops.project.json` joins the item's paths;
-  stage 2's question 2, size limits kept until measured, the measuring being
-  wish FEAT-08.7; and stage 3's question 1, the Add list (FEAT-01) builds adding
-  and removing.
-- Stage 3, question 2, by 19:17, a feature's stop settings: "Under its own
-  heading (Recommended)", the card saying "After Pause and the "Line to"
-  switches, above "More stop settings"." (not chosen: "Inside "More stop
-  settings"").
-Standards: record-only; house conventions, 80 characters.
-**Supersedes:** none
-**Deferred:** FEAT-08, FEAT-01
-
-## 2026-12-25 — FEAT-04 — The owner answers its plan for stages 3 and 4
-**Decision:** A camera following a crowd stays where the last dot ended, not at
-the first start as the plan said; a crowd scene joins the recorded test scenes;
-and stage 4's hint says that collected dots look like one; because the owner
-answered so by card.
-**Rationale:** His cards of 25 Dec 2026, times local (GMT), each the label
-chosen, word for word as the orchestrator wrote them down (the lane's
-JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md, section 11; the session
-writing this did not see the cards). The questions are those of
-`PLAN-feat-04-stages-3-on.md` in the lane folder, section 5.
-- Stage 3, question 1, by 19:16, a camera following a crowd after the last dot:
-  "Stay where the last dot ended (Recommended)" (not chosen: "Go back to the
-  first start"). A change to the architecture plan, which says "With no dot on
-  the route it holds the route's first start"
-  (`reviews/v4-architecture-plan-2026-11-18.md`, "Detail of C1"). The answer is
-  on the time after the last dot; before the first, the plan's words stand.
-- Stage 3, question 3, by 19:18, fourth of the six on the card "Six choices in
-  the plans", a crowd scene in the recorded test scenes: "Accept all six
-  (Recommended)" (not chosen: "Accept all but the limits"; "Change something").
-  The plan asks it for `src/player/goldens.test.ts`, if FEAT-08 makes no such
-  test; the stage's builder then adds that path to the item's list, quoting
-  this.
-- Stage 4, the plan's question 4, by 19:17, 50 collected dots look like one:
-  "Say so in the hint (Recommended)" (not chosen: "Spread them out").
-The plan's question 2, 20,000 dots in all, he had answered before (wish
-FEAT-08.4). Standards: record-only; house conventions, 80 characters.
-**Supersedes:** none
-**Deferred:** FEAT-04
-
-## 2026-12-25 — PLAN-10 — The Vite upgrade joins Phase 8 as STACK-10
-**Decision:** Vite's move from 8.2.2 to 8.3.8 becomes the item STACK-10, in one
-small pull request of its own, placed after the five features' first stages and
-CORE-11's stages 2 and 3 and before CORE-22's stage 1; because the owner typed
-"Schedule the upgrade".
-**Rationale:** He was asked on 25 Dec 2026, in the text of the chat "Questions
-walkthrough" and not by card: "Shall I ask the orchestrator to schedule the Vite
-upgrade after tonight's landings?" He typed: "Schedule the upgrade" (the lane's
-JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md, section 9; the session
-writing this did not see it typed). It carries out his answer to D55, "Move to
-8.3.8 (b) (Recommended)" (PLAN-8's entry of 2026-11-21, in
-`project/decisions-2026-11.md`), which is the decision a change of dependency
-needs.
-- PLAN-8.8 — promoted to STACK-10 — he has asked for it to be scheduled. Its
-  line leaves the wish-list; the item's file holds its criteria.
-- Why it is wanted: `project/app/set1.json` says that `npm audit` lists six
-  advisories for version 8.2.2's development server (high), fixed in 8.3.8, and
-  that the built files are not affected.
-- Its sign-off, which `verbs/plan.md` asks for in step 5: these words, and his
-  instruction of 24 Dec to plan and execute this phase, quoted in the entry
-  superseded.
-- Its place in the queue is the orchestrator's, owner review pending. Undo: move
-  its line in the backlog.
-Of the entry superseded only the list of items changes, by STACK-10 added; the
-rest of it stands. This is also the next record slice that "The owner says carry
-on; building stops at 85%" named without a line of its own (Codex, at that
-landing): it is paid here, so no line is owed.
-Standards: record-only; house conventions, 80 characters.
-**Supersedes:** 2026-12-24 — PLAN-10 — Phase 8, features as modules, opens
-beside Phase 7
-**Items:** FEAT-08, CORE-11, FEAT-04, FEAT-09, FEAT-10, FEAT-03, FEAT-06,
-FEAT-02, STACK-10, FEAT-01, CORE-22, CORE-23, FEAT-05, FEAT-07
-**Deferred:** STACK-10
-
-## 2026-12-25 — PLAN-10 — One join of the record may be made by hand, and proved
-**Decision:** Where `node tools/lanes.mjs union` refuses `project/decisions.md`
-because a branch holds another item's entries as they were before that item
-landed, the writer takes main's files whole and adds its own item's entries, and
-the orchestrator proves the result by script before landing; by the
-orchestrator, owner review pending.
-**Rationale:** An exception to `verbs/orchestrate.md`, rule 4, which sends such
-a conflict to the tool, "not a hand union". Taken at 23:00 GMT on 25 Dec 2026, a
-grade A ruling in the orchestrator's log, on the owner's word that it take every
-decision (this date's entry "The owner gives the orchestrator every decision").
-- The first case was FEAT-06's merge of main. Its branch was built on FEAT-08's
-  as that stood before it landed, so the two sides held FEAT-08's entries in
-  different words, and the tool refused. FEAT-02, FEAT-09 and FEAT-03 stand on
-  the same old branch.
-- What the writer does: main's decisions file and its archive files whole, then
-  its own item's entries, and it says so in its status file.
-- What the orchestrator proves, by a script in its lane folder
-  (`check-union.py`): every entry of main is there word for word, live or
-  archived, none is doubled, and at most 45 are live. Of FEAT-06's merge the log
-  says: all 302 entries of main kept, none doubled, 6 new, 45 live.
-- Any other refusal by the tool stops the writer, as before.
-Codex had asked for this account before FEAT-06 landed
-(`CODEX-DECISION-decisions-b5-r1.md` in the lane folder). Undo: have those three
-branches rebuilt on main instead, which is slower. The verb's file is not
-changed. Standards: record-only; house conventions, 80 characters.
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-25 — PUB-01 — A publication waits for the gap between two stages
-**Decision:** While publishing is by hand, a publication goes out only after a
-landing and before the next writer merges main, because its commit moves main
-and so voids a gate already run; the next is due by 06:36 on 26 December; by the
-orchestrator, owner review pending.
-**Rationale:** `tools/land.mjs` keeps a green gate under the tree, main's commit
-and the gate's command together, and has no exemption for a publication's
-commit. Codex read the tool and agreed (`CODEX-DECISION-decisions-b5-r1.md` in
-the lane folder, D3). So a publication made while a writer holds a green gate
-costs that writer a merge and a second gate.
-- The deadline is the entry superseded's own "at least every eight hours",
-  counted from the last: 4.0.0-preview.71, at 22:36 on 25 Dec. It holds if
-  something landed is waiting to be published.
-- Of that entry only the moment of a publication is narrowed. The pause, the
-  eight hours and the rule on taking a build back stand.
-- Wish PUB-01.8 says the same now, with the new time.
-Undo: publish whenever one is due, and let the writer in hand merge main and run
-its gate again. Standards: record-only; house conventions, 80 characters.
-**Supersedes:** 2026-12-25 — PUB-01 — Publishing by itself is paused while
-stages queue
-**Deferred:** none
-
-## 2026-12-25 — FEAT-10 — The flash bound is owed before any route to a viewer
-**Decision:** The flash bound in real time at every playback speed is owed
-before an effect can reach a viewer by any route, so before FEAT-08's stage 2 or
-FEAT-10's screen, whichever lands first; by the orchestrator, owner review
-pending, because an opened project could carry a fast ripple before any screen
-adds one.
-**Rationale:** The entry superseded held the bound (WCAG 2.3.2) back until the
-stage that lets a person add an effect. FEAT-08's stage 2 comes sooner and lets
-a project that holds added features be opened and exported, so one edited by
-hand or made elsewhere could play too fast with no screen for it. Codex found
-this (`CODEX-DECISION-decisions-b5-r1.md` in the lane folder, D1); ruled at
-23:00 GMT on 25 Dec 2026, grade A in the orchestrator's log.
-- FEAT-10.A11 now reads with this earlier deadline. It keeps its number, since
-  an assumption is written once, and it still waits for the owner's review.
-- Wish FEAT-10.4 is widened to say the same.
-- FEAT-10's stage 2, built and held, may land before the bound: it opens no
-  route to a viewer.
-- Everything else in the entry superseded stands, its measurements included.
-Undo: go back to A11 as written, the bound owed before the screen's stage alone.
-Standards: WCAG 2.2 (2.3.2, three flashes: met at normal speed only, as before);
-house conventions, 80 characters.
-**Supersedes:** 2026-12-25 — FEAT-10 — The flash bound is held at normal speed
-only
-**Deferred:** FEAT-10, FEAT-08

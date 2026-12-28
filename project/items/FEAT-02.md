@@ -47,13 +47,13 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-26
+Updated: 2026-12-28
 
 Next step: stage 2, the stop's section, once FEAT-08's stage 3 hands a section
 its settings; a first draft of it is on the branch feat-02/stage-2, held. No
 project can hold an area before FEAT-08's stage 2. Before that or this item's
 stage 2, whichever lands first, one limit on flashing, shared with arrival
-effects, is built: the owner chose it on 26 Dec (FEAT-02.2). Before this item
+effects, is built: the owner chose it on 26 Dec (CORE-24). Before this item
 closes, one proof waits on FEAT-08's stage 2: an exported page drawing its areas
 as the preview does. An area under the camera is recorded (`under-the-camera` in
 the module's scenes).

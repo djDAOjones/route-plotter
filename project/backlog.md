@@ -65,6 +65,7 @@
 
 ### Phase 8 — features as modules — the owner's word of 2026-12-24 (PLAN-10)
 
+- [ ] CORE-24 — One shared limit on flashing — step: Scoping — since 2026-12-28 — (from: FEAT-10, 2026-12-26)
 - [~] FEAT-08 — The place added features are kept, checked and drawn — step: Routine build — since 2026-12-24 — (from: PLAN-6, 2026-11-18)
 - [~] CORE-11 — Help, diagnostics and the privacy notice — step: Routine build — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
 - [~] FEAT-04 — The crowd — step: Routine build — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
