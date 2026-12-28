@@ -597,9 +597,9 @@ Export HTML's own sentence, imported, so one promise is written once.
   a real tab closed; storage the browser clears; video export; the links' live
   destinations; CI; and the published page, its console and the version it shows
   included.
-- Outstanding when the stage was closed (4f0f1eb1): the gate on the close's
-  tree, CI, the landing's own review and the published page. The close commit
-  carries the gate's result.
+- Outstanding when this entry was written for the close: the gate on the close's
+  tree, CI, the landing's own review and the published page. The gate was green
+  before the close, 4f0f1eb1, was made, and that commit carries its result.
 - The landing's third review (28 Dec 2026, `tools/land.mjs`, round 3 of 7, on
   4f0f1eb1) said revise, on one blocking finding. About's advice said to save
   and then reload, but while Help is open the Save chord is taken and runs
@@ -636,6 +636,14 @@ Export HTML's own sentence, imported, so one promise is written once.
   and closed. Each saved record is parsed, its width compared as a number and
   the whole record compared with the 800 save's; there is exactly one download;
   and "Project saved" is heard after its own press.
+- Three of those hold only within limits, each shown by a counterexample that
+  passes. "No instruction to save before the one to close": the unit test
+  accepts some contradictions put before the right words (CORE-11.49). "Exactly
+  one download": the journey counts from Help's opening to the end of that
+  visit's checks, and one that comes long after Escape, or between two visits,
+  can escape (CORE-11.47). "After its own press": the history is marked just
+  before the real key, so words a moment early count (CORE-11.46), and a save
+  that Escape itself starts late can be taken for the chord's (CORE-11.48).
 - The orchestrator ran, on tree b43c154a (head ba1c10a5), the build, which exits
   0, and the journeys `help-about-and-privacy`, `reading-and-focus-order` and
   `save-by-keyboard`, which pass. It planted faults in the built page and put
@@ -645,10 +653,12 @@ Export HTML's own sentence, imported, so one promise is written once.
   starting two downloads: it fails, "started 2 downloads, not exactly 1". Saves
   made silent once Help has been open: it fails, "never said".
 - NOT caught: "Project saved" said twice for one save, at once or 400 ms later,
-  passes. The same words said again reach the journey's listener as one, so its
-  "said once" check cannot see a repeat (CORE-11.43). Not planted in the built
-  page, only replayed by the writer against a stub page: a stale snapshot, a
-  fractional width and malformed JSON (CORE-11.45).
+  passes. What was planted is a repeated request, and the real queue
+  (`src/editor/kit/announce.ts` 142 to 155) makes one write of two identical
+  requests, so the journey hears one (CORE-11.43). Two separate announcements
+  that can be observed do fail its "said once" check, in Codex's replay. Not
+  planted in the built page, only replayed by the writer against a stub page: a
+  stale snapshot, a fractional width and malformed JSON (CORE-11.45).
 - The writers' checks on each of the three commits: 3,454 unit tests pass;
   typecheck, lint, boundaries and deadcode exit 0; `node tools/check.mjs` gives
   0 failures and 14 warnings.
@@ -660,8 +670,10 @@ Export HTML's own sentence, imported, so one promise is written once.
   window or a refused field leaves no file, and the edit still marked unsaved.
   It found no other instruction inside Help that sends a reader to save and
   reload unsafely. Of its eight further points, six are answered by eb63e31b and
-  ba1c10a5, which it did not read, and two go to the record: the wish
-  CORE-11.42, and CORE-11.A10 below.
+  ba1c10a5, which it did not read, and two go to the record: CORE-11.A10 below,
+  and the wish CORE-11.42, on the silent chord and the other items' messages
+  that say to save or reload. "Project saved" said twice is another wish,
+  CORE-11.43.
 - What the tenth read did not run: the build, the unit suite, the journeys, the
   gate or the landing tool.
 - The eleventh read (28 Dec 2026, `core-11-s2` round 11 of 14, ba1c10a5 over
@@ -675,9 +687,13 @@ Export HTML's own sentence, imported, so one promise is written once.
   button's label. aa76b921 mends that, with its points 3 and 4 and its small
   points 1 and 2: the Close button is required by its own name, and the keyboard
   journey gains a third visit, which saves at once after Escape with nothing
-  changed. Its point 1, the item's permitted paths, is added to CORE-11.5; its
-  points 5 to 11 and small point 3 are CORE-11.43, CORE-11.44 and CORE-11.46 to
-  CORE-11.51.
+  changed. Its point 1, the item's permitted paths, is added to CORE-11.5, and
+  the owner has answered it, by card on 28 Dec 2026 by 14:10: "Add both to the
+  list (Recommended)": "The orchestrator's recommendation. When the list is next
+  rewritten (with stage 3), it names both files, together with the test file you
+  already allowed on 24 December. Cost: none; until then the record notes the
+  difference." Its points 5 to 11 and small point 3 are CORE-11.43, CORE-11.44
+  and CORE-11.46 to CORE-11.51.
 - The orchestrator ran, on tree 3735348f (head aa76b921), the build, which exits
   0, and the three journeys and the whole `shell` state, 15 tests, which pass.
   It planted six faults in the built page, each failing where meant, and put
@@ -686,6 +702,33 @@ Export HTML's own sentence, imported, so one promise is written once.
   open; Save dead for one second after Escape, which only the third visit
   catches; and the Close button's label removed, where the keep fails with "no
   button labelled "Close" was judged for reach" in four adaptations.
+- The twelfth read (28 Dec 2026, `core-11-s2` round 12 of 14, aa76b921 over
+  ba1c10a5) found nothing that would stop a landing. It rendered Help sixteen
+  ways and found the check of the Close button back at its former strength in
+  every pass. It compared the Was and Now words across six revisions, and they
+  match. It did not run the build, the unit suite, the journeys, the `shell`
+  state, the gate or the landing tool.
+- It also showed that the visits' order in aa76b921 had lost a case that the
+  journey on `main` catches: the chord tried inside Help's first opening.
+  c643b506 restores it. The visits are now 640, the chord tried inside that
+  first opening; 960, not tried; then, with no edit, tried, and pressed again at
+  once after Escape. That answers its points 1 to 3. With the tried visit first,
+  the second can inherit that attempt, the eleventh read's point 4 again: now
+  accepted as a limit, CORE-11.55.
+- Its points 4 and 6 and its small point 2 are CORE-11.52, CORE-11.53 and
+  CORE-11.54; its point 5 extends CORE-11.47; its points 7 to 10 and small point
+  1 are mended in this entry.
+- The orchestrator's last run, on tree 3b340d99 (head c643b506): the build exits
+  0, and the three journeys and the whole `shell` state, 15 tests, pass. It
+  planted eight faults in the built page, one at a time, each failing where
+  meant, and put each back: the shortcut sentence removed (the About journey); a
+  dialog once open counted as open for ever; one press starting two downloads;
+  saves silent once Help has been open; Save dead for one second after Escape,
+  which the third visit alone catches; the Close button's label removed, where
+  the keep "help's words reachable" fails in four adaptations; Save let through
+  inside Help until the first Escape, where the first visit fails with "with
+  Help open the chord downloaded"; and Save dead for one second after an Escape
+  that follows an attempt inside Help, which the third visit catches.
 - Outstanding after the mend: the gate on the new close's tree, CI, the
   landing's review again and the published page.
 - The announcement, the sentence and the two phrases were read against
@@ -697,7 +740,7 @@ Export HTML's own sentence, imported, so one promise is written once.
 - Exception to the house's 80 characters for Markdown: the wish lines this stage
   files, CORE-11.20 to CORE-11.25, because that file's form is one line an
   entry. The same holds of CORE-11.1, CORE-11.2, CORE-11.8 to CORE-11.19,
-  CORE-11.26 to CORE-11.31 and CORE-11.33 to CORE-11.51, and of line 5 of
+  CORE-11.26 to CORE-11.31 and CORE-11.33 to CORE-11.55, and of line 5 of
   `project/archive-index.md`, one line an entry too, which PLAN-10.4 tracks.
 Standards: wcag-2.2-aaa (A and AA: 1.4.3, 2.2.2, 2.4.11, 4.1.3; AAA: 1.4.6,
 1.4.8, 2.4.12, 2.4.13, 2.5.5, 3.2.5); app-opinion, its level (AA the floor, AAA
@@ -767,12 +810,19 @@ refuse to save, or to delete pictures' data, and a copy open in another tab is
 not listed. Accepted by the owner on 28 Dec 2026 with the sentence on a page
 that closes added (3c44b471); two phrases changed after that (CORE-11.A14), and
 then one sentence, "To keep your work, use Save project.", which the "Now" above
-still gives as he was shown it (CORE-11.A16 has today's) — undo: the first draft
-in `words.ts`, untrue in those cases, with CORE-11.A16's sentence in place of
-its own. No decision on `main` is superseded: A10 as the close at 300c3f17 had
-it was pushed on the branch and never reached `main`. This entry keeps it: that
-first draft is the one above, and the wording it chose is the one above without
-the sentence 3c44b471 added and with the two phrases CORE-11.A14 gives as "Was".
+still gives as he was shown it (CORE-11.A16 has today's) — undo: other accurate
+words of the owner's, not the first draft, which is untrue in those cases. They
+must still say that the browser only tries to keep a copy, and that an older one
+stays if a newer cannot be saved; each way a copy can go; that a copy another
+tab is using or checking is not listed, and that a failed Discard may leave the
+session (both CORE-11.A14); that pictures' data may remain after a Discard or a
+newer copy, or if the page closes during the first save; that someone else who
+uses this browser may be able to open a kept copy; and that Help is closed
+before saving (CORE-11.A16). No decision on `main` is superseded: A10 as the
+close at 300c3f17 had it was pushed on the branch and never reached `main`. This
+entry keeps it: that first draft is the one above, and the wording it chose is
+the one above without the sentence 3c44b471 added and with the two phrases
+CORE-11.A14 gives as "Was".
 **Assumption:** CORE-11.A11 — while the version is awaited, About shows the
 build alone, "This is build …". First draft: the words for a version not known,
 with "or not finished" and the advice to reload. Changed because nothing is

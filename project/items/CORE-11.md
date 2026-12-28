@@ -37,9 +37,9 @@ Updated: 2026-12-28
 
 Next step: stage 3, Report a bug: preview, copy, download, from the branch
 core-11/drafts, with CORE-11.5's correction to criterion 3 and the points on the
-shared journey, CORE-11.12 to CORE-11.22, CORE-11.25, CORE-11.38 and CORE-11.39.
-The keyboard journey's points are CORE-11.43 to CORE-11.48, CORE-11.50 and
-CORE-11.51.
+shared journey, CORE-11.12 to CORE-11.22, CORE-11.25, CORE-11.38, CORE-11.39,
+CORE-11.53 and CORE-11.54. The keyboard journey's points are CORE-11.43 to
+CORE-11.48, CORE-11.50 to CORE-11.52 and CORE-11.55.
 Its assumptions are A6 to A9; the next free one is A18.
 
 Open question: None.
@@ -108,8 +108,9 @@ Open question: None.
   words now have it closed first (CORE-11.A15 to A17). The tenth read found that
   the mend clears the blocker. The eleventh, at ba1c10a5, found nothing that
   would stop a landing; aa76b921 mends five of its points, and the rest are in
-  CORE-11.5, CORE-11.43, CORE-11.44 and CORE-11.46 to CORE-11.51. Still to come:
-  the gate, a new close, CI, the landing's review again and the published page.
+  CORE-11.5, CORE-11.43, CORE-11.44 and CORE-11.46 to CORE-11.51. The twelfth's
+  are in CORE-11.47 and CORE-11.52 to CORE-11.55. Still to come: the gate, a new
+  close, CI, the landing's review again and the published page.
 - 2026-12-28 — The two landing reviews' named limits, one by one. R1 is the
   review of round 1 (28 limits), R2 of round 2 (26), each numbered in its own
   order. TRACKED: a wish line that stood already. MENDED: gone since 8e6a22e.
