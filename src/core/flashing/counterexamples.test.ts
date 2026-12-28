@@ -3,7 +3,7 @@
 //
 // Nothing here is the rule. The counter is slow and plain so that it can be checked by eye, and it lives in this file,
 // unexported, so that no other code can come to rely on it. The adjustments are examples, not a policy: how the product
-// softens a sequence, and what it does with a fourth cue, are settled elsewhere.
+// softens a sequence, and what it does with a fourth cue, are left open here.
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -90,9 +90,10 @@ function eventsOf(samples: readonly Sample[]): Events {
 }
 
 /**
- * Whole microseconds. Frames at 60 a second fall on thirds of a millisecond, and adding a second to one can land just
- * short of the frame a second later (3116.667 + 1000 is 4116.6669999999995). Rounding is chosen over an allowance
- * because then both ends of the window follow one rule and no margin has to be picked.
+ * A length of time in whole microseconds. Frames at 60 a second fall on thirds of a millisecond, and adding a second to
+ * one can land just short of the frame a second later (3116.667 + 1000 is 4116.6669999999995). Rounding is chosen over
+ * an allowance because then both ends of the window follow one rule and no margin has to be picked. It is the time
+ * elapsed that is rounded, never each instant on its own: 128.0245 and 1128.0245 would come out 1,000,001 apart.
  */
 function toMicros(ms: number): number {
   return Math.round(ms * 1000);
@@ -100,9 +101,8 @@ function toMicros(ms: number): number {
 
 /** How many of the times lie in the window, both of its ends included. */
 function within(times: readonly number[], fromMs: number, lengthMs: number): number {
-  const from = toMicros(fromMs);
-  const to = from + toMicros(lengthMs);
-  return times.map(toMicros).filter((at) => at >= from && at <= to).length;
+  const length = toMicros(lengthMs);
+  return times.map((atMs) => toMicros(atMs - fromMs)).filter((elapsed) => elapsed >= 0 && elapsed <= length).length;
 }
 
 /** The most beginnings, and apart from them the most endings, at any one place in any window from a sample on. */
@@ -119,17 +119,25 @@ function worst(trace: Trace, lengthMs = SECOND_MS): Count {
   return { beginnings, endings };
 }
 
-/** All the time in which one event could cross a place, whichever frames are painted. */
-type Span = readonly [startMs: number, endMs: number];
+/**
+ * All the time in which one event could cross a place, whichever frames are painted, and which event it is: two events
+ * can have the very same span, and the same one can be given twice.
+ */
+type Span = readonly [startMs: number, endMs: number, event: string];
 
-/** How many spans touch the closed window: an event is charged for the whole of its span, not at its beginning. */
+/**
+ * How many events have a span that touches the closed window: each is charged for the whole of its span, not at its
+ * beginning, and once however often it is given.
+ */
 function charged(spans: readonly Span[], fromMs: number, lengthMs = SECOND_MS): number {
-  const from = toMicros(fromMs);
-  const to = from + toMicros(lengthMs);
-  return spans.filter(([startMs, endMs]) => toMicros(endMs) >= from && toMicros(startMs) <= to).length;
+  const length = toMicros(lengthMs);
+  const touching = spans.filter(
+    ([startMs, endMs]) => toMicros(endMs - fromMs) >= 0 && toMicros(startMs - fromMs) <= length,
+  );
+  return new Set(touching.map(([, , event]) => event)).size;
 }
 
-/** The most spans any window touches. The fullest can always start where one of its spans ends, frame or no frame. */
+/** The most events any window is charged. The fullest can always start where one of its spans ends, frame or not. */
 function mostCharged(spans: readonly Span[]): number {
   return Math.max(0, ...spans.map(([, endMs]) => charged(spans, endMs)));
 }
@@ -143,11 +151,36 @@ interface Drawn {
   readonly cameraX: number;
 }
 
-/** What a probe fixed on the screen shows: the camera's place is taken from the element's. */
-function onScreen(probe: number, frames: readonly Drawn[]): readonly Sample[] {
+/**
+ * Places on the screen that all see the same: one edge, given as both numbers, or the whole of the gap between two
+ * neighbouring edges. A gap is known by those edges and never by a number inside it, since there may be none to name.
+ */
+type Stretch = readonly [from: number, to: number];
+
+/** What a stretch of the screen shows: the camera's place is taken from the element's, which must cover all of it. */
+function seenAlong([from, to]: Stretch, frames: readonly Drawn[]): readonly Sample[] {
   return frames.map(({ atMs, left, right, strength, cameraX }) => ({
     atMs,
-    strength: left - cameraX <= probe && probe <= right - cameraX ? strength : 0,
+    strength: left - cameraX <= from && to <= right - cameraX ? strength : 0,
+  }));
+}
+
+/** What a probe fixed on the screen shows. */
+function onScreen(probe: number, frames: readonly Drawn[]): readonly Sample[] {
+  return seenAlong([probe, probe], frames);
+}
+
+/**
+ * The same frames drawn in the screen's own places, the camera's already taken from them. An edge to be held still on
+ * the screen is held here: carried into the scene and back it can land just off its place in some frames
+ * (19 + 29.7 - 29.7 comes to 19.000000000000004), and a probe on the edge would then see it come and go.
+ */
+function projected(frames: readonly Drawn[]): readonly Drawn[] {
+  return frames.map((frame) => ({
+    ...frame,
+    left: frame.left - frame.cameraX,
+    right: frame.right - frame.cameraX,
+    cameraX: 0,
   }));
 }
 
@@ -160,22 +193,22 @@ function inScene(probe: number, frames: readonly Drawn[]): readonly Sample[] {
 }
 
 /**
- * Every place on the screen that can see something different: each edge an element is painted with, and the middle of
- * each gap between two of them. No edge lies inside a gap, so all of it sees the same, and beyond the outer edges
+ * Every place on the screen that can see something different: each edge an element is painted with, and each gap
+ * between two of them. No edge lies inside a gap, so all of it sees the same, and beyond the outer edges
  * nothing is seen. A count at these places is therefore a count at all of them, for the frames given.
  */
-function everyPlace(frames: readonly Drawn[]): readonly number[] {
+function everyPlace(frames: readonly Drawn[]): readonly Stretch[] {
   const painted = frames.flatMap(({ left, right, cameraX }) => [left - cameraX, right - cameraX]);
   const edges = [...new Set(painted)].sort((a, b) => a - b);
-  return edges.flatMap((edge, index) => {
+  return edges.flatMap((edge, index): readonly Stretch[] => {
     const next = edges[index + 1];
-    return next === undefined ? [edge] : [edge, (edge + next) / 2];
+    return next === undefined ? [[edge, edge]] : [[edge, edge], [edge, next]];
   });
 }
 
 /** The worst count at any place on the screen, not only at the probes a test names. */
 function worstAnywhere(frames: readonly Drawn[]): Count {
-  return worst(Object.fromEntries(everyPlace(frames).map((place) => [String(place), onScreen(place, frames)])));
+  return worst(Object.fromEntries(everyPlace(frames).map((place) => [place.join(' to '), seenAlong(place, frames)])));
 }
 
 /** A frame every 20 ms, from 0 to 1,000: a closed second. */
@@ -240,7 +273,7 @@ describe('one shape moving within one place', () => {
     expect(worstAnywhere(jumped)).toEqual({ beginnings: 5, endings: 5 });
   });
 
-  it('is three at every place when, from its first turn to its third, it stays spread to where it turned', () => {
+  it('is at most three at every place when, from first turn to third, it stays spread to where it turned', () => {
     const spread = frames.map((frame) => (frame.atMs >= 200 && frame.atMs < 600 ? { ...frame, right: 88 } : frame));
     expectCrossings(onScreen(50, spread), [
       [80, 140],
@@ -299,15 +332,19 @@ describe('a dip that does not reach nothing', () => {
 describe('a narrow edge carried across a probe by the camera', () => {
   // The edge never moves from 50 in the scene, and is lit from the second frame on. The camera goes from -30 to 30 and
   // back, twice, so on the screen the edge goes from 80 to 20 and back, right across a probe at 50 each time.
-  const frames = FRAMES.map(
-    (atMs): Drawn => ({
+  const narrowEdge = (times: readonly number[]): readonly Drawn[] =>
+    times.map((atMs) => ({
       atMs,
       left: 49,
       right: 51,
       strength: atMs === 0 ? 0 : 1,
       cameraX: toAndFro(atMs, -30, 30),
-    }),
-  );
+    }));
+  const frames = narrowEdge(FRAMES);
+
+  /** From its first turn to its third, the edge's left side held at 19 on the screen. */
+  const heldAt19 = (edge: readonly Drawn[]): readonly Drawn[] =>
+    projected(edge).map((frame) => (frame.atMs >= 200 && frame.atMs < 600 ? { ...frame, left: 19 } : frame));
 
   it('is one beginning and no ending in scene coordinates, and four of each on the screen', () => {
     expect(worst({ probe: inScene(50, frames) })).toEqual({ beginnings: 1, endings: 0 });
@@ -350,10 +387,8 @@ describe('a narrow edge carried across a probe by the camera', () => {
     expect(worstAnywhere(widened)).toEqual({ beginnings: 6, endings: 6 });
   });
 
-  it('is three at every place when, from its first turn to its third, its left side is held on the screen', () => {
-    const widened = frames.map((frame) =>
-      frame.atMs >= 200 && frame.atMs < 600 ? { ...frame, left: 19 + frame.cameraX } : frame,
-    );
+  it('is at most three at every place when, from first turn to third, its left side is held on the screen', () => {
+    const widened = heldAt19(frames);
     expectCrossings(onScreen(50, widened), [
       [100, 120],
       [300, 520],
@@ -371,6 +406,60 @@ describe('a narrow edge carried across a probe by the camera', () => {
     ]);
     expect(worstAnywhere(frames)).toEqual({ beginnings: 4, endings: 4 });
     expect(worstAnywhere(widened)).toEqual({ beginnings: 3, endings: 3 });
+  });
+
+  it('is one at 19, frame by millisecond frame, when its left side is held there', () => {
+    const everyMs = narrowEdge(Array.from({ length: 1001 }, (_, atMs) => atMs));
+    const probe = onScreen(19, heldAt19(everyMs));
+    expect(worst({ probe })).toEqual({ beginnings: 1, endings: 1 });
+    expectCrossings(probe, [[200, 601]]);
+
+    // Held in the scene instead, at 19 more than the camera's place, it is off 19 by a rounding in some frames.
+    const heldInScene = (edge: readonly Drawn[]): readonly Drawn[] =>
+      edge.map((frame) => (frame.atMs >= 200 && frame.atMs < 600 ? { ...frame, left: 19 + frame.cameraX } : frame));
+    const nine = narrowEdge([199, 200, 201, 202, 206, 207, 211, 212, 601]);
+    expect(worst({ probe: onScreen(19, heldInScene(everyMs)) })).toEqual({ beginnings: 11, endings: 11 });
+    expect(worst({ probe: onScreen(19, heldInScene(nine)) })).toEqual({ beginnings: 4, endings: 4 });
+    expect(worst({ probe: onScreen(19, heldAt19(nine)) })).toEqual({ beginnings: 1, endings: 1 });
+  });
+});
+
+describe('every place on the screen', () => {
+  const lit = (atMs: number, left: number, right: number): Drawn => ({ atMs, left, right, strength: 1, cameraX: 0 });
+  const dark = (atMs: number): Drawn => ({ ...lit(atMs, 0, 2), strength: 0 });
+
+  it('takes in the gap between two edges so close that no number lies between them', () => {
+    const next = 1 + Number.EPSILON;
+    expect((1 + next) / 2).toBe(1);
+    const frames = [
+      lit(0, 0, 2),
+      lit(100, 0, 1),
+      lit(200, 0, 2),
+      lit(300, next, 2),
+      lit(400, 0, 2),
+      lit(500, 0, 1),
+      lit(600, 0, 2),
+      dark(700),
+    ];
+    expect(worst({ edge: onScreen(1, frames) })).toEqual({ beginnings: 2, endings: 2 });
+    expect(worst({ edge: onScreen(next, frames) })).toEqual({ beginnings: 3, endings: 3 });
+    expect(worstAnywhere(frames)).toEqual({ beginnings: 4, endings: 4 });
+  });
+
+  it('takes in an edge two shapes share, which sees four where the places on either side of it see two', () => {
+    const frames = [
+      lit(100, 0, 1),
+      dark(200),
+      lit(300, 1, 2),
+      dark(400),
+      lit(500, 0, 1),
+      dark(600),
+      lit(700, 1, 2),
+      dark(800),
+    ];
+    const either = { before: onScreen(0.5, frames), after: onScreen(1.5, frames) };
+    expect(worst(either)).toEqual({ beginnings: 2, endings: 2 });
+    expect(worstAnywhere(frames)).toEqual({ beginnings: 4, endings: 4 });
   });
 });
 
@@ -536,6 +625,20 @@ describe('the windows a count has to try', () => {
     expect(within([...rises.slice(0, 3), 4116.668], 3116.667, SECOND_MS)).toBe(3);
   });
 
+  it('finds four when the last comes a second after the first, though each would round to a different side', () => {
+    const probe = pulses([
+      [128.0245, 150],
+      [400, 450],
+      [750, 800],
+      [1128.0245, 1151],
+    ]);
+    expect(worst({ probe })).toEqual({ beginnings: 4, endings: 3 });
+  });
+
+  it('charges a span that begins a second after the window does, though each would round to a different side', () => {
+    expect(charged([[1128.0245, 1151, 'last']], 128.0245)).toBe(1);
+  });
+
   it('finds four that follow a pulse on its own, where a count from the first rise or fall finds one', () => {
     const probe = pulses([
       [100, 150],
@@ -553,10 +656,10 @@ describe('the windows a count has to try', () => {
   it('finds four by the spans in which a place could be crossed, where every window from a frame finds three', () => {
     // A frame every 100 ms. Each passage could touch the place for its whole span, but is painted in one frame only.
     const spans: readonly Span[] = [
-      [80, 150],
-      [480, 530],
-      [780, 830],
-      [1130, 1210],
+      [80, 150, 'first'],
+      [480, 530, 'second'],
+      [780, 830, 'third'],
+      [1130, 1210, 'fourth'],
     ];
     const paintedMs = Array.from({ length: 14 }, (_, index) => index * 100);
     const probe = paintedMs.map((atMs) => ({ atMs, strength: charged(spans, atMs, 0) }));
@@ -572,6 +675,16 @@ describe('the windows a count has to try', () => {
     // The window that holds all four starts between two frames, from 130 to 150 ms.
     expect([129, 130, 150, 151].map((fromMs) => charged(spans, fromMs))).toEqual([3, 4, 4, 3]);
     expect(mostCharged(spans)).toBe(4);
+  });
+
+  it('charges an event given twice once, and another event with the very same span as well', () => {
+    const spans: readonly Span[] = [
+      [80, 150, 'first'],
+      [480, 530, 'second'],
+      [780, 830, 'third'],
+    ];
+    expect(mostCharged([...spans, [80, 150, 'first']])).toBe(3);
+    expect(mostCharged([...spans, [80, 150, 'fourth']])).toBe(4);
   });
 });
 
