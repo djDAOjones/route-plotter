@@ -540,8 +540,8 @@ drawn and encoded at 1920 by 1080.
   The owner asked by chat on 27 Dec 2026, of that page: "appears stuck for some
   items, can you fix". No stage, criterion or scope changes.
 - 2026-12-28 — On this item's commit of pull request 312, 1225943c, whose
-  message cannot be changed. Its `Verify:` line says "0 failures" and leaves out the
-  checker's warnings; the lines that track them are GATE-01.2, CORE-07.3,
+  message cannot be changed. Its `Verify:` line says "0 failures" and leaves out
+  the checker's warnings; the lines that track them are GATE-01.2, CORE-07.3,
   TST-18.2 and GATE-07.2. It names claude-opus-5-6 without its effort: the app's
   record of that chat showed xhigh at 12:58 on 27 Dec 2026; whether it was so at
   the commit is not shown.
@@ -549,3 +549,8 @@ drawn and encoded at 1920 by 1080.
   `project/model-policy.md` asks for `<step>: <reason>`. The right form:
   "Checked: none — skipped — Record-only: one line of the item's file reworded;
   the owner merges this one".
+- 2026-12-28 — The form just given is wrong in its last words, "the owner merges
+  this one": another chat merged pull request 312, on his typed instruction (the
+  decision "How pull requests 312 and 313 reached main"). The right form:
+  "Checked: none — skipped — Record-only: one line of the item's file reworded;
+  the owner ordered the merge".

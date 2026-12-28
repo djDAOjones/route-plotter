@@ -7222,3 +7222,90 @@ Standards: house conventions (a focused test for each new part); JSDoc rules 1
 and 2 (every export says why).
 **Supersedes:** none
 **Deferred:** none
+
+## 2026-12-25 — FEAT-06 — Stage 1 closes: what is held, and what stays open
+**Decision:** Stage 1, the view that follows a lead, closes on main's composer
+as FEAT-08 and FEAT-10 landed it, with every criterion of the item left open,
+because each also asks for something a later stage builds or an open app shows.
+**Rationale:** Codex read it twice, 008aa64 and 54d7275a; the second reading
+found nothing to mend, and drew 160 scenes of its own in which every place seen
+without the camera was seen with it. The five recordings came out the same on
+the composer as it landed.
+
+What the tests hold: one moment gives one view, whatever was drawn before it and
+at 25, 30 or 50 frames a second; the lead's place is on the frame wherever the
+frame can show it, at the settings and moments the entry below lists; and
+"Camera movement" off, 1 time or a viewer's wish for less motion each show the
+whole picture.
+
+What they do not, and where it is kept:
+- That a still view queues no frame, and that 10,000 stops play with a camera:
+  FEAT-06.7, once the app opens a project that holds one (FEAT-08's stage 2).
+- The paused preview's switch and the preview's motion, both the owner's
+  choices: FEAT-06.4 and FEAT-06.5.
+- How the view looks as it starts or stops at the frame's edge: nobody has seen
+  it on screen, since no screen adds a camera before stage 3.
+
+Standards: house conventions (80 characters for Markdown); JSDoc rules 1 and 2;
+app opinion (no React in the core or the player).
+**Supersedes:** none
+**Deferred:** FEAT-06
+
+## 2026-12-25 — FEAT-06 — The camera is told how large the picture is placed
+**Decision:** Every added scene feature is told how large the background's zoom
+places the picture, and the camera divides its reach by it, because without it a
+fast lead left the frame once the background was drawn larger.
+**Rationale:** Codex's first reading, of 008aa64: on a 1920 by 1080 picture and
+frame, with the background at 200 per cent, the camera at 16 times and the lead
+at speed 4 from (0.1, 0.5) to (0.9, 0.5), the lead was at x 2112 at 100 ms, off
+the frame. The camera could not know: only the core's background is told its own
+zoom.
+
+- `placement` joins `AddedSceneInput` (`src/core/feature/contract.ts`): 1 is the
+  picture fitted to the frame. `sceneStage` in `src/player/compose.ts` hands on
+  what the core's modules, which run first, have given. No core module is told
+  it, and no recording changes.
+- **For the other features' builders:** a test that makes an `AddedSceneInput`
+  by hand now supplies `placement`, 1 where the background's zoom is not what it
+  tests.
+- Proved through the composer (`src/player/cameraModule.test.ts`), written first
+  and seen to fail: Codex's case; then the lead's place on the frame with the
+  background at 50, 100 and 400 per cent, the camera at 1, 2 and 16 times, and
+  the lead at speeds 0.001, 0.2 and 4 and at the shortest total time, together,
+  across, up and aslant, on pictures of three shapes in a 16:9 frame, at eight
+  moments of each.
+- Not held, and not a fault: a picture drawn past the frame has parts no view
+  goes to, since the view stops at the frame's edge (the owner's answer to
+  FEAT-08.A2). A lead on such a part is not seen, with a camera or without. So
+  the item's criterion "stays in view at every zoom and speed" stays open.
+
+FEAT-06.6 — retired — paid: the camera is told, and its reach allows for it.
+FEAT-08.5 — retired — paid: the camera reads the main head's path once for a
+kept timeline (`model/headPath.ts`), 0.01 ms a frame in Node at 10,000 stops;
+FEAT-06.1 keeps the part still open, for stage 4.
+
+Standards: house conventions (a focused test for the fault mended; 80 characters
+for Markdown); JSDoc rules 1 and 2; app opinion (no React in the core or the
+player).
+**Assumption:** FEAT-06.A9 — two shared files and two of the player's tests join
+the paths this stage may change (`src/core/feature/contract.ts`,
+`src/player/compose.ts`, `src/player/addedFeatures.test.ts` and
+`src/player/cameraModule.test.ts`), by the orchestrator, owner review pending —
+undo: take out the member and the composer's line, leave the criterion open and
+file wish FEAT-06.6 again.
+**Supersedes:** 2026-12-25 — FEAT-06 — The lead stays in view; the owner reviews
+A1 to A4
+**Deferred:** none
+
+## 2026-12-25 — FEAT-06 — The owner reviews FEAT-06.A5 and A6
+**Decision:** The lead kept within 0.6 of the way to the view's edge, but for
+where the view is held inside the frame, and "Camera movement" kept with the
+camera and flattening preview and video alike, stand as built, because the owner
+accepted both by card.
+**Rationale:** His answer by card in the chat "Questions walkthrough" on 25 Dec
+2026, between about 02:00 and 02:10, word for word as that chat wrote it down:
+"Accept all three (Recommended)", on one card that described FEAT-06.A5,
+FEAT-06.A6 and FEAT-09.A5. Nothing changes in the module.
+**Supersedes:** none
+**Reviewed:** FEAT-06.A5, FEAT-06.A6
+**Deferred:** none

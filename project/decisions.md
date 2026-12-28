@@ -25,6 +25,88 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-28 — PLAN-10 — Whose the two usage limits are
+**Decision:** Of the two limits the waiting entry calls the owner's, stopping at
+85% of the week is his; that nothing new starts once Fable alone passes 60%
+began as the orchestrator's own addition, because the record of 25 Dec says so.
+**Rationale:** Codex named it at the sixth record slice's landing.
+- PLAN-10's entry of 25 Dec that holds "Carry on now", in
+  `project/decisions-2026-12.md`, quotes his card: "Restarts at once and stops
+  at 85% of the week." It lists the 60% rule among "The orchestrator's own
+  additions to his word, owner review pending".
+- His card of 27 Dec, by 17:44 (section 16 of the lane's
+  JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md; the session writing this
+  did not see it), then named the 60% rule among the limits that stay.
+- Of the entry superseded only that one attribution is replaced; the rest of it
+  stands. This entry says where each limit came from, not what either is today.
+Undo: none needed; a correction of fact.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** 2026-12-28 — PLAN-10 — The orchestrator waits inside the owner's
+turn
+**Deferred:** none
+
+## 2026-12-28 — PLAN-10 — A writer reads its own context after each part
+**Decision:** Every writer's brief tells it to read its own context with the
+app's usage tool after each part and to hand over at 170,000 tokens, because one
+went far past its line without seeing it; the orchestrator's rule, accepted by
+the owner by card.
+**Rationale:** On 27 Dec 2026 a writer of CORE-11's stage 2 was seen at 306,168
+tokens, past the 200,000 its brief gave it and the profile's Session line of
+300k. It had not noticed.
+- Its commit was unchanged afterwards. Whether the commit came before the line
+  was crossed is not shown.
+- The incident itself is recorded under CORE-11, at that stage's close.
+- The two writers since then read 173,996 (the sixth record slice) and 173,346
+  (CORE-11's mends).
+- His card of 28 Dec 2026, by 03:00, on two of the orchestrator's working rules,
+  this one among them, as it was written down (section 18 of the lane's
+  JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md; the session writing this
+  did not see it): "Accept both (Recommended)", its text "Fewer slips like these
+  two. Cost: an extra Codex read now and then, and more handovers between writer
+  chats." (not chosen: "Only the Codex re-read"; "Only the writer limit").
+Undo: his word.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-28 — PLAN-10 — A home-folder path reached the public record
+**Decision:** The path stays as it is until the owner allows a landed entry to
+be edited; from now `~/` stands for the home folder in every tracked file,
+commit message and pull request, and the whole staged tree is searched before
+every landing, because this repository is public; by the orchestrator, owner
+review pending.
+**Rationale:** Codex named it at the sixth record slice's landing.
+- What is exposed: the absolute path of a folder in the owner's home folder,
+  account name included, in his typed line of 28 Dec, 02:24, as the entry "The
+  orchestrator waits inside the owner's turn" quotes it. The orchestrator had
+  told that slice to quote the line word for word.
+- It reached main in 747e3430. It is the first path of that account in the
+  tracked files, and git's history keeps it, since history is not rewritten.
+- The project has written the home directory as `~/` since its decision of
+  2 Oct 2026, for the same reason.
+- Shortening it to `~/` at the head of main waits for his one-off exception to
+  the rule against editing old entries: PLAN-10.8.
+- The search is `git grep --cached -l -F '/Users/' --`, with no exclusions, new
+  matches told from old ones. The older matches: PLAN-10.9.
+- The owner's typed words are kept whole in the lane folder, and a shortened
+  copy says that it is shortened.
+
+Also from that landing's report, and on this slice:
+- "Record slices may run on a hand-written brief" says that Codex read the sixth
+  slice's brief first, and names no report. It is
+  `CODEX-DECISION-decisions-b15-r1.md` in the lane folder, 28 Dec 2026,
+  gpt-6.3-astra at max: D1, "CHANGE", every correction taken into
+  `BRIEF-plan-10-record-6.md` before the writer started.
+- This slice's brief was hand-written too, and Codex read it first:
+  `CODEX-DECISION-decisions-b16-r1.md`, the same day, model and effort.
+- The sixth slice's commit message gives the gate's end as 02:46:44 GMT; the
+  tool recorded it at 02:46:03, the later time being when the orchestrator's
+  runner finished, so writers are now given the tool's recorded time.
+Undo: for the rule, the owner's word.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-28 — PLAN-10 — How pull request 315 reached main; lines paid
 **Decision:** Pull request 315 stands on main as merged, outside the landing
 tool and with no second model's check before it, because its three dates are
@@ -1367,90 +1449,3 @@ house conventions, 80 characters.
 **Supersedes:** 2026-12-25 — FEAT-10 — The flash bound is held at normal speed
 only
 **Deferred:** FEAT-10, FEAT-08
-
-## 2026-12-25 — FEAT-06 — Stage 1 closes: what is held, and what stays open
-**Decision:** Stage 1, the view that follows a lead, closes on main's composer
-as FEAT-08 and FEAT-10 landed it, with every criterion of the item left open,
-because each also asks for something a later stage builds or an open app shows.
-**Rationale:** Codex read it twice, 008aa64 and 54d7275a; the second reading
-found nothing to mend, and drew 160 scenes of its own in which every place seen
-without the camera was seen with it. The five recordings came out the same on
-the composer as it landed.
-
-What the tests hold: one moment gives one view, whatever was drawn before it and
-at 25, 30 or 50 frames a second; the lead's place is on the frame wherever the
-frame can show it, at the settings and moments the entry below lists; and
-"Camera movement" off, 1 time or a viewer's wish for less motion each show the
-whole picture.
-
-What they do not, and where it is kept:
-- That a still view queues no frame, and that 10,000 stops play with a camera:
-  FEAT-06.7, once the app opens a project that holds one (FEAT-08's stage 2).
-- The paused preview's switch and the preview's motion, both the owner's
-  choices: FEAT-06.4 and FEAT-06.5.
-- How the view looks as it starts or stops at the frame's edge: nobody has seen
-  it on screen, since no screen adds a camera before stage 3.
-
-Standards: house conventions (80 characters for Markdown); JSDoc rules 1 and 2;
-app opinion (no React in the core or the player).
-**Supersedes:** none
-**Deferred:** FEAT-06
-
-## 2026-12-25 — FEAT-06 — The camera is told how large the picture is placed
-**Decision:** Every added scene feature is told how large the background's zoom
-places the picture, and the camera divides its reach by it, because without it a
-fast lead left the frame once the background was drawn larger.
-**Rationale:** Codex's first reading, of 008aa64: on a 1920 by 1080 picture and
-frame, with the background at 200 per cent, the camera at 16 times and the lead
-at speed 4 from (0.1, 0.5) to (0.9, 0.5), the lead was at x 2112 at 100 ms, off
-the frame. The camera could not know: only the core's background is told its own
-zoom.
-
-- `placement` joins `AddedSceneInput` (`src/core/feature/contract.ts`): 1 is the
-  picture fitted to the frame. `sceneStage` in `src/player/compose.ts` hands on
-  what the core's modules, which run first, have given. No core module is told
-  it, and no recording changes.
-- **For the other features' builders:** a test that makes an `AddedSceneInput`
-  by hand now supplies `placement`, 1 where the background's zoom is not what it
-  tests.
-- Proved through the composer (`src/player/cameraModule.test.ts`), written first
-  and seen to fail: Codex's case; then the lead's place on the frame with the
-  background at 50, 100 and 400 per cent, the camera at 1, 2 and 16 times, and
-  the lead at speeds 0.001, 0.2 and 4 and at the shortest total time, together,
-  across, up and aslant, on pictures of three shapes in a 16:9 frame, at eight
-  moments of each.
-- Not held, and not a fault: a picture drawn past the frame has parts no view
-  goes to, since the view stops at the frame's edge (the owner's answer to
-  FEAT-08.A2). A lead on such a part is not seen, with a camera or without. So
-  the item's criterion "stays in view at every zoom and speed" stays open.
-
-FEAT-06.6 — retired — paid: the camera is told, and its reach allows for it.
-FEAT-08.5 — retired — paid: the camera reads the main head's path once for a
-kept timeline (`model/headPath.ts`), 0.01 ms a frame in Node at 10,000 stops;
-FEAT-06.1 keeps the part still open, for stage 4.
-
-Standards: house conventions (a focused test for the fault mended; 80 characters
-for Markdown); JSDoc rules 1 and 2; app opinion (no React in the core or the
-player).
-**Assumption:** FEAT-06.A9 — two shared files and two of the player's tests join
-the paths this stage may change (`src/core/feature/contract.ts`,
-`src/player/compose.ts`, `src/player/addedFeatures.test.ts` and
-`src/player/cameraModule.test.ts`), by the orchestrator, owner review pending —
-undo: take out the member and the composer's line, leave the criterion open and
-file wish FEAT-06.6 again.
-**Supersedes:** 2026-12-25 — FEAT-06 — The lead stays in view; the owner reviews
-A1 to A4
-**Deferred:** none
-
-## 2026-12-25 — FEAT-06 — The owner reviews FEAT-06.A5 and A6
-**Decision:** The lead kept within 0.6 of the way to the view's edge, but for
-where the view is held inside the frame, and "Camera movement" kept with the
-camera and flattening preview and video alike, stand as built, because the owner
-accepted both by card.
-**Rationale:** His answer by card in the chat "Questions walkthrough" on 25 Dec
-2026, between about 02:00 and 02:10, word for word as that chat wrote it down:
-"Accept all three (Recommended)", on one card that described FEAT-06.A5,
-FEAT-06.A6 and FEAT-09.A5. Nothing changes in the module.
-**Supersedes:** none
-**Reviewed:** FEAT-06.A5, FEAT-06.A6
-**Deferred:** none
