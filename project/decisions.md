@@ -25,6 +25,51 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-28 — PLAN-10 — Codex's sixteen points on PROG-04
+**Decision:** Each of the sixteen points Codex named when PROG-04 landed
+(af3d515) is tracked by a wish, brought into step or recorded as a limit, and
+PROG-04's last two criteria are ticked, because its pull request has merged and
+their evidence is now in hand.
+**Rationale:** From `LAND-prog-04.log` in the lane folder, "Named limits", each
+checked at source; numbered in its order. Points 1 to 7 are gaps in
+`scripts/publish-progress.test.mjs`, each reproduced in a throwaway copy or by
+the mark itself; the page is right today.
+- 1, Done items are left out of the search for leaks: PROG-04.2.
+- 2, the publishing step's own path is not searched: PROG-04.3.
+- 3, a semicolon after "0 failures" makes a false alarm: PROG-04.4.
+- 4, brackets within brackets hide a review line: PROG-04.5. PROG-04's entry
+  says "whatever its brackets hold"; that is true of one level only.
+- 5, no near miss holds a model's name alone: PROG-04.6.
+- 6, a hidden line dropped from the count goes unseen: PROG-04.7.
+- 7, one opening sentence used by two items fails the test: PROG-04.8.
+- 8, the plant's revision, stated here: it gives 22 leaks on the base, b2e3a68,
+  and 21 on the landed tree, af3d515, because PROG-04 itself had closed.
+- 9, the landing message's "What to try" sent the owner to "Phase 8", where the
+  page says "4. Features"; 10, it also held a paragraph on the checker's
+  warnings, which the publisher took as a second instruction. A landed message
+  cannot be changed. The orchestrator's log told the owner, and the correction
+  goes out in the next publication's notes. For later messages: PUB-01.9.
+- 11, the builder's model, Opus 5.6: already recorded, assumption FEAT-10.A12,
+  the owner's review pending.
+- 12, two check statuses in one message: already tracked, LAND-01.5.
+- 13, the test file's long lines and double quotes: PROG-04.9.
+- 14, Markdown lines past 80 characters: PLAN-10.4, now in step with the files.
+- 15, PROG-04.1 put above older lines: it is retired here, so it needs no move.
+- 16, a limit of Codex's own review, no action: it ran 28 progress tests and
+  both record checks. Four tests that need a temporary directory could not run
+  read-only, and it did not run the full gate again.
+Trace, with the evidence in a dated note in `project/items/PROG-04.md`:
+- PROG-04.1 — retired — paid: both criteria are ticked.
+Beside them, `project/items/FEAT-08.md` no longer waits for FEAT-10's stage 1b,
+which has landed (c00d4ac). Its stage 2 still waits for CORE-24's stage 5.
+Codex read this slice's brief, and only that, before work, as the entry below
+says.
+Undo: untick the two criteria and file PROG-04.1 again under a new ID.
+Standards: record-only; house conventions, Markdown: 80 characters, a wish one
+line.
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-28 — PLAN-10 — Codex's twenty-one points on the tenth record slice
 **Decision:** Each of the twenty-one points Codex named when the tenth record
 slice landed (b2e3a68) is mended, listed for CORE-24's first stage, tracked by a
@@ -1293,33 +1338,3 @@ not claimed); record-only; house conventions, 80 characters.
 **Supersedes:** 2026-12-25 — FEAT-10 — The owner reviews A1 to A7; the file list
 grows
 **Deferred:** FEAT-02, FEAT-10, FEAT-08
-
-## 2026-12-26 — FEAT-10 — The fast ripple is fixed first; FEAT-08 stage 2 waits
-**Decision:** A ripple played faster than normal is brought within three flashes
-a second first, and FEAT-08's stage 2, opening and sharing projects with added
-features, waits for that fix, because the owner answered so by card. That the
-stage does not start before then, nor before the shared limit is built, is the
-orchestrator's reading, owner review pending.
-**Rationale:** His card of 26 Dec 2026, by 02:40 (GMT), the label chosen, word
-for word as it was written down (the lane's
-JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md, section 12; the session
-writing this did not see the cards).
-- To one ripple played faster than normal (FEAT-10.A11, wish FEAT-10.4): "Yes,
-  fix it first (Recommended)", the card saying "Cost: opening and sharing
-  projects with added features (FEAT-08 stage 2) waits for it." (not chosen:
-  "No, normal speed is enough").
-- It is his own review of FEAT-10.A11 as the entry "The flash bound is owed
-  before any route to a viewer" widened it, and takes the place of "owner review
-  pending" there. Nothing in that entry changes.
-- The order. His card says that stage 2 waits for the ripple's fix. That the
-  stage does not start before then, and that it waits for the shared limit of
-  the entry above as well, is how the orchestrator reads his answers (its log,
-  26 Dec, 03:55).
-- FEAT-08's Now carries the order, since `tools/brief.mjs` prints that part into
-  the stage's brief.
-FEAT-10's criterion 6 stays open.
-Standards: WCAG 2.2 (2.3.2, three flashes: one effect meets it at normal speed
-only, as before); record-only; house conventions, 80 characters.
-**Reviewed:** FEAT-10.A11
-**Supersedes:** none
-**Deferred:** FEAT-10, FEAT-08

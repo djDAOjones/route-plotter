@@ -90,10 +90,11 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-28
 
-Next step: wait. Stage 2, in and out, does not start before two things are
-on main: FEAT-10's stage 1b, the fast ripple's fix (FEAT-10.4), and CORE-24's
-last stage, stage 5, the shared limit on flashing over areas, effects and
-reveals. The owner, 27 Dec: "Yes, wait for both (Recommended)". Then
+Next step: wait. Stage 2, in and out, does not start before CORE-24's last
+stage, stage 5, the shared limit on flashing over areas, effects and reveals,
+is on main. The owner, 27 Dec: "Yes, wait for both (Recommended)"; the other of
+the two, FEAT-10's stage 1b, the fast ripple's fix, landed on 28 Dec (c00d4ac).
+Then
 Save, Open, autosave and the exported page take the catalogue's declarations,
 the save format's version goes up once, and the check gains the 20,000 crowd
 dots in all (wish FEAT-08.4).

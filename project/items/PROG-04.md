@@ -19,18 +19,17 @@ see every v4 item.
   page, passes unnoticed before the mend and fails the test after it. The true
   output passes both times, and the checks on near misses are kept.
 - [x] It changes only `scripts/publish-progress.test.mjs` and the record.
-- [ ] Its pull request has a `## What to try` section for the owner, and its
+- [x] Its pull request has a `## What to try` section for the owner, and its
   merge, which may publish, leaves the published page working (PLAN-7's line,
   wish PLAN-7.2).
-- [ ] The item's gate is green in CI, Codex (gpt-6.3-astra) has reviewed it
+- [x] The item's gate is green in CI, Codex (gpt-6.3-astra) has reviewed it
   read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
 ## Now
 
 Updated: 2026-12-28
 
-Next step: once its pull request has merged, tick the last two criteria with
-their evidence (PROG-04.1).
+Next step: None. The item is shipped.
 
 Open question: None.
 
@@ -49,8 +48,27 @@ Open question: None.
   owner's for this item is recorded beyond his word of 24 Dec on the phase.
 - 2026-12-28 — Built and closed in one session. The evidence for the three
   ticked criteria is in the decisions, PROG-04 of this date: the marks, the
-  plant before and after, and the paths. The other two wait for the gate, CI,
-  Codex's review and the merge. The Intent said "Clients see nothing new", which
-  the next publication would make untrue; it is put right (Codex, a named limit
-  at the landing of PLAN-10's tenth record slice). No instruction of the owner's
-  for this item is recorded.
+  plant before and after, and the paths. The Intent said "Clients
+  see nothing new", which the next publication would make untrue; it is put
+  right (Codex, a named limit at the landing of PLAN-10's tenth record slice).
+  No instruction of the owner's for this item is recorded.
+- 2026-12-28 — The last two criteria ticked, by PLAN-10's eleventh record slice
+  (PROG-04.1). The page and GitHub's run numbers are as the orchestrator gave
+  them.
+  - What to try, and the page: pull request 322 had the section, with two
+    faults. It said "Phase 8" where the page says "4. Features", and it held a
+    paragraph on the checker's warnings that is no instruction (PUB-01.9). The
+    page, looked at in a headless Chromium at 08:19 on 28 Dec, after
+    4.0.0-preview.76 was published from af3d5151 at 06:43:44Z: it answered 200,
+    with no console error and no failed request. This item stood under "4.
+    Features", Done, 28 Dec, with two criteria shown, each "Met". No line on
+    the page began "The item's gate is green in CI".
+  - CI: `test-and-build` passed on the pull request's head, dfcba169 (run
+    52231843009), and on `main` at af3d5151 (run 52236765462). The two have the
+    same tree, 52bc3643.
+  - Codex: gpt-6.3-astra at max, read-only, approved in round 1 of 7, with
+    sixteen named limits (the decision "Codex's sixteen points on PROG-04").
+  - The checker: 0 failures from both commands at the close, as its landing
+    message records. `node tools/check.mjs --commit af3d5151`, run again for
+    this note, gives 0 failures and 13 warnings; it checks that commit's
+    message and trace against the record as it stands in this checkout.

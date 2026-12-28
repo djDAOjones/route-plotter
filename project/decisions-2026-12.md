@@ -8091,3 +8091,33 @@ STACK-10
 **Items:** FEAT-08, LAND-01, CORE-11, FEAT-04, FEAT-09, FEAT-10, FEAT-03,
 FEAT-06, FEAT-02, STACK-10, FEAT-01, CORE-22, CORE-23, FEAT-05, FEAT-07
 **Deferred:** LAND-01
+
+## 2026-12-26 — FEAT-10 — The fast ripple is fixed first; FEAT-08 stage 2 waits
+**Decision:** A ripple played faster than normal is brought within three flashes
+a second first, and FEAT-08's stage 2, opening and sharing projects with added
+features, waits for that fix, because the owner answered so by card. That the
+stage does not start before then, nor before the shared limit is built, is the
+orchestrator's reading, owner review pending.
+**Rationale:** His card of 26 Dec 2026, by 02:40 (GMT), the label chosen, word
+for word as it was written down (the lane's
+JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md, section 12; the session
+writing this did not see the cards).
+- To one ripple played faster than normal (FEAT-10.A11, wish FEAT-10.4): "Yes,
+  fix it first (Recommended)", the card saying "Cost: opening and sharing
+  projects with added features (FEAT-08 stage 2) waits for it." (not chosen:
+  "No, normal speed is enough").
+- It is his own review of FEAT-10.A11 as the entry "The flash bound is owed
+  before any route to a viewer" widened it, and takes the place of "owner review
+  pending" there. Nothing in that entry changes.
+- The order. His card says that stage 2 waits for the ripple's fix. That the
+  stage does not start before then, and that it waits for the shared limit of
+  the entry above as well, is how the orchestrator reads his answers (its log,
+  26 Dec, 03:55).
+- FEAT-08's Now carries the order, since `tools/brief.mjs` prints that part into
+  the stage's brief.
+FEAT-10's criterion 6 stays open.
+Standards: WCAG 2.2 (2.3.2, three flashes: one effect meets it at normal speed
+only, as before); record-only; house conventions, 80 characters.
+**Reviewed:** FEAT-10.A11
+**Supersedes:** none
+**Deferred:** FEAT-10, FEAT-08
