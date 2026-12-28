@@ -2628,7 +2628,7 @@ function helpWords() {
       }
       return '';
     };
-    const words = [], lost = [];
+    const words = [], buttons = [], lost = [];
     const walker = document.createTreeWalker(dlg, NodeFilter.SHOW_TEXT);
     const texts = [];
     for (let t = walker.nextNode(); t; t = walker.nextNode()) if (t.textContent.trim() && !t.parentElement.closest('.cds--visually-hidden, [role="tooltip"]')) texts.push(t);
@@ -2643,6 +2643,7 @@ function helpWords() {
     for (const c of dlg.querySelectorAll('button[aria-label]')) {
       if (c.textContent.trim()) continue;
       words.push(c.getAttribute('aria-label'));
+      buttons.push(c.getAttribute('aria-label'));
       const why = reach(c, () => [c.getBoundingClientRect()].filter((r) => r.width > 0 && r.height > 0), false);
       if (why) lost.push(`${c.getAttribute('aria-label')} ${why}`);
     }
@@ -2653,7 +2654,7 @@ function helpWords() {
     if (backdrops.length) lost.unshift(`a backdrop paints over Help: ${[...new Set(backdrops)].map((e) => `${tag(e)}::backdrop`).join(', ')}`);
     const moved = pinned.filter(([e, t, l]) => e.scrollTop !== t || e.scrollLeft !== l).map(([e]) => tag(e));
     if (moved.length) lost.unshift(`a box a reader cannot scroll was scrolled: ${moved.join(', ')}`);
-    return { words, lost };
+    return { words, buttons, lost };
   } finally {
     force.remove();
     for (const [e, style, inert] of kept) {
@@ -2671,9 +2672,14 @@ function helpWords() {
 // from the collected words too); a fixed per-row inventory would catch it, and there is none (a limit).
 // CORE-11 stage 2: and About's heading and its links' last word, Privacy's heading, and two words, the first and
 // the last, that are the shared-computer warning's own ("computer," and "kept."): Help says neither anywhere else, so
-// the notice cannot lose that sentence and pass (Codex on bb07c51e).
+// the notice cannot lose that sentence and pass (Codex on bb07c51e). And "these", which only the sentence under the
+// switch that says to close Help holds. That sentence says "Close" too, so the word here no longer proves the button:
+// CLOSE_NAME does, by the button's own name (Codex on ba1c10a5).
 const HELP_HOLDS = ['Help', 'Playback', 'General', 'Editing', 'Single-key', 'shortcuts', 'working.', 'Close', 'About',
-  'tab)', 'Privacy', 'computer,', 'kept.'];
+  'tab)', 'Privacy', 'computer,', 'kept.', 'these'];
+// Help's Close button, by its accessible name, whatever Help's text says: one button of that name in the dialog, and
+// that name among the buttons helpWords judged for reach (it judges those with a label and no text of their own).
+const CLOSE_NAME = 'Close';
 // Every finite animation on the page awaited (Carbon's dialog container transform and the switch's slide; Help's fade
 // is off, Dialog.tsx), so opacity and position are judged at rest. Awaited, not finished early: a finite animation
 // paused would hold this until the test's own timeout (none on this page).
@@ -2700,7 +2706,12 @@ async function helpReachable(page, at, first) {
       if (state === 'off') await singleKeys(page).click();
       await animationsDone(page);
       if ((await singleKeys(page).getAttribute('aria-checked')) !== String(state === 'on')) lost.push(`${at}switch ${state}: the switch did not read ${state}`);
-      const { words, lost: gone } = await page.evaluate(helpWords);
+      const closes = await helpDialog(page).getByRole('button', { name: CLOSE_NAME, exact: true }).count();
+      if (closes !== 1) lost.push(`${at}switch ${state}: ${closes} buttons named "${CLOSE_NAME}", not 1`);
+      const { words, buttons, lost: gone } = await page.evaluate(helpWords);
+      if (!buttons.includes(CLOSE_NAME)) {
+        lost.push(`${at}switch ${state}: no button labelled "${CLOSE_NAME}" was judged for reach`);
+      }
       const missing = HELP_HOLDS.filter((w) => !words.includes(w));
       if (missing.length) lost.push(`${at}switch ${state}: no ${missing.join(', ')} among ${words.length} words`);
       if (first[state] === undefined) first[state] = words.join(' ');
@@ -3094,7 +3105,9 @@ const helpOpen = (checked) => [
   '        - row "Nudge the selected points Left arrow Right arrow Up arrow Down arrow"',
   '        - row "Nudge them further Shift+Left arrow Shift+Right arrow Shift+Up arrow Shift+Down arrow"',
   `    - switch "Single-key shortcuts"${checked ? ' [checked]' : ''}`,
-  '    - paragraph: Turned off, K, J, L, <, >, comma, full stop and ? do nothing. Space, Home, End, Delete, Backspace, Open project, Save project, Undo, Redo, Duplicate and Select all keep working. Close Help to use these shortcuts.',
+  '    - paragraph: Turned off, K, J, L, <, >, comma, full stop and ? do nothing. Space, Home, End, Delete, ' +
+    'Backspace, Open project, Save project, Undo, Redo, Duplicate and Select all keep working. ' +
+    'Close Help to use these shortcuts.',
   ...helpSections().map((l) => `    ${l}`),
 ].join('\n');
 // The processes the shell presents (CONF03): none. A process is a series of steps toward a goal inside the app; the
@@ -8802,8 +8815,10 @@ const PROJECT = {
       // it first, so the file holds 800 (Codex round 1's blocker 2). From "Open project" one Tab reaches "Save project", and
       // Enter, then Space, on it each download one such file, focus kept on it. With Help open the chord is taken and
       // saves nothing (dispatch.ts: a dialog takes it and it runs nothing), and Escape closes Help as ever; the chord
-      // then saves again, as Help's advice says. Twice, each after a fresh width entered before Help is opened, so a
-      // file kept from an earlier save fails: with the chord tried inside Help, then with Help only opened and closed.
+      // then saves again, as Help's advice says. Three times. Twice after a fresh width entered before Help is opened,
+      // so a file kept from an earlier save fails: with Help only opened and closed, first, owing nothing to a chord
+      // tried inside, then with the chord tried inside Help. Then with nothing changed since that save and the chord
+      // pressed as soon as focus is back on "Help", so a save held off after Escape, or for want of a change, fails.
       // Each file is the 800 save's project with that one width changed, the only download, and "Project saved" is
       // heard once, after its own press.
       name: 'save-by-keyboard',
@@ -8836,6 +8851,7 @@ const PROJECT = {
           const held = project?.scene?.settings?.export?.width;
           if (held !== want) {
             wrong.push(`${how}: the file's export width is ${JSON.stringify(held)}, not the number ${want}`);
+            return null;
           }
           return project;
         };
@@ -8867,10 +8883,14 @@ const PROJECT = {
         const chord = () => page.keyboard.press(SAVE_KEY);
         const heard = await hear(page);
         const savedSince = async (from) => (await heard()).slice(from).filter((words) => words === SAVED).length;
-        for (const [fresh, tried] of [[640, true], [960, false]]) {
-          const how = `the chord once Help had closed, ${tried ? 'tried inside it first' : 'not tried inside it'}`;
-          await typeOver(page, 'export-width', String(fresh));
-          await page.keyboard.press('Enter');
+        let last = null;
+        for (const [fresh, tried, atOnce] of [[960, false, false], [640, true, false], [640, false, true]]) {
+          const how = atOnce ? 'the chord at once after Help had closed, nothing changed since the last save'
+            : `the chord once Help had closed, ${tried ? 'tried inside it first' : 'not tried inside it'}`;
+          if (!atOnce) {
+            await typeOver(page, 'export-width', String(fresh));
+            await page.keyboard.press('Enter');
+          }
           const shown = await width.inputValue();
           if (shown !== String(fresh)) wrong.push(`${fresh} entered in the Width field before Help read ${shown}`);
           const downloads = countDownloads(page);
@@ -8886,13 +8906,16 @@ const PROJECT = {
           }
           await page.keyboard.press('Escape');
           if (!(await backOnHelp(page))) wrong.push('Escape did not close Help with focus back on "Help"');
-          // Waited for, so a save only held back until Help closed is not taken for the next press's.
-          await downloadArrives(downloads, 1500);
-          if (downloads.length) wrong.push(`before ${how}: ${downloads.length} downloads since Help opened, not 0`);
-          if (!(await quiet(page))) wrong.push(`before ${how} the status region did not fall silent`);
-          if (await savedSince(atOpen)) wrong.push(`the status region said "${SAVED}" before ${how} was pressed`);
+          if (!atOnce) {
+            // Waited for, so a save only held back until Help closed is not taken for the next press's.
+            await downloadArrives(downloads, 1500);
+            if (downloads.length) wrong.push(`before ${how}: ${downloads.length} downloads since Help opened, not 0`);
+            if (!(await quiet(page))) wrong.push(`before ${how} the status region did not fall silent`);
+            if (await savedSince(atOpen)) wrong.push(`the status region said "${SAVED}" before ${how} was pressed`);
+          }
           const atPress = (await heard()).length;
           const early = downloads.length;
+          if (atOnce && early) wrong.push(`before ${how}: ${early} downloads since Help opened, not 0`);
           const { name, buffer, taken } = await saveDownload(page, chord);
           const json = buffer ? await savedProjectJson(buffer) : null;
           if (!name) wrong.push(`${how} downloaded no file`);
@@ -8905,6 +8928,11 @@ const PROJECT = {
           if (settings) settings.width = fresh;
           if (!settings || json !== JSON.stringify(stood)) {
             wrong.push(`${how}: the file's project.json is not the project as it stood`);
+          }
+          if (atOnce && (!last || json !== last)) wrong.push(`${how}: the file's project.json is not the last save's`);
+          last = json;
+          if (atOnce && (await heard()).slice(atOpen, atPress).includes(SAVED)) {
+            wrong.push(`the status region said "${SAVED}" before ${how} was pressed`);
           }
           if (taken !== true) wrong.push(`${how} was not cancelled`);
           // From the history, not the region as it reads now: a file slow to read could outlast the words.
