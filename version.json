@@ -1,26 +1,16 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.75",
-  "preview": 75,
-  "source": "a4b8c0d3655152c8503d3d1baa00069c1601e4aa",
-  "published": "2026-12-27T18:44:33Z",
+  "version": "4.0.0-preview.76",
+  "preview": 76,
+  "source": "af3d51512828e910cef84f256707299070be060e",
+  "published": "2026-12-28T06:43:44Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
-    "LAND-01 — the landing tool finishes its cleanup where GitHub had closed the pull request first, and still stops where it is open or cannot be read; `tools/land.mjs` now differs from pm-skills 5.1.8's, by a pull request the owner alone merges (2026-12-27)",
-    "CORE-19 — the settings say only what is drawn: Trail length ends at 80% and Tint at 60%, saved values past them lowered on opening, Marker turns waiting for drawn pictures; every slider shows its number; a stretch of line can be hidden, as with v3's \"None\", by pull request (2026-12-21)",
-    "CORE-20 — an author starts from their own map: Choose image makes a PNG, JPEG or WebP the background as one undo step, autosaved and recovered, refused in words when it cannot be used, by pull request (2026-12-22)",
-    "CORE-21 — a project or a browser session an earlier v4 preview saved opens in a later one, each field it lacks at its default; a newer file is refused in its own words, and any file opened can be saved, by pull request (2026-12-22)"
+    "MODEL-01 — the rules file's \"Second model\" line names `gpt-6.3-astra` at max, as the model policy does, by a pull request the owner alone merges (2026-12-28)",
+    "PROG-04 — the progress page's test knows a leaked check line by what it says was done, whatever model it names or none, and a scope line however it goes on; the page is unchanged, by pull request (2026-12-28)"
   ],
   "whatToTry": [
-    "Nothing in the app changes in this preview. The progress page now shows the days CORE-19, CORE-20 and CORE-21 were finished: 21, 22 and 22 December.",
-    "From the last preview: draw a route from one stop to a second and straight back to a third at the first one's place, with no pauses, then play: the lead's arrow swings round one way at the turn, without flickering.",
-    "With \"Scene\" closed in the outline, \"Add route\" is still there.",
-    "Open \"Scene\" and a route. On a stop press F2, type a label, press Enter. It shows on the row and in the points list.",
-    "Press \"Stop settings\". Focus moves to the stop's panel. Change Marker and Pause.",
-    "Choose a stop with a line. Under \"Line\" pick one; press \"Make line two-way\", then \"Reverse line\". Undo each.",
-    "Choose a stop, then Cmd or Ctrl+Enter on another. Press \"Join\". A line appears.",
-    "On a stop press F2, type a label and, without Enter, press Cmd or Ctrl+S. The field closes and the label is on the row and in the saved file.",
-    "Under \"Video export\", choose \"1080 by 1920 (9:16)\" in \"Video size\". The preview turns tall. Undo puts it back.",
-    "Turn off \"Show image\" under \"Background\". The preview is white behind the route."
+    "Nothing changes in the app. After the next publication, open the progress page and find \"The progress page's test knows a leak whatever the model\" under Phase 8. Open its criteria: you should see two, both ticked, then one last line that counts the build checks. No open item should show the line that begins \"The item's gate is green in CI\".",
+    "The checker's 13 warnings each have their line: the rules file's Always section and the app opinion's digest, CORE-07.3; DEV-INFRASTRUCTURE.md, GATE-01.2; the order of the trajectory's phases, TST-18.2; nine missing paths in item files, GATE-07.2."
   ]
 }
