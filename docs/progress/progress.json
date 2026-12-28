@@ -1,13 +1,13 @@
 {
- "asOf": "2026-12-27T18:41:43Z",
- "commit": "a4b8c0d",
+ "asOf": "2026-12-28T06:06:47Z",
+ "commit": "af3d5151",
  "summary": {
-  "v4Items": 62,
-  "v4Done": 38,
+  "v4Items": 64,
+  "v4Done": 40,
   "v4InProgress": 11,
   "v4SignOff": 3,
   "v4ToDo": 10,
-  "shipped": 110,
+  "shipped": 112,
   "open": 28
  },
  "phases": [
@@ -1695,6 +1695,157 @@
      "stages": null
     },
     {
+     "id": "MODEL-01",
+     "name": "The rules file names the second model as the model policy does",
+     "status": "Done",
+     "done": "2026-12-28",
+     "since": null,
+     "criteria": {
+      "met": 5,
+      "total": 5,
+      "shown": [
+       {
+        "text": "One line of `project/rules.md` changes and nothing else in that file: the \"Second model\" line reads `codex gpt-6.3-astra max`, the model the policy names in place of the one it named before, client and effort as before.",
+        "met": true
+       },
+       {
+        "text": "The writer commits it with its record and does not push.",
+        "met": true
+       },
+       {
+        "text": "The orchestrator runs `node tools/land.mjs check MODEL-01` and then `node tools/land.mjs land MODEL-01`, which pushes the branch, opens the pull request, has Codex read the close and stops for the owner. The rules file is his, so the tool does not land it.",
+        "met": true
+       },
+       {
+        "text": "The owner alone merges the pull request.",
+        "met": true
+       }
+      ],
+      "process": {
+       "met": 1,
+       "total": 1
+      }
+     },
+     "stages": null
+    },
+    {
+     "id": "PROG-04",
+     "name": "The progress page's test knows a leak whatever the model",
+     "status": "Done",
+     "done": "2026-12-28",
+     "since": null,
+     "criteria": {
+      "met": 5,
+      "total": 5,
+      "shown": [
+       {
+        "text": "The test knows a leaked check line by a mark that no model's name decides.",
+        "met": true
+       },
+       {
+        "text": "A planted leak, a check line naming the present model that reaches the page, passes unnoticed before the mend and fails the test after it. The true output passes both times, and the checks on near misses are kept.",
+        "met": true
+       }
+      ],
+      "process": {
+       "met": 3,
+       "total": 3
+      }
+     },
+     "stages": null
+    },
+    {
+     "id": "CORE-24",
+     "name": "One shared limit on flashing",
+     "status": "To do",
+     "done": null,
+     "since": "2026-12-28",
+     "criteria": {
+      "met": 0,
+      "total": 15,
+      "shown": [
+       {
+        "text": "The contract under \"What stage 1 must settle\" is written and backed by counterexample tests, and Codex has read it (a third round, `plan-flash`) before any builder starts on the rule.",
+        "met": false
+       },
+       {
+        "text": "The rule is pure, in src/core/flashing/: at most three beginnings and three endings in any closed window of a second at any place. Tests hold the edge of exactly three and windows that cross a whole second; order and repetition do not change the answer; a planted fourth fails.",
+        "met": false
+       },
+       {
+        "text": "Three counterexamples are tests that fail without the rule's counting: a shape moving within one place; a dip that does not reach nothing; an edge crossing a pixel again by the camera's motion.",
+        "met": false
+       },
+       {
+        "text": "Areas and effects, with the whole frame as one place: the recorded area cases (stops 0.05 widths apart, no pauses, the lead at its usual 0.2 image widths a second, \"at arrival\", fades of 100 ms: five in the first second, nine at 2×; at 0.08 apart, three and six) and effects at close stops give at most three. A scene with nothing added, one area alone and one effect alone draw as before. A fade of 0 ms in a hand-written project obeys. A changed setting changes the answer at the next frame.",
+        "met": false
+       },
+       {
+        "text": "Reveals, with places on the screen: the recorded case (a lead going by turns between two places 0.15 widths apart, 14 stops, 1 width a second: four in a second, seven at 2×) gives at most three; one pass of the lead draws as before; the camera's transform is in the count.",
+        "met": false
+       },
+       {
+        "text": "Scenes that mix areas, effects and reveals, with and without the camera, keep the limit. They are built in memory, so none waits for FEAT-08.",
+        "met": false
+       },
+       {
+        "text": "At the limit a sequence softens: the lead's timing, the stops and the scene's length do not change (the owner, 27 Dec).",
+        "met": false
+       },
+       {
+        "text": "Above 2×, during a drag, and after a drag or a jump, the picture is held or shown without added features, and a reveal keeps the cover it had, never the whole picture (the owner's card of 27 Dec on double speed, dragging and jumping). A reversal is treated so too, by the orchestrator, for stage 1 to settle. The transport's whole accepted range, 0.1 to 16 in both directions, is tested, with seeks, drags, reversals, repeated pause and resume, and changes of mode.",
+        "met": false
+       },
+       {
+        "text": "The preview, a video and an exported page show the same thing at the same moment in ordinary play up to 2×. The page cannot be set faster; a second of video never covers more of the scene's time than the top speed allows.",
+        "met": false
+       },
+       {
+        "text": "A test fails when a feature is left out of the pass, when the camera's transform is, and when the rule above 2× is removed.",
+        "met": false
+       },
+       {
+        "text": "A browser test on real canvases shows that the features were drawn; the cost is measured on a long scene; `project/a11y/coverage.json` says what is and is not measured. WCAG 2.3.2 is claimed no further than that evidence.",
+        "met": false
+       },
+       {
+        "text": "The pull request that brings the shared rule answers the abstraction plan's §16, and a decision holds the answers.",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 3
+      }
+     },
+     "stages": {
+      "built": 0,
+      "total": 5,
+      "list": [
+       {
+        "text": "Stage 1: Scoping: the contract for what is counted and what is presented, on paper and by counterexample tests, read by Codex",
+        "built": false
+       },
+       {
+        "text": "Stage 2: the rule, pure, in src/core/flashing/",
+        "built": false
+       },
+       {
+        "text": "Stage 3: the contract's member, the composer's pass, areas and effects, the whole frame as one place; after FEAT-10's stage 1b",
+        "built": false
+       },
+       {
+        "text": "Stage 4: reveals, and places on the screen",
+        "built": false
+       },
+       {
+        "text": "Stage 5: above the top speed, every output path, and the proof",
+        "built": false
+       }
+      ]
+     }
+    },
+    {
      "id": "FEAT-08",
      "name": "The place added features are kept, checked and drawn",
      "status": "In progress",
@@ -1737,7 +1888,7 @@
         "met": false
        },
        {
-        "text": "The exported page plays a scene with an added feature the same as the preview, and refuses one its player does not know in words.",
+        "text": "In ordinary play up to double speed the exported page plays a scene with an added feature the same as the preview; it refuses one its player does not know in words.",
         "met": false
        },
        {
@@ -1772,40 +1923,6 @@
        }
       ]
      }
-    },
-    {
-     "id": "MODEL-01",
-     "name": "The rules file names the second model as the model policy does",
-     "status": "To do",
-     "done": null,
-     "since": "2026-12-27",
-     "criteria": {
-      "met": 0,
-      "total": 5,
-      "shown": [
-       {
-        "text": "One line of `project/rules.md` changes and nothing else in that file: \"Second model: codex gpt-6-astra max\" names `gpt-6.3-astra` in place of `gpt-6-astra`.",
-        "met": false
-       },
-       {
-        "text": "The writer commits it with its record and does not push.",
-        "met": false
-       },
-       {
-        "text": "The orchestrator runs `node tools/land.mjs check MODEL-01` and then `node tools/land.mjs land MODEL-01`, which pushes the branch, opens the pull request, has Codex read the close and stops for the owner. The rules file is his, so the tool does not land it.",
-        "met": false
-       },
-       {
-        "text": "The owner alone merges the pull request.",
-        "met": false
-       }
-      ],
-      "process": {
-       "met": 0,
-       "total": 1
-      }
-     },
-     "stages": null
     },
     {
      "id": "CORE-11",
@@ -1964,7 +2081,7 @@
         "met": false
        },
        {
-        "text": "The preview, a video and an exported page show the same edge.",
+        "text": "In ordinary play up to double speed the preview, a video and an exported page show the same edge.",
         "met": false
        }
       ],
@@ -1996,7 +2113,7 @@
      "since": "2026-12-24",
      "criteria": {
       "met": 0,
-      "total": 10,
+      "total": 11,
       "shown": [
        {
         "text": "Each stop can have one of ripple, glow, pop, grow or pulse, or none, with the settings v3 gave each; the route holds the values a stop takes when it sets none of its own.",
@@ -2023,7 +2140,11 @@
         "met": false
        },
        {
-        "text": "The preview, a video and an exported page show the same effect at the same moment.",
+        "text": "Stage 1b: every ripple has three rings, at every size, in the total time it has today. The two recorded fast cases (500% at 2×, the default 1000% at 4×) fail before and pass after; every legal size at every speed the transport accepts, both ways, gives at most three flashes in a real second, one ripple played straight through with the view fixed; the ripple's wait and the scene's end do not change. It changes only src/features/arrival-effects/**.",
+        "met": false
+       },
+       {
+        "text": "The preview, a video and an exported page show the same effect at the same moment, in ordinary play up to double speed.",
         "met": false
        }
       ],
@@ -2034,11 +2155,15 @@
      },
      "stages": {
       "built": 1,
-      "total": 3,
+      "total": 4,
       "list": [
        {
         "text": "Stage 1: ripple and glow: timing, end, drawing",
         "built": true
+       },
+       {
+        "text": "Stage 1b, Keep a fast ripple within the flash limit: three rings in the same total time",
+        "built": false
        },
        {
         "text": "Stage 2: pop, grow and pulse through the marker's size",
@@ -2208,7 +2333,7 @@
         "met": false
        },
        {
-        "text": "An area is drawn beneath the lines, follows the picture under the camera, and shows alike in the preview, a video and an exported page.",
+        "text": "An area is drawn beneath the lines, follows the picture under the camera, and, in ordinary play up to double speed, shows alike in the preview, a video and an exported page.",
         "met": false
        }
       ],
@@ -3087,6 +3212,11 @@
    "date": "2026-12-27",
    "open": 28,
    "shipped": 110
+  },
+  {
+   "date": "2026-12-28",
+   "open": 28,
+   "shipped": 112
   }
  ]
 }
