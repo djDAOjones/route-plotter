@@ -8247,6 +8247,11 @@ const PROJECT = {
             await page.waitForFunction(() => window.__versionRead, null, { timeout: 10000 });
           }
           const then = await words();
+          // Written out here, not taken from the page's own words: the shown and the said could lose it together.
+          if (source !== commit) {
+            expect(then, `${which}: the advice says that Save's shortcut waits for Help to close`)
+              .toContain('The Save project shortcut does nothing while Help is open.');
+          }
           // Full, and read as a reader would: at once, then with the whole 2 s gone by. The queue's own clear is held,
           // so whenever the journey looks the words must still be there; any other clear, or a second saying, shows.
           const full = { role: 'status', live: 'polite', hidden: false, words: then, heard: then };
@@ -8796,7 +8801,8 @@ const PROJECT = {
       // runs), "Project saved" said, focus kept where it was; 800 typed over the Width and not entered, the chord enters
       // it first, so the file holds 800 (Codex round 1's blocker 2). From "Open project" one Tab reaches "Save project", and
       // Enter, then Space, on it each download one such file, focus kept on it. With Help open the chord is taken and
-      // saves nothing (dispatch.ts: a dialog takes it and it runs nothing), and Escape closes Help as ever.
+      // saves nothing (dispatch.ts: a dialog takes it and it runs nothing), and Escape closes Help as ever; the chord
+      // then saves again, as Help's advice says: the file is the 800 save's project, nothing having changed since.
       name: 'save-by-keyboard',
       method: 'keyboard',
       rows: ['2.1.1'],
@@ -8848,6 +8854,17 @@ const PROJECT = {
           if (taken !== true) wrong.push('with Help open the chord was not taken');
           await page.keyboard.press('Escape');
           if (!(await backOnHelp(page))) wrong.push('Escape did not close Help with focus back on "Help"');
+          const closed = await saveDownload(page, () => page.keyboard.press(SAVE_KEY));
+          const closedJson = closed.buffer ? await savedProjectJson(closed.buffer) : null;
+          if (!closed.name) wrong.push('with Help closed again the chord downloaded no file');
+          else if (!SAVE_NAME.test(closed.name)) wrong.push(`with Help closed again the chord downloaded "${closed.name}", not route-project-YYYY-MM-DD-HHMMSS.zip`);
+          if (!closedJson || !/"export":\{[^}]*"width":800\b/.test(closedJson)) wrong.push(`with Help closed again the chord's file has an export of ${/"export":\{[^}]*\}/.exec(closedJson ?? '')?.[0] ?? 'nothing'}, not width 800`);
+          if (closedJson !== typedJson) wrong.push('with Help closed again the chord\'s project.json is not the project as it stood');
+          if (closed.taken !== true) wrong.push('with Help closed again the chord was not cancelled');
+          if (!(await saysSaved(page))) wrong.push(`after the chord with Help closed again the status region never said "${SAVED}"`);
+          if (!(await focusOn(page, HELP))) wrong.push(`after the chord with Help closed again focus was on ${await where()}, not ${HELP}`);
+          await quiet(page);
+          if (closed.name) done.push(`Cmd/Ctrl+S once Help had closed: ${closed.name} holding the project as it stood`);
         }
         record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : `Save project by the keyboard alone: ${done.join('; ')}; each named route-project-YYYY-MM-DD-HHMMSS.zip with a project.json in it, "${SAVED}" said, focus kept, the chord cancelled; with Help open the chord taken and nothing saved`);
       },

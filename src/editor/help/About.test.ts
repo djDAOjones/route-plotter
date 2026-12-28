@@ -126,6 +126,17 @@ describe('which version is open, in words', () => {
     expect(words).toMatch(/When you have finished working, .*reload the page to check\. /);
   });
 
+  // Save's chord runs nothing while Help is open, so "save, then reload" followed from here by keyboard lost work.
+  it('has Help closed before the save, says why, and has the files confirmed before the reload', () => {
+    const words = versionWords({ version: null, commit: OPEN });
+    const steps = ['close Help.', 'Save your project', 'confirmed that the files contain your latest changes',
+      'reload the page'].map((step) => words.indexOf(step));
+    expect(steps).not.toContain(-1);
+    expect(steps).toEqual([...steps].sort((a, b) => a - b));
+    expect(words.slice(0, steps[0])).not.toMatch(/\bsave your\b|\breload\b/i);
+    expect(words).toContain('The Save project shortcut does nothing while Help is open.');
+  });
+
   // Saving keeps the project alone, so "save, then reload" lost a title and a language not yet exported.
   it('advises a reload only once the work is finished, and names what a save and a reload lose', async () => {
     const before = editor(project('A', 40));
@@ -150,7 +161,9 @@ describe('which version is open, in words', () => {
 
     const [advice = '', lost = ''] = versionWords(version.read()).split(/(?=A reload )/);
     expect(advice).toMatch(new RegExp('^This is build d349671\\. .*\\. When you have finished working, ' +
-      'save your project and export anything you need, then reload the page to check\\. $'));
+      'close Help\\. The Save project shortcut does nothing while Help is open\\. Save your project and export ' +
+      'anything you need\\. Once you have confirmed that the files contain your latest changes, reload the page to ' +
+      'check\\. $'));
     expect(lost).toContain(`page title and language you set for ${HTML_WORDS.button}`);
     expect(lost).toContain('does not keep, including'); // the video format and the single-key switch go back too
     expect(lost).toMatch(/the steps you could undo or redo\.$/);
@@ -326,7 +339,7 @@ describe('Privacy, as it draws', () => {
   it('says every way the browser’s copy can go, and what to do to keep the work', () => {
     const kept = copyWords();
     for (const way of ['discard it there', 'clear the browser’s data', 'open another project in the same tab',
-      'the browser may also remove it', 'use Save project']) expect(kept).toContain(way);
+      'the browser may also remove it', 'close Help and use Save project']) expect(kept).toContain(way);
   });
 
   it('says that an earlier project’s copy stays when a write of the next one’s is refused, as it does', async () => {

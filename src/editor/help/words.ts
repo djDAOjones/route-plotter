@@ -18,6 +18,9 @@ const REPOSITORY = 'https://github.com/djDAOjones/route-plotter';
  * The reload waits for the end of the work, and says what it takes: a saved project holds neither Export HTML's title
  * and language, put back at each Open (htmlExporterLogic.ts, point 10), nor the steps to undo or redo
  * (About.test.ts does it). They are examples: the video format and the single-key switch go back as well.
+ *
+ * Closing Help comes first: an open dialog takes Save's chord and runs nothing (shell/dispatch.ts), so a reader who
+ * saved by keyboard from here and reloaded could lose work.
  */
 export function versionWords({ version, commit, waiting }: PageVersion): string {
   if (commit === null) return 'The version of this page is not known.';
@@ -25,10 +28,11 @@ export function versionWords({ version, commit, waiting }: PageVersion): string 
   if (waiting) return `This is ${build}.`;
   return version === null
     ? `This is ${build}. Its version number is not known: your browser may be showing an older copy of the page, or ` +
-      'the connection may have failed. When you have finished working, save your project and export anything you ' +
-      'need, then reload the page to check. A reload closes your project, and clears what a saved project does not ' +
-      `keep, including the page title and language you set for ${HTML_WORDS.button}, and the steps you could undo ` +
-      'or redo.'
+      'the connection may have failed. When you have finished working, close Help. The Save project shortcut does ' +
+      'nothing while Help is open. Save your project and export anything you need. Once you have confirmed that the ' +
+      'files contain your latest changes, reload the page to check. A reload closes your project, and clears what a ' +
+      `saved project does not keep, including the page title and language you set for ${HTML_WORDS.button}, and the ` +
+      'steps you could undo or redo.'
     : `Version ${version}, ${build}.`;
 }
 
@@ -95,7 +99,7 @@ export const PRIVACY_WORDS = Object.freeze({
       'the session may still be available. After you discard a session or a newer copy replaces it, data from its ' +
       'pictures may remain in this browser if the browser refuses to delete it. If the page closes while the browser ' +
       'is saving its first copy of a project, the project’s pictures may remain in this browser with no saved ' +
-      'session listed. To keep your work, use Save project. On a shared computer, anyone who uses this browser ' +
-      'after you may be able to open a copy it has kept.',
+      'session listed. To keep your work, close Help and use Save project. On a shared computer, anyone who uses ' +
+      'this browser after you may be able to open a copy it has kept.',
   ],
 });
