@@ -60,13 +60,17 @@ function editor(held: Project) {
 }
 
 /**
- * A browser's storage and locks, a recovery for each tab, its refusing to write a session or delete a
- * picture, and a page closed as its session's record is written: that write never ends, and its locks go with it.
+ * A browser's storage and locks, a recovery for each tab, its refusing to write a session or to delete a session or a
+ * picture, a listing held as it reads a session's record, and a simulated page closing as its session's record is
+ * written: that write never ends, and its locks go with it.
  */
 async function browser() {
   const database = await openDatabase(fakeIndexedDb().factory);
-  let refuses = false, keepsPictures = false;
+  let refuses = false;
+  let keeps: string | null = null;
   let closed: (() => void) | null = null;
+  let reading: (() => Promise<void>) | null = null;
+  const asked: string[] = [];
   const store: Database = { ...database, put: async (name, key, value) => {
     if (refuses && name === STORES.sessions) throw new Error('QuotaExceededError');
     if (closed !== null && name === STORES.sessions) {
@@ -74,8 +78,12 @@ async function browser() {
       await new Promise<never>(nothing);
     }
     await database.put(name, key, value);
+  }, get: async (name, key) => {
+    if (name === STORES.sessions) await reading?.();
+    return database.get(name, key);
   }, delete: async (name, key) => {
-    if (keepsPictures && name === STORES.images) throw new Error('UnknownError');
+    if (name === STORES.images) asked.push(key);
+    if (keeps === name) throw new Error('UnknownError');
     await database.delete(name, key);
   } };
   let locks = memoryLocks();
@@ -85,7 +93,23 @@ async function browser() {
     }),
     recoveryOf: () => createRecovery({ store, locks, decode: decodeHeader }),
     refuse: (on: boolean) => { refuses = on; },
-    keepPictures: () => { keepsPictures = true; },
+    /** Refuses to delete from this store, or, handed null, from none. */
+    keep: (name: string | null) => { keeps = name; },
+    /** Holds the next read of a session's record: `reached` once it is asked for, going on at `release`. */
+    holdNextRead: () => {
+      let release = nothing;
+      const go = new Promise<void>((resolve) => { release = resolve; });
+      const reached = new Promise<void>((resolve) => {
+        reading = () => { reading = null; resolve(); return go; };
+      });
+      return { reached, release: () => { release(); } };
+    },
+    /** The keys of the pictures whose deletion was asked for, refused or not. */
+    asked,
+    pictures: async () => {
+      const keys = await database.keys(STORES.images);
+      return Promise.all(keys.map(async (key) => ({ key, bytes: await database.get(STORES.images, key) })));
+    },
     kept: async () => [await database.keys(STORES.sessions), await database.keys(STORES.images)].map((k) => k.length),
   };
 }
@@ -354,37 +378,81 @@ describe('Privacy, as it draws', () => {
     await tab.stop();
     expect(await other.offers()).toMatchObject([{ kind: 'restorable', id: 'tab' }]);
 
-    expect(copyWords()).toContain('unless it is open in another tab');
+    expect(copyWords()).toContain('unless another tab is using or checking it.');
   });
 
-  it('says picture data may remain after Discard or a newer copy, as it does if a delete is refused', async () => {
-    const { recoveryOf, keepPictures, kept } = await browser();
+  it('says that a copy another tab is checking is not listed, as it is not while that tab lists it', async () => {
+    const { recoveryOf, holdNextRead } = await browser();
     const tab = recoveryOf();
     await tab.start('tab');
     await tab.write(project('a', 40), 1);
-    keepPictures();
+    await tab.stop();
+    const [one, two] = [recoveryOf(), recoveryOf()];
+    const { reached, release } = holdNextRead();
+    const listing = one.offers();
+    await reached;
+    expect(await two.offers()).toEqual([]); // hidden, though neither tab has restored it
+    release();
+    expect(await listing).toMatchObject([{ kind: 'restorable', id: 'tab' }]);
+    expect(await two.offers()).toMatchObject([{ kind: 'restorable', id: 'tab' }]); // for that moment alone
+
+    expect(copyWords()).toContain('unless another tab is using or checking it.');
+  });
+
+  it('says a session may still be available if Discard fails, as it is, whole, if refused its delete', async () => {
+    const { recoveryOf, keep, kept } = await browser();
+    const held = project('a', 40);
+    const tab = recoveryOf();
+    await tab.start('tab');
+    await tab.write(held, 1);
+    await tab.stop();
+    keep(STORES.sessions);
+    await expect(recoveryOf().discard('tab')).rejects.toThrow('UnknownError');
+    expect(await kept()).toEqual([1, 1]);
+    expect(await recoveryOf().offers()).toMatchObject([{ kind: 'restorable', id: 'tab' }]);
+    const left = await recoveryOf().restore('tab');
+    expect(left.ok && left.project).toEqual(held);
+
+    expect(copyWords()).toContain('When Discard succeeds, it removes the saved session. If it fails, the session may ' +
+      'still be available.');
+  });
+
+  it('says picture data may remain after Discard or a newer copy, as it does if a delete is refused', async () => {
+    const { recoveryOf, keep, kept } = await browser();
+    const tab = recoveryOf();
+    await tab.start('tab');
+    await tab.write(project('a', 40), 1);
+    keep(STORES.images);
     expect(await tab.write(project('b', 41), 2)).toEqual({ ok: true });
     await tab.stop();
     expect(await kept()).toEqual([1, 2]); // one session, the newer; its picture and the older one's
     expect(await recoveryOf().discard('tab')).toEqual({ ok: true });
     expect(await kept()).toEqual([0, 2]); // no session, both pictures
 
-    expect(copyWords()).toContain('Discard removes the saved session, and a newer copy replaces it, but data from ' +
-      'its pictures may remain in this browser if the browser refuses to delete it.');
+    expect(copyWords()).toContain('After you discard a session or a newer copy replaces it, data from its pictures ' +
+      'may remain in this browser if the browser refuses to delete it.');
     expect(copyWords()).not.toMatch(/copy stays in this browser until|cleared later|in the end/);
   });
 
-  it('says a first copy cut short may leave pictures with no session listed, as a page closed then does', async () => {
-    const { recoveryOf, closeAtRecord, keepPictures, kept } = await browser();
+  it('says a first copy cut short may leave pictures and no session, as a simulated page closing does', async () => {
+    const { recoveryOf, closeAtRecord, keep, kept, asked, pictures } = await browser();
+    const held = project('a', 40);
     const tab = recoveryOf();
     await tab.start('tab');
     const closing = closeAtRecord();
-    void tab.write(project('a', 40), 1); // never ends: the page is gone
+    void tab.write(held, 1); // never ends: the page is gone
     await closing;
     expect(await kept()).toEqual([0, 1]); // no session, its picture
-    keepPictures();
-    expect(await recoveryOf().offers()).toEqual([]); // the next visit lists none, and is refused its clearing
-    expect(await kept()).toEqual([0, 1]);
+    const left = await pictures();
+    expect(left.map(({ bytes }) => bytes)).toEqual(held.images.map(({ bytes }) => bytes)); // the original, whole
+    expect(asked).toEqual([]);
+    keep(STORES.images);
+    expect(await recoveryOf().offers()).toEqual([]); // the next visit lists none, tries to clear it and is refused
+    expect(asked).toEqual(left.map(({ key }) => key));
+    expect(await pictures()).toEqual(left);
+    keep(null);
+    expect(await recoveryOf().offers()).toEqual([]); // the visit after is allowed to clear it
+    expect(await kept()).toEqual([0, 0]);
 
     expect(copyWords()).toContain('If the page closes while the browser is saving its first copy of a project, the ' +
       'project’s pictures may remain in this browser with no saved session listed.');
