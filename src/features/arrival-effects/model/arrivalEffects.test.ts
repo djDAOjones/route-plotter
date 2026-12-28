@@ -119,7 +119,7 @@ describe('an effect starts when the lead arrives at its stop', () => {
     const arrives = arrivalAt(route, stop);
     const { x, y } = route.points[stop] ?? {};
     expect(drawn(route, arrives - 1)).toEqual([]);
-    expect(drawn(route, arrives + 250)).toMatchObject([{ kind: 'ring', at: { x, y }, radius: 20, opacity: 1 }]);
+    expect(drawn(route, arrives + 250)).toMatchObject([{ kind: 'ring', at: { x, y }, radius: 15, opacity: 1 }]);
     expect(drawn(route, arrives + 3250)).toHaveLength(1);
     expect(drawn(route, arrives + 4000)).toEqual([]);
   });
@@ -158,9 +158,9 @@ describe('whose settings a stop takes', () => {
       const { x, y } = route.points[stop] ?? {};
       return drawn(route, arrivalAt(route, stop) + ms).filter(({ at }) => at.x === x && at.y === y);
     };
-    expect(round(1, 250)).toMatchObject([{ radius: 20, thickness: 5 }]);
-    expect(round(2, 500)).toMatchObject([{ radius: 40, thickness: 3 }]);
-    expect(round(0, 500)).toMatchObject([{ radius: 40, thickness: 5 }]);
+    expect(round(1, 250)).toMatchObject([{ radius: 15, thickness: 5 }]);
+    expect(round(2, 500)).toMatchObject([{ radius: 30, thickness: 3 }]);
+    expect(round(0, 500)).toMatchObject([{ radius: 30, thickness: 5 }]);
     expect(round(3, 500)).toEqual([]);
   });
 
@@ -266,7 +266,7 @@ describe('a ripple holds the lead at its stop until its last ring has gone (the 
 
   const pauses = (ms: number) => Object.fromEntries([0, 1, 2, 3, 4].map((i) => [i, { pauseMs: ms }]));
 
-  test('for as long as its four rings take, at the stops that ripple; a glow asks for nothing', () => {
+  test('for as long as its three rings take, at the stops that ripple; a glow asks for nothing', () => {
     const stops = { 1: { effect: 'ripple' }, 2: { effect: 'ripple', rippleSize: 2500 }, 3: { effect: 'glow' } };
     expect(waitsOf(opened({ stops, points: pauses(1500) }))).toEqual({ 1: 4000, 2: 10_000 });
   });

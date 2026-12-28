@@ -7928,6 +7928,55 @@ for Markdown); JSDoc rules 1 and 2; WCAG 2.2 (2.3.2 not claimed).
 recorded
 **Deferred:** FEAT-03, FEAT-08, FEAT-09
 
+## 2026-12-26 — PLAN-10 — Two writers were started without the overlap check
+**Decision:** Two writers were started without the check that their paths do not
+overlap, a departure from the orchestrating verb; since then a next writer
+starts on a brief for preparation alone, which passes the check, and its paths
+are widened only when the landing before it is done; by the orchestrator, owner
+review pending.
+**Rationale:** `verbs/orchestrate.md`, rule 4: `node tools/lanes.mjs overlap
+<brief> <brief>` "must pass before a second writer starts". By the
+orchestrator's log (26 Dec, 01:55, grade A), it was not run for:
+- FEAT-02's closing writer, started at 23:58 on 25 Dec, when the third record
+  slice was written and not yet landed (it landed at 23:59);
+- FEAT-09's closing writer, started at about 01:40 on 26 Dec, while FEAT-02 was
+  landing (it landed at 02:13).
+Each was told to stay in its own folder until the landing before it was done,
+and the log says that no two wrote one file at once. Run for this entry on their
+briefs, the check refuses both pairs: over `project`, and for the second over
+`src/features/catalogue.ts` too.
+The rule since: the preparation brief's `Expected paths:` line leaves out the
+shared record and the catalogue, and the check is run on it. FEAT-03's was the
+first, at 02:22 on 26 Dec; it passes against FEAT-09's, run again for this
+entry. Codex asked for both the account and the rule
+(`CODEX-DECISION-decisions-b6-r1.md` in the lane folder, D1). The verb's file is
+not changed. Undo: start each writer only after the last has landed, about 30
+minutes slower an item.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-26 — PLAN-10 — A fourth record slice on a hand-written brief
+**Decision:** The exception that lets a brief for PLAN-10 be written by hand
+covers this fourth record slice, and this one alone, because `tools/brief.mjs`
+still refuses PLAN-10, a closed item; by the orchestrator, owner review pending.
+**Rationale:** `verbs/orchestrate.md`, rule 3, makes a brief from that tool's
+output. The exception was made for the first record slice of 25 Dec and carried
+by the entry superseded to the two after it. The cause is the same here: rule
+1's reading is kept, and no item is invented to satisfy the tool.
+- Why now: the owner's answers of 26 Dec change what later stages must build,
+  and the brief for FEAT-08's stage 2 has to show them.
+- What the slice holds: this date's entries under FEAT-08, FEAT-10 and PLAN-10,
+  the one on FEAT-03's arrow, and the lines they name. No code and no test.
+Taken at 05:20 on 26 Dec 2026, grade A in the orchestrator's log, once Codex had
+asked for it to be logged before the start (`CODEX-DECISION-decisions-b8-r1.md`
+in the lane folder, D1). Undo: do not land the slice. Of the entry superseded
+only the reach of its exception changes; the 85% and the rest stand.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** 2026-12-25 — PLAN-10 — The owner says carry on; building stops
+at 85%
+**Deferred:** none
+
 ## 2026-12-26 — FEAT-03 — The lead's arrow: what was verified, and what was not
 **Decision:** Stage 1 changes what a person sees in one case, the lead's arrow
 where a route doubles straight back; tests hold it, but the running app's
@@ -7953,3 +8002,281 @@ What Codex named when it approved two landings, each now a line:
 Standards: record-only; house conventions, 80 characters.
 **Supersedes:** none
 **Deferred:** FEAT-03, FEAT-09
+
+## 2026-12-26 — FEAT-08 — The author's preview moves: an exception to 2.3.3
+**Decision:** In the author's own preview, effects and the camera move even
+where the computer asks for less motion: an exception to WCAG 2.3.3, because the
+preview has to show what the video will show; the owner chose by card to record
+it as one.
+**Rationale:** His card of 26 Dec 2026, by 02:40 (GMT), the label chosen, word
+for word as it was written down (the lane's
+JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md, section 12; the session
+writing this did not see the cards).
+- To the author's own preview under reduced motion (WCAG 2.3.3), effects and
+  camera: "Record it as an exception (Recommended)", the card saying "Reason:
+  the preview has to show what the video will show, and it moves only when you
+  press Play or move along the timeline. Cost: authors who are sensitive to
+  motion have no still preview." (not chosen: "Add a "Still preview" switch";
+  "Follow the Mac's setting").
+- The rule (`project/digests/wcag-2.2-aaa.md`, level AAA): "motion animation
+  from interaction can be disabled unless essential". The preview does not meet
+  it, and no claim is made that it does.
+- The two answers it covers, both of 25 Dec, in the same file. For FEAT-08's
+  stage 2, question 3, every added effect: "Yes, they move too (Recommended)".
+  For FEAT-06, R7, the camera in his own editor: "No, viewers only
+  (Recommended)".
+- How far it goes: the author's preview alone. A viewer of a shared page who
+  asks for less motion is still spared, which FEAT-08's stage 2 builds.
+FEAT-08.9 — retired — paid: it asked that the rule and the reason be written up
+and put to him, and both are done. FEAT-10.6, the rewording of FEAT-10's
+criterion 6, stays open. Undo: build the switch he did not choose, or follow the
+computer's setting.
+Standards: WCAG 2.2 (2.3.3, animation from interactions: the exception);
+record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** FEAT-08, FEAT-06, FEAT-10
+
+## 2026-12-26 — PLAN-10 — The owner accepts FEAT-06.A9 and FEAT-10.A10
+**Decision:** The shared files that FEAT-06's and FEAT-10's first stages changed
+beyond their items' own paths are accepted as built, because the owner answered
+so by card.
+**Rationale:** His card of 26 Dec 2026, by 02:40 (GMT), the label chosen, word
+for word as it was written down (the lane's
+JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md, section 12; the session
+writing this did not see the cards): to FEAT-06.A9 and FEAT-10.A10, "Accept both
+(Recommended)" (not chosen: "Undo one or both"). They take the place of "owner
+review pending" where the two were made.
+- FEAT-06.A9: the feature contract, the composer and two of the player's tests,
+  so that the camera is told how large the picture is placed.
+- FEAT-10.A10: `src/core/timing/sceneLength.ts` and its test, so that an effect
+  past 24 hours plays whole.
+Of the five assumptions that waited for him, FEAT-03.A11 alone is left: he was
+not asked about reveals.
+Standards: record-only; house conventions, 80 characters.
+**Reviewed:** FEAT-06.A9, FEAT-10.A10
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-26 — PLAN-10 — The landing tool's mend joins Phase 8 as LAND-01
+**Decision:** The fault that stops `tools/land.mjs` before its cleanup becomes
+the item LAND-01, next in the queue beside the second-model line's pull request;
+it is prepared and checked as a pull request that the owner alone merges,
+because `tools/` is his; by the orchestrator, owner review pending.
+**Rationale:** After a landing the tool asks GitHub to close the pull request.
+Where GitHub has closed it already, GitHub refuses, and the tool reports a
+failure and stops before its cleanup. Of the landing logs the lane folder keeps,
+one shows it: FEAT-10's, at 21:30 on 25 Dec, "GitHub would not close the pull
+request: gh: Validation Failed (HTTP 422)". The landing was sound, and the same
+tool, run again at 02:14 on 26 Dec, finished the cleanup.
+- PLAN-10.3 — promoted to LAND-01 — Codex disagreed with leaving it: the record
+  already lets a protected file's change be prepared for his merge
+  (`CODEX-DECISION-decisions-b7-r1.md` in the lane folder, D5b).
+- Where the record says so: this record's entry of 25 Dec, "The owner gives the
+  orchestrator every decision". It keeps the landing of a change to the
+  installed tools from the orchestrator, and adds: "It may prepare one for him
+  to merge".
+- Its sign-off, which `verbs/plan.md` asks for in step 5: his instruction of 24
+  Dec to plan and execute this phase, quoted in "Phase 8, features as modules,
+  opens beside Phase 7", and his words of 25 Dec that the orchestrator take
+  every decision. He has said nothing of this mend itself; his merge is where he
+  does.
+- Making it an item, and its place before CORE-11's stages 2 and 3, are the
+  orchestrator's (its log, 26 Dec, 03:55 and 05:20). Undo: move its line in the
+  backlog, or take the item out and file the wish again.
+Of the entry superseded only the list of items changes, by LAND-01 added; the
+rest of it stands.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** 2026-12-25 — PLAN-10 — The Vite upgrade joins Phase 8 as
+STACK-10
+**Items:** FEAT-08, LAND-01, CORE-11, FEAT-04, FEAT-09, FEAT-10, FEAT-03,
+FEAT-06, FEAT-02, STACK-10, FEAT-01, CORE-22, CORE-23, FEAT-05, FEAT-07
+**Deferred:** LAND-01
+
+## 2026-12-26 — FEAT-10 — The fast ripple is fixed first; FEAT-08 stage 2 waits
+**Decision:** A ripple played faster than normal is brought within three flashes
+a second first, and FEAT-08's stage 2, opening and sharing projects with added
+features, waits for that fix, because the owner answered so by card. That the
+stage does not start before then, nor before the shared limit is built, is the
+orchestrator's reading, owner review pending.
+**Rationale:** His card of 26 Dec 2026, by 02:40 (GMT), the label chosen, word
+for word as it was written down (the lane's
+JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md, section 12; the session
+writing this did not see the cards).
+- To one ripple played faster than normal (FEAT-10.A11, wish FEAT-10.4): "Yes,
+  fix it first (Recommended)", the card saying "Cost: opening and sharing
+  projects with added features (FEAT-08 stage 2) waits for it." (not chosen:
+  "No, normal speed is enough").
+- It is his own review of FEAT-10.A11 as the entry "The flash bound is owed
+  before any route to a viewer" widened it, and takes the place of "owner review
+  pending" there. Nothing in that entry changes.
+- The order. His card says that stage 2 waits for the ripple's fix. That the
+  stage does not start before then, and that it waits for the shared limit of
+  the entry above as well, is how the orchestrator reads his answers (its log,
+  26 Dec, 03:55).
+- FEAT-08's Now carries the order, since `tools/brief.mjs` prints that part into
+  the stage's brief.
+FEAT-10's criterion 6 stays open.
+Standards: WCAG 2.2 (2.3.2, three flashes: one effect meets it at normal speed
+only, as before); record-only; house conventions, 80 characters.
+**Reviewed:** FEAT-10.A11
+**Supersedes:** none
+**Deferred:** FEAT-10, FEAT-08
+
+## 2026-12-27 — PLAN-10 — Full tests may run on battery, on three conditions
+**Decision:** On battery a full run of the tests starts only at 40% charge or
+more and with the lid open, and is thrown away and run again from scratch if the
+Mac slept during it or its power record cannot be read, because a run slept
+through proves nothing; the orchestrator's rule, which the owner has kept.
+**Rationale:** The repository held no entry on this. The rule before, in the
+orchestrator's notes alone, was no gate on battery.
+- The rule is the orchestrator's, from its log (26 Dec 2026, 03:55, grade A),
+  checked by Codex, which asked that an unreadable record count as a sleep and
+  that the second run start from scratch. The orchestrator's runner checks it.
+- By the same log nothing run that night was run again: the Mac slept once,
+  from 01:39:58 to 01:43:19 on 26 Dec, between two runs and inside none, and
+  every landing passed GitHub's tests on GitHub's machines too.
+- His review, by card, by 00:28 (GMT) on 27 Dec 2026, word for word as it was
+  written down (the same file and section as the entry above; the session
+  writing this did not see the cards): "Keep it (Recommended)", the card giving
+  the rule as 40% charge or more, lid open, a run thrown away if the Mac slept
+  during it (not chosen: "Mains power only").
+- What it risks: landings wait where the charge is under 40%. Undo: no gate on
+  battery, and landings wait for mains.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-27 — FEAT-08 — Stage 2 waits for the fast ripple and the shared limit
+**Decision:** FEAT-08's stage 2, opening and sharing projects with added
+features, waits for both the fast ripple's fix and the shared limit on flashing
+over areas, effects and reveals, because the owner answered so by card; the
+second wait was until now the orchestrator's reading.
+**Rationale:** His card of 27 Dec 2026, by 00:28 (GMT), the label chosen, word
+for word as it was written down (the lane's
+JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md, section 13; the session
+writing this did not see the cards): to what FEAT-08's stage 2 waits for, "Yes,
+wait for both (Recommended)", the card saying "The shared limit still has to be
+planned." (not chosen: "Only the ripple's fix").
+- Of the entry superseded only this changes: that the stage waits for the shared
+  limit as well, and does not start before both, is his answer and no longer
+  waits for his review. The ripple fixed first, and his review of FEAT-10.A11,
+  stand.
+- Not settled here: which item or stage builds the shared limit.
+- FEAT-08's Now carries the wait, since `tools/brief.mjs` prints that part into
+  the stage's brief. The lines: FEAT-10.4 for the ripple; FEAT-02.2, FEAT-10.2
+  and FEAT-03.6 for the limit.
+Standards: WCAG 2.2 (2.3.2, three flashes: not met where several overlap, and
+not claimed); record-only; house conventions, 80 characters.
+**Supersedes:** 2026-12-26 — FEAT-10 — The fast ripple is fixed first; FEAT-08
+stage 2 waits
+**Deferred:** FEAT-08, FEAT-10, FEAT-02, FEAT-03
+
+## 2026-12-27 — FEAT-03 — The owner brings a reveal under the shared limit
+**Decision:** A reveal comes under the same limit of three flashes a second as
+areas and effects, built before any viewer can see one, because the owner
+answered so by card.
+**Rationale:** His card of 27 Dec 2026, by 00:28 (GMT), the label chosen, word
+for word as it was written down (the same file and section as the entry above;
+the session writing this did not see the cards): to FEAT-03.A11 and wish
+FEAT-03.6, "Yes, the same limit (Recommended)", the card saying "Built before
+any viewer can see a reveal. Cost: a little more to build, and a very quick
+back-and-forth route may look slower or softer than you set it." (not chosen:
+"Yes, but later"; "No limit on reveals").
+- It is his own review of FEAT-03.A11, and takes the place of "owner review
+  pending" in the entry "A reveal comes under the limit of three flashes", of 26
+  Dec. Nothing else in that entry changes, its measurements included.
+- Follow-up: FEAT-03.6, which now says so.
+Standards: WCAG 2.2 (2.3.2, three flashes: not met, and not claimed);
+record-only; house conventions, 80 characters.
+**Reviewed:** FEAT-03.A11
+**Supersedes:** none
+**Deferred:** FEAT-03, FEAT-08
+
+## 2026-12-27 — LAND-01 — A refused closing is read before the tool stops
+**Decision:** Where GitHub refuses to close a landed pull request,
+`tools/land.mjs` now reads its state and finishes its cleanup only where that
+reads closed, because a sound landing otherwise ends in an error; the file then
+differs from the one pm-skills 5.1.8 installed, and the owner's merge of the
+pull request is his sign-off.
+**Rationale:** Only `shut`, the closing of the pull request after a squash
+landing, is changed. Nothing the tool checks before its push is.
+- The cases, run on a stand-in for `gh` outside the repository, against the
+  closing step and the cleanup cut word for word from the file. `land` itself
+  was not run, nor GitHub asked. What each gave, before and after:
+  - closed already: exit 5 and no cleanup; now it says so, cleans up, exit 0;
+  - refused and still open: exit 5, the refusal named, both times;
+  - refused and its state not readable (the read fails, is not JSON, is JSON
+    null, or holds no state): exit 5, the refusal named, both times;
+  - closed when asked, as in most landings: exit 0, both times.
+- Before the mend the first case gave FEAT-10's landing's own words of 25 Dec:
+  "GitHub would not close the pull request: gh: Validation Failed (HTTP 422)".
+- Codex's first read, of adf8169f: nothing that would stop a landing, two to
+  mend, both true and mended in 97ae8d27. A JSON null had thrown and lost the
+  refusal, seen to fail before it was mended; three lines passed 120 characters.
+- Whose word: on 27 Dec the owner chose, by card, "Accept all three
+  (Recommended)", the first of the three being this mend as a pull request only
+  he can merge. A record slice after this one puts that answer in the record.
+- The next refresh of pm-skills would replace the file: LAND-01.1. The state is
+  read once, with no wait: LAND-01.2.
+- Undo: revert the two code commits' change to `tools/land.mjs`; a landing that
+  meets the refusal is then finished by running `land` again.
+Standards: house conventions, 120 characters for code and 80 for Markdown.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-26 — FEAT-10 — The owner wants one shared limit on flashing
+**Decision:** One shared limit is to keep highlighted areas and arrival effects
+that overlap within three flashes a second, though very quick sequences will
+then look slower or softer than set; because the owner chose it by card, which
+changes his earlier answer on effects.
+**Rationale:** His card of 26 Dec 2026, by 02:40 (GMT), the label chosen, word
+for word as it was written down (the lane's
+JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md, section 12; the session
+writing this did not see the cards).
+- To a limit on flashing where several overlap (FEAT-02.A6, wishes FEAT-02.2 and
+  FEAT-10.2): "Limit areas and effects (Recommended)", the card saying "Protects
+  viewers in every case, and changes your earlier answer on effects. Cost: a
+  shared limit to build, and very quick sequences will look slower or softer
+  than you set them." (not chosen: "Limit areas only"; "No limit on either").
+  The card gave the rule as at most three flashes a second (WCAG 2.3.2) and the
+  case of five in a second at normal speed.
+- What it changes. On 25 Dec he had accepted, with FEAT-10.A5 and note 2 of the
+  same file's section 8, that nothing limits several effects' flashes together.
+  That part of the entry superseded goes. The rest of A5, a ripple where markers
+  are set never to show, and the rest of that entry stand.
+- FEAT-02.A6 asked for a bound, or for his word that none is wanted. He wants
+  one, so A6 is reviewed, and its deadline stands: before an area can reach a
+  viewer by any route.
+- He was not asked about reveals. FEAT-03.A11, which brings a reveal under this
+  limit, is the orchestrator's and still waits for his review.
+- Not settled here: which stage builds the limit, and how it slows or softens a
+  sequence. Follow-ups: FEAT-02.2 and FEAT-10.2, which now say so.
+Standards: WCAG 2.2 (2.3.2, three flashes: not met where several overlap, and
+not claimed); record-only; house conventions, 80 characters.
+**Reviewed:** FEAT-02.A6
+**Supersedes:** 2026-12-25 — FEAT-10 — The owner reviews A1 to A7; the file list
+grows
+**Deferred:** FEAT-02, FEAT-10, FEAT-08
+
+## 2026-12-27 — PLAN-10 — The owner accepts three rulings on how work is run
+**Decision:** The landing tool's mend as LAND-01, FEAT-03's record joined by
+hand once, and the fourth record slice on a hand-written brief are accepted,
+because the owner answered so by card.
+**Rationale:** His card of 27 Dec 2026, by 00:28 (GMT), the label chosen, word
+for word as it was written down (the lane's
+JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md, section 13; the session
+writing this did not see the cards): to how the work is run, "Accept all three
+(Recommended)" (not chosen: "Skip the tool's mend for now"; "Change something
+else"). It takes the place of "owner review pending" in the three entries, all
+of 26 Dec, whose other words stand:
+- PLAN-10, "The landing tool's mend joins Phase 8 as LAND-01". The card gave it
+  as next, and as a pull request only he can merge.
+- FEAT-03, "Its record joined by hand, for a second cause". The card gave it as
+  done once and checked by script.
+- PLAN-10, "A fourth record slice on a hand-written brief".
+These are his own reviews. They have no Reviewed line because that field takes
+an assumption's id, and these rulings have none. LAND-01's entry of this date
+says that a record slice after it puts the answer in the record: this is it.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** none

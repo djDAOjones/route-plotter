@@ -22,15 +22,18 @@ validated flash analyser is used here.
   shape moving within one place; a dip that does not reach nothing; an edge
   crossing a pixel again by the camera's motion.
 - [ ] Areas and effects, with the whole frame as one place: the recorded area
-  cases (stops 0.05 widths apart, no pauses, the lead at its usual 0.2 image
-  widths a second, "at arrival", fades of 100 ms: five in the first second, nine
-  at 2×; at 0.08 apart, three and six) and effects at close stops give at most
-  three. A scene with nothing added, one area alone and one
-  effect alone draw as before. A fade of 0 ms in a hand-written project obeys. A
-  changed setting changes the answer at the next frame.
+  cases (several areas over one another, stops 0.05 widths apart, no pauses, the
+  lead at its usual 0.2 image widths a second, "at arrival", fades of 100 ms:
+  five in the first second, nine at 2×; at 0.08 apart, three and six) and
+  effects at close stops give at most three. A scene with nothing added, one
+  area alone and one effect alone draw as before. A fade of 0 ms in a
+  hand-written project obeys. A changed setting changes the answer at the next
+  frame.
 - [ ] Reveals, with places on the screen: the recorded case (a lead going by
-  turns between two places 0.15 widths apart, 14 stops, 1 width a second: four
-  in a second, seven at 2×) gives at most three; one pass of the lead draws as
+  turns between two places 0.15 widths apart, 14 stops, no pauses, 1 width a
+  second, a hard spotlight of the usual size, 60 frames a second on 1920 by
+  1080, counting each time it uncovers one of the two and leaves it: four in a
+  second, seven at 2×) gives at most three; one pass of the lead draws as
   before; the camera's transform is in the count.
 - [ ] Scenes that mix areas, effects and reveals, with and without the camera,
   keep the limit. They are built in memory, so none waits for FEAT-08.
@@ -88,8 +91,9 @@ exported page's fastest. The contract settles the rest:
 - What is counted: events, not lit places. An event is one renewed rise of one
   element's drawn strength: an area's opacity rising again after a fall, even
   one that did not reach nothing; one ring's passage; a reveal's edge passing in
-  one stretch of the lead's travel. Backwards, a renewed fall. Fill, timed
-  opacity and a separately drawn edge each count if they rise.
+  one stretch of the lead's travel. Backwards, a renewed fall. Proposed, and
+  for the contract to settle: fill, timed opacity and a separately drawn edge
+  each count if they rise.
 - An event passes any point once at most. Where the lead turns back or crosses
   its own path within a reveal's reach, or the camera's travel reverses, the
   stretch is split into a new event.
@@ -113,7 +117,13 @@ exported page's fastest. The contract settles the rest:
   rebuilt schedule, and a resume draw on the same allowance.
 - A suppressed reveal keeps the cover it had when the still form began.
 - Recovery: when scrubbing stops, one explicit redraw that the allowance admits
-  brings the true frame back, and the preview then idles.
+  brings the true frame back. The preview then idles only if it is paused: a
+  scrub made while playing leaves it playing
+  (`src/editor/shell/timelineLogic.ts`, about lines 12 to 14). Nor is the true
+  frame promised at every release: a seek keeps the speed and goes on playing
+  (`src/player/transport/transport.ts`, about lines 218 to 221), so a drag let
+  go while 4× playback goes on cannot bring it back, since the protected picture
+  is still due there. When it comes back then is the contract's to say.
 - The brief's mandate: a flag chosen from what was shown before is a fourth
   input beside the time, the project and the seed. Ordinary play in one
   direction up to 2× keeps the three. No renderer keeps state.
@@ -163,6 +173,28 @@ exported page's fastest. The contract settles the rest:
   - When ordinary play resumes, if the still form's one-second hold is still
     running after a switch from fast play back to 1× (this file, "The still
     form", and the criterion on the match up to 2×).
+- Design questions Codex named at the landing after that (b2e3a68), none
+  answered here either:
+  - The first frame: the first area is wholly visible at time zero where the
+    lead starts at once (`src/features/highlighted-areas/model/timing.ts`, about
+    lines 36 to 40). With a start delay of 500 ms and a fade of 100 ms it is not
+    visible then (`src/core/timing/timeline.ts`, about lines 77 and 119). Where
+    it is, does that count as a beginning, and did the recorded area counts
+    count it?
+  - Whether an area's fill and its edge are counted apart, as "What is counted"
+    proposes, and whether the recorded area counts did so.
+  - A drag's end: the editor sends seeks and no word that the thumb was let go,
+    so during playback a thumb held still and one let go look the same
+    (`src/editor/shell/timelineLogic.ts`, about lines 126 to 164).
+  - The permitted paths: the editor's timeline and transport files are outside
+    this item's list, should the answer on a drag's end need them.
+  - A jump made while paused, on its own: a redraw is promised after scrubbing
+    only, so the protected picture could stay until the next input (this file,
+    the criterion on play above 2×, drags and jumps, and "Recovery").
+  - Editing overlays in the match: the selection's rings stay during playback
+    (`src/editor/shell/previewLogic.ts`, about lines 314 to 328), while today's
+    comparison of frames leaves overlays out
+    (`src/exported/previewFrames.test.ts`, about line 112).
 - The abstraction plan's §16.1, all eleven questions. Areas, effects and reveals
   are the consumers to compare.
 
@@ -171,12 +203,12 @@ exported page's fastest. The contract settles the rest:
 Updated: 2026-12-28
 
 Next step: stage 1, the contract, on paper and by counterexample tests; then
-Codex's third round. FEAT-10's stage 1b is built first of the code.
+Codex's third round. FEAT-10's stage 1b, first of the code, is built (c00d4ac).
 
-Open question: ten design questions stand, seven from the first landing (the one
-on the match since widened) and three from the next, listed under "What stage 1
-must settle" with what is still open there; stage 1's contract answers them, and
-none is answered yet.
+Open question: sixteen design questions stand, seven from the first landing (the
+one on the match since widened), three from the next and six from the one after,
+listed under "What stage 1 must settle" with what is still open there; stage 1's
+contract answers them, and none is answered yet.
 
 ## Context and sources
 

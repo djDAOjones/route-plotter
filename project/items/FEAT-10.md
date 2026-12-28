@@ -21,16 +21,18 @@ and pulse.
 - [ ] The recorded frames sample inside each effect's window, so none is missed
   (wish CORE-04.16, INTAKE.21).
 - [ ] No effect flashes more than three times in any second at any setting
-  (WCAG 2.3.2): open, held at normal speed only (FEAT-10.4). A viewer who asks
-  for less motion sees each effect settled, never moving, in the preview and the
-  exported page, as v3 did (BeaconRenderer.js:965); a video never changes with
-  its author's computer. FEAT-08 hands the wish in.
-- [ ] Stage 1b: every ripple has three rings, at every size, in the total time
+  (WCAG 2.3.2). Held now: one ripple, played straight through with the view
+  fixed, at any speed. Still open: going back over an effect, a moving view, and
+  effects that overlap, which the shared limit on flashing will cover (CORE-24).
+  A viewer who asks for less motion sees each effect settled, never moving, in
+  the preview and the exported page, as v3 did; a video never changes with its
+  author's computer. FEAT-08 hands the wish in.
+- [x] Stage 1b: every ripple has three rings, at every size, in the total time
   it has today. The two recorded fast cases (500% at 2×, the default 1000% at
   4×) fail before and pass after; every legal size at every speed the transport
   accepts, both ways, gives at most three flashes in a real second, one ripple
   played straight through with the view fixed; the ripple's wait and the scene's
-  end do not change. It changes only src/features/arrival-effects/**.
+  end do not change.
 - [ ] The preview, a video and an exported page show the same effect at the
   same moment, in ordinary play up to double speed.
 - [ ] It changes only these paths: src/features/arrival-effects/**; one line
@@ -50,7 +52,7 @@ and pulse.
 ## Stages
 
 - [x] Stage 1: ripple and glow: timing, end, drawing
-- [ ] Stage 1b, Keep a fast ripple within the flash limit: three rings in the
+- [x] Stage 1b, Keep a fast ripple within the flash limit: three rings in the
   same total time
 - [ ] Stage 2: pop, grow and pulse through the marker's size
 - [ ] Stage 3, on FEAT-08's stage 3: the stop's section, the route's values,
@@ -62,19 +64,16 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-28
 
-Next step: stage 1b, three rings in the same total time, for every ripple: the
-owner's answer of 27 Dec. `rippleMs` works the time out from the count of rings
-today, so the two are parted first.
-Then stage 2, built on the branch feat-10/stage-2 and held. Its tip, bdc34213,
-took in stage 1 at 19da4401, before it landed, so it lacks what stage 1 landed
-with (2a9a6bb2), the change to `src/core/timing/sceneLength.ts` for one; and it
-is older than stage 1b. No screen adds an effect before
-stage 3, which waits for FEAT-08's stage 3 and for unfinished work: the flash
-bound fails when played faster. Four flashes in a real second: a 500% ripple at
-2× on an exported page, the default 1000% at 4× in the preview (wish FEAT-10.4,
-FEAT-10.A11). The owner, 26 Dec: that is fixed first, before FEAT-08's stage 2,
-and effects that overlap come under one limit shared with areas. Reveals joined
-that limit by his answer of 27 Dec (CORE-24).
+Next step: stage 2, pop, grow and pulse, built on the branch feat-10/stage-2 and
+held. Its tip, bdc34213, is older than stages 1 and 1b as they landed: it took
+in stage 1 at 19da4401, so it lacks what stage 1 landed with (2a9a6bb2), the
+change to `src/core/timing/sceneLength.ts` for one, and it lacks the three
+rings. Expect to merge by hand in the feature's folder.
+No screen adds an effect before stage 3, which waits for FEAT-08's stage 3. One
+ripple, played straight through with the view fixed, in either direction, now
+keeps within three flashes a second at any speed. The owner, 26 Dec: effects
+that overlap come under one limit shared with areas; reveals joined it by his
+answer of 27 Dec (CORE-24), and FEAT-08's stage 2 waits for it.
 
 Open question: None.
 
@@ -120,3 +119,18 @@ Open question: None.
   (Recommended)"; to effects in the author's own preview under reduced motion,
   "Record it as an exception (Recommended)" (WCAG 2.3.3; FEAT-08's entry of this
   date).
+- 2026-12-28 — Stage 1b closed: three rings in the same total time; the evidence
+  is in the decision of this date. The owner's answer in force, by card on 27
+  Dec, word for word: "Three rings (Recommended)", its text "Every ripple gets
+  three slower rings. Cost: ripples no longer look exactly as they did in
+  version 3, even at normal speed." On who builds, typed on 25 Dec: "build with
+  opus (any effort is ok)", read as covering Opus 5.6 by the orchestrator, owner
+  review pending (FEAT-10.A12).
+- 2026-12-28 — Moved out of the criteria, which the progress page shows: stage
+  1b's limit, "It changes only src/features/arrival-effects/**", which it kept;
+  and where v3 settles an effect for less motion, `BeaconRenderer.js:965`.
+- 2026-12-28 — The note above on `BeaconRenderer.js:965` is put right: that line
+  only reads the preference. For a viewer who asks for less motion, v3 left out
+  the ripple, glow and pulse, the marker held still, and kept pop and grow
+  moving (lines 1117 to 1129). It did not settle each effect, so criterion 6
+  overstates it; its rewording is wish FEAT-10.6.

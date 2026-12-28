@@ -55,10 +55,15 @@ stage 3 gives an added section a place in the route panel: the line in
 `src/features/catalogue.editor.ts`, then the browser journey, then the proof
 that the preview, a video and an exported page show the same edge in ordinary
 play up to double speed, which also needs FEAT-08's stage 2. With it, the edge
-under a camera is recorded (FEAT-09.5) and the word check allows "edge" in its
-labels (FEAT-09.4).
+is recorded under a camera and over a background drawn larger (FEAT-09.5), and
+the word check allows "edge" in its labels (FEAT-09.4). That last change reaches
+`scripts/measures.mjs` and the architecture plan, outside this item's paths: it
+needs paths the owner grants, or another item.
 
-Open question: None.
+Open question: the criterion on the same edge, even at ordinary speed, since the
+preview alone keeps a least width for a line and its glow. It is recorded under
+[CORE-24](./CORE-24.md), "What stage 1 must settle", in the question on the
+match, and is not answered here. The owner's preview-only thin edge stands.
 
 ## Context and sources
 
