@@ -8249,7 +8249,7 @@ const PROJECT = {
           const then = await words();
           // Written out here, not taken from the page's own words: the shown and the said could lose it together.
           if (source !== commit) {
-            expect(then, `${which}: the advice says that Save's shortcut waits for Help to close`)
+            expect(then, `${which}: the advice says that Save's shortcut does nothing while Help is open`)
               .toContain('The Save project shortcut does nothing while Help is open.');
           }
           // Full, and read as a reader would: at once, then with the whole 2 s gone by. The queue's own clear is held,
@@ -8802,7 +8802,10 @@ const PROJECT = {
       // it first, so the file holds 800 (Codex round 1's blocker 2). From "Open project" one Tab reaches "Save project", and
       // Enter, then Space, on it each download one such file, focus kept on it. With Help open the chord is taken and
       // saves nothing (dispatch.ts: a dialog takes it and it runs nothing), and Escape closes Help as ever; the chord
-      // then saves again, as Help's advice says: the file is the 800 save's project, nothing having changed since.
+      // then saves again, as Help's advice says. Twice, each after a fresh width entered before Help is opened, so a
+      // file kept from an earlier save fails: with the chord tried inside Help, then with Help only opened and closed.
+      // Each file is the 800 save's project with that one width changed, the only download, and "Project saved" is
+      // heard once, after its own press.
       name: 'save-by-keyboard',
       method: 'keyboard',
       rows: ['2.1.1'],
@@ -8821,6 +8824,21 @@ const PROJECT = {
           await quiet(page);
           done.push(`${how}: ${name}`);
         };
+        // A saved project.json, parsed: its export width must be the number `want` (a pattern over the text would pass
+        // 800.5 for 800). Null, with what is wrong said, when the file holds none or one that does not parse.
+        const holding = (how, json, want) => {
+          if (!json) { wrong.push(`${how}: the file holds no project.json`); return null; }
+          let project;
+          try { project = JSON.parse(json); } catch (e) {
+            wrong.push(`${how}: the file's project.json does not parse (${e.message})`);
+            return null;
+          }
+          const held = project?.scene?.settings?.export?.width;
+          if (held !== want) {
+            wrong.push(`${how}: the file's export width is ${JSON.stringify(held)}, not the number ${want}`);
+          }
+          return project;
+        };
         await page.locator(TIMELINE).focus();
         await saves('Cmd/Ctrl+S on the timeline', () => page.keyboard.press(SAVE_KEY), TIMELINE, true);
         const width = page.locator('#export-width');
@@ -8834,7 +8852,7 @@ const PROJECT = {
         await page.keyboard.type('800');
         const typed = await saveDownload(page, () => page.keyboard.press(SAVE_KEY));
         const typedJson = typed.buffer ? await savedProjectJson(typed.buffer) : null;
-        if (!typedJson || !/"export":\{[^}]*"width":800\b/.test(typedJson)) wrong.push(`800 typed in the Width field and saved by the chord: the file's export reads ${/"export":\{[^}]*\}/.exec(typedJson ?? '')?.[0] ?? 'nothing'}, not width 800`);
+        const stood = holding('800 typed in the Width field and saved by the chord', typedJson, 800);
         if (!(await saysSaved(page))) wrong.push(`after the chord with 800 typed the status region never said "${SAVED}"`);
         if (!(await focusOn(page, '#export-width')) || (await width.inputValue()) !== '800') wrong.push(`after the chord with 800 typed focus was on ${await where()} and the field read ${await width.inputValue()}`);
         await quiet(page);
@@ -8846,25 +8864,60 @@ const PROJECT = {
           await saves('Enter on "Save project"', () => page.keyboard.press('Enter'), SAVE, false);
           await saves('Space on "Save project"', () => page.keyboard.press(' '), SAVE, false);
         }
-        await page.locator(HELP).click();
-        if (!(await helpDialog(page).waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false))) wrong.push('Help did not open');
-        else {
-          const { name, taken } = await saveDownload(page, () => page.keyboard.press(SAVE_KEY), 1500);
-          if (name) wrong.push(`with Help open the chord downloaded "${name}"`);
-          if (taken !== true) wrong.push('with Help open the chord was not taken');
+        const chord = () => page.keyboard.press(SAVE_KEY);
+        const heard = await hear(page);
+        const savedSince = async (from) => (await heard()).slice(from).filter((words) => words === SAVED).length;
+        for (const [fresh, tried] of [[640, true], [960, false]]) {
+          const how = `the chord once Help had closed, ${tried ? 'tried inside it first' : 'not tried inside it'}`;
+          await typeOver(page, 'export-width', String(fresh));
+          await page.keyboard.press('Enter');
+          const shown = await width.inputValue();
+          if (shown !== String(fresh)) wrong.push(`${fresh} entered in the Width field before Help read ${shown}`);
+          const downloads = countDownloads(page);
+          const atOpen = (await heard()).length;
+          await page.locator(HELP).click();
+          const opened = await helpDialog(page).waitFor({ state: 'visible', timeout: 3000 })
+            .then(() => true, () => false);
+          if (!opened) { wrong.push('Help did not open'); break; }
+          if (tried) {
+            const { name, taken } = await saveDownload(page, chord, 1500);
+            if (name) wrong.push(`with Help open the chord downloaded "${name}"`);
+            if (taken !== true) wrong.push('with Help open the chord was not taken');
+          }
           await page.keyboard.press('Escape');
           if (!(await backOnHelp(page))) wrong.push('Escape did not close Help with focus back on "Help"');
-          const closed = await saveDownload(page, () => page.keyboard.press(SAVE_KEY));
-          const closedJson = closed.buffer ? await savedProjectJson(closed.buffer) : null;
-          if (!closed.name) wrong.push('with Help closed again the chord downloaded no file');
-          else if (!SAVE_NAME.test(closed.name)) wrong.push(`with Help closed again the chord downloaded "${closed.name}", not route-project-YYYY-MM-DD-HHMMSS.zip`);
-          if (!closedJson || !/"export":\{[^}]*"width":800\b/.test(closedJson)) wrong.push(`with Help closed again the chord's file has an export of ${/"export":\{[^}]*\}/.exec(closedJson ?? '')?.[0] ?? 'nothing'}, not width 800`);
-          if (closedJson !== typedJson) wrong.push('with Help closed again the chord\'s project.json is not the project as it stood');
-          if (closed.taken !== true) wrong.push('with Help closed again the chord was not cancelled');
-          if (!(await saysSaved(page))) wrong.push(`after the chord with Help closed again the status region never said "${SAVED}"`);
-          if (!(await focusOn(page, HELP))) wrong.push(`after the chord with Help closed again focus was on ${await where()}, not ${HELP}`);
+          // Waited for, so a save only held back until Help closed is not taken for the next press's.
+          await downloadArrives(downloads, 1500);
+          if (downloads.length) wrong.push(`before ${how}: ${downloads.length} downloads since Help opened, not 0`);
+          if (!(await quiet(page))) wrong.push(`before ${how} the status region did not fall silent`);
+          if (await savedSince(atOpen)) wrong.push(`the status region said "${SAVED}" before ${how} was pressed`);
+          const atPress = (await heard()).length;
+          const early = downloads.length;
+          const { name, buffer, taken } = await saveDownload(page, chord);
+          const json = buffer ? await savedProjectJson(buffer) : null;
+          if (!name) wrong.push(`${how} downloaded no file`);
+          else if (!SAVE_NAME.test(name)) {
+            wrong.push(`${how} downloaded "${name}", not route-project-YYYY-MM-DD-HHMMSS.zip`);
+          }
+          holding(how, json, fresh);
+          // The whole record: the 800 save's, the fresh width its one change (written.ts writes it by JSON.stringify).
+          const settings = stood?.scene?.settings?.export;
+          if (settings) settings.width = fresh;
+          if (!settings || json !== JSON.stringify(stood)) {
+            wrong.push(`${how}: the file's project.json is not the project as it stood`);
+          }
+          if (taken !== true) wrong.push(`${how} was not cancelled`);
+          // From the history, not the region as it reads now: a file slow to read could outlast the words.
+          if (!(await heardAt(async () => (await heard()).slice(atPress), SAVED, 6000))) {
+            wrong.push(`after ${how} the status region never said "${SAVED}"`);
+          }
+          if (!(await focusOn(page, HELP))) wrong.push(`after ${how} focus was on ${await where()}, not ${HELP}`);
           await quiet(page);
-          if (closed.name) done.push(`Cmd/Ctrl+S once Help had closed: ${closed.name} holding the project as it stood`);
+          const times = await savedSince(atPress);
+          if (times > 1) wrong.push(`after ${how} the status region said "${SAVED}" ${times} times, not once`);
+          const came = downloads.length - early;
+          if (came !== 1) wrong.push(`${how} started ${came} downloads, not exactly 1`);
+          if (name) done.push(`${how}: ${name} holding the project as it stood, width ${fresh}`);
         }
         record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : `Save project by the keyboard alone: ${done.join('; ')}; each named route-project-YYYY-MM-DD-HHMMSS.zip with a project.json in it, "${SAVED}" said, focus kept, the chord cancelled; with Help open the chord taken and nothing saved`);
       },
