@@ -32,8 +32,9 @@ validated flash analyser is used here.
 - [ ] Reveals, with places on the screen: the recorded case (a lead going by
   turns between two places 0.15 widths apart, 14 stops, no pauses, 1 width a
   second, a hard spotlight of the usual size, 60 frames a second on 1920 by
-  1080: four in a second, seven at 2×) gives at most three; one pass of the lead
-  draws as before; the camera's transform is in the count.
+  1080, counting each time it uncovers one of the two and leaves it: four in a
+  second, seven at 2×) gives at most three; one pass of the lead draws as
+  before; the camera's transform is in the count.
 - [ ] Scenes that mix areas, effects and reveals, with and without the camera,
   keep the limit. They are built in memory, so none waits for FEAT-08.
 - [ ] At the limit a sequence softens: the lead's timing, the stops and the
@@ -90,8 +91,9 @@ exported page's fastest. The contract settles the rest:
 - What is counted: events, not lit places. An event is one renewed rise of one
   element's drawn strength: an area's opacity rising again after a fall, even
   one that did not reach nothing; one ring's passage; a reveal's edge passing in
-  one stretch of the lead's travel. Backwards, a renewed fall. Fill, timed
-  opacity and a separately drawn edge each count if they rise.
+  one stretch of the lead's travel. Backwards, a renewed fall. Proposed, and
+  for the contract to settle: fill, timed opacity and a separately drawn edge
+  each count if they rise.
 - An event passes any point once at most. Where the lead turns back or crosses
   its own path within a reveal's reach, or the camera's travel reverses, the
   stretch is split into a new event.
@@ -117,7 +119,11 @@ exported page's fastest. The contract settles the rest:
 - Recovery: when scrubbing stops, one explicit redraw that the allowance admits
   brings the true frame back. The preview then idles only if it is paused: a
   scrub made while playing leaves it playing
-  (`src/editor/shell/timelineLogic.ts`, about lines 12 to 14).
+  (`src/editor/shell/timelineLogic.ts`, about lines 12 to 14). Nor is the true
+  frame promised at every release: a seek keeps the speed and goes on playing
+  (`src/player/transport/transport.ts`, about lines 218 to 221), so a drag let
+  go while 4× playback goes on cannot bring it back, since the protected picture
+  is still due there. When it comes back then is the contract's to say.
 - The brief's mandate: a flag chosen from what was shown before is a fourth
   input beside the time, the project and the seed. Ordinary play in one
   direction up to 2× keeps the three. No renderer keeps state.
@@ -169,11 +175,14 @@ exported page's fastest. The contract settles the rest:
     form", and the criterion on the match up to 2×).
 - Design questions Codex named at the landing after that (b2e3a68), none
   answered here either:
-  - The first frame: the first area is wholly visible at time zero
-    (`src/features/highlighted-areas/model/timing.ts`, about lines 36 to 40).
-    Does that count as a beginning, and did the recorded area counts count it?
-  - Whether an area's fill and its edge are counted apart, and whether the
-    recorded area counts did so.
+  - The first frame: the first area is wholly visible at time zero where the
+    lead starts at once (`src/features/highlighted-areas/model/timing.ts`, about
+    lines 36 to 40). With a start delay of 500 ms and a fade of 100 ms it is not
+    visible then (`src/core/timing/timeline.ts`, about lines 77 and 119). Where
+    it is, does that count as a beginning, and did the recorded area counts
+    count it?
+  - Whether an area's fill and its edge are counted apart, as "What is counted"
+    proposes, and whether the recorded area counts did so.
   - A drag's end: the editor sends seeks and no word that the thumb was let go,
     so during playback a thumb held still and one let go look the same
     (`src/editor/shell/timelineLogic.ts`, about lines 126 to 164).
