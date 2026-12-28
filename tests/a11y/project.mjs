@@ -8815,12 +8815,14 @@ const PROJECT = {
       // it first, so the file holds 800 (Codex round 1's blocker 2). From "Open project" one Tab reaches "Save project", and
       // Enter, then Space, on it each download one such file, focus kept on it. With Help open the chord is taken and
       // saves nothing (dispatch.ts: a dialog takes it and it runs nothing), and Escape closes Help as ever; the chord
-      // then saves again, as Help's advice says. Three times. Twice after a fresh width entered before Help is opened,
-      // so a file kept from an earlier save fails: with Help only opened and closed, first, owing nothing to a chord
-      // tried inside, then with the chord tried inside Help. Then with nothing changed since that save and the chord
-      // pressed as soon as focus is back on "Help", so a save held off after Escape, or for want of a change, fails.
-      // Each file is the 800 save's project with that one width changed, the only download, and "Project saved" is
-      // heard once, after its own press.
+      // then saves again, as Help's advice says. Three times, in an order that matters. First, 640 entered, with the
+      // chord tried inside Help: it is Help's first opening here, so a save let through in the first opening alone
+      // fails. Then, 960 entered, with Help only opened and closed: a file kept from the save before holds 640, and
+      // fails. Last, with nothing changed since that save, the chord tried inside Help and pressed again as soon as
+      // focus is back on "Help": a save let through inside Help only when nothing has changed fails, and so does one
+      // held off after Escape, whether or not for the try inside, or refused for want of a change. Each file is the
+      // 800 save's project with that one width changed, the only download, and "Project saved" is heard once, after
+      // its own press.
       name: 'save-by-keyboard',
       method: 'keyboard',
       rows: ['2.1.1'],
@@ -8884,9 +8886,10 @@ const PROJECT = {
         const heard = await hear(page);
         const savedSince = async (from) => (await heard()).slice(from).filter((words) => words === SAVED).length;
         let last = null;
-        for (const [fresh, tried, atOnce] of [[960, false, false], [640, true, false], [640, false, true]]) {
-          const how = atOnce ? 'the chord at once after Help had closed, nothing changed since the last save'
-            : `the chord once Help had closed, ${tried ? 'tried inside it first' : 'not tried inside it'}`;
+        for (const [fresh, tried, atOnce] of [[640, true, false], [960, false, false], [960, true, true]]) {
+          const how = `the chord ${atOnce ? 'at once after' : 'once'} Help had closed, `
+            + `${tried ? 'tried inside it first' : 'not tried inside it'}`
+            + `${atOnce ? ', nothing changed since the last save' : ''}`;
           if (!atOnce) {
             await typeOver(page, 'export-width', String(fresh));
             await page.keyboard.press('Enter');
