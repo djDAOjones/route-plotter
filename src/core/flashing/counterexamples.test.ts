@@ -35,11 +35,16 @@ type Crossing = readonly [fromMs: number, toMs: number];
 
 const SECOND_MS = 1000;
 
+/** A sample's turn within its frame; one that names none has turn zero, wherever turns are compared. */
+function turnOf({ order = 0 }: Sample): number {
+  return order;
+}
+
 /**
  * One element's beginnings and endings, its samples given in time order. A beginning is the first frame of a rise,
  * from nothing or from a dip; an ending is the first frame of a fall, to nothing or to a dip. A level stretch is
- * neither, so a rise in steps is one beginning. An element already lit in its first frame begins there: the viewer saw
- * nothing before it.
+ * neither, so a rise in steps is one beginning. An element already lit in its first sample is first observed to begin
+ * there: any earlier frames were left out, and are assumed dark.
  */
 function eventsOfElement(painted: readonly Sample[]): Events {
   const beginnings: number[] = [];
@@ -50,7 +55,7 @@ function eventsOfElement(painted: readonly Sample[]): Events {
     if (sample.atMs === last?.atMs) {
       // The same sample again says nothing new; a different one cannot be put in order once the input is shuffled.
       if (sample.strength !== last.strength) throw new Error(`two strengths at ${String(sample.atMs)} ms`);
-      if (sample.order !== last.order) throw new Error(`two turns at ${String(sample.atMs)} ms`);
+      if (turnOf(sample) !== turnOf(last)) throw new Error(`two turns at ${String(sample.atMs)} ms`);
     }
     const before = last?.strength ?? 0;
     if (sample.strength > before && heading === 'down') {
@@ -74,7 +79,7 @@ function eventsOf(samples: readonly Sample[]): Events {
   const elements = new Map<string | undefined, Sample[]>();
   const turns = new Map<string, string | undefined>();
   for (const sample of [...samples].sort((a, b) => a.atMs - b.atMs)) {
-    const turn = `${String(sample.order ?? 0)} at ${String(sample.atMs)} ms`;
+    const turn = `${String(turnOf(sample))} at ${String(sample.atMs)} ms`;
     if (turns.has(turn) && turns.get(turn) !== sample.element) throw new Error(`two elements in one turn, ${turn}`);
     turns.set(turn, sample.element);
     const painted = elements.get(sample.element) ?? [];
@@ -463,10 +468,14 @@ describe('every place on the screen', () => {
   });
 });
 
-/** A place lit at full strength for each crossing and not lit between them, sampled only where it changes. */
+/**
+ * A place lit at full strength for each crossing and not lit between them, sampled only where it changes. It is dark at
+ * zero unless a crossing begins there: a dark sample as well would give that instant two strengths.
+ */
 function pulses(crossings: readonly Crossing[]): readonly Sample[] {
+  const litAtZero = crossings.some(([fromMs]) => fromMs === 0);
   return [
-    { atMs: 0, strength: 0 },
+    ...(litAtZero ? [] : [{ atMs: 0, strength: 0 }]),
     ...crossings.flatMap(([fromMs, toMs]) => [
       { atMs: fromMs, strength: 1 },
       { atMs: toMs, strength: 0 },
@@ -554,7 +563,12 @@ describe('a place already lit when the scene opens', () => {
     expect(eventsOf(probe)).toEqual({ beginnings: [0, 200], endings: [100] });
   });
 
-  it('begins when a start delay is over, whether or not the frames before it were sampled', () => {
+  it('begins at zero as a pulse too, with no dark sample put before it', () => {
+    expectCrossings(pulses([[0, 50]]), [[0, 50]]);
+  });
+
+  it('is first observed to begin when a start delay is over, the frames before it given as dark or left out', () => {
+    // Where they are left out they are assumed dark: a first sample at 500 ms cannot show what came before it.
     const late: readonly Sample[] = [
       { atMs: 500, strength: 1 },
       { atMs: 900, strength: 1 },
@@ -610,11 +624,31 @@ describe('two elements at one place', () => {
     expect(eventsOf([...together, ...together])).toEqual(eventsOf(together));
   });
 
+  it('are four of each when they flash twice in step, also when the samples are shuffled and repeated', () => {
+    const inStep = [...element('first', 0, [0, 1, 0, 1, 0]), ...element('second', 1, [0, 1, 0, 1, 0])];
+    expect(worst({ probe: inStep })).toEqual({ beginnings: 4, endings: 4 });
+
+    const twice = [...inStep, ...inStep];
+    fc.assert(
+      fc.property(fc.shuffledSubarray(twice, { minLength: twice.length }), (shuffled) => {
+        expect(worst({ probe: shuffled })).toEqual({ beginnings: 4, endings: 4 });
+      }),
+    );
+  });
+
   it('are refused when one instant gives an element two strengths or two turns, or gives two elements one turn', () => {
     const lit: Sample = { atMs: 0, strength: 1, element: 'first', order: 0 };
     expect(() => eventsOf([lit, { ...lit, strength: 0.5 }])).toThrow('two strengths');
     expect(() => eventsOf([lit, { ...lit, order: 1 }])).toThrow('two turns');
     expect(() => eventsOf([lit, { ...lit, element: 'second' }])).toThrow('two elements in one turn');
+  });
+
+  it('take a turn left out as turn zero, so a sample given both ways is one sample', () => {
+    const unsaid: Sample = { atMs: 0, strength: 1, element: 'first' };
+    const said: Sample = { ...unsaid, order: 0 };
+    expect(eventsOf([unsaid, said])).toEqual({ beginnings: [0], endings: [] });
+    expect(eventsOf([said, unsaid])).toEqual({ beginnings: [0], endings: [] });
+    expect(() => eventsOf([unsaid, { ...said, order: 1 }])).toThrow('two turns');
   });
 });
 
@@ -653,7 +687,7 @@ describe('the windows a count has to try', () => {
     expect(worst({ probe })).toEqual({ beginnings: 4, endings: 4 });
   });
 
-  it('finds four by the spans in which a place could be crossed, where every window from a frame finds three', () => {
+  it('finds four by the spans in which a place could be crossed, where windows from a frame find at most three', () => {
     // A frame every 100 ms. Each passage could touch the place for its whole span, but is painted in one frame only.
     const spans: readonly Span[] = [
       [80, 150, 'first'],
@@ -675,6 +709,16 @@ describe('the windows a count has to try', () => {
     // The window that holds all four starts between two frames, from 130 to 150 ms.
     expect([129, 130, 150, 151].map((fromMs) => charged(spans, fromMs))).toEqual([3, 4, 4, 3]);
     expect(mostCharged(spans)).toBe(4);
+  });
+
+  it('finds the same four with the last given first, and three when the last starts too late for the first', () => {
+    const three: readonly Span[] = [
+      [80, 150, 'first'],
+      [480, 530, 'second'],
+      [780, 830, 'third'],
+    ];
+    expect(mostCharged([[1130, 1210, 'fourth'], ...[...three].reverse()])).toBe(4);
+    expect(mostCharged([...three, [1151, 1210, 'fourth']])).toBe(3);
   });
 
   it('charges an event given twice once, and another event with the very same span as well', () => {

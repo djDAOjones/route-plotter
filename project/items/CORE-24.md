@@ -476,20 +476,20 @@ and its edge apart; and the abstraction plan's §16.1.
   in `src/core/flashing/counterexamples.test.ts`, with a slow, plain counter of
   their own that no other code can import. They show counts that look reasonable
   passing four flashes in a second (a shape moving within one place, a dip that
-  does not reach nothing, an edge the camera carries across a place), adjustments
-  chosen by hand that bring each to three, the edges of the count, and one
-  painted second at double speed by two clocks. Codex read the first of them
-  (41f33f02): nothing that would stop a landing, six points to mend and three
-  small. The counter changed (87ea2d17): an element lit in its first frame begins
-  there; elements at one place are followed apart; times are compared in whole
-  microseconds; a pulse on its own before four catches a count that tries only
-  the first window; and an event can be charged for the whole span in which it
-  could cross a place. The examples changed (c0a88e81): two adjustments, safe at
-  the place first tested, gave five and six beside it; both stay as
+  does not reach nothing, an edge the camera carries across a place),
+  adjustments chosen by hand that bring each to three, the edges of the count,
+  and one painted second at double speed by two clocks. Codex read the first of
+  them (41f33f02): nothing that would stop a landing, six points to mend and
+  three small. The counter changed (87ea2d17): an element lit in its first frame
+  begins there; elements at one place are followed apart; times are compared in
+  whole microseconds; a pulse on its own before four catches a count that tries
+  only the first window; and an event can be charged for the whole span in which
+  it could cross a place. The examples changed (c0a88e81): two adjustments, safe
+  at the place first tested, gave five and six beside it; both stay as
   counterexamples, and the two that replace them give at most three of each at
-  every place on the screen, in the frames tested. No test says what becomes of a
-  fourth cue. Nothing is ticked: the rule is stage 2, and the contract's text and
-  Codex's stage check are still to come.
+  every place on the screen, in the frames tested. No test says what becomes of
+  a fourth cue. Nothing is ticked: the rule is stage 2, and the contract's text
+  and Codex's stage check are still to come.
 - 2026-12-28 — The contract's text was written on 28 Dec 2026 in five parts
   (1aaa8cd4, 4fe50d0a, acd7246f, fce55f58 and the commit that adds this line),
   from the owner's answers of 27 and 28 Dec, the orchestrator's decisions and
