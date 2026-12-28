@@ -4,13 +4,13 @@
 
 The client's progress page hides the lines every item repeats about how it is
 checked, and a test reads the real record to be sure that none leaks onto the
-page. That test, in `scripts/publish-progress.test.mjs`, about line 395, knows a
-leaked check line by the old second model's name, `gpt-6-astra`. Since
-2026-12-28 most open items' check lines name `gpt-6.3-astra`, and STACK-10's
-names no model, so the test would miss such a leak. The page is right today; the
-guard on it is not. The page's look and rules do not change; at the next
-publication clients see this item on it, with its first two criteria, as they
-see every v4 item.
+page. That test, in `scripts/publish-progress.test.mjs`, used to know a leaked
+check line by the old second model's name, `gpt-6-astra`. Since 2026-12-28 most
+open items' check lines name `gpt-6.3-astra`, and STACK-10's names no model, so
+it would have missed such a leak. It now knows one by what the line says was
+done (af3d515). The page was right all along; the guard on it was not. The
+page's look and rules did not change; since 4.0.0-preview.76 clients see this
+item on it, with its first two criteria, as they see every v4 item.
 
 ## Acceptance criteria
 
@@ -48,10 +48,11 @@ Open question: None.
   owner's for this item is recorded beyond his word of 24 Dec on the phase.
 - 2026-12-28 — Built and closed in one session. The evidence for the three
   ticked criteria is in the decisions, PROG-04 of this date: the marks, the
-  plant before and after, and the paths. The Intent said "Clients
-  see nothing new", which the next publication would make untrue; it is put
-  right (Codex, a named limit at the landing of PLAN-10's tenth record slice).
-  No instruction of the owner's for this item is recorded.
+  plant before and after, and the paths. The other two wait for the gate, CI,
+  Codex's review and the merge. The Intent said "Clients see nothing new", which
+  the next publication would make untrue; it is put right (Codex, a named limit
+  at the landing of PLAN-10's tenth record slice). No instruction of the owner's
+  for this item is recorded.
 - 2026-12-28 — The last two criteria ticked, by PLAN-10's eleventh record slice
   (PROG-04.1). The page and GitHub's run numbers are as the orchestrator gave
   them.
@@ -72,3 +73,16 @@ Open question: None.
     message records. `node tools/check.mjs --commit af3d5151`, run again for
     this note, gives 0 failures and 13 warnings; it checks that commit's
     message and trace against the record as it stands in this checkout.
+- 2026-12-28 — Three things put right in the notes of this date, by PLAN-10's
+  twelfth record slice (Codex, named limits at the landing of its eleventh).
+  - What a reader sees: a sighted reader sees a tick beside each of the two
+    criteria shown. "Met" is text for assistive technology, hidden from sight
+    (`progress/progress.js`, about lines 113 to 114); no real screen reader was
+    tried.
+  - What the page can show: it counts every criterion of a Done item as met
+    (`scripts/publish-progress.mjs`, about line 220), and the two criteria
+    ticked last, the pull request's and the gate's, are not among the two shown.
+    So neither the row nor its ticks could show that change; its evidence is the
+    record and the checks named in the note on them.
+  - The note on the build stands again as first written. The eleventh slice had
+    taken out its account of the two criteria then waiting.
