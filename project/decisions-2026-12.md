@@ -7927,3 +7927,29 @@ for Markdown); JSDoc rules 1 and 2; WCAG 2.2 (2.3.2 not claimed).
 **Supersedes:** 2026-12-25 — FEAT-03 — Stage 1 closed: the reveal drawn and
 recorded
 **Deferred:** FEAT-03, FEAT-08, FEAT-09
+
+## 2026-12-26 — FEAT-03 — The lead's arrow: what was verified, and what was not
+**Decision:** Stage 1 changes what a person sees in one case, the lead's arrow
+where a route doubles straight back; tests hold it, but the running app's
+readiness and the arrow's look in it are reported as not verified, because the
+stage's close said neither.
+**Rationale:** `DEV-INFRASTRUCTURE.md`, the close-out boot check: when a task
+changed what the app does at runtime, "check readiness as above or report it as
+not verified". Codex found that the close did neither
+(`CODEX-DECISION-decisions-b8-r1.md` in the lane folder, "Left out").
+- Verified: the gate's unit and browser runs were green on tree 2dc4f56a, which
+  is the tree of 455297c2 on main (26 Dec 2026, 04:09 to 04:31 GMT), and CI
+  passed on the branch's head. That the arrow swings one way at the turn is held
+  by tests, as the close says.
+- Not verified: readiness as that file defines it, the app opened and its
+  console read; and the arrow, which no person has looked at in the running app.
+  It is the second item of "What to try" in 4.0.0-preview.73, built from
+  455297c2.
+What Codex named when it approved two landings, each now a line:
+- Of FEAT-03's five, FEAT-03.4, FEAT-03.5 and FEAT-03.6 stand in the wish-list
+  and the later stages in the item's file. The fifth is new, FEAT-03.8.
+- Of FEAT-09's ten, seven are FEAT-09.1 to FEAT-09.7, and the checker's warnings
+  are TRIAL-01.7's. Two are new, FEAT-09.8 and FEAT-09.9.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** FEAT-03, FEAT-09

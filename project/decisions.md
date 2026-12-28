@@ -25,6 +25,130 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-28 — CORE-11 — Stage 2: About and the privacy notice, in Help
+**Decision:** Help ends with two sections of text, About and Privacy, readable
+with no project open: the open page's version, the licence and two links to
+GitHub, each opening a new tab and saying so; and what a saved project, a shared
+HTML page and this browser hold, with nothing uploaded; because the author
+should know which page is open and where the work is kept before trusting it.
+**Rationale:** The words (`src/editor/help/words.ts`) are each a fact of the
+code named beside them. Two of v3's are not carried: that nothing is kept in the
+browser, false since autosave; and that a project holds its pictures' names. The
+criterion says v4's holds none; the notice says less, that Route Plotter does
+not add them, since a picture's own details can hold a name. What a shared page
+holds is Export HTML's own sentence, imported, so one promise is written once.
+- The version is asked for as the page opens, not as Help does: a version
+  published in between is not this page's. No answer, or another build's, leaves
+  the build named, with why and what to do.
+- From this landing every commit gives the page other bytes, so a merge of v4's
+  tests or tools alone publishes a new number, as stage 1's entry says.
+- Two faults the mends found in the Help dialog, and their rules in
+  `src/editor/help/helpLook.css`. With a version number shown, About's first
+  link and its focus ring sat under the 80 px that Carbon fades at the foot of
+  the scrolled dialog (2.4.12, 2.4.13): `scroll-padding-block-end`. The notice's
+  last line sat under the same fade at every font size tried (1.4.3): room at
+  the foot of the last section, inside the scroller. Room on the scroller itself
+  made the fade come and go (2.2.2), so the journey watches it over many frames
+  and window heights. Both leave out the short dialog, where Carbon draws no
+  fade. Links are `max(44px, 2.75rem)` tall (2.5.5).
+- Codex (gpt-6.3-astra at max, read-only) read the one commit, as amended, seven
+  times (`core-11-s2`): 1, 75f35540, two points; 2, 3d7827ce, revise: the notice
+  promised too much, and five test weaknesses; 3, bb07c51e, nothing that would
+  stop a landing, six to mend; 4, d81f06b8, revise: About's advice could lose an
+  exported page's title and language; 5, 22a94183, revise: the last line under
+  the fade; 6, e4a3450e, revise: the fade that came and went; 7, cf5fd861,
+  "nothing that would stop a landing", with "I would hold no part of stage 2's
+  close for these findings". Each stopping point was mended and confirmed in the
+  next round. The seven points left are CORE-11.12 to CORE-11.18. Codex reads
+  the work again at the landing.
+- Proved: unit tests of the words, the version held and the drawing. One, in
+  `About.test.ts`, calls recovery's own `write` directly to show that a refused
+  write leaves the older copy; opening and changing a second project are not
+  done there. The journey `help-about-and-privacy`, by the keyboard, answers
+  `version.json` with this build's record and another's, opens both links, and
+  hears every request while a project is opened, exported as HTML and saved:
+  each only reads a file of the page's own site.
+- The orchestrator ran that journey and `reading-and-focus-order` by the pack's
+  own command in a real browser, on cf5fd861: both passed. That narrowed run's
+  report exits 1, with 79 rows unverified. The writers' planted cases ran only
+  on a one-process stand-in outside the checkout, not in the pack.
+- Read again for this close: cf5fd861, since rebased as 6d2ae751 with the same
+  `src/` and `tests/`. The words of `words.ts`, and Export HTML's sentence in
+  them, were read by hand against the glossary (M6, whose measure reads `.tsx`
+  files alone): none of its retired words (node, edge, path, guide, emitter,
+  flow layer, waypoint) is shown.
+- Not proved (CORE-11.19): painted contrast; a Tab press at 320 px, with text at
+  200% and in a short window; forced colours; what a screen reader says. No test
+  opens two projects in one real tab, and a video's export is not in the
+  journey. That a browser may remove what it keeps is a fact of browsers. Open
+  Help has no scanned state of its own. The published page is not ready until
+  the landing's merge publishes it: its own number is seen only then, and is to
+  be checked there.
+- Departures from the writers' briefs: in round 4 the mends were written
+  together and each plant run on the old and new journeys afterwards, and that
+  writer passed its 160,000 stop line during the checks; in round 5 three plants
+  ran together before the first of their mends.
+- The incident PLAN-10's entry "A writer reads its own context after each part"
+  leaves to this one: on 27 Dec 2026 a writer of this stage was seen at 306,168
+  tokens, past the 200,000 its brief gave it and the profile's Session line of
+  300k, without having seen it. Its commit was unchanged when it stopped; later
+  writers amended it. Whether the commit came before the line was crossed is not
+  shown. CORE-11.7 is retired by this.
+- CORE-11.5, criterion 3's agreed correction, waits for stage 3: this stage
+  changes neither `Dialog.tsx` nor its test, and the fix, its tests and the
+  owner's word for them come with stage 3.
+Standards: wcag-2.2-aaa (AA floor 1.4.3, 2.2.2, 2.4.12; 1.4.6, 1.4.8, 2.4.13,
+2.5.5, 3.2.5); carbon, its Link and type tokens; nielsen, errors say what next;
+house-conventions, one source for a fact; jsdoc 1 and 2.
+The owner's answer, by card in the chat "Questions walkthrough" on 24 Dec 2026,
+by 21:52 GMT, as that chat wrote it down: to CORE-11.A3, A4 and A5, among six on
+the card, "Accept them all (Recommended)" (not chosen: "Step through them"). A6
+to A9 are stage 3's. A10 to A12 await his review.
+**Assumption:** CORE-11.A3 — the notice adds that a copy of the work is kept in
+this browser, a thing v3 never did, and each way it can go — undo: its last
+paragraph.
+**Assumption:** CORE-11.A4 — the parts' licences are linked on GitHub, since the
+site does not ship their notices (CORE-11.1) — undo: ship and link them.
+**Assumption:** CORE-11.A5 — `version.json` is read once, at each opening of the
+page, with no wait shown — undo: read it as Help opens.
+**Assumption:** CORE-11.A10 — the notice's last paragraph promises only what the
+browser can be held to. First draft: "As you work, this browser keeps a copy of
+your project and its pictures, in case the page closes. When you next open Route
+Plotter it is offered under “Saved sessions”. It stays in this browser until you
+discard it there, clear the browser’s data, or open another project in the same
+tab and change it; the browser may also remove it to save space. To keep your
+work, use Save project. On a shared computer, anyone who uses this browser after
+you can open it." Now: "As you work, this browser tries to keep a copy of your
+project and its pictures, in case the page closes. When you next open Route
+Plotter, any copy it finds is listed under “Saved sessions”, unless it is open
+in another tab. A saved session stays in this browser until you discard it
+there, clear the browser’s data, or a newer copy replaces it: the browser tries
+to save one when you change the project, or open another project in the same tab
+and change it. If the browser cannot save the newer copy, the older one stays;
+the browser may also remove it to save space. Discard removes the saved session,
+and a newer copy replaces it, but data from its pictures may remain in this
+browser if the browser refuses to delete it. To keep your work, use Save
+project. On a shared computer, anyone who uses this browser after you may be
+able to open a copy it has kept." Changed because a browser can refuse to save,
+or to delete pictures' data, and a copy open in another tab is not listed —
+undo: the first draft in `words.ts`, untrue in those cases.
+**Assumption:** CORE-11.A11 — while the version is awaited, About shows the
+build alone, "This is build …". First draft: the words for a version not known,
+with "or not finished" and the advice to reload. Changed because nothing is
+wrong yet, so there is nothing to mend — undo: `versionWords` without `waiting`.
+**Assumption:** CORE-11.A12 — when the version cannot be found, About's advice
+puts the work first. First draft: "Save your project, then reload the page to
+check." Now: "When you have finished working, save your project and export
+anything you need, then reload the page to check. A reload closes your project,
+and clears what a saved project does not keep, including the page title and
+language you set for Export HTML, and the steps you could undo or redo." Changed
+because a saved project does not hold an exported page's title and language, nor
+the steps, so the first advice could lose them — undo: the first draft in
+`words.ts`.
+**Supersedes:** none
+**Reviewed:** CORE-11.A3, CORE-11.A4, CORE-11.A5
+**Deferred:** CORE-11
+
 ## 2026-12-28 — PROG-04 — A leaked check line is known by what it says was done
 **Decision:** The progress page's test knows a leaked process line by marks of
 its own that name no model, not by the second model's name, because that name
@@ -1275,29 +1399,3 @@ Standards: record-only; house conventions, 80 characters.
 **Supersedes:** 2026-12-25 — PLAN-10 — The owner says carry on; building stops
 at 85%
 **Deferred:** none
-
-## 2026-12-26 — FEAT-03 — The lead's arrow: what was verified, and what was not
-**Decision:** Stage 1 changes what a person sees in one case, the lead's arrow
-where a route doubles straight back; tests hold it, but the running app's
-readiness and the arrow's look in it are reported as not verified, because the
-stage's close said neither.
-**Rationale:** `DEV-INFRASTRUCTURE.md`, the close-out boot check: when a task
-changed what the app does at runtime, "check readiness as above or report it as
-not verified". Codex found that the close did neither
-(`CODEX-DECISION-decisions-b8-r1.md` in the lane folder, "Left out").
-- Verified: the gate's unit and browser runs were green on tree 2dc4f56a, which
-  is the tree of 455297c2 on main (26 Dec 2026, 04:09 to 04:31 GMT), and CI
-  passed on the branch's head. That the arrow swings one way at the turn is held
-  by tests, as the close says.
-- Not verified: readiness as that file defines it, the app opened and its
-  console read; and the arrow, which no person has looked at in the running app.
-  It is the second item of "What to try" in 4.0.0-preview.73, built from
-  455297c2.
-What Codex named when it approved two landings, each now a line:
-- Of FEAT-03's five, FEAT-03.4, FEAT-03.5 and FEAT-03.6 stand in the wish-list
-  and the later stages in the item's file. The fifth is new, FEAT-03.8.
-- Of FEAT-09's ten, seven are FEAT-09.1 to FEAT-09.7, and the checker's warnings
-  are TRIAL-01.7's. Two are new, FEAT-09.8 and FEAT-09.9.
-Standards: record-only; house conventions, 80 characters.
-**Supersedes:** none
-**Deferred:** FEAT-03, FEAT-09
