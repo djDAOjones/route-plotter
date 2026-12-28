@@ -1,0 +1,46 @@
+# PROG-04 — The progress page's test knows a leak whatever the model
+
+## Intent
+
+The client's progress page hides the lines every item repeats about how it is
+checked, and a test reads the real record to be sure that none leaks onto the
+page. That test, in `scripts/publish-progress.test.mjs`, about line 395, knows a
+leaked check line by the old second model's name, `gpt-6-astra`. Since
+2026-12-28 open items' check lines name `gpt-6.3-astra`, so the test would miss
+such a leak. The page is right today; the guard on it is not. Clients see
+nothing new.
+
+## Acceptance criteria
+
+- [ ] The test knows a leaked check line by a mark that no model's name decides.
+- [ ] A planted leak, a check line naming the present model that reaches the
+  page, passes unnoticed before the mend and fails the test after it. The true
+  output passes both times, and the checks on near misses are kept.
+- [ ] It changes only `scripts/publish-progress.test.mjs` and the record.
+- [ ] Its pull request has a `## What to try` section for the owner, and its
+  merge, which may publish, leaves the published page working (PLAN-7's line,
+  wish PLAN-7.2).
+- [ ] The item's gate is green in CI, Codex (gpt-6.3-astra) has reviewed it
+  read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
+
+## Now
+
+Updated: 2026-12-28
+
+Next step: wait for its place in the queue; then plant the leak, see the test
+pass over it, and give the test a mark that no model's name decides.
+
+Open question: None.
+
+## Context and sources
+
+- [The decisions](../decisions.md): PLAN-10, "The progress page's leak test
+  joins Phase 8 as PROG-04"
+- `project/model-policy.md`: the second model's present name
+- `progress/process-lines.json`: the patterns that hide the repeated lines
+- [PROG-02](./PROG-02.md) and [PROG-03](./PROG-03.md): the page and its counts
+
+## Notes
+
+- 2026-12-28 — Opened by PLAN-10 from wish MODEL-01.1. No instruction of the
+  owner's for this item is recorded beyond his word of 24 Dec on the phase.
