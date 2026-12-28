@@ -2964,14 +2964,40 @@ const VERSION_HELD = () => {
     return reading;
   };
 };
+// The queue's clear, 2 s after it says something (HOLD_MS in kit/announce.ts), kept back from `__holdClear` until
+// `__letClearGo` runs it and tells how many were waiting. Only a timer of exactly that length is kept: one that clears
+// sooner still runs, and is heard. So a reader that comes late still meets the words (Codex on 3c44b471).
+const CLEAR_HELD = () => {
+  const set = window.setTimeout, held = [];
+  let holding = false;
+  window.__holdClear = () => { holding = true; };
+  window.__letClearGo = () => {
+    holding = false;
+    return held.splice(0).map((run) => run()).length;
+  };
+  window.setTimeout = (run, ms, ...more) => {
+    if (!holding || ms !== 2000) return set(run, ms, ...more);
+    held.push(() => run(...more));
+    return set(() => {}, ms);
+  };
+};
 // What the page's status regions say from now on, the shell's and Help's own: each text that comes to stand in one, as
-// it comes, since the queue takes it out again after 2 s; a region that arrives with words in it counts. Beside it,
-// where focus was. `sayings` gives what has been said, whether Help's own region is the one that stood there when the
-// listening began, and whether focus is where it was.
+// it comes, since the queue takes it out again after 2 s; a region that arrives with words in it counts. In Help's own
+// every write counts, the same words written again too, since a reader may say them again. Beside it, where focus was
+// and each move it makes. `sayings` gives what has been said, whether Help's own region is the one that stood there
+// when the listening began, whether focus is where it was, and its moves, so that one away and back is told.
 const listens = (page) => page.evaluate((helps) => {
-  window.__listening?.disconnect();
+  window.__listening?.abort();
   const last = new WeakMap(), said = [], focus = document.activeElement, own = document.querySelector(helps);
-  const look = () => {
+  const moves = [], stop = new AbortController();
+  const look = (records = []) => {
+    for (const { target, type, addedNodes } of records) {
+      if (!own?.contains(target)) continue;
+      last.set(own, own.textContent);
+      said.push(['Help', type === 'childList' && target === own
+        ? [...addedNodes].map((e) => e.textContent).join('') : own.textContent]);
+      window.__saidAt ??= performance.now();
+    }
     for (const e of document.querySelectorAll('[role=status], [aria-live]')) {
       if (e.textContent === (last.get(e) ?? '')) continue;
       last.set(e, e.textContent);
@@ -2979,14 +3005,22 @@ const listens = (page) => page.evaluate((helps) => {
     }
   };
   look();
-  window.__listening = new MutationObserver(look);
-  window.__listening.observe(document.body, { childList: true, characterData: true, subtree: true });
+  window.__saidAt = undefined;
+  const observer = new MutationObserver(look);
+  observer.observe(document.body, { childList: true, characterData: true, subtree: true });
+  stop.signal.addEventListener('abort', () => observer.disconnect());
+  for (const how of ['focusin', 'focusout']) {
+    window.addEventListener(how, ({ target }) => moves.push(`${how} ${target.id || target.nodeName}`),
+      { capture: true, signal: stop.signal });
+  }
+  window.__listening = stop;
   window.__sayings = () => ({ said, sameRegion: document.querySelector(helps) === own,
-    sameFocus: document.activeElement === focus });
+    sameFocus: document.activeElement === focus, moves });
 }, HELP_STATUS);
 const sayings = (page) => page.evaluate(() => window.__sayings());
 // Help's own status region as the browser hands it to assistive technology, not as its markup has it: its role, how it
-// is live, and its words. It is found by where it stands, before the version, so that one with no role is told too.
+// is live, whether it is hidden, its words, and those of them that reach the tree. It is found by where it stands,
+// before the version, so that one with no role is told too.
 const helpStatusExposed = async (page) => {
   const cdp = await page.context().newCDPSession(page);
   try {
@@ -2996,7 +3030,10 @@ const helpStatusExposed = async (page) => {
       { objectId: result.objectId, fetchRelatives: false });
     const live = node.properties?.find(({ name }) => name === 'live')?.value.value ?? null;
     const words = await page.locator(HELP_VERSION).evaluate((e) => e.previousElementSibling.textContent);
-    return { role: node.role?.value ?? null, live, words };
+    const { nodes: within } = await cdp.send('Accessibility.queryAXTree', { objectId: result.objectId });
+    const heard = within.filter(({ ignored, role }) => !ignored && role?.value === 'StaticText')
+      .map(({ name }) => name?.value ?? '').join('');
+    return { role: node.role?.value ?? null, live, hidden: node.ignored, words, heard };
   } finally {
     await cdp.detach();
   }
@@ -8180,6 +8217,7 @@ const PROJECT = {
         await page.unroute(VERSION_FILE);
         const version = '4.0.0-preview.9999';
         await page.addInitScript(VERSION_HELD);
+        await page.addInitScript(CLEAR_HELD);
         // Each answer is read late, with Help open and giving the build alone, and the words are read once, the moment
         // the page has done with it. This build's own answer has changed them to its number by then, so another
         // build's, were it wrongly taken, would have too: the first is the proof that the second is not read too early.
@@ -8198,8 +8236,9 @@ const PROJECT = {
           expect(await words(), 'the words while version.json is awaited')
             .toBe(`This is build ${build}.`);
           expect(await helpStatusExposed(page), `${which}: Help's status region while version.json is awaited`)
-            .toEqual({ role: 'status', live: 'polite', words: '' });
+            .toEqual({ role: 'status', live: 'polite', hidden: false, words: '', heard: '' });
           await listens(page);
+          await page.evaluate(() => window.__holdClear());
           if (source === null) {
             refuse();
             await versionSettled(page);
@@ -8208,12 +8247,24 @@ const PROJECT = {
             await page.waitForFunction(() => window.__versionRead, null, { timeout: 10000 });
           }
           const then = await words();
-          expect(await sayings(page), `${which}: what is said as the late answer comes`)
-            .toEqual({ said: [['Help', then]], sameRegion: true, sameFocus: true });
+          // Full, and read as a reader would: at once, then with the whole 2 s gone by. The queue's own clear is held,
+          // so whenever the journey looks the words must still be there; any other clear, or a second saying, shows.
+          const full = { role: 'status', live: 'polite', hidden: false, words: then, heard: then };
+          const once = { said: [['Help', then]], sameRegion: true, sameFocus: true, moves: [] };
+          expect(await sayings(page), `${which}: what is said as the late answer comes`).toEqual(once);
+          expect(await helpStatusExposed(page), `${which}: Help's status region as the late answer comes`)
+            .toEqual(full);
+          await page.waitForFunction(() => performance.now() - window.__saidAt > 2100, null, { timeout: 5000 });
+          expect(await sayings(page), `${which}: what is said while the late answer stands`).toEqual(once);
+          expect(await helpStatusExposed(page), `${which}: Help's status region while the late answer stands`)
+            .toEqual(full);
           // The queue's 2 s over, the region is empty again and nothing more was waiting to be said.
+          expect(await page.evaluate(() => window.__letClearGo()), `${which}: clears waiting for the queue's 2 s`)
+            .toBe(1);
           await page.waitForFunction(() => window.__sayings().said.length > 1, null, { timeout: 5000 });
+          await twoFrames(page);
           expect(await sayings(page), `${which}: what is said once the late answer has been`)
-            .toEqual({ said: [['Help', then], ['Help', '']], sameRegion: true, sameFocus: true });
+            .toEqual({ ...once, said: [['Help', then], ['Help', '']] });
           await neverAsksAgain(which);
           return then;
         };
