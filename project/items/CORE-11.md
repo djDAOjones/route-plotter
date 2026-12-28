@@ -10,9 +10,6 @@ The brief's decided foundations keep "previewable redacted diagnostics" for best
 - [x] The privacy notice says what v3's did in words true of v4, each sentence
   proved (v3's says a project holds its pictures' file names; v4's holds none);
   help uses the glossary's words only (M6).
-  Evidence, stage 2: `src/editor/help/About.test.ts`, the journey
-  `help-about-and-privacy`, and the words read by hand against the glossary;
-  stages 3 and 4 hold their own words to it.
 - [ ] It changes only these paths: src/editor/help/**,
   src/adapters/diagnostics/**; and `src/editor/shell/Help.tsx` and
   `src/editor/App.tsx` for the wiring, because Help is mounted there; and
@@ -21,9 +18,6 @@ The brief's decided foundations keep "previewable redacted diagnostics" for best
 - [x] Help shows the version of the page that is open (wish PUB-01.2), not of a
   newer one published since; and the privacy notice can be read without opening
   a project.
-  Evidence, stage 2: `version.test.ts`, `About.test.ts` and the same journey,
-  which answers with this build's record and another's and opens Help with no
-  project; the published page's own number is checked after the merge.
 - [ ] The item's gate is green in CI, Codex (gpt-6.3-astra) has reviewed it
   read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
@@ -43,8 +37,8 @@ Updated: 2026-12-28
 
 Next step: stage 3, Report a bug: preview, copy, download, from the branch
 core-11/drafts, with CORE-11.5's correction to criterion 3 and the points on the
-shared journey, CORE-11.12 to CORE-11.19. Its assumptions are A6 to A9; the next
-free one is A13.
+shared journey, CORE-11.12 to CORE-11.22 and CORE-11.25. Its assumptions are A6
+to A9; the next free one is A15.
 
 Open question: None.
 
@@ -77,3 +71,96 @@ Open question: None.
   features as modules, today." (24 Dec 2026); and to CORE-11.A3, A4 and A5,
   "Accept them all (Recommended)" (by card, 24 Dec 2026, by 21:52 GMT). None is
   recorded for A10 to A12.
+- 2026-12-28 — Evidence, moved here from the criteria so that each reads as a
+  plain sentence. Criterion 2, stage 2: `src/editor/help/About.test.ts`, the
+  journey `help-about-and-privacy`, and the words read by hand against the
+  glossary; stages 3 and 4 hold their own words to it. Criterion 5, stage 2:
+  `version.test.ts`, `About.test.ts` and the same journey, which answers with
+  this build's record and another's and opens Help with no project; the
+  published page's own number is checked after the merge.
+- 2026-12-28 — After the close at 8e6a22e (pull request 323), the landing's
+  review asked for one mend: a late answer about the version is announced
+  (8a9d36c1, 75b7ec11). The owner allowed seven more reads by Codex, in his
+  words "take another 7"; the first, its eighth, at 3c44b471, found nothing that
+  would stop a landing. Then 3c44b471 added his sentence to the notice, 50458a5c
+  made two of its phrases exact, afe8e782 made the journey hold the
+  announcement's whole history, and 1ade2a1f merged `main`. Still to come: the
+  ninth read, the gate on this head, CI, the landing's own review and the
+  published page. The stage's decision gives each commit's evidence and what it
+  does not show.
+- 2026-12-28 — The owner's answers, by card: to CORE-11.A10, "Accept, and add
+  the case (Recommended)"; to CORE-11.A11 and A12, "Accept both (Recommended)".
+  This replaces the note above that none is recorded. CORE-11.A13 and A14 await
+  his review. The next free assumption is CORE-11.A15, not the A3 that stage 1's
+  note of 24 Dec gives.
+- 2026-12-28 — The two landing reviews' named limits, one by one. R1 is the
+  review of round 1 (28 limits), R2 of round 2 (26), each numbered in its own
+  order. TRACKED: a wish line that stood already. MENDED: gone since 8e6a22e.
+  STATED: a limit of the evidence or the record, said in the stage's decision.
+  NEW: a wish line added with this note. "This commit" is the one that adds it.
+  R1: 11 tracked, 5 mended, 4 stated, 8 new. R2: 10, 3, 4 and 9.
+  - R1.1 NEW CORE-11.27: a late failure moves the text under the reader.
+  - R1.2 NEW CORE-11.28: no cause or next step when the build is unknown.
+  - R1.3 TRACKED CORE-11.1: the linked notices list is out of date.
+  - R1.4 NEW CORE-11.29: a bend's lost label is not in the sharing sentence.
+  - R1.5 MENDED 3c44b471: pictures left by a first save cut short;
+    `About.test.ts`, the simulated closing. Clearing them is CORE-11.24.
+  - R1.6 TRACKED CORE-11.8: versions of over 64 characters.
+  - R1.7 NEW CORE-11.30: a loader that throws at once.
+  - R1.8 NEW CORE-11.26: the time-out itself is not exercised.
+  - R1.9 TRACKED CORE-11.12: the version answer held over both visits.
+  - R1.10 TRACKED CORE-11.13: the saved picture's bytes.
+  - R1.11 TRACKED CORE-11.14: file names and details stored in pictures.
+  - R1.12 TRACKED CORE-11.15: the links' drawn order.
+  - R1.13 TRACKED CORE-11.16: pointer-down and abandoned presses.
+  - R1.14 NEW CORE-11.31: an extra tab from the last link.
+  - R1.15 TRACKED CORE-11.17: the depth of the fade.
+  - R1.16 TRACKED CORE-11.18: the journey's time at 25 frames a second.
+  - R1.17 TRACKED CORE-11.19: contrast, focus and speech not checked.
+  - R1.18 STATED: "The journey hears the editor page's own HTTP requests
+    alone".
+  - R1.19 STATED: "Nor are drawing, choosing a picture or the browser's own
+    Save window".
+  - R1.20 NEW CORE-11.32: line 39 of `coverage.json`; this commit mends 47
+    and 51.
+  - R1.21 MENDED by this commit: what v3 said and kept, in the decision's
+    Rationale and CORE-11.A3.
+  - R1.22 MENDED by this commit: "though other journeys do open one project
+    after another".
+  - R1.23 MENDED by this commit: 2.4.12 stands under AAA in Standards.
+  - R1.24 STATED: the close-out check of the console and the version shown,
+    "both are NOT verified".
+  - R1.25 MENDED by this commit: the evidence is out of the criteria, in the
+    Note above that says so.
+  - R1.26 TRACKED CORE-11.2, which itself says the file is outside FEAT-04's
+    paths; the two lines' place was mended by the merge, 1ade2a1f.
+  - R1.27 NEW CORE-11.33: PLAN-10.4 still names CORE-11.7.
+  - R1.28 STATED: the exception for this item's wish lines; the archive
+    index's line is PLAN-10.4's.
+  - R2.1 NEW CORE-11.27: as R1.1.
+  - R2.2 NEW CORE-11.29: as R1.4.
+  - R2.3 NEW CORE-11.29: a hidden picture's dimensions, the same sentence.
+  - R2.4 TRACKED CORE-11.1: as R1.3.
+  - R2.5 NEW CORE-11.34: the script fetched at the first video export.
+  - R2.6 TRACKED CORE-11.8: as R1.6.
+  - R2.7 TRACKED CORE-11.14: as R1.11.
+  - R2.8 NEW CORE-11.35: retired words in all the messages and headings.
+  - R2.9 STATED: as R1.18.
+  - R2.10 STATED: as R1.19.
+  - R2.11 TRACKED CORE-11.12: as R1.9.
+  - R2.12 TRACKED CORE-11.13: as R1.10.
+  - R2.13 NEW CORE-11.36: an exported page's timings and hidden settings.
+  - R2.14 TRACKED CORE-11.15: as R1.12.
+  - R2.15 NEW CORE-11.31: as R1.14.
+  - R2.16 TRACKED CORE-11.16: as R1.13.
+  - R2.17 TRACKED CORE-11.17: as R1.15.
+  - R2.18 TRACKED CORE-11.18: as R1.16.
+  - R2.19 TRACKED CORE-11.19: as R1.17.
+  - R2.20 NEW CORE-11.37: the expected commit and Git's environment.
+  - R2.21 NEW CORE-11.32: as R1.20; this commit also mends line 11.
+  - R2.22 MENDED by this commit: as R1.21.
+  - R2.23 MENDED by this commit: as R1.22.
+  - R2.24 MENDED by this commit: as R1.23.
+  - R2.25 STATED: "Departures from the writers' briefs", and the incident of
+    27 Dec after it.
+  - R2.26 STATED: as R1.28.

@@ -453,11 +453,14 @@ GitHub, each opening a new tab and saying so; and what a saved project, a shared
 HTML page and this browser hold, with nothing uploaded; because the author
 should know which page is open and where the work is kept before trusting it.
 **Rationale:** The words (`src/editor/help/words.ts`) are each a fact of the
-code named beside them. Two of v3's are not carried: that nothing is kept in the
-browser, false since autosave; and that a project holds its pictures' names. The
-criterion says v4's holds none; the notice says less, that Route Plotter does
-not add them, since a picture's own details can hold a name. What a shared page
-holds is Export HTML's own sentence, imported, so one promise is written once.
+code named beside them. One thing v3 said is not carried: that a project holds
+its pictures' names. The criterion says v4's holds none; the notice says less,
+that Route Plotter does not add them, since a picture's own details can hold a
+name. One thing is added: that this browser may hold a copy. v3 kept recovery
+data too, pictures included (`README.md` 141 to 150), and its privacy words said
+that nothing was uploaded automatically (`v3/src/app/privacy.js` 17 to 31), not
+that nothing was kept, as this entry first had it. What a shared page holds is
+Export HTML's own sentence, imported, so one promise is written once.
 - The version is asked for as the page opens, not as Help does: a version
   published in between is not this page's. No answer, or another build's, leaves
   the build named, with why and what to do.
@@ -466,12 +469,12 @@ holds is Export HTML's own sentence, imported, so one promise is written once.
 - Two faults the mends found in the Help dialog, and their rules in
   `src/editor/help/helpLook.css`. With a version number shown, About's first
   link and its focus ring sat under the 80 px that Carbon fades at the foot of
-  the scrolled dialog (2.4.12, 2.4.13): `scroll-padding-block-end`. The notice's
-  last line sat under the same fade at every font size tried (1.4.3): room at
-  the foot of the last section, inside the scroller. Room on the scroller itself
-  made the fade come and go (2.2.2), so the journey watches it over many frames
-  and window heights. Both leave out the short dialog, where Carbon draws no
-  fade. Links are `max(44px, 2.75rem)` tall (2.5.5).
+  the scrolled dialog (2.4.11, 2.4.12, 2.4.13): `scroll-padding-block-end`. The
+  notice's last line sat under the same fade at every font size tried (1.4.3):
+  room at the foot of the last section, inside the scroller. Room on the
+  scroller itself made the fade come and go (2.2.2), so the journey watches it
+  over many frames and window heights. Both leave out the short dialog, where
+  Carbon draws no fade. Links are `max(44px, 2.75rem)` tall (2.5.5).
 - Codex (gpt-6.3-astra at max, read-only) read the one commit, as amended, seven
   times (`core-11-s2`): 1, 75f35540, two points; 2, 3d7827ce, revise: the notice
   promised too much, and five test weaknesses; 3, bb07c51e, nothing that would
@@ -500,11 +503,12 @@ holds is Export HTML's own sentence, imported, so one promise is written once.
   flow layer, waypoint) is shown.
 - Not proved (CORE-11.19): painted contrast; a Tab press at 320 px, with text at
   200% and in a short window; forced colours; what a screen reader says. No test
-  opens two projects in one real tab, and a video's export is not in the
-  journey. That a browser may remove what it keeps is a fact of browsers. Open
-  Help has no scanned state of its own. The published page is not ready until
-  the landing's merge publishes it: its own number is seen only then, and is to
-  be checked there.
+  shows, in one real tab, a second project's changed copy taking the first one's
+  place in recovery, though other journeys do open one project after another. A
+  video's export is not in the journey. That a browser may remove what it keeps
+  is a fact of browsers. Open Help has no scanned state of its own. The
+  published page is not ready until the landing's merge publishes it: its own
+  number is seen only then, and is to be checked there.
 - Departures from the writers' briefs: in round 4 the mends were written
   together and each plant run on the old and new journeys afterwards, and that
   writer passed its 160,000 stop line during the checks; in round 5 three plants
@@ -518,15 +522,89 @@ holds is Export HTML's own sentence, imported, so one promise is written once.
 - CORE-11.5, criterion 3's agreed correction, waits for stage 3: this stage
   changes neither `Dialog.tsx` nor its test, and the fix, its tests and the
   owner's word for them come with stage 3.
-Standards: wcag-2.2-aaa (AA floor 1.4.3, 2.2.2, 2.4.12; 1.4.6, 1.4.8, 2.4.13,
-2.5.5, 3.2.5); carbon, its Link and type tokens; nielsen, errors say what next;
-house-conventions, one source for a fact; jsdoc 1 and 2.
+- After the close at 8e6a22e, pushed as pull request 323, the landing's review
+  asked for one mend: with Help open before the version is known, a request that
+  then fails changed About's words with nothing said to a screen reader (4.1.3).
+  Two commits made it. 8a9d36c1 says About's words, as the wait ends, through
+  the house's announcement queue, in an empty polite status region inside About
+  (`src/editor/help/heard.ts`; `About.tsx` 27). The region is inside the dialog
+  because the editor's own stands outside it, where a reader that keeps to an
+  open dialog may not hear it. An answer that came before Help opened is not
+  announced. 75b7ec11 holds this in the journey, for this build's number,
+  another build's record and a request that fails late.
+- What that does not show: no test lets the wait run out. A time-out is taken to
+  end as a failed request does, since both refuse the one request
+  (`src/editor/help/siteRecord.ts` 8 to 10), and only the failure is tested. The
+  browser shows a status region's role, politeness and words, never speech. Real
+  screen-reader speech is NOT verified.
+- The owner's word of 28 Dec 2026, "take another 7", allows this stage seven
+  more reads by Codex. The first of them, the eighth in all, read 3c44b471 and
+  found nothing that would stop a landing: eight new points to mend, six already
+  held as CORE-11.12 to CORE-11.17, and three small, the last already
+  CORE-11.18. Points 1 and 2 are mended in afe8e782; 5, 6 and 7, and the other
+  two small ones, in 50458a5c; 3, 4 and 8 are CORE-11.20 to CORE-11.22.
+- 3c44b471 adds the sentence the owner asked for to the notice: a page closed
+  during a project's first save may leave its pictures with no saved session
+  listed. Its test in `About.test.ts` closes the page between the pictures and
+  the record. The closing is simulated: no real tab is closed.
+- 50458a5c makes two phrases of the notice exact (CORE-11.A14), and four tests
+  of `About.test.ts` hold them and the closing: another tab checking a copy; a
+  Discard refused its record; a Discard refused its pictures; and the clearing
+  tried, refused, then allowed. Eight planted faults each failed a test. They
+  run on a stand-in for the browser's storage, not in two real tabs. No storage
+  code changed.
+- afe8e782 makes the journey hold the announcement's whole history
+  (`tests/a11y/project.mjs` 2970 to 3040 and 8220 to 8275): empty, the words
+  once, empty again, with focus unmoved; and it reads the region while it is
+  full, in the browser's accessibility tree: role status, polite, not hidden.
+  The orchestrator built that tree and ran the journey in Chromium: it passes;
+  it passes when it looks three seconds late; and it fails under each of five
+  planted faults: cleared early, not live, hidden, focus moved, said twice. It
+  does not show Firefox or WebKit (CORE-11.21), a second saying after its last
+  read (CORE-11.25), or speech.
+- 1ade2a1f merges `main`. It has no check of its own.
+- The two landing reviews end with 28 and 26 named limits. Each has one home,
+  listed one by one in a Note of 28 Dec in `project/items/CORE-11.md`: tracked
+  by a wish 11 and 10, mended 5 and 3, stated in this entry 4 and 4, and a new
+  wish 8 and 9 (CORE-11.26 to CORE-11.37).
+- Limits those reviews named that this entry had not said. The journey hears the
+  editor page's own HTTP requests alone, and knows the project by one label, so
+  it does not show that every possible request carries nothing of a project. Nor
+  are drawing, choosing a picture or the browser's own Save window in it: it
+  saves by download. The close at 8e6a22e did not report the close-out check of
+  the console and of the version shown (`DEV-INFRASTRUCTURE.md` 142 to 151):
+  both are NOT verified.
+- Outstanding as this is written: the ninth read, the gate on this head, CI, the
+  landing's own review and the published page. The close commit carries the
+  gate's result.
+- The announcement, the sentence and the two phrases were read against
+  `UI-STANDARDS.md` ("System status", "Robust") and the digests, from the
+  changes and not in a browser: nothing was found that falls short. The notice's
+  last paragraph is now long (nielsen 8 and 10); splitting it is the owner's
+  call. The new sentences of the notice were read by hand against the glossary:
+  none of its retired words is shown.
+- Exception to the house's 80 characters for Markdown: the wish lines this stage
+  files, CORE-11.20 to CORE-11.25, because that file's form is one line an
+  entry. The same holds of CORE-11.1, CORE-11.2, CORE-11.8 to CORE-11.19 and
+  CORE-11.26 to CORE-11.37.
+Standards: wcag-2.2-aaa (A and AA: 1.4.3, 2.2.2, 2.4.11, 4.1.3; AAA: 1.4.6,
+1.4.8, 2.4.12, 2.4.13, 2.5.5, 3.2.5); carbon, its Link and type tokens; nielsen
+1, status visible and announced, 2 and 4, plain words with one meaning, 8 and
+10, short help, and 9, errors say what next; house-conventions, one source for a
+fact, a focused test for each claim, and line length; jsdoc 1 and 2.
 The owner's answer, by card in the chat "Questions walkthrough" on 24 Dec 2026,
 by 21:52 GMT, as that chat wrote it down: to CORE-11.A3, A4 and A5, among six on
 the card, "Accept them all (Recommended)" (not chosen: "Step through them"). A6
-to A9 are stage 3's. A10 to A12 await his review.
+to A9 are stage 3's.
+His answers, by card on 28 Dec 2026. To CORE-11.A10, shown the notice's whole
+last paragraph: "Accept, and add the case (Recommended)": "One plain sentence is
+added before Codex's next check, so that check covers it too. Cost: a small
+change now, and a slightly longer notice." To CORE-11.A11 and A12: "Accept both
+(Recommended)": "The orchestrator's recommendation. The words stand as shown. No
+cost." A13 and A14 await his review.
 **Assumption:** CORE-11.A3 — the notice adds that a copy of the work is kept in
-this browser, a thing v3 never did, and each way it can go — undo: its last
+this browser, and each way it can go. The words he accepted called this "a thing
+v3 never did"; v3 did it, and its privacy words did not say so — undo: its last
 paragraph.
 **Assumption:** CORE-11.A4 — the parts' licences are linked on GitHub, since the
 site does not ship their notices (CORE-11.1) — undo: ship and link them.
@@ -541,22 +619,29 @@ tab and change it; the browser may also remove it to save space. To keep your
 work, use Save project. On a shared computer, anyone who uses this browser after
 you can open it." Now: "As you work, this browser tries to keep a copy of your
 project and its pictures, in case the page closes. When you next open Route
-Plotter, any copy it finds is listed under “Saved sessions”, unless it is open
-in another tab. A saved session stays in this browser until you discard it
-there, clear the browser’s data, or a newer copy replaces it: the browser tries
-to save one when you change the project, or open another project in the same tab
-and change it. If the browser cannot save the newer copy, the older one stays;
-the browser may also remove it to save space. Discard removes the saved session,
-and a newer copy replaces it, but data from its pictures may remain in this
-browser if the browser refuses to delete it. To keep your work, use Save
-project. On a shared computer, anyone who uses this browser after you may be
-able to open a copy it has kept." Changed because a browser can refuse to save,
-or to delete pictures' data, and a copy open in another tab is not listed —
+Plotter, any copy it finds is listed under “Saved sessions”, unless another tab
+is using or checking it. A saved session stays in this browser until you discard
+it there, clear the browser’s data, or a newer copy replaces it: the browser
+tries to save one when you change the project, or open another project in the
+same tab and change it. If the browser cannot save the newer copy, the older one
+stays; the browser may also remove it to save space. When Discard succeeds, it
+removes the saved session. If it fails, the session may still be available.
+After you discard a session or a newer copy replaces it, data from its pictures
+may remain in this browser if the browser refuses to delete it. If the page
+closes while the browser is saving its first copy of a project, the project’s
+pictures may remain in this browser with no saved session listed. To keep your
+work, use Save project. On a shared computer, anyone who uses this browser after
+you may be able to open a copy it has kept." Changed because a browser can
+refuse to save, or to delete pictures' data, and a copy open in another tab is
+not listed. Accepted by the owner on 28 Dec 2026 with the sentence on a page
+that closes added (3c44b471); two phrases changed after that (CORE-11.A14) —
 undo: the first draft in `words.ts`, untrue in those cases.
 **Assumption:** CORE-11.A11 — while the version is awaited, About shows the
 build alone, "This is build …". First draft: the words for a version not known,
 with "or not finished" and the advice to reload. Changed because nothing is
-wrong yet, so there is nothing to mend — undo: `versionWords` without `waiting`.
+wrong yet, so there is nothing to mend. Accepted by the owner on 28 Dec 2026, at
+3c44b471, and unchanged since; a later change to the sentence goes back to him —
+undo: `versionWords` without `waiting`.
 **Assumption:** CORE-11.A12 — when the version cannot be found, About's advice
 puts the work first. First draft: "Save your project, then reload the page to
 check." Now: "When you have finished working, save your project and export
@@ -564,10 +649,31 @@ anything you need, then reload the page to check. A reload closes your project,
 and clears what a saved project does not keep, including the page title and
 language you set for Export HTML, and the steps you could undo or redo." Changed
 because a saved project does not hold an exported page's title and language, nor
-the steps, so the first advice could lose them — undo: the first draft in
-`words.ts`.
+the steps, so the first advice could lose them. Accepted by the owner on 28 Dec
+2026, at 3c44b471, and unchanged since; a later change to the sentence goes back
+to him — undo: the first draft in `words.ts`.
+**Assumption:** CORE-11.A13 — every late end of the wait for the version,
+whether found, not found or timed out, is announced politely in Help's own
+status region. First draft, as the landing's review asked: the one failure
+alone. Changed because About's words change at each of those ends, and an author
+who cannot see the change should hear it whichever it is — undo: in `heard.ts`,
+announce only when the version is not found.
+**Assumption:** CORE-11.A14 — two phrases of the notice's last paragraph changed
+after the owner accepted it (50458a5c). Was: "unless it is open in another tab."
+Now: "unless another tab is using or checking it." Was: "Discard removes the
+saved session, and a newer copy replaces it, but data from its pictures may
+remain in this browser if the browser refuses to delete it." Now: "When Discard
+succeeds, it removes the saved session. If it fails, the session may still be
+available. After you discard a session or a newer copy replaces it, data from
+its pictures may remain in this browser if the browser refuses to delete it."
+Changed because Codex's eighth read ran the code and showed that the old phrases
+promised more than the browser keeps: a tab only listing the sessions hides them
+from another for a moment, and a refused Discard leaves the whole session —
+undo: other accurate words of the owner's choosing, not the two phrases as they
+were.
 **Supersedes:** none
-**Reviewed:** CORE-11.A3, CORE-11.A4, CORE-11.A5
+**Reviewed:** CORE-11.A3, CORE-11.A4, CORE-11.A5, CORE-11.A10, CORE-11.A11,
+CORE-11.A12
 **Deferred:** CORE-11
 
 ## 2026-12-28 — PROG-04 — A leaked check line is known by what it says was done
