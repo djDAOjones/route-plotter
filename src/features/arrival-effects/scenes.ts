@@ -43,11 +43,12 @@ function sceneOf(name: string, { route: own, stop, at, after }: Made): FeatureSc
 
 /** Each effect where it grows, where it fades and just before it is gone. */
 export const SCENES: readonly FeatureScene[] = [
-  // A ring growing, half faded, nearly gone, and the fourth and last ring; the lead goes on, its wait switched off.
+  // A ring growing, starting to fade, fading and nearly gone, and the third and last ring, growing; the lead goes on,
+  // its wait switched off.
   sceneOf('ripple-round-a-stop', {
     stop: { effect: 'ripple', rippleWait: false },
     at: 1,
-    after: [250, 750, 950, 3250],
+    after: [250, 750, 950, 1250, 3250],
   }),
   // The lead held at its stop, though it has no pause there, until the last ring has gone; then on its way again.
   sceneOf('ripple-holds-the-lead', { stop: { effect: 'ripple' }, at: 1, after: [250, 3750, 3990, 4500] }),

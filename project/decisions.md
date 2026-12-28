@@ -25,6 +25,106 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-28 — FEAT-10 — Stage 1b built: a ripple's three rings, same time
+**Decision:** Every ripple has three equal rings, each a third of a total time
+that does not change, so one ripple played straight through never flashes more
+than three times in a real second, at any speed; stage 1b is closed on that.
+**Rationale:** The owner's card of 27 Dec 2026, as the entry "Every ripple has
+three rings, in the same total time" holds it: "Three rings (Recommended)", its
+text "Every ripple gets three slower rings. Cost: ripples no longer look exactly
+as they did in version 3, even at normal speed."
+- Built, in `src/features/arrival-effects/` alone: the count of rings and the
+  total time are two values, where the time was worked out from the count.
+  `rippleMs` equals the old value to the last bit at all 3,501 legal sizes, so
+  the ripple's wait and the scene's end are unchanged.
+- The cadence is the builder's choice within his answer, not his words: three
+  equal rings, each starting as the one before it goes. A ring lasts a third
+  longer than it did (1,333 ms at 1000%, 667 ms at 500%) and keeps version 3's
+  growth and fade. Undo, for the cadence alone: another spacing in the same
+  total time, the flash tests run again.
+- The two recorded fast cases, 500% at 2× and 1000% at 4×: four flashes before,
+  three after, forwards and backwards. Both ends of the second are counted.
+- The sweep: every whole size from 500% to 4000%, at the sampled speeds across
+  the transport's range, both ways. Worst three; the old shape's worst is four.
+- Between the sampled speeds: a ripple comes into view three times in its whole
+  life, at every size, either way, so no speed can show more.
+- The old four-ring shape stays in the tests as a control, expected to give
+  four, so that the flash tests can still fail.
+- Codex (gpt-6.3-astra, max, read-only) read it four times as `feat-10-s1b`:
+  549a0e8f, 6022b3e0, 69fa506f and e5acdb4d, each "nothing that would stop a
+  landing". Every point of rounds 1 to 3 is mended. Round 4's three, on what the
+  tests can miss, are FEAT-10.7 to FEAT-10.9. The commit was then rebased over
+  f353454d; the feature's folder is identical.
+
+Not proved: anything but one ripple played straight through with the view fixed.
+Replaying, seeking, a moving view and effects that overlap are CORE-24's. That
+an exported page agrees from end to end waits for FEAT-08's stage 2.
+
+Tests whose expectation changed, each because his answer slows the rings:
+- `model/arrivalEffects.test.ts`, four radii read at a fixed moment, when a
+  slower ring is smaller: 20 is now 15 twice, and 40 is now 30 twice. The
+  build's brief said that this file would pass unchanged; the brief was wrong.
+  Its waits and ends are untouched.
+- `model/shapes.test.ts`, the tests of a ring's shape: they use a 750% ripple,
+  whose rings last one second as those of 1000% did; "no fifth" is "no fourth".
+- The same file, the flash test at normal speed: replaced by those at every
+  speed. It expected a 250% ripple to break the bound, and with three rings no
+  size can; the old shape does that work now.
+- Goldens: the three ripple recordings are made anew, in radius and opacity
+  alone; `ripple-round-a-stop` gains a frame, 1,250 ms after arrival, for a ring
+  nearly gone. The glow's is unchanged.
+
+Wishes:
+- FEAT-10.4 — retired — built: the bound on one ripple is tested at every speed.
+  What it held back still waits for CORE-24, as FEAT-08's Now says.
+- FEAT-10.5 — retired — paid: the comment on the least size in
+  `model/settings.ts` no longer rests the flash bound on that size.
+- FEAT-10.10 is new: the sweep's speeds are numbers of its own.
+
+Undo: on the owner's word, four rings again, the shortest ripples lasting longer.
+Standards: WCAG 2.2 (2.3.2, three flashes: met by one ripple as above, not
+claimed for the item); JSDoc 1 and 2; house conventions (testing: a focused test
+for each fault, none deleted, skipped or weakened); app opinion (deterministic
+timing, no wall clock).
+**Supersedes:** none
+**Deferred:** FEAT-10, CORE-24
+
+## 2026-12-28 — FEAT-10 — The old 500% ripple at 1.5× flashed four times
+**Decision:** The record's figure of three flashes in a real second for the old
+500% ripple at 1.5× is corrected to four, because its four rings came 333⅓ ms
+apart there, and a second that holds both its ends takes in all four.
+**Rationale:** The figure stands in "The flash bound is held at normal speed
+only" ("At 1.5× a 500% ripple is at the limit, three"), and the entry superseded
+kept it with "its measurements included". Found by stage 1b's sweep and worked
+out again by Codex. It is the old shape's figure: with three rings it is three.
+- Only the figure changes. The entry superseded keeps its deadline, the bound
+  owed before any route to a viewer, and its owner review, as they stand.
+Undo: none; it is a measurement.
+Standards: WCAG 2.2 (2.3.2: how a flash is counted); record-only; house
+conventions, 80 characters.
+**Supersedes:** 2026-12-25 — FEAT-10 — The flash bound is owed before any route
+to a viewer
+**Deferred:** none
+
+## 2026-12-28 — FEAT-10 — Stage 1b's builders ran on Opus 5.6
+**Decision:** The builders of stage 1b, and of the same night's other work, ran
+on `claude-opus-5-6` at high, where the signed policy names Opus 5.5 at high,
+because the app offers 5.6 as its Opus; by the orchestrator, owner review
+pending.
+**Rationale:** `project/model-policy.md`, the row "Routine build to a settled
+design". The orchestrator read the owner's typed instruction of 25 Dec 2026,
+"build with opus (any effort is ok)" (`project/decisions-2026-12.md`), as
+covering it: he named the family and left the effort free. He did not name 5.6;
+the reading is the orchestrator's, grade B in its log, 28 Dec, 07:12.
+- The effort is the one each chat was started with; no commit can prove it.
+- The signed policy is unchanged. Only the owner's signature changes it.
+Standards: record-only; house conventions, 80 characters.
+**Assumption:** FEAT-10.A12 — "build with opus (any effort is ok)" covers Opus
+5.6 for a routine build — undo: hold later builders to the policy's row once the
+app offers Opus 5.5, or the owner signs a row that names 5.6.
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-28 — PROG-04 — A leaked check line is known by what it says was done
 **Decision:** The progress page's test knows a leaked process line by marks of
 its own that name no model, not by the second model's name, because that name
@@ -1226,78 +1326,3 @@ STACK-10
 **Items:** FEAT-08, LAND-01, CORE-11, FEAT-04, FEAT-09, FEAT-10, FEAT-03,
 FEAT-06, FEAT-02, STACK-10, FEAT-01, CORE-22, CORE-23, FEAT-05, FEAT-07
 **Deferred:** LAND-01
-
-## 2026-12-26 — PLAN-10 — Two writers were started without the overlap check
-**Decision:** Two writers were started without the check that their paths do not
-overlap, a departure from the orchestrating verb; since then a next writer
-starts on a brief for preparation alone, which passes the check, and its paths
-are widened only when the landing before it is done; by the orchestrator, owner
-review pending.
-**Rationale:** `verbs/orchestrate.md`, rule 4: `node tools/lanes.mjs overlap
-<brief> <brief>` "must pass before a second writer starts". By the
-orchestrator's log (26 Dec, 01:55, grade A), it was not run for:
-- FEAT-02's closing writer, started at 23:58 on 25 Dec, when the third record
-  slice was written and not yet landed (it landed at 23:59);
-- FEAT-09's closing writer, started at about 01:40 on 26 Dec, while FEAT-02 was
-  landing (it landed at 02:13).
-Each was told to stay in its own folder until the landing before it was done,
-and the log says that no two wrote one file at once. Run for this entry on their
-briefs, the check refuses both pairs: over `project`, and for the second over
-`src/features/catalogue.ts` too.
-The rule since: the preparation brief's `Expected paths:` line leaves out the
-shared record and the catalogue, and the check is run on it. FEAT-03's was the
-first, at 02:22 on 26 Dec; it passes against FEAT-09's, run again for this
-entry. Codex asked for both the account and the rule
-(`CODEX-DECISION-decisions-b6-r1.md` in the lane folder, D1). The verb's file is
-not changed. Undo: start each writer only after the last has landed, about 30
-minutes slower an item.
-Standards: record-only; house conventions, 80 characters.
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-26 — PLAN-10 — A fourth record slice on a hand-written brief
-**Decision:** The exception that lets a brief for PLAN-10 be written by hand
-covers this fourth record slice, and this one alone, because `tools/brief.mjs`
-still refuses PLAN-10, a closed item; by the orchestrator, owner review pending.
-**Rationale:** `verbs/orchestrate.md`, rule 3, makes a brief from that tool's
-output. The exception was made for the first record slice of 25 Dec and carried
-by the entry superseded to the two after it. The cause is the same here: rule
-1's reading is kept, and no item is invented to satisfy the tool.
-- Why now: the owner's answers of 26 Dec change what later stages must build,
-  and the brief for FEAT-08's stage 2 has to show them.
-- What the slice holds: this date's entries under FEAT-08, FEAT-10 and PLAN-10,
-  the one on FEAT-03's arrow, and the lines they name. No code and no test.
-Taken at 05:20 on 26 Dec 2026, grade A in the orchestrator's log, once Codex had
-asked for it to be logged before the start (`CODEX-DECISION-decisions-b8-r1.md`
-in the lane folder, D1). Undo: do not land the slice. Of the entry superseded
-only the reach of its exception changes; the 85% and the rest stand.
-Standards: record-only; house conventions, 80 characters.
-**Supersedes:** 2026-12-25 — PLAN-10 — The owner says carry on; building stops
-at 85%
-**Deferred:** none
-
-## 2026-12-26 — FEAT-03 — The lead's arrow: what was verified, and what was not
-**Decision:** Stage 1 changes what a person sees in one case, the lead's arrow
-where a route doubles straight back; tests hold it, but the running app's
-readiness and the arrow's look in it are reported as not verified, because the
-stage's close said neither.
-**Rationale:** `DEV-INFRASTRUCTURE.md`, the close-out boot check: when a task
-changed what the app does at runtime, "check readiness as above or report it as
-not verified". Codex found that the close did neither
-(`CODEX-DECISION-decisions-b8-r1.md` in the lane folder, "Left out").
-- Verified: the gate's unit and browser runs were green on tree 2dc4f56a, which
-  is the tree of 455297c2 on main (26 Dec 2026, 04:09 to 04:31 GMT), and CI
-  passed on the branch's head. That the arrow swings one way at the turn is held
-  by tests, as the close says.
-- Not verified: readiness as that file defines it, the app opened and its
-  console read; and the arrow, which no person has looked at in the running app.
-  It is the second item of "What to try" in 4.0.0-preview.73, built from
-  455297c2.
-What Codex named when it approved two landings, each now a line:
-- Of FEAT-03's five, FEAT-03.4, FEAT-03.5 and FEAT-03.6 stand in the wish-list
-  and the later stages in the item's file. The fifth is new, FEAT-03.8.
-- Of FEAT-09's ten, seven are FEAT-09.1 to FEAT-09.7, and the checker's warnings
-  are TRIAL-01.7's. Two are new, FEAT-09.8 and FEAT-09.9.
-Standards: record-only; house conventions, 80 characters.
-**Supersedes:** none
-**Deferred:** FEAT-03, FEAT-09
