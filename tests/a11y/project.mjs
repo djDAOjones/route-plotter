@@ -8815,16 +8815,14 @@ const PROJECT = {
       // it first, so the file holds 800 (Codex round 1's blocker 2). From "Open project" one Tab reaches "Save project", and
       // Enter, then Space, on it each download one such file, focus kept on it. With Help open the chord is taken and
       // saves nothing (dispatch.ts: a dialog takes it and it runs nothing), and Escape closes Help as ever; the chord
-      // then saves again, as Help's advice says. Help is opened four times, in an order that matters. First, with
-      // nothing changed since the 800 save, the chord tried inside Help and not pressed after it: this is Help's first
-      // opening here, where this journey tried the chord before the other three were added, so a save let through only
-      // in the first opening of an unchanged project fails. Second, 640 entered, with the chord tried inside Help: a
-      // save let through only when something has changed since the last one fails. Third, 960 entered, with Help only
-      // opened and closed: a file kept from the save before holds 640, and fails. Last, with nothing changed since that
-      // save, the chord tried inside Help and pressed again as soon as focus is back on "Help": a save let through
-      // inside a later opening only when nothing has changed fails, and so does one held off after Escape, whether or
-      // not for the try inside, or refused for want of a change. Each file of the last three is the 800 save's project
-      // with that one width changed, the only download, and "Project saved" is heard once, after its own press.
+      // then saves again, as Help's advice says. Three times, in an order that matters. First, 640 entered, with the
+      // chord tried inside Help: it is Help's first opening here, so a save let through in the first opening alone
+      // fails. Then, 960 entered, with Help only opened and closed: a file kept from the save before holds 640, and
+      // fails. Last, with nothing changed since that save, the chord tried inside Help and pressed again as soon as
+      // focus is back on "Help": a save let through inside Help only when nothing has changed fails, and so does one
+      // held off after Escape, whether or not for the try inside, or refused for want of a change. Each file is the
+      // 800 save's project with that one width changed, the only download, and "Project saved" is heard once, after
+      // its own press.
       name: 'save-by-keyboard',
       method: 'keyboard',
       rows: ['2.1.1'],
@@ -8887,28 +8885,6 @@ const PROJECT = {
         const chord = () => page.keyboard.press(SAVE_KEY);
         const heard = await hear(page);
         const savedSince = async (from) => (await heard()).slice(from).filter((words) => words === SAVED).length;
-        // Before any edit: a fault that lets Save through only in Help's first opening of an unchanged project shows
-        // here alone, as each opening below is a later one.
-        const first = "in Help's first opening, nothing changed since the last save,";
-        const unchanged = await width.inputValue();
-        if (unchanged !== '800') wrong.push(`before Help's first opening the Width field read ${unchanged}, not 800`);
-        const strays = countDownloads(page);
-        const atFirst = (await heard()).length;
-        await page.locator(HELP).click();
-        if (!(await helpDialog(page).waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false))) {
-          wrong.push('Help did not open the first time, nothing changed since the last save');
-        } else {
-          const { name, taken } = await saveDownload(page, chord, 1500);
-          if (name) wrong.push(`${first} the chord downloaded "${name}"`);
-          if (taken !== true) wrong.push(`${first} the chord was not taken`);
-          await page.keyboard.press('Escape');
-          if (!(await backOnHelp(page))) wrong.push(`${first} Escape did not close Help with focus back on "Help"`);
-          // Waited for, so a save only held back until Help closed is caught here, and not taken for a later one's.
-          await downloadArrives(strays, 1500);
-          if (strays.length) wrong.push(`${first} the chord started ${strays.length} downloads, not 0`);
-          if (!(await quiet(page))) wrong.push(`${first} the chord left the status region speaking after Help closed`);
-          if (await savedSince(atFirst)) wrong.push(`${first} the chord had the status region say "${SAVED}"`);
-        }
         let last = null;
         for (const [fresh, tried, atOnce] of [[640, true, false], [960, false, false], [960, true, true]]) {
           const how = `the chord ${atOnce ? 'at once after' : 'once'} Help had closed, `
@@ -8975,6 +8951,67 @@ const PROJECT = {
           if (name) done.push(`${how}: ${name} holding the project as it stood, width ${fresh}`);
         }
         record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : `Save project by the keyboard alone: ${done.join('; ')}; each named route-project-YYYY-MM-DD-HHMMSS.zip with a project.json in it, "${SAVED}" said, focus kept, the chord cancelled; with Help open the chord taken and nothing saved`);
+      },
+    },
+    {
+      // CORE-11 stage 2, 2.1.1: the Save chord tried in Help's first opening with nothing changed since the last save,
+      // on a page of its own. A save let through only in the first opening of an unchanged project fails here and not
+      // in `save-by-keyboard` above, which enters a width before its first opening and makes its try with nothing
+      // changed in a later one. It cannot be a visit of that journey: in front of the others it would take from
+      // them Help's first opening after an edit, and the first save after Help's first closure. The set-up is that
+      // journey's own saves, in its order, each made to give a file; how each is said and named is checked there.
+      name: 'save-by-keyboard-unchanged',
+      method: 'keyboard',
+      rows: ['2.1.1'],
+      run: async ({ page, open, record }) => {
+        await open('pen-drawn');
+        const wrong = [];
+        const width = page.locator('#export-width');
+        let json = null;
+        // Save's button last, so focus has left the Width field, with 800 entered, before the last save is made.
+        for (const [how, sel, key, typed] of [
+          ['Cmd/Ctrl+S on the timeline', TIMELINE, SAVE_KEY],
+          ['Cmd/Ctrl+S in the Width field', '#export-width', SAVE_KEY],
+          ['Cmd/Ctrl+S with 800 typed in the Width field', '#export-width', SAVE_KEY, '800'],
+          ['Enter on "Save project"', SAVE, 'Enter'],
+          ['Space on "Save project"', SAVE, ' '],
+        ]) {
+          await page.locator(sel).focus();
+          if (typed) await typeOver(page, 'export-width', typed);
+          const { buffer } = await saveDownload(page, () => page.keyboard.press(key));
+          json = buffer ? await savedProjectJson(buffer) : null;
+          if (!json) wrong.push(`before Help was opened, ${how} downloaded no file with a project.json in it`);
+          if (!(await saysSaved(page))) wrong.push(`before Help was opened, ${how}: "${SAVED}" was never said`);
+          await quiet(page);
+        }
+        let held;
+        try { held = JSON.parse(json)?.scene?.settings?.export?.width; } catch { held = 'in no JSON that parses'; }
+        if (held !== 800) wrong.push(`the last save before Help holds the width ${JSON.stringify(held)}, not 800`);
+        const heard = await hear(page);
+        const first = "in Help's first opening, nothing changed since the last save,";
+        const unchanged = await width.inputValue();
+        if (unchanged !== '800') wrong.push(`before Help's first opening the Width field read ${unchanged}, not 800`);
+        const strays = countDownloads(page);
+        const atFirst = (await heard()).length;
+        await page.locator(HELP).click();
+        if (!(await helpDialog(page).waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false))) {
+          wrong.push('Help did not open the first time, nothing changed since the last save');
+        } else {
+          const { name, taken } = await saveDownload(page, () => page.keyboard.press(SAVE_KEY), 1500);
+          if (name) wrong.push(`${first} the chord downloaded "${name}"`);
+          if (taken !== true) wrong.push(`${first} the chord was not taken`);
+          await page.keyboard.press('Escape');
+          if (!(await backOnHelp(page))) wrong.push(`${first} Escape did not close Help with focus back on "Help"`);
+          // Waited for, so a save only held back until Help closed is caught too.
+          await downloadArrives(strays, 1500);
+          if (strays.length) wrong.push(`${first} the chord started ${strays.length} downloads, not 0`);
+          if (!(await quiet(page))) wrong.push(`${first} the chord left the status region speaking after Help closed`);
+          const said = (await heard()).slice(atFirst).filter((words) => words === SAVED).length;
+          if (said) wrong.push(`${first} the chord had the status region say "${SAVED}"`);
+        }
+        record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ')
+          : `${first} the chord was taken and saved nothing: no download, then or in the 1.5 s after Escape, `
+            + `"${SAVED}" not said, and Escape put focus back on "Help"`);
       },
     },
     {
