@@ -25,6 +25,87 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-28 — PLAN-10 — Codex's eighteen points on the ripple's stage 1b
+**Decision:** Each of the eighteen points Codex named when FEAT-10's stage 1b
+landed (c00d4ac) is mended in the record, tracked by a wish or recorded as a
+limit, because the landing tool asks that each be written into the record.
+**Rationale:** From `LAND-feat-10-s1b.landed-c00d4ac.log` in the lane folder,
+"Named limits", numbered in its order. Each was read at source; the faults it
+planted in 3, 4, 5 and 10 were followed in the code, not run again here.
+- 1, the bound was accepted for a fixed view: the item's Now says so, and the
+  FEAT-10 entry below puts the landed decision right. Two code comments lack it
+  too (`shapes.ts`, lines 10 to 12; `settings.ts`, 22 to 24): FEAT-10.11. A view
+  that moves is CORE-24's.
+- 2, the sweep samples 162 speeds, not every speed: the entry below.
+- 3, a gap between the test's 5 ms probes: FEAT-10.12.
+- 4, a renewed rise from a faint ring is not counted: FEAT-10.13.
+- 5, a last ring cut short at 500%: FEAT-10.14.
+- 6 to 9: already tracked, FEAT-10.7 to FEAT-10.10 in that order. FEAT-10.8 now
+  names its file.
+- 10, nothing protects the whole-number sizes: FEAT-10.15.
+- 11, the rings are not contiguous to the eye: the entry below; the comment in
+  `shapes.ts` joins FEAT-10.11.
+- 12, criterion 6 still promises settled effects in the preview: already
+  tracked, FEAT-10.6. The stage's close cited only 2.3.2 of the motion
+  checklist, which also holds 2.3.3.
+- 13, what version 3 did for less motion: criterion 6 overstates it. Its words
+  wait for their authorised rewording, FEAT-10.6, which now covers both errors;
+  a new dated note in the item corrects the older one.
+- 14, retired wishes in PLAN-10.4's list: already mended by the eleventh slice;
+  neither FEAT-10.4 nor FEAT-10.5 is named there now.
+- 15, lines past 80 characters: PLAN-10.4 names the index's line and all four
+  wish lines. It does not cover the landed entry's Undo line, 81 characters. A
+  limit of its own: a landed entry is not shortened.
+- 16, Opus 5.6 where the policy says 5.5: already recorded, FEAT-10.A12, the
+  owner's review still pending.
+- 17, a standing limit: earlier review dispositions and the builders' effort
+  cannot be established from the checkout, as point 1 of "Codex's nineteen
+  points on the ninth record slice" says.
+- 18, a separate limit: the gate's receipt gives 1,280 seconds overall and no
+  lane timings, so the profile's 600-second budget for a v4 change is not shown
+  met. The budget is tracked as CORE-12.1.
+Three context readings were owed and not taken; none of the three chats is shown
+to have passed 170,000 tokens. Readers A and B of CORE-24's contract did not
+read after each group (last readings 152,452 and 164,795); the eleventh slice's
+second writer took none between its two groups. Their status files say so. That
+slice's first commit was made on instructions Codex had not read, against the
+owner's condition; the orchestrator's log told him.
+This slice's brief was hand-written. Codex read it before any writer started
+(decisions batch 25, round 1, D1, gpt-6.3-astra at max, read-only): "CHANGE",
+its corrections put into the brief.
+Undo: none needed; corrections of fact.
+Standards: WCAG 2.2 (2.3.2 and 2.3.3: named, neither claimed; the preview's
+recorded exception to 2.3.3 stands); record-only; house conventions, Markdown:
+80 characters, a wish one line.
+**Supersedes:** none
+**Deferred:** FEAT-10, CORE-24
+
+## 2026-12-28 — FEAT-10 — The three-flash bound, with its limits said
+**Decision:** Every ripple has three equal rings, each a third of a total time
+that does not change, so one ripple played straight through with the view fixed,
+in either direction, never flashes more than three times in a real second, at
+any speed; stage 1b stays closed on that.
+**Rationale:** The landed decision, restated with three things put right; all
+else in its entry stands: the owner's answer, the cadence, the evidence, the
+changed tests, what is not proved, and FEAT-10.4 and FEAT-10.5 retired.
+- The view is fixed. The landed Decision line left that out, though the
+  criterion and the entry's "Not proved" say it. A moving view is CORE-24's.
+- Not every speed was tested. The entry says so twice, of the flash test and in
+  FEAT-10.4's line. The sweep samples 162 speeds, at every whole size, both
+  ways. The bound at any speed rests on something else: a ripple comes into view
+  three times in its whole life, so no speed can show more.
+- The rings are not contiguous to the eye. A ring starts as the one before it
+  ends, but nothing is drawn at an opacity of a hundredth or less, which leaves
+  about 39 ms of scene time between visible rings at 1000%. The ripple's nominal
+  time and its wait are unchanged.
+Undo: as in the entry superseded: on the owner's word, four rings again, the
+shortest ripples lasting longer.
+Standards: WCAG 2.2 (2.3.2: met by one ripple as above, not claimed for the
+item); record-only; house conventions, 80 characters.
+**Supersedes:** 2026-12-28 — FEAT-10 — Stage 1b built: a ripple's three rings,
+same time
+**Deferred:** FEAT-10, CORE-24
+
 ## 2026-12-28 — PLAN-10 — Codex's sixteen points on PROG-04
 **Decision:** Each of the sixteen points Codex named when PROG-04 landed
 (af3d515) is tracked by a wish, brought into step or recorded as a limit, and
