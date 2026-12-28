@@ -19,7 +19,8 @@ v4's HTML export carries its own player, free of React and Carbon (Q21). This it
   owner objects; it named only the second entry's settings before.)
 - [ ] Its held lines in the plan's §16 are passed or weighed, each named in the pull request.
 - [ ] Its pull request has a `## What to try` section for the owner; whatever screen or control it adds is covered in `tests/a11y/project.mjs` and `project/a11y/coverage.json`, shared files where it may add its own entries beyond its own paths; and its merge, which publishes, leaves the published page working (PLAN-7).
-- [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
+- [ ] The item's gate is green in CI, Codex (gpt-6.3-astra) has reviewed it
+  read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
 ## Stages
 

@@ -33,7 +33,7 @@ clean casing, as printed maps use, that a slider softens into a glow.
   `project/a11y/coverage.json`, shared files where it may add beyond its own
   paths; and its merge, which publishes, leaves the published page working
   (PLAN-7's line, wish PLAN-7.2).
-- [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it
+- [ ] The item's gate is green in CI, Codex (gpt-6.3-astra) has reviewed it
   read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
 ## Stages

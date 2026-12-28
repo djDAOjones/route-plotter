@@ -25,6 +25,204 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-28 — PLAN-10 — How pull request 315 reached main; lines paid
+**Decision:** Pull request 315 stands on main as merged, outside the landing
+tool and with no second model's check before it, because its three dates are
+right and Codex, reading it afterwards, found nothing that would stop a landing;
+by the orchestrator, owner review pending.
+**Rationale:** Read in git and in the lane's files, times GMT.
+- Its three commits (25ab6261, 927f468d, 46019211) put right the done dates of
+  CORE-19, CORE-20 and CORE-21 to the day each landed. The owner's chat
+  "Progress page stuck items" merged it at 18:41 on 27 Dec 2026 (a4b8c0d3, a
+  merge commit), not through `tools/land.mjs`, which `verbs/close.md` asks for.
+- Whose word, as each commit quotes him: he asked "are the dates accurate?",
+  and to the three dates put to him, "Correct and publish". Neither the
+  orchestrator nor the session writing this saw that chat.
+- Codex read it after the merge (`CODEX-done-dates-a4b8c0d3.md` in the lane
+  folder): "Verdict: nothing that would stop a landing", three things to mend:
+  - the published page still showed the old dates: it was generated again as
+    4.0.0-preview.75 (fec87061) and shows the three;
+  - the check was skipped: this entry accounts for it. Each commit says
+    "Checked: none — skipped — record only, one date corrected; the owner
+    ordered the merge", with no `<step>:` as `project/model-policy.md` asks. The
+    right form is "Checked: none — skipped — Record-only: one date corrected;
+    the owner ordered the merge". A commit's message cannot be changed;
+  - the commits name claude-opus-5-6 without its effort. The app's record of
+    that chat showed xhigh when the orchestrator read it on 27 Dec; whether it
+    was so at each commit is not shown.
+
+Lines this slice pays, each in the item it names:
+LAND-01.4 — retired — paid: both criteria ticked, their evidence in a note.
+CORE-21.1 — retired — paid: the item says the report is not to be had.
+CORE-19.10 — retired — paid: a dated account under each of the four items.
+CORE-19.11 — retired — paid: the effort, as far as shown, in the same notes.
+CORE-19.12 — retired — paid: his acceptance of A18 to A20 is in the item.
+CORE-20.9 — retired — paid: his acceptance of A25 to A27 is in the item.
+CORE-21.2 — retired — paid: his acceptance of A1 to A5 is in the item.
+CORE-08.30 — retired — paid: the right form is in a note in the item.
+Undo: none needed; the dates are right.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-28 — MODEL-01 — A changed ground sends a grade A decision to Codex
+**Decision:** When a fact changes what a grade A decision rests on, the
+orchestrator stops and has Codex read that one decision before going on, because
+with MODEL-01 it did not; the orchestrator's own rule, owner review pending.
+**Rationale:** The lane's `DECISIONS-LOG.md`, grade A, 27 Dec 2026, 19:06.
+- Its grade A decisions are to be read by Codex before it acts. MODEL-01's
+  writer found the owner's card of 8 Dec, so keeping the change became a new
+  grade A decision. The orchestrator let the writer commit at 18:49 and took the
+  change to pull request 316 before Codex had read that decision. Codex read it
+  afterwards and agreed that the pull request should stand for his informed
+  merge. Nothing had merged.
+- The rule, in the log's words: "From now, when a fact changes what a grade A
+  decision rests on, I stop and have Codex read that one decision before going
+  on."
+Undo: for the departure, none needed; for the rule, the owner's word.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-28 — MODEL-01 — Open items' check lines name the new second model
+**Decision:** From 12f52d61 the check is by the model the rules file names, so
+the unticked check line of nineteen open items now names `gpt-6.3-astra`; stages
+landed before it were checked by the model the rules named then, and stand; by
+the orchestrator, at Codex's asking, owner review pending.
+**Rationale:** Codex named it at MODEL-01's landing: a check on the new model
+cannot meet a criterion that asks for the old one.
+- Changed, that one criterion alone, wrapped within 80 characters: A11Y-03,
+  CORE-07, CORE-08, CORE-10, CORE-11, CORE-22, CORE-23, EX-01, FEAT-01 to
+  FEAT-10 and PRESET-01. PROG-02 has shipped and keeps its line.
+- `node --test scripts/publish-progress.test.mjs`: 30 of 30 pass. That test
+  knows a leaked check line by the old model's name (MODEL-01.1, still open), so
+  the progress data was read as well, built from this slice's files by
+  `scripts/publish-progress.mjs` into a folder outside the repository: no item
+  shows the check line, and all nineteen have it among their hidden ones.
+Undo: put the old name back in the nineteen lines.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-28 — MODEL-01 — The owner's merge replaces his choice of 8 December
+**Decision:** The second model is `gpt-6.3-astra` in place of the `gpt-6-astra`
+the owner chose on 8 Dec, because he merged pull request 316 himself, told by
+card that it replaces that choice; the client, codex, and the effort, max, stand
+as he chose them.
+**Rationale:** His card of 27 Dec 2026, by 20:39, word for word as it was
+written down (the lane's JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md,
+section 17; the session writing this did not see it): "Yes, I'll merge it
+(Recommended)", its text "The rules then match the policy, and landings start
+again." (not chosen: "Keep my 8 December choice").
+- He merged it at 02:21 GMT on 28 Dec 2026 as 12f52d61, one squashed commit. Its
+  tree, 77556bea, is that of 13b475f8, which Codex had approved.
+- The merge commit's `Checked:` line says "not yet read", because the tool stops
+  for the owner before it writes the approval. The verdict: Codex gpt-6.3-astra
+  at max, round 1 of 7, on 13b475f8: "Verdict: approve", "Floor: yes".
+- "The second model's line follows the model policy", of 27 Dec, says that this
+  replaces the choice but names only PLAN-10 on its Supersedes line; this entry
+  gives the missing link. Of REFRESH-512's entry only the choice of model is
+  replaced.
+Undo: put the old name back by a pull request that he merges.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** 2026-12-08 — REFRESH-512 — Configured as canon asks: the second
+check pinned to Codex gpt-6-astra at max effort, the Next review held, the
+settings kept until canon's next patch
+**Deferred:** none
+
+## 2026-12-28 — PLAN-10 — Record slices may run on a hand-written brief
+**Decision:** This record slice and later ones may use a brief written by hand
+without asking the owner, as long as only records change and Codex checks the
+brief first, because he answered so by card.
+**Rationale:** His card of 27 Dec 2026, by 17:44, the label chosen, word for
+word as it was written down (the lane's
+JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md, section 16; the session
+writing this did not see the cards):
+"Accept both, and future ones (Recommended)", its text "Later record updates may
+also use a hand-written brief without coming back to you, as long as only
+records change and Codex checks the brief first. Cost: you see those in the log
+rather than being asked." (not chosen: "Accept both, this time only"; "Undo one
+or both"). The card said that he still merges MODEL-01 himself.
+- The two he accepts, both of 27 Dec: "A fifth record slice on a hand-written
+  brief", whose review was pending; and, in "The second model's line follows the
+  model policy", that MODEL-01's own check ran on `gpt-6.3-astra`. These are his
+  own reviews; no Reviewed line, since that field takes an assumption's id.
+- Of the entry superseded only one restriction is replaced, that the exception
+  covered that slice alone. Codex read this slice's brief before it started.
+- By card in the same round, "Yes, remove it (Recommended)": the folder
+  `route-plotter-wt-closes` on this Mac was removed at 17:45 that day.
+Undo: his word.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** 2026-12-27 — PLAN-10 — A fifth record slice on a hand-written
+brief
+**Deferred:** none
+
+## 2026-12-28 — PLAN-10 — The orchestrator's chat is carried on when it fills
+**Decision:** When the orchestrator's chat fills up it goes on in the same chat,
+its notes brought up to date and read again, and asks for a new chat only if it
+finds it has lost track, because the owner answered so by card.
+**Rationale:** His card of 27 Dec 2026, by 17:44, the label chosen, word for
+word (the same file and section as the entry above; the session writing this did
+not see the cards): "Carry on in the same chat (Recommended)", its text "It
+brings its notes up to date, lets the app shorten the chat, re-reads the notes
+and goes on. It asks for a new chat only if it finds it has lost track. Cost:
+each step in a fuller chat uses more, and some detail that isn't in the notes
+can be lost." (not chosen: "Keep asking for a new chat").
+- It departs, for this orchestrator, from `verbs/orchestrate.md`, rule 7, in one
+  thing: asking him to open a successor, at a phase's close, past 175k tokens
+  before a long wait and at the Session line.
+- Everything else stands: the notes and the verb read on every wake, before each
+  start and after a compaction; reports checked at source; and the whole of "A
+  record writer worked past its context line", of 27 Dec, which is about
+  writers.
+- The verb and the profile are not changed: PLAN-10.6.
+Undo: his word.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-28 — PLAN-10 — The orchestrator waits inside the owner's turn
+**Decision:** The orchestrator waits inside the owner's turn for a piece it
+expects to take under an hour, then starts the next itself, and ends its turn
+for longer ones, because the owner answered so by card; his limits on usage
+stand.
+**Rationale:** His card of 27 Dec 2026, by 17:44, the label chosen, word for
+word as it was written down (the lane's
+JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md, section 16; the session
+writing this did not see the cards):
+"Yes, for up to an hour (Recommended)", its text "It waits for pieces it expects
+to take under an hour, then starts the next one itself. For longer ones it ends
+its turn as now. Cost: about 1 point an hour while waiting, so Fable's 60% point
+comes sooner." (not chosen: "Yes, however long it takes"; "No, keep ending the
+turn").
+- Until then it ended its turn rather than wait. That rule lived in the lane's
+  log (grade A, 25 Dec 2026, 14:07) and in his standing prompt, not in a
+  decision here, so nothing is superseded.
+- His typed lines in the orchestrator's chat, from the lane's OWNER-WORDS files.
+  27 Dec 2026, 18:41: "Carry on in this chat; I am not opening a successor. My
+  latest answers are in section 16 of
+  JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md: wait inside this turn for
+  pieces you expect to take under an hour, then start the next one yourself;
+  when this chat fills up, update your notes, let the app shorten it, re-read
+  them and go on. Start with MODEL-01." 28 Dec, 02:24: "Pull request 316 is
+  merged and checked. My latest answers are in section 17 of
+  /Users/jen/Developer/route-plotter-lane/JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md.
+  Re-read your notes, then carry on: start the record slice, then CORE-11's
+  writer. Your last slices took under 20 minutes, so wait inside this turn for
+  each one and start the next yourself."
+- 28 Dec, about 02:26: "will you be able to develop through the night? you have
+  my permission and I am going to bed. act on your reccomendation when questions
+  arise, raise them, and I'll check / verify answers in the morning. crack on as
+  best you can". It changes no limit he set by card: building stops at 85% of
+  the week, and nothing new starts once Fable alone passes 60%.
+- Section 17 also holds three answers of his on flashing. They are in force from
+  his answer; the next record slice writes them with the plan they answer:
+  PLAN-10.7.
+Undo: his word.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-27 — MODEL-01 — The second model's line follows the model policy
 **Decision:** The rules file's "Second model" line names `gpt-6.3-astra` at max,
 because the model policy does; MODEL-01's own check before the merge runs on
@@ -1255,241 +1453,4 @@ accepted both by card.
 FEAT-06.A6 and FEAT-09.A5. Nothing changes in the module.
 **Supersedes:** none
 **Reviewed:** FEAT-06.A5, FEAT-06.A6
-**Deferred:** none
-
-## 2026-12-25 — FEAT-06 — Stage 1 joins the catalogue, its scenes recorded
-**Decision:** The camera is in the catalogue and five scenes of it are recorded
-through the composer, so stage 1 is whole; the app still refuses a project that
-holds one, because opening added features is FEAT-08's stage 2.
-**Rationale:** One line in `src/features/catalogue.ts`, in the commit that holds
-the recordings, as FEAT-08's scenes test asks. The editor's catalogue has no
-place for an added feature yet: that line is stage 3's.
-
-The scenes (`src/features/camera/scenes.ts`): across, a rest, then up; out of a
-corner of the picture; the closest zoom at the fastest speed; a fork whose ways
-rejoin; and movement off. The line is hidden in them, since what the camera
-does is all in each frame's transform. Read before the commit: in all 39 frames
-the lead is on screen, at 16 times and 4 widths a second too; two moments of one
-rest draw one view; the picture's corner is not left behind; and with movement
-off nothing is transformed. No frame gives a report, and no recording of the
-core's changed.
-
-Not proved here: that a still view queues no frame (DEF-44.1), and play at
-10,000 stops by CORE-15's method. Both need a project with a camera open in the
-app (FEAT-06.7).
-
-Standards: house conventions (a recording is read before it is committed);
-JSDoc rules 1 and 2; app opinion (no React in the model).
-**Supersedes:** none
-**Deferred:** FEAT-06
-
-## 2026-12-25 — FEAT-06 — The lead stays in view; the owner reviews A1 to A4
-**Decision:** The camera smooths its view less where it would otherwise lose the
-lead, and gains a "Camera movement" setting that shows the whole picture and
-keeps every zoom, because the owner chose both by card; FEAT-06.A1, A3 and A4
-stand, and A2 is for viewers of a shared page alone.
-**Rationale:** A read-only review found that the average trails a steady lead
-by 300 ms of its travel at every zoom, while half the view shrinks as 0.5/zoom.
-Measured on 25 Dec on a 16:9 picture: at 16 times and the usual speed the lead
-was 1.9 half-views away going across and 3.4 going up; at 2 times it was lost
-from about 0.9 widths a second across. No test asked that it stay in view; one
-does now, over zooms 1.01 to 16 and speeds 0.001 to 4, across, up and aslant.
-
-The owner's answers by card in the chat "Questions walkthrough" on 25 Dec 2026,
-by 01:47, word for word as that chat wrote them down. To R6, how to keep a fast
-lead in view: "Smooth the view less (Recommended)"; "Only when it would
-otherwise lose the lead. Cost: sharper camera movement when zoomed in close or
-moving fast." (not chosen: "Let the view run ahead"; "Limit the zoom by
-speed"). To R3 and A2, a viewer of a shared page who asks for less motion:
-"Whole picture, still (Recommended)". To R7, his own editor: "No, viewers only
-(Recommended)"; "Your preview always shows the camera, so it matches your
-video. Cost: strong movement in your preview even if your computer asks for
-less, and the plan must change, since it says the preview obeys." To R8,
-version 3's "Camera movement" switch: "Yes, bring it back (Recommended)"; "You
-can make a flat video without losing your zooms. Cost: one more setting." To
-R5, the paused preview: "Video's view, with help (Recommended)"; "Hidden parts
-show faintly, and a switch shows the whole picture so you can reach every stop."
-To A1, A3 and A4: "Accept all three (Recommended)". On the notes the tools do
-not count, "Accept all seven (Recommended)": one is that the view may start or
-stop a little sharply at the frame's edge, to be judged on screen.
-
-R7 changes nothing in the module, which goes by the wish it is handed; R5 and R7
-are in the editor's files (FEAT-06.4, FEAT-06.5).
-
-The rest of the review, mended with it. The main head is read from its own path
-(`model/headPath.ts`), set up once for a kept timeline: it is the walk's first
-unbroken run of lines, and tests hold it equal to `leadAt` every 10 ms over a
-pause, a bend, a fork, a rejoin, a loop and a line that takes no time. One
-evaluation in Node at 10,000 stops goes from 23 ms to 0.01, which let the window
-be sampled each 10 ms, not 50, so a very fast leg no longer jerks. Where the
-route ends at a join, settling counts from the main head's own arrival. An
-earlier draw at another size or shape changes nothing (UI-06.11).
-
-A camera just added shows the whole picture until it has a route (FEAT-06.2).
-
-Not held: a background zoom above about 167 per cent makes the view smaller than
-the module is told, so a fast lead can still leave it (FEAT-06.6).
-
-Tried in a scratch copy on FEAT-08's composer draft (e36cea6), not committed:
-the lead stayed between the middle and 0.6 of the way to the edge at 16 times
-and speed 4, with no reports. Planted faults: nine failed a test each; of three
-that did not, none could change an answer, and two showed guards not needed,
-now gone. Not run: the gate, a browser, Codex.
-
-Standards: house conventions (a focused test for each new part); JSDoc rules 1
-and 2; app opinion (no React in the model).
-**Assumption:** FEAT-06.A5 — on each axis the lead is kept within 0.6 of the way
-from the view's centre to its edge, which leaves room for its head; nearer the
-frame's edge the composer holds the view inside the frame (FEAT-08.A2) and the
-lead may come closer to the view's edge: 0.76 of the way at the start of the
-scene `out-of-a-corner`. On a wide picture at the usual speed the 0.6 is felt
-from about 5 times across and 3 up — undo: another share, `LEAD_WITHIN` in
-`src/features/camera/model/camera.ts`.
-**Assumption:** FEAT-06.A6 — "Camera movement" is kept with the camera and
-flattens the preview and the video alike, where v3 kept it with the export —
-undo: drop `movement` from the camera and give the export its own switch.
-**Supersedes:** 2026-12-24 — FEAT-06 — Stage 1's module: the view follows the
-lead
-**Reviewed:** FEAT-06.A1, FEAT-06.A2, FEAT-06.A3, FEAT-06.A4
-**Deferred:** FEAT-06
-
-## 2026-12-25 — FEAT-10 — The flash bound is held at normal speed only
-**Decision:** Stage 1 lands with its effects' timing as built and the flash
-bound (WCAG 2.3.2) claimed at normal speed only; the bound at every playback
-speed is unfinished, and no screen may add an effect until it is built and
-tested; by the orchestrator, owner review pending, because he told it to take
-every decision.
-**Rationale:** Codex, in the landing's round 1 on 57490e54: the record and the
-commit message said that no effect flashes more than three times in any second
-at any setting, and the test plays each effect at normal speed. A scene can be
-played faster, and its effects then flash faster in real time.
-
-- Reproduced by counting each effect's flashes in a real second at every speed
-  offered, 0.25× to 2× on an exported page (`src/exported/words.ts`) and up to
-  4× in the preview (`src/editor/transport/transport.ts`). At 2× a 500% ripple
-  flashes four times, as does each up to about 660%. At 4× the default, 1000%,
-  does, as does each up to about 1,330%. At 1.5× a 500% ripple is at the
-  limit, three. A glow flashes once.
-- The owner's answer on several effects' flashes together (FEAT-10.A5, wish
-  FEAT-10.2) does not cover one effect played faster.
-- Nobody can meet it yet: no screen adds an effect. Criterion 6 stays open.
-- The claims are corrected where they stood: two entries below, wish FEAT-10.2,
-  the item file, the note in `model/settings.ts` and the titles of the flash
-  tests in `model/shapes.test.ts`. No assertion is changed.
-
-Standards: WCAG 2.2 (2.3.2, three flashes: met at normal speed only); house
-conventions (80 characters for Markdown).
-**Assumption:** FEAT-10.A11 — the flash bound in real time at every playback
-speed, 2× on an exported page and 4× in the preview, is built and tested before
-the stage that lets a person add an effect lands; until then no screen adds one
-— undo: let that stage land with the bound at normal speed only, and say so to
-the owner as an exception to WCAG 2.3.2.
-**Supersedes:** none
-**Deferred:** FEAT-10
-
-## 2026-12-25 — FEAT-10 — An effect past 24 hours plays whole
-**Decision:** A part that finishes may run up to ten minutes past the last
-lead's end, even past 24 hours, so an effect at a late last stop is no longer
-cut short; one shared file is added to this stage for it, by the orchestrator,
-owner review pending, because the owner told it to take every decision.
-**Rationale:** Codex's second reading, of ff76c28f: a lead that starts at
-86,398,500 ms and walks for a second reaches a stop whose glow lasts three, and
-the scene ended at 86,400,000 ms with the glow still full. `contentEndMs` held
-every part to 24 hours (`LIMITS.timeMs`), but not the leads, which may end
-later.
-
-- The most is now the later of 24 hours and the last lead's end plus the longest
-  pause a stop may have (`LIMITS.pauseMs`). An effect starts as a lead arrives
-  and lasts 16 s at most, so none is cut; and a part that would never end is
-  still held, so no scene is endless. Animation that cycles is bounded as it
-  was.
-- This changes one rule of the CORE-02 entry named below, and that for a part
-  that finishes only: it said that every time a part reports is held to
-  `LIMITS.timeMs`. All else in that entry stands, its bound on animation that
-  cycles included (Codex's third reading, of b0c02d0a).
-- Written first and seen to fail: Codex's case. Then a glow, a ripple and the
-  largest ripple, each on a lead that starts at 24 hours. No earlier test is
-  changed.
-
-Standards: house conventions (a focused test for each fault mended; 80
-characters for Markdown, for which three headings of this item are shortened);
-JSDoc rules 1 and 2.
-**Assumption:** FEAT-10.A10 — `src/core/timing/sceneLength.ts` and its test join
-the paths this stage may change, as no other writer is at work there — undo: put
-the bound back to `LIMITS.timeMs` alone, drop the two tests for it, and keep
-Codex's case as a wish.
-**Supersedes:** 2026-11-19 — CORE-02 — Geometry, the lead's timing and the
-clock: one clock, image widths, a bounded scene length
-**Deferred:** none
-
-## 2026-12-25 — FEAT-10 — Stage 1 on FEAT-08 as it landed; waits in bulk
-**Decision:** Stage 1 stands on the contract as it landed on main, unchanged by
-it; and FEAT-08.A8 stands too, looked at again as its wish asked, because even
-the most waits a route can hold leave it a finite length, timed at once.
-**Rationale:** FEAT-08.6 asked for a second look when the first feature that
-waits lands. The orchestrator accepted A8 saying that no feature on main asks
-for waits in bulk. This one can: the route's own effect may be a ripple, and
-then every stop but the lead's start waits.
-
-- The most is 10,000 stops at the largest ripple (4000%), 16 s each: measured on
-  the composer, the lead takes 44.7 hours and is timed in about 0.1 s. At the
-  first size, 4 s each, it takes 11.4 hours; with no ripple, 4.4.
-- A length past 24 hours is no new thing: the limit holds the pauses an author
-  types and not the time spent moving, so a route could pass it already.
-- No wait comes near the 10 minutes FEAT-08 now caps each at, so the cap changes
-  nothing here. The four recordings are unchanged on the landed composer.
-- Codex's first reading, of 19da440, found nothing that would stop a landing and
-  one small point, two fields over 80 characters, now wrapped.
-
-Standards: house conventions (80 characters for Markdown).
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-25 — FEAT-10 — The owner reviews A1 to A7; the file list grows
-**Decision:** The owner accepts all seven of stage 1's assumptions as built, and
-the item's list of files gains the tests of the two markers files, because he
-was asked and chose so.
-**Rationale:** His answers by card in the chat "Questions walkthrough" on
-2026-12-25, word for word in the lane's
-`JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md`, sections 3, 6, 8 and 10.
-
-- A1 and A2, no effect at first and three joining later: "Accept all four
-  (Recommended)", on a card shared with FEAT-02.A4 and FEAT-09.A1.
-- A3, the wait's switch: "On (Recommended)". Not chosen: "Off".
-- A4 (R13), whether a first stop's ripple holds the lead: "No, not the first
-  (Recommended)"; the card said "the switch's wording must say so", and it does.
-  Not chosen: "Yes, hold it there too".
-- A6 (R14), the glow: "Yes, fade right out (Recommended)". Not chosen: "No,
-  leave it". The card called it a change; it was built the same night.
-- A7 (R15), the two tests: "Yes, add them (Recommended)". Not chosen: "No".
-- A5, markers set to never, with v3's extra half second dropped and no limit on
-  several effects' flashes together: "Accept all seven (Recommended)". The
-  option also said: "overlapping flashes could go above three a second for
-  viewers sensitive to flashing". Not chosen: "Accept, but limit flashes". Wish
-  FEAT-10.2 stays, for the accessibility work before v4.0.
-
-No code changes: each is as built.
-**Reviewed:** FEAT-10.A1, FEAT-10.A2, FEAT-10.A3, FEAT-10.A4, FEAT-10.A5,
-FEAT-10.A6, FEAT-10.A7
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-25 — FEAT-10 — A ripple now holds the lead
-**Decision:** `rippleWaits` is handed to the contract's member for a wait
-(`pauses`), so the lead stays at a rippling stop until its last ring has gone,
-in the preview, a video and the exported page alike; stage 1 has all its parts.
-**Rationale:** FEAT-08's member, taken in at b7edf5f, fits the feature's side as
-it was: a stop takes the longest of its own pause and the waits asked for it,
-and the player and the exported page's words time a route by one function. The
-type the feature kept for it gives way to the contract's `AddedRouteUntimed`.
-
-- A fourth scene records it, at a stop with no pause of its own: the lead is
-  there from the ring's start to 3,990 ms, and on its way by 4,500 ms. The
-  other three recordings are unchanged.
-- Still to come before the landing: the gate, Codex's review, and FEAT-08's
-  stage 1 on main.
-
-Standards: house conventions (a focused test for each new part); JSDoc rules 1
-and 2 (every export says why).
-**Supersedes:** none
 **Deferred:** none

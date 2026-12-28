@@ -86,3 +86,19 @@ Open question: None.
   and to SAVE_NOTICE ("A file saved in this preview may not open in a later
   preview."), "Keep it until v4.0 (Recommended)", 21 Dec 2026, moved here from
   Now.
+- 2026-12-28 — On this item's commit of pull request 312, 81215cc4, whose
+  message cannot be changed. Its `Verify:` line says "0 failures" and leaves out the
+  checker's warnings; the lines that track them are GATE-01.2, CORE-07.3,
+  TST-18.2 and GATE-07.2. It names claude-opus-5-6 without its effort: the app's
+  record of that chat showed xhigh at 12:58 on 27 Dec 2026; whether it was so at
+  the commit is not shown.
+- 2026-12-28 — Left out of the closing notes, and still in force: to CORE-21.A1
+  to A5, on a card of 21 assumptions, the owner answered by 00:25 UTC on 22 Dec
+  2026 "Accept all 21". He accepted them by number, unread (CORE-21's entry of
+  that date).
+- 2026-12-28 — The report of Codex's round 2 is not to be had, nor any limit it
+  named. Its approval survives in the message of the landing commit, 087fd190.
+  The orchestrator looked in the landing tool's reports in the clone
+  (.git/pm-skills/land), which has no CORE-21 folder, in the lane folder, and in
+  pull request 279's one comment, which holds no report; a search of the
+  repository's files finds none.

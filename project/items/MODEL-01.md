@@ -11,29 +11,21 @@ nothing.
 ## Acceptance criteria
 
 - [x] One line of `project/rules.md` changes and nothing else in that file: the
-  "Second model" line names `gpt-6.3-astra`, the model the policy names, in
-  place of the model it named before.
-- [ ] The writer commits it with its record and does not push.
-- [ ] The orchestrator runs `node tools/land.mjs check MODEL-01` and then
+  "Second model" line reads `codex gpt-6.3-astra max`, the model the policy
+  names in place of the one it named before, client and effort as before.
+- [x] The writer commits it with its record and does not push.
+- [x] The orchestrator runs `node tools/land.mjs check MODEL-01` and then
   `node tools/land.mjs land MODEL-01`, which pushes the branch, opens the pull
   request, has Codex read the close and stops for the owner. The rules file is
   his, so the tool does not land it.
-- [ ] The owner alone merges the pull request.
-- [ ] `node tools/check.mjs` and `--commit HEAD` give 0 failures.
+- [x] The owner alone merges the pull request.
+- [x] `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
 ## Now
 
-Updated: 2026-12-27
+Updated: 2026-12-28
 
-Next step: the orchestrator runs the landing tool's check and landing, which
-open the pull request and stop; then the owner alone merges it, or closes it
-unmerged. The four criteria left unticked are met by those steps and by the
-commit, and are ticked with their evidence after his merge.
-
-Which model checks what: the landing tool reads the "Second model" line in the
-checkout it runs from, so this item's own check, before the merge, runs on
-`gpt-6.3-astra` at max. Every other check runs on `gpt-6-astra` at max until the
-owner merges.
+Next step: None.
 
 Open question: None.
 
@@ -63,3 +55,21 @@ Open question: None.
   recorded: by card on 8 Dec 2026 he chose the value it held until now, "codex
   gpt-6-astra max" (REFRESH-512's entry of that date). The change replaces that
   choice, on the orchestrator's decision; his merge is his review of it.
+- 2026-12-28 — The first criterion is reworded, its meaning unchanged: it now
+  says the client and the effort, which the words of 27 Dec left out. It does
+  not spell out the earlier model's name, which the progress page's test reads
+  as a leak.
+- 2026-12-28 — The four criteria left are ticked. The commit: 13b475f8, of 27
+  Dec, 18:49, holds the change with its record, and was unpushed when the
+  orchestrator ran the tool (the lane's log, 18:56). The landing tool: `check`
+  ended with exit 0; `land` with 3, 3, then 4 at 18:55:37, having opened pull
+  request 316 and stopped for the owner. Codex gpt-6.3-astra at max, round 1 of
+  7, on 13b475f8: "Verdict: approve", "Floor: yes"; the merge commit says "not
+  yet read" because the tool stops before it writes that line. The merge: the
+  owner's own, 02:21 GMT on 28 Dec 2026, 12f52d61, its tree 77556bea the one
+  approved. The checker: at 12f52d61, in a clean copy, 0 failures and 14
+  warnings, with and without `--commit HEAD`. Read by the orchestrator, not by
+  the session writing this: that copy, and GitHub's tests, passed on 13b475f8
+  (runs 52155164486 and 52155170178) and on 12f52d61.
+- 2026-12-28 — The owner's word on it, by card on 27 Dec 2026: "Yes, I'll merge
+  it (Recommended)", told that it replaces his choice of 8 Dec.
