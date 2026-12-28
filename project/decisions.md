@@ -25,6 +25,135 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-28 — PLAN-10 — Codex's twenty-one points on the flashing plan
+**Decision:** Each of the twenty-one points Codex named when the flashing plan's
+record landed (ad25ba1) is mended, listed for CORE-24's first stage or tracked
+by a line, because the landing tool asks that each be written into the record.
+**Rationale:** From `LAND-plan-10-record-8.log` in the lane folder, "Named
+limits", each checked at source; numbered in its order.
+- Mended in `project/items/CORE-24.md`: 1, the video's speed bound; 4, what
+  `lessMotion` does to the camera; 10, whose the treatment of reversals is; 14,
+  the second measured case of FEAT-02.2; 19, the open question in its Now.
+- Mended in `project/items/FEAT-10.md`: 11, the day reveals joined the limit;
+  12, what the held stage 2 branch holds; 20, its next step in one paragraph;
+  21, its one long line.
+- Listed in CORE-24 under "What stage 1 must settle", none answered: 2, the way
+  back of CORE-24.A1, which cannot be used as written until stage 1 gives one
+  that works; 3, the camera; 5, a held picture and a change; 6, a held picture
+  and a press; 7, the flag; 8, the match up to 2×; 13, the proof's order.
+- By an entry below: 9, the three criteria; 15, the count of rings.
+- 16, how the plan was made. The log beside each report gives the model and the
+  effort, whatever the blind draft's own foot says: the draft and both reviews
+  ran on gpt-6-astra at max, on 27 Dec 2026, started at 12:53, 18:59 and 19:08.
+  That is before MODEL-01's merge, at 02:21 on 28 Dec. The effort of the
+  orchestrator's own draft (Claude Fable 5.2) is not shown, and the orchestrator
+  does not know its setting.
+- 17, the same sentence in `project/architecture.md`: CORE-24.2, widened.
+- 18, standards: "At the limit a sequence softens, never slows" leaves out
+  Nielsen's rule 1, visibility of system status, which CORE-24.A1 leaves unmet
+  until the author is told: CORE-24.1.
+- 21, the long one-line entries: PLAN-10.4, widened.
+Undo: none needed; corrections of fact.
+Standards: record-only; Nielsen rule 1 (not met yet, as above); house
+conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** CORE-24
+
+## 2026-12-28 — CORE-24 — The match holds for ordinary play up to double speed
+**Decision:** The criteria of FEAT-02, FEAT-08 and FEAT-10 that the preview, a
+video and an exported page match now say "in ordinary play up to double speed",
+because the owner's card on flashing keeps the match for that play.
+**Rationale:** His card of 27 Dec 2026, by 20:39 (section 17, fourth bullet, of
+the lane's JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md; the session
+writing this did not see the card): "Yes, protect those too (Recommended)". The
+file's summary says the card said "that ordinary play up to double speed still
+matches in preview, video and page". The label and the card's other words are in
+"Protected above double speed and after jumps". Nothing else in the three
+criteria changes, and none is ticked.
+Undo: the old words, if that exception goes.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-28 — FEAT-10 — Three rings replace version 3's count of four
+**Decision:** Of stage 1's entry, which gives the ripple version 3's shapes, the
+count of rings alone is replaced: three, not four, because the owner chose three
+by card and the entry that records it names nothing it supersedes.
+**Rationale:** His answer is in "Every ripple has three rings, in the same total
+time". All else in the entry superseded stands. The code draws four until stage
+1b lands.
+Undo: with that entry's.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** 2026-12-24 — FEAT-10 — Stage 1's ripple and glow built, not in
+use yet
+**Deferred:** none
+
+## 2026-12-28 — PLAN-10 — Fable's 70% also stands in the waiting entry
+**Decision:** Where the waiting entry says that nothing new starts once Fable
+alone passes 60%, the figure is 70% until 01:00 on 31 Dec 2026 and 60% again
+after it, because the owner raised it by card.
+**Rationale:** The card is in the entry below, "Fable's limit is 70% until the
+reset of 31 December"; a Supersedes line takes one heading, so each entry that
+gives the figure has its own. Of the entry superseded only that figure and its
+dates change: the hour rule and the stop at 85% stand, and so does "Whose the
+two usage limits are", which says where each limit came from and no more.
+Undo: his word.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** 2026-12-28 — PLAN-10 — The orchestrator waits inside the owner's
+turn
+**Deferred:** none
+
+## 2026-12-28 — PLAN-10 — Fable's limit is 70% until the reset of 31 December
+**Decision:** Until 01:00 on 31 Dec 2026 the orchestrator starts nothing new and
+asks the owner once Fable alone passes 70%, not 60%; after that reset it is 60%
+again, because the owner chose it by card.
+**Rationale:** His card of 28 Dec 2026, by 03:00, as it was written down
+(section 18 of the lane's JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md; the
+session writing this did not see the card): "Raise it to 70% (Recommended)", its
+text "Until Thursday's reset only. Work can carry on past 60%, and the full stop
+at 85% stays. Cost: less Fable left for your two other projects until then."
+(not chosen: "Keep it at 60%"; "Only the 85% stop").
+- Of the entry superseded only the figure of 60% and its dates change. The stop
+  at 85% of the week, and all else in it that is in force, stand.
+Undo: his word; by itself at the reset.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** 2026-12-25 — PLAN-10 — The owner says carry on; building stops
+at 85%
+**Deferred:** none
+
+## 2026-12-28 — PLAN-10 — The owner keeps the hour rule and accepts two others
+**Decision:** The hour rule stands, tonight too; the rule that a changed ground
+sends a grade A decision to Codex is accepted; and pull request 315 stands as
+merged, because the owner answered so by card.
+**Rationale:** Three of his four cards of 28 Dec 2026, by 03:00, as they were
+written down (section 18 of the lane's
+JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md; the session writing this did
+not see the cards). The fourth, Fable's limit, has two entries above.
+- Long pieces tonight: "No, keep the hour rule", its text "Cheapest. Cost: one
+  long piece could stop the work until morning, as happened for nearly 7 hours
+  last night." It was not the recommended option (not chosen: "Yes, just for
+  tonight (Recommended)"; "Yes, from now on"). What "The orchestrator waits
+  inside the owner's turn" says of the hour is unchanged.
+- Two of the orchestrator's working rules: "Accept both (Recommended)", its text
+  "Fewer slips like these two. Cost: an extra Codex read now and then, and more
+  handovers between writer chats." (not chosen: "Only the Codex re-read"; "Only
+  the writer limit"). It is his review of MODEL-01's "A changed ground sends a
+  grade A decision to Codex", and takes the place of "owner review pending"
+  there. The other rule, "A writer reads its own context after each part",
+  already carries his acceptance.
+- Pull request 315: "Let it stand (Recommended)", its text "Nothing changes; the
+  record already explains what happened. Cost: none, though it remains an
+  exception to the usual checks." (not chosen: "Stand, but not again"). It is
+  his review of "How pull request 315 reached main; lines paid", and takes the
+  place of "owner review pending" there.
+- Not put to him: the nineteen reworded check lines of "Open items' check lines
+  name the new second model", which still wait for his review.
+- PLAN-10.10 — retired — paid by this entry and the two above.
+Undo: his word.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-28 — PLAN-10 — The seventh slice's owed lines; LAND-01.3 paid
 **Decision:** What Codex named when the seventh record slice landed (a0a5f9b) is
 put right here or tracked by a line, and the landing tool's mend is taken as
@@ -1262,201 +1391,3 @@ item's stage 2, whichever lands first, as for FEAT-10's effects — undo: owe it
 before this item's stage 2 alone.
 **Supersedes:** none
 **Deferred:** FEAT-02, FEAT-08
-
-## 2026-12-25 — FEAT-09 — Stage 1 mended: a fade that stays smooth enlarged
-**Decision:** A soft edge is made of up to 32 fade strokes and one solid stroke,
-the fade's counted at the size a camera shows it, because 12 broke into rings
-when enlarged; it is called "Line edge"; and in the editor's preview alone it is
-never too thin to see.
-**Rationale:** A read-only review of f3052ff (the lane's `REVIEW-feat-09.md`)
-found no blocker. This entry amends the one below, which otherwise stands.
-
-- The rings. Tests hold every band to 2 pixels or a jump under 5 points, at
-  Graphics scale 1, 4 and 16 and at zoom 1, 2, 4 and 16. On a real canvas,
-  against a dark ground, the old rings were plain at Graphics scale 4 and zoom
-  4 and are gone. Known limit: faint bands at zoom 16 with an edge of 14.
-- The cost, drawn on a canvas on the owner's Mac, clean, then 12 strokes, then
-  32: 0.7, 1.8 and 1.9 ms at 1080p for 1,000 points; 1.6, 8.4 and 12.3 ms at
-  Graphics scale 4 for 10,000.
-- Where lines of 3 and 12 meet, at a plain join and a tight fork, reach 14 and
-  full softness on a dark ground: no brighter spot showed.
-
-The owner's answers of 25 December, labels he selected, written by the asking
-chat (the lane's `JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md`):
-- The name (R4): "Line edge (Recommended)". The word shown only; its card said
-  "Only the word you see changes; saved files are unaffected", which covers A4.
-- The word "edge", one of v3's that the architecture plan retires (its measure
-  M6, reported and no gate), once he was told so: "Keep it (Recommended)". The
-  word check must then allow it here: wish FEAT-09.4.
-- A thin edge in a small preview (R12): "Yes, preview only (Recommended)".
-- A1: "Accept all four (Recommended)". A2 and A3, as notes under "Not counted
-  by the tools": "Accept all seven (Recommended)". A5: "Accept all three
-  (Recommended)", on a card that described each.
-
-Proved since through FEAT-08's composer, in three recorded scenes at five
-moments each: every run of the edge is a run of its own route's line, at that
-line's own width, and is drawn before every route's line. A test reads this out
-of the recordings (`src/features/line-glow/scenes.test.ts`).
-
-Put right in the entry below: stage 1 adds one catalogue line, in
-`src/features/catalogue.ts`, in the commit that holds its recorded scenes; the
-line in `catalogue.editor.ts` is stage 2's, as is the proof in an exported
-page, which needs FEAT-08's stage 2.
-
-Standards: house conventions (a focused test for each regression; 120
-characters a line); JSDoc rules 1 and 2.
-**Assumption:** FEAT-09.A2 — the whole edge is one colour, where v3's glow took
-each stretch's — undo: group the strokes by colour too in
-`src/features/line-glow/model/lineGlow.ts`, and add the choice to its settings.
-**Assumption:** FEAT-09.A3 — a full glow is solid beside the line, which v3's
-never was, and is laid in the ordinary way, not with `lighter` — undo: change
-`fade` and the last stroke in `src/features/line-glow/draw/lineGlow.ts`.
-**Assumption:** FEAT-09.A4 — files keep the edge under `line-glow`, whatever it
-is called in the app — undo: change `id` in the model, free until a file is
-saved with one.
-**Assumption:** FEAT-09.A5 — "thick enough to see" is 1 CSS pixel each side, in
-the preview alone — undo: change `LEAST_BEYOND_CSS` in the drawing; no file and
-no video holds it.
-**Reviewed:** FEAT-09.A1, FEAT-09.A2, FEAT-09.A3, FEAT-09.A4, FEAT-09.A5
-**Supersedes:** 2026-12-24 — FEAT-09 — Stage 1: one edge, faded inside its own
-width
-**Deferred:** FEAT-09
-
-## 2026-12-25 — CORE-23 — The owner answers its plan's two questions
-**Decision:** The sentence beside Export HTML is to name every picture drawn on
-a head or a marker, once pages draw them, in place of the words the owner
-approved before; and stage 1 may change the extra files its plan names; because
-the owner answered so by card.
-**Rationale:** His cards of 25 Dec 2026, times local (GMT), each the label
-chosen, word for word as the orchestrator wrote them down (the lane's
-JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md, section 11; the session
-writing this did not see the cards). The questions are those of
-`PLAN-core-23-stage-1.md` in the lane folder, section 5.
-- By 19:16, to question 1, the sentence: "Yes, use that wording (Recommended)",
-  the words being "your whole background picture and every picture drawn on a
-  head or a marker, with any details stored inside them" (not chosen: "No, pages
-  keep drawing dots"). They replace "your whole background picture, with any
-  details stored inside it" in the sentence he approved on 23 Dec (CORE-10.A28),
-  from the stage that draws such pictures and not before. The rest of the
-  sentence stands.
-- By 19:18, to question 2, second of the six on the card "Six choices in the
-  plans", the extra files it needs: "Accept all six (Recommended)" (not chosen:
-  "Accept all but the limits"; "Change something"). The plan's question names
-  them: the panel file that says whether a project has a background, the
-  journeys' sample project, one test's comment, and the tests beside listed
-  files; its section 4 gives their paths. The stage's builder adds them to
-  criterion 6, quoting this.
-The item's file still asked whether CORE-23 belongs in Phase 8. He had answered
-that on 24 Dec, "Yes, after CORE-22 (Recommended)" (this date's entry "The owner
-answers PLAN-10.A1 to A5 and Q1 to Q3"); the question is cleared there. Of the
-entry superseded only that part of A28's sentence changes.
-Standards: record-only; house conventions, 80 characters.
-**Supersedes:** 2026-12-23 — CORE-10 — Stage 4, Codex round 1: the title box's
-language
-**Deferred:** CORE-23
-
-## 2026-12-25 — CORE-22 — The owner answers its plan's three questions
-**Decision:** For stage 1, Head colour goes under the More button; the arrow
-alone gets "Head turns" and "Head angle" now, and pictures get them once CORE-23
-draws them; and the first half may land before FEAT-08's stage 3; because the
-owner answered so by card.
-**Rationale:** His card of 25 Dec 2026, put up at about 03:05 and answered at
-about 09:15 (GMT), each the label chosen, word for word as the orchestrator
-wrote them down (the lane's JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md,
-section 11; the session writing this did not see the cards). The questions are
-those of `PLAN-core-22-stage-1.md` in the lane folder, section 5.
-- Question 1, what gives way for the More button: "Head colour goes under More
-  (Recommended)" (not chosen: "Dash goes under More"; "Raise the limit to 16").
-  So this item keeps to criterion 5's fifteen controls; FEAT-01 raises the limit
-  (its entry of this date).
-- Question 2, which heads turn: "Arrow now, pictures later (Recommended)" (not
-  chosen: "Every head but the dot"; "None until CORE-23").
-- Question 3, whether part A may land before FEAT-08's stage 3: "Yes, first half
-  early (Recommended)" (not chosen: "No, keep the order"). It changes the words
-  "it merges after FEAT-08's stage 3" in criterion 7, which then hold for the
-  second half alone. The stage's builder rewords them, quoting this.
-The item's file still asked whether CORE-22 belongs in Phase 8. He had answered
-that on 24 Dec, "Yes, include it (Recommended)" (this date's entry "The owner
-answers PLAN-10.A1 to A5 and Q1 to Q3"); the question is cleared there.
-Standards: record-only; house conventions, 80 characters.
-**Supersedes:** none
-**Deferred:** CORE-22, CORE-23
-
-## 2026-12-25 — FEAT-01 — The owner answers its plan's three questions
-**Decision:** "Add feature" counts among a new route's controls, and the limit
-becomes 16; from stage 2, deleting a route that a camera follows asks first, and
-no other delete does; and the item's paths name the tests beside its files;
-because the owner answered so by card.
-**Rationale:** His cards of 25 Dec 2026, times local (GMT), each the label
-chosen, word for word as the orchestrator wrote them down (the lane's
-JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md, section 11; the session
-writing this did not see the cards). The questions are those of
-`PLAN-feat-01-stages-1-2.md` in the lane folder, section 5.
-- At about 09:15, to question 1, whether "Add feature" counts: "Count it, limit
-  becomes 16 (Recommended)" (not chosen: "Don't count it"; "Move another control
-  first"). It changes measure M5 of the architecture plan, "at most 15"
-  (`reviews/v4-architecture-plan-2026-11-18.md`, §10).
-- By 19:15, to question 2, deleting a route a camera follows: "Ask, from stage 2
-  (Recommended)", the card saying "Only when a camera follows the route." (not
-  chosen: "Ask, from stage 3"; "Never ask"). A change to CORE-07.A25, by which a
-  delete asks nothing first and which he had accepted on 24 Dec: in this one
-  case it asks; every other delete still asks nothing. Criterion 5 asks for it
-  already.
-- By 19:18, to question 3, first of the six on the card "Six choices in the
-  plans", that its paths name the tests beside its files: "Accept all six
-  (Recommended)" (not chosen: "Accept all but the limits"; "Change something").
-The builder of each stage makes the edits these need, quoting this: the limit in
-the plan and its measure (stage 1), and the item's list of paths.
-Of the entry superseded only A25 changes, and in that one case.
-Standards: record-only; house conventions, 80 characters.
-**Supersedes:** 2026-12-24 — CORE-08 — The owner strikes stage 5 and reviews
-CORE-08.A29 to A35 and CORE-07.A23 to A29
-**Deferred:** FEAT-01
-
-## 2026-12-25 — FEAT-05 — The owner answers its plan's two questions
-**Decision:** Places in a finish area are worked out once, for the standard wide
-video, 1920 by 1080, with the picture not zoomed; and an area's outline shows on
-the map while editing, with the small edits to two shared editor files that
-needs; because the owner answered so by card.
-**Rationale:** His cards of 25 Dec 2026, times local (GMT), each the label
-chosen, word for word as the orchestrator wrote them down (the lane's
-JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md, section 11; the session
-writing this did not see the cards). The questions are those of
-`PLAN-feat-05-stage-1.md` in the lane folder, section 5.
-- By 19:15, to question 1, the shape finish places are worked out for: "Standard
-  wide video (Recommended)", the card saying "1920 by 1080, picture not zoomed.
-  Places never move." (not chosen: "The project's own size and zoom"). The hint
-  says that dots may touch otherwise.
-- By 19:17, to question 2, on a card shared with FEAT-07, an area's outline on
-  the map while editing: "Yes, as version 3 did (Recommended)" (not chosen:
-  "No"). It comes with small edits to two shared editor files outside the item's
-  list, which the plan names: `src/features/catalogue.editor.ts` and
-  `src/editor/shell/previewLogic.ts`. The stage's builder adds them to criterion
-  4, quoting this.
-Standards: record-only; house conventions, 80 characters.
-**Supersedes:** none
-**Deferred:** FEAT-05
-
-## 2026-12-25 — FEAT-07 — The owner answers its plan's two questions
-**Decision:** A crowd area always moves with its stop, saved as a distance from
-it; and its outline shows on the map while editing, with the small edits to two
-shared editor files that needs; because the owner answered so by card.
-**Rationale:** His cards of 25 Dec 2026, times local (GMT), each the label
-chosen, word for word as the orchestrator wrote them down (the lane's
-JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md, section 11; the session
-writing this did not see the cards). The questions are those of
-`PLAN-feat-07-stage-1.md` in the lane folder, section 5.
-- By 19:15, to question 1, whether a crowd area moves with its stop: "Yes,
-  always (Recommended)", the card saying "Saved as a distance from the stop."
-  (not chosen: "Same as highlighted areas"). So the two kinds of area differ: a
-  highlighted area follows its stop only until it is placed by hand (his answer
-  on FEAT-02.A1, the same file, section 3).
-- By 19:17, to question 2, on a card shared with FEAT-05, an area's outline on
-  the map while editing: "Yes, as version 3 did (Recommended)" (not chosen:
-  "No"). The two files are `src/features/catalogue.editor.ts` and
-  `src/editor/shell/previewLogic.ts`. The plan asks for it here only if FEAT-05
-  has made none; then this stage's builder adds them to criterion 3, quoting
-  this.
-Standards: record-only; house conventions, 80 characters.
-**Supersedes:** none
-**Deferred:** FEAT-07

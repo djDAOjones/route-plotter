@@ -26,13 +26,13 @@ and pulse.
   exported page, as v3 did (BeaconRenderer.js:965); a video never changes with
   its author's computer. FEAT-08 hands the wish in.
 - [ ] Stage 1b: every ripple has three rings, at every size, in the total time
-  it has today. The two recorded fast cases (500% at 2×, the default 1000% at 4×)
-  fail before and pass after; every legal size at every speed the transport
+  it has today. The two recorded fast cases (500% at 2×, the default 1000% at
+  4×) fail before and pass after; every legal size at every speed the transport
   accepts, both ways, gives at most three flashes in a real second, one ripple
   played straight through with the view fixed; the ripple's wait and the scene's
   end do not change. It changes only src/features/arrival-effects/**.
 - [ ] The preview, a video and an exported page show the same effect at the
-  same moment.
+  same moment, in ordinary play up to double speed.
 - [ ] It changes only these paths: src/features/arrival-effects/**; one line
   each in `src/features/catalogue.ts` and `src/features/catalogue.editor.ts`,
   the lists of what the app holds; and
@@ -65,15 +65,16 @@ Updated: 2026-12-28
 Next step: stage 1b, three rings in the same total time, for every ripple: the
 owner's answer of 27 Dec. `rippleMs` works the time out from the count of rings
 today, so the two are parted first.
-
-Then stage 2, built on the branch feat-10/stage-2 and held: it takes main's tree
-as stage 1 landed it, plus its own changes. No screen adds an effect before
+Then stage 2, built on the branch feat-10/stage-2 and held. Its tip, bdc34213,
+took in stage 1 at 19da4401, before it landed, so it lacks what stage 1 landed
+with (2a9a6bb2), the change to `src/core/timing/sceneLength.ts` for one; and it
+is older than stage 1b. No screen adds an effect before
 stage 3, which waits for FEAT-08's stage 3 and for unfinished work: the flash
 bound fails when played faster. Four flashes in a real second: a 500% ripple at
 2× on an exported page, the default 1000% at 4× in the preview (wish FEAT-10.4,
 FEAT-10.A11). The owner, 26 Dec: that is fixed first, before FEAT-08's stage 2,
-and effects that overlap come under one limit shared with areas and reveals
-(CORE-24).
+and effects that overlap come under one limit shared with areas. Reveals joined
+that limit by his answer of 27 Dec (CORE-24).
 
 Open question: None.
 

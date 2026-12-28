@@ -24,7 +24,8 @@ settings.
 - [ ] Every shape can be made and changed by keyboard and by number fields as
   well as by drawing (WCAG 2.1.1, 2.5.7).
 - [ ] An area is drawn beneath the lines, follows the picture under the camera,
-  and shows alike in the preview, a video and an exported page.
+  and, in ordinary play up to double speed, shows alike in the preview, a video
+  and an exported page.
 - [ ] Its pull request has a `## What to try` section for the owner; whatever
   screen or control it adds is covered by its own entries in `tests/a11y/` and
   `project/a11y/coverage.json`, shared files where it may add beyond its own

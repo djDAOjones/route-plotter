@@ -23,10 +23,10 @@ validated flash analyser is used here.
   crossing a pixel again by the camera's motion.
 - [ ] Areas and effects, with the whole frame as one place: the recorded area
   cases (stops 0.05 widths apart, no pauses, "at arrival", fades of 100 ms: five
-  in a second, nine at 2×) and effects at close stops give at most three. A
-  scene with nothing added, one area alone and one effect alone draw as before.
-  A fade of 0 ms in a hand-written project obeys. A changed setting changes the
-  answer at the next frame.
+  in a second, nine at 2×; at 0.08 apart, three and six) and effects at close
+  stops give at most three. A scene with nothing added, one area alone and one
+  effect alone draw as before. A fade of 0 ms in a hand-written project obeys. A
+  changed setting changes the answer at the next frame.
 - [ ] Reveals, with places on the screen: the recorded case (a lead going by
   turns between two places 0.15 widths apart, 14 stops, 1 width a second: four
   in a second, seven at 2×) gives at most three; one pass of the lead draws as
@@ -35,14 +35,15 @@ validated flash analyser is used here.
   keep the limit. They are built in memory, so none waits for FEAT-08.
 - [ ] At the limit a sequence softens: the lead's timing, the stops and the
   scene's length do not change (the owner, 27 Dec).
-- [ ] Above 2×, and after a drag, a jump or a reversal, the picture is held or
-  shown without added features, and a reveal keeps the cover it had, never the
-  whole picture (the owner, 27 Dec). The transport's whole accepted range, 0.1
+- [ ] Above 2×, and after a drag or a jump, the picture is held or shown without
+  added features, and a reveal keeps the cover it had, never the whole picture
+  (the owner, 27 Dec). A reversal is treated so too, by the orchestrator, for
+  stage 1 to settle. The transport's whole accepted range, 0.1
   to 16 in both directions, is tested, with seeks, drags, reversals, repeated
   pause and resume, and changes of mode.
 - [ ] The preview, a video and an exported page show the same thing at the same
-  moment in ordinary play up to 2×. The page cannot be set faster; a video's
-  timestamps never run faster than the scene's time times the top speed.
+  moment in ordinary play up to 2×. The page cannot be set faster; a second of
+  video never covers more of the scene's time than the top speed allows.
 - [ ] A test fails when a feature is left out of the pass, when the camera's
   transform is, and when the rule above 2× is removed.
 - [ ] A browser test on real canvases shows that the features were drawn; the
@@ -98,8 +99,9 @@ exported page's fastest. The contract settles the rest:
   drawing through the camera, since holding a moving shape's strength does not
   by itself keep a place covered.
 - The still form: areas, effects and reveals are not drawn as usual, while the
-  route, the picture and the camera are. It is not `lessMotion`, which also
-  moves the camera. Once entered it is held for at least one real second.
+  route, the picture and the camera are. It is not `lessMotion`, under which the
+  camera gives its still view of the whole picture. Once entered it is held for
+  at least one real second.
 - One allowance at presentation: entering and leaving the still form, seeks
   while paused, changes of direction (not every backward step) and the scheduled
   exposures are charged to one rolling allowance, kept from the frames actually
@@ -116,6 +118,34 @@ exported page's fastest. The contract settles the rest:
 - Still open: where in the composer the pass belongs; whether the reveal's model
   can see where the lead was; how pop, grow, pulse and the reveal's forms give
   their stretches; the cost on a long scene.
+- Design questions Codex named when this plan landed (ad25ba1), none answered
+  here:
+  - Holding against redrawing: a changed setting must show at the next frame,
+    yet the last picture may be held. Recovery is given only after scrubbing, so
+    an edit, an undo or a redo refused while paused has no redraw promised (this
+    file, criteria and "What stage 1 must settle").
+  - The preview's held picture against `drawNow()`, which promises that a
+    pointer press never tests a frame older than the store
+    (`src/editor/shell/previewLogic.ts`, about lines 294 to 298).
+  - The fourth input as a flag: two earlier reveal covers may need different
+    kept masks at the same destination with the same flag (this file, "A
+    suppressed reveal" and "The brief's mandate").
+  - "Added features" are not drawn while the camera is kept, though the
+    catalogue lists the camera as an added feature (`src/features/catalogue.ts`,
+    about lines 78 to 85).
+  - The match up to 2× against two differences that exist already: a shared
+    page's viewer who asks for less motion, and the least width of an area's
+    edge in the preview alone (`project/decisions.md`, "One shared limit on
+    flashing joins Phase 8 as CORE-24", and FEAT-02's "Stage 1 closes", 26 Dec).
+  - The order of the proof against FEAT-10's stage 2 and FEAT-03's stage 2: both
+    bring forms the rule must count, and FEAT-03's test of the exported frame
+    itself waits for FEAT-08's stage 2, which waits for this item's stage 5
+    (this file, "Stages" and "Still open").
+  - CORE-24.A1's way back goes in a circle: it holds this item's last stage
+    until the author can be told, the telling needs FEAT-08's stage 3, and
+    FEAT-08's stage 2, before it, waits for this item's stage 5
+    (`project/items/FEAT-08.md`, "Stages" and "Now"). So that undo cannot be
+    used as written until stage 1 gives one that works.
 - The abstraction plan's §16.1, all eleven questions. Areas, effects and reveals
   are the consumers to compare.
 
@@ -126,7 +156,9 @@ Updated: 2026-12-28
 Next step: stage 1, the contract, on paper and by counterexample tests; then
 Codex's third round. FEAT-10's stage 1b is built first of the code.
 
-Open question: None.
+Open question: seven design questions stand, listed under "What stage 1 must
+settle" with what is still open there; stage 1's contract answers them, and none
+is answered yet.
 
 ## Context and sources
 
