@@ -19,7 +19,9 @@ import { OFFER_WORDS } from '../recovery/offerLogic';
 import { holdForVisit } from '../shell/held';
 import { Help } from '../shell/Help';
 import { createStore } from '../store/store';
+import { HOLD_MS } from '../kit/announce';
 import { About, Privacy } from './About';
+import { tellLateVersion } from './heard';
 import { keepVersion, VERSION_LIMIT_MS, type PageVersion } from './version';
 import { ABOUT_WORDS, PRIVACY_WORDS, versionWords } from './words';
 
@@ -197,6 +199,76 @@ describe('About, as it draws', () => {
       expect(attributes).toContain('rel="noopener noreferrer"');
       expect(words).toMatch(/\(opens in a new tab\)$/);
     }
+  });
+});
+
+describe('a version answer that comes while Help is open, as it is heard', () => {
+  /** A live region that keeps every text written to it, a timer run by hand, and a page whose answer is held. */
+  function open(built = OPEN) {
+    const written: (string | null)[] = [];
+    const live: string[] = [];
+    const timers: { callback: () => void; ms: number }[] = [];
+    const region = {
+      setAttribute: (_: 'aria-live', value: string) => { live.push(value); },
+      get textContent() { return written.at(-1) ?? ''; },
+      set textContent(text: string | null) { written.push(text); },
+    };
+    let answer: (record: unknown) => void = nothing;
+    let fail: (why: Error) => void = nothing;
+    const version = keepVersion(built, () => new Promise((resolve, reject) => { answer = resolve; fail = reject; }));
+    const tell = () => tellLateVersion(version, region, (callback, ms) => timers.push({ callback, ms }));
+    const settled = () => new Promise((resolve) => { setTimeout(resolve, 0); });
+    return { written, live, timers, version, tell, settled,
+      answer: (record: unknown) => { answer(record); }, fail: () => { fail(new Error('offline')); } };
+  }
+
+  it('has an empty polite status region to be told in, drawn while the answer is awaited and once it is in', () => {
+    const region = /<div role="status" aria-live="polite" class="cds--visually-hidden"><\/div>/g;
+    expect(about({ version: null, commit: OPEN, waiting: true }).match(region)).toHaveLength(1);
+    expect(about({ version: null, commit: OPEN }).match(region)).toHaveLength(1);
+  });
+
+  it.each([
+    ['the failure', (page: ReturnType<typeof open>) => { page.fail(); }, /Its version number is not known: .*redo\.$/],
+    ['another build’s record', (page: ReturnType<typeof open>) => { page.answer({ ...RECORD, source: NEWER }); },
+      /Its version number is not known: .*redo\.$/],
+    ['the number', (page: ReturnType<typeof open>) => { page.answer(RECORD); },
+      /^Version 4\.0\.0-preview\.67, build d349671\.$/],
+  ])('says %s whole, once, politely, and nothing before it', async (_, end, words) => {
+    const page = open();
+    page.tell();
+    await page.settled();
+    expect(page.written).toEqual([]);
+    end(page);
+    await page.settled();
+    expect(page.written).toEqual([versionWords(page.version.read())]); // the very words About shows
+    expect(page.written[0]).toMatch(words);
+    expect(page.live).toEqual(['polite']);
+    expect(page.timers.map(({ ms }) => ms)).toEqual([HOLD_MS]);
+    page.timers[0]?.callback();
+    expect(page.written.slice(1)).toEqual(['']); // empty again, so that the words are not read twice for long
+  });
+
+  it('says nothing of an answer that came before Help opened, nor of a page that knows no build', async () => {
+    const early = open();
+    early.fail();
+    await early.settled();
+    early.tell();
+    await early.settled();
+    expect(early.written).toEqual([]);
+    const unknown = open('');
+    unknown.tell();
+    await unknown.settled();
+    expect(unknown.written).toEqual([]);
+  });
+
+  it('says nothing once Help has closed', async () => {
+    const page = open();
+    page.tell()();
+    page.fail();
+    await page.settled();
+    expect(page.version.read()).toEqual({ version: null, commit: OPEN });
+    expect(page.written).toEqual([]);
   });
 });
 
