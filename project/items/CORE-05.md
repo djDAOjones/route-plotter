@@ -79,7 +79,7 @@ Open question: None.
 - 2026-11-25 — Close's words (brief 100). Codex's review of the close (gpt-6-astra, on `611a535..32f2b91`, changes needed, words only) answered in the decision entry, this file's Now and the trajectory. Criterion 8's UI-07 and DEL-05 half, by D232 (the orchestrator's ruling, standing unless the owner objects; the session notes' FINDING-99-ui07-del05.md): read at source, neither has anything to read. UI-07 is a layout review that never ran (it waits on the owner's word, and no layout-review file is in `reviews/`); DEL-05, v3's dead tooltip code, was merged into REFACTOR-01 by MERGE-01's stock take (2026-11-18) and the port plan ports none of it as code. UI-07's aim goes to CORE-12 by a new wish line.
 - 2026-12-27 — The open question on D222, whether one real press of Cmd or Ctrl+O
   in Chrome on the published page opens the file chooser, is answered yes by the
-  owner's own report, typed on 27 Dec 2026, 09:56: "command + O does open the
-  file opener". He had been asked to press Cmd+O once in Chrome on the published
-  page. His reply names no browser, page or preview number. The question leaves
-  Now.
+  owner's own report, typed on 27 Dec 2026, 09:56: "command + O does open
+  the file opener". He had been asked to press Cmd+O once in Chrome on the
+  published page. His reply names no browser, page or preview number. The
+  question leaves Now.

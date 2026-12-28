@@ -23,17 +23,16 @@ pull request is closed and finish. Authors see nothing.
 - [x] It changes only `tools/land.mjs` and the record. The pull request says
   that the file then differs from the one pm-skills 5.1.8 installed, so that the
   next refresh keeps the mend or drops it by decision.
-- [ ] It is prepared as a pull request, checked by Codex read-only as
+- [x] It is prepared as a pull request, checked by Codex read-only as
   `project/model-policy.md` says and green in CI, and the owner alone merges it.
   It is never landed by the tool, whose floor leaves `tools/` to him.
-- [ ] `node tools/check.mjs` and `--commit HEAD` give 0 failures.
+- [x] `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
 ## Now
 
-Updated: 2026-12-27
+Updated: 2026-12-28
 
-Next step: None; the owner has merged the pull request. The two criteria left
-unticked are to be ticked with their evidence (LAND-01.4).
+Next step: None.
 
 Open question: None.
 
@@ -60,3 +59,9 @@ Open question: None.
   merge commit). Asked by card whether he would, he typed under Other: "I will
   but step me through". Not verified: the mend against GitHub's real refusal,
   which no landing has met since (LAND-01.3).
+- 2026-12-28 — The two criteria left are ticked. The pull request: 313, its head
+  f87d6994. Codex gpt-6-astra at max read it, "Verdict: approve", "Floor: yes"
+  (`LAND-land-01-2.log` in the lane folder); GitHub's `test-and-build` passed on
+  it twice, as the orchestrator read there; the owner alone merged it, 12:42 on
+  27 Dec. The checker: `node tools/check.mjs --commit f87d6994` gives 0
+  failures, run again this day. LAND-01.3 stays open.

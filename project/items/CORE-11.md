@@ -18,7 +18,8 @@ The brief's decided foundations keep "previewable redacted diagnostics" for best
 - [ ] Help shows the version of the page that is open (wish PUB-01.2), not of a
   newer one published since; and the privacy notice can be read without opening
   a project.
-- [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
+- [ ] The item's gate is green in CI, Codex (gpt-6.3-astra) has reviewed it
+  read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
 ## Stages
 
