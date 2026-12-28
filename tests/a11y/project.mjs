@@ -8954,12 +8954,12 @@ const PROJECT = {
       },
     },
     {
-      // CORE-11 stage 2, 2.1.1: the Save chord tried in Help's first opening with nothing changed since the last save,
-      // on a page of its own. A save let through only in the first opening of an unchanged project fails here and not
-      // in `save-by-keyboard` above, which enters a width before its first opening and makes its try with nothing
-      // changed in a later one. It cannot be a visit of that journey: in front of the others it would take from
-      // them Help's first opening after an edit, and the first save after Help's first closure. The set-up is that
-      // journey's own saves, in its order, each made to give a file; how each is said and named is checked there.
+      // CORE-11 stage 2, 2.1.1: the Save chord tried inside Help on a page of its own, first in Help's first opening
+      // with nothing changed since the last save, then in its second with an edit unsaved. A save let through in one
+      // of those alone fails here and not in `save-by-keyboard` above, which enters a width before its first opening
+      // and makes its try with nothing changed in a later one. It cannot be a visit of that journey: in front of the
+      // others it would take from them Help's first opening after an edit, and the first save after Help's first
+      // closure. The set-up is that journey's own saves, in its order; how each file is named is checked there.
       name: 'save-by-keyboard-unchanged',
       method: 'keyboard',
       rows: ['2.1.1'],
@@ -8967,6 +8967,26 @@ const PROJECT = {
         await open('pen-drawn');
         const wrong = [];
         const width = page.locator('#export-width');
+        // Every text any status region shows from now on, Help's own (About's) with the shell's, which `hear` watches
+        // alone. A history, because a region clears its words after 2 s and a file can take longer to read.
+        await page.evaluate((s) => {
+          window.__regionsHeard = [];
+          new MutationObserver((changes) => {
+            const regions = new Set();
+            for (const node of changes.flatMap(({ target, addedNodes }) => [target, ...addedNodes])) {
+              const el = node instanceof Element ? node : node.parentElement;
+              const within = el?.closest(s);
+              if (within) regions.add(within);
+              for (const region of el === node ? el.querySelectorAll(s) : []) regions.add(region);
+            }
+            for (const region of regions) {
+              const words = region.textContent;
+              if (words) window.__regionsHeard.push({ words, inHelp: !!region.closest('[role=dialog]') });
+            }
+          }).observe(document.body, { childList: true, characterData: true, subtree: true });
+        }, STATUS);
+        const heard = () => page.evaluate(() => window.__regionsHeard);
+        const savedSince = async (from) => (await heard()).slice(from).filter(({ words }) => words === SAVED);
         let json = null;
         // Save's button last, so focus has left the Width field, with 800 entered, before the last save is made.
         for (const [how, sel, key, typed] of [
@@ -8978,40 +8998,63 @@ const PROJECT = {
         ]) {
           await page.locator(sel).focus();
           if (typed) await typeOver(page, 'export-width', typed);
+          const from = (await heard()).length;
           const { buffer } = await saveDownload(page, () => page.keyboard.press(key));
           json = buffer ? await savedProjectJson(buffer) : null;
           if (!json) wrong.push(`before Help was opened, ${how} downloaded no file with a project.json in it`);
-          if (!(await saysSaved(page))) wrong.push(`before Help was opened, ${how}: "${SAVED}" was never said`);
+          if (!(await heardAt(async () => (await savedSince(from)).map(({ words }) => words), SAVED, 6000))) {
+            wrong.push(`before Help was opened, ${how}: "${SAVED}" was never said`);
+          }
           await quiet(page);
         }
         let held;
         try { held = JSON.parse(json)?.scene?.settings?.export?.width; } catch { held = 'in no JSON that parses'; }
         if (held !== 800) wrong.push(`the last save before Help holds the width ${JSON.stringify(held)}, not 800`);
-        const heard = await hear(page);
-        const first = "in Help's first opening, nothing changed since the last save,";
-        const unchanged = await width.inputValue();
-        if (unchanged !== '800') wrong.push(`before Help's first opening the Width field read ${unchanged}, not 800`);
-        const strays = countDownloads(page);
-        const atFirst = (await heard()).length;
-        await page.locator(HELP).click();
-        if (!(await helpDialog(page).waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false))) {
-          wrong.push('Help did not open the first time, nothing changed since the last save');
-        } else {
+        for (const [nth, state, entered] of [
+          ['first', 'nothing changed since the last save', '800'],
+          ['second', 'an edit unsaved', '640'],
+        ]) {
+          const when = `in Help's ${nth} opening, ${state},`;
+          if (nth === 'second') {
+            await typeOver(page, 'export-width', entered);
+            await page.keyboard.press('Enter');
+          }
+          const shown = await width.inputValue();
+          if (shown !== entered) {
+            wrong.push(`before Help's ${nth} opening the Width field read ${shown}, not ${entered}`);
+          }
+          const strays = countDownloads(page);
+          const atOpen = (await heard()).length;
+          await page.locator(HELP).focus();
+          await page.keyboard.press('Enter');
+          if (!(await helpDialog(page).waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false))) {
+            wrong.push(`Help did not open the ${nth} time, ${state}`);
+            break;
+          }
+          // The chord goes where focus is, so the try is inside Help only once focus is.
+          const inside = await page.waitForFunction(() => !!document.activeElement?.closest('[role=dialog]'), null,
+            { timeout: 2000 }).then(() => true, () => false);
+          if (!inside) wrong.push(`${when} focus was not inside Help when the chord was pressed`);
+          if (!(await helpDialog(page).locator(STATUS).count())) {
+            wrong.push(`${when} Help held no status region of its own to watch`);
+          }
           const { name, taken } = await saveDownload(page, () => page.keyboard.press(SAVE_KEY), 1500);
-          if (name) wrong.push(`${first} the chord downloaded "${name}"`);
-          if (taken !== true) wrong.push(`${first} the chord was not taken`);
+          if (name) wrong.push(`${when} the chord downloaded "${name}"`);
+          if (taken !== true) wrong.push(`${when} the chord was not taken`);
           await page.keyboard.press('Escape');
-          if (!(await backOnHelp(page))) wrong.push(`${first} Escape did not close Help with focus back on "Help"`);
+          if (!(await backOnHelp(page))) wrong.push(`${when} Escape did not close Help with focus back on "Help"`);
           // Waited for, so a save only held back until Help closed is caught too.
           await downloadArrives(strays, 1500);
-          if (strays.length) wrong.push(`${first} the chord started ${strays.length} downloads, not 0`);
-          if (!(await quiet(page))) wrong.push(`${first} the chord left the status region speaking after Help closed`);
-          const said = (await heard()).slice(atFirst).filter((words) => words === SAVED).length;
-          if (said) wrong.push(`${first} the chord had the status region say "${SAVED}"`);
+          if (strays.length) wrong.push(`${when} the chord started ${strays.length} downloads, not 0`);
+          if (!(await quiet(page))) wrong.push(`${when} the chord left the status region speaking after Help closed`);
+          for (const { inHelp } of await savedSince(atOpen)) {
+            wrong.push(`${when} the chord had ${inHelp ? 'Help\'s own' : 'the'} status region say "${SAVED}"`);
+          }
         }
         record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ')
-          : `${first} the chord was taken and saved nothing: no download, then or in the 1.5 s after Escape, `
-            + `"${SAVED}" not said, and Escape put focus back on "Help"`);
+          : 'in Help\'s first opening, nothing changed since the last save, and in its second, an edit unsaved, the '
+            + 'chord was taken and saved nothing: no download, then or in the 1.5 s after Escape, '
+            + `"${SAVED}" not said in the shell's status region or Help's own, and Escape put focus back on "Help"`);
       },
     },
     {
