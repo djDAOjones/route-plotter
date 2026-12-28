@@ -123,7 +123,7 @@ describe('which version is open, in words', () => {
   it('gives the build alone otherwise, why, and what to do', () => {
     const words = versionWords({ version: null, commit: OPEN });
     expect(words).toMatch(/^This is build d349671\. Its version number is not known: your browser may be showing an /);
-    expect(words).toMatch(/When you have finished working, .*reload the page to check\. /);
+    expect(words).toMatch(/When you have finished working, .*reload the page to check the version\. /);
   });
 
   // Save's chord runs nothing while Help is open, so "save, then reload" followed from here by keyboard lost work.
@@ -134,6 +134,7 @@ describe('which version is open, in words', () => {
     expect(steps).not.toContain(-1);
     expect(steps).toEqual([...steps].sort((a, b) => a - b));
     expect(words.slice(0, steps[0])).not.toMatch(/\bsave your\b|\breload\b/i);
+    expect(words.slice(0, steps[0])).not.toMatch(/\bsav(e|ing)\b/i); // however a save is worded: none before the close
     expect(words).toContain('The Save project shortcut does nothing while Help is open.');
   });
 
@@ -163,7 +164,7 @@ describe('which version is open, in words', () => {
     expect(advice).toMatch(new RegExp('^This is build d349671\\. .*\\. When you have finished working, ' +
       'close Help\\. The Save project shortcut does nothing while Help is open\\. Save your project and export ' +
       'anything you need\\. Once you have confirmed that the files contain your latest changes, reload the page to ' +
-      'check\\. $'));
+      'check the version\\. $'));
     expect(lost).toContain(`page title and language you set for ${HTML_WORDS.button}`);
     expect(lost).toContain('does not keep, including'); // the video format and the single-key switch go back too
     expect(lost).toMatch(/the steps you could undo or redo\.$/);
@@ -202,7 +203,7 @@ describe('the page’s version, held', () => {
     expect(versionWords(version.read())).not.toMatch(/reload/);
     await new Promise((resolve) => { setTimeout(resolve, 0); });
     expect(version.read()).toEqual({ version: null, commit: OPEN });
-    expect(versionWords(version.read())).toMatch(/reload the page to check\. /);
+    expect(versionWords(version.read())).toMatch(/reload the page to check the version\. /);
     expect(told).toHaveBeenCalledTimes(1);
   });
 
@@ -340,6 +341,8 @@ describe('Privacy, as it draws', () => {
     const kept = copyWords();
     for (const way of ['discard it there', 'clear the browser’s data', 'open another project in the same tab',
       'the browser may also remove it', 'close Help and use Save project']) expect(kept).toContain(way);
+    // As a whole sentence: the same words after "do not" would hold the phrase above and say the opposite.
+    expect(kept.split(/(?<=\.) /)).toContain('To keep your work, close Help and use Save project.');
   });
 
   it('says that an earlier project’s copy stays when a write of the next one’s is refused, as it does', async () => {

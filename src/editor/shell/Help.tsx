@@ -42,7 +42,7 @@ export function switchHelp(mac: boolean): string {
   const list = `${named.slice(0, -1).join(', ')} and ${named[named.length - 1] ?? ''}`;
   return (
     `Turned off, ${list} do nothing. Space, Home, End, Delete, Backspace, Open project, Save project, Undo, Redo, ` +
-    'Duplicate and Select all keep working.'
+    'Duplicate and Select all keep working. Close Help to use these shortcuts.'
   );
 }
 

@@ -3094,7 +3094,7 @@ const helpOpen = (checked) => [
   '        - row "Nudge the selected points Left arrow Right arrow Up arrow Down arrow"',
   '        - row "Nudge them further Shift+Left arrow Shift+Right arrow Shift+Up arrow Shift+Down arrow"',
   `    - switch "Single-key shortcuts"${checked ? ' [checked]' : ''}`,
-  '    - paragraph: Turned off, K, J, L, <, >, comma, full stop and ? do nothing. Space, Home, End, Delete, Backspace, Open project, Save project, Undo, Redo, Duplicate and Select all keep working.',
+  '    - paragraph: Turned off, K, J, L, <, >, comma, full stop and ? do nothing. Space, Home, End, Delete, Backspace, Open project, Save project, Undo, Redo, Duplicate and Select all keep working. Close Help to use these shortcuts.',
   ...helpSections().map((l) => `    ${l}`),
 ].join('\n');
 // The processes the shell presents (CONF03): none. A process is a series of steps toward a goal inside the app; the

@@ -30,9 +30,9 @@ export function versionWords({ version, commit, waiting }: PageVersion): string 
     ? `This is ${build}. Its version number is not known: your browser may be showing an older copy of the page, or ` +
       'the connection may have failed. When you have finished working, close Help. The Save project shortcut does ' +
       'nothing while Help is open. Save your project and export anything you need. Once you have confirmed that the ' +
-      'files contain your latest changes, reload the page to check. A reload closes your project, and clears what a ' +
-      `saved project does not keep, including the page title and language you set for ${HTML_WORDS.button}, and the ` +
-      'steps you could undo or redo.'
+      'files contain your latest changes, reload the page to check the version. A reload closes your project, and ' +
+      'clears what a saved project does not keep, including the page title and language you set for ' +
+      `${HTML_WORDS.button}, and the steps you could undo or redo.`
     : `Version ${version}, ${build}.`;
 }
 
