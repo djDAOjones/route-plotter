@@ -6957,3 +6957,31 @@ and the departure; both are above. Standards: Nielsen 1 and 9, the departure
 named; house conventions, 80 characters.
 **Supersedes:** none
 **Deferred:** CORE-10
+
+## 2026-12-25 — FEAT-10 — The catalogue's line and the recorded scenes
+**Decision:** The app now holds the arrival effects, by one line in
+`src/features/catalogue.ts`, with three recorded scenes in the same commit;
+nothing in the editor adds them yet, and a ripple's wait still waits for its
+member of FEAT-08's contract.
+**Rationale:** Built on FEAT-08's composer and scenes test, taken in at 521184f,
+which refuses scenes whose feature the catalogue lacks, and was seen to.
+
+- The scenes (`src/features/arrival-effects/scenes.ts`): a ripple round a stop
+  on the walk, a glow at its last stop, a ripple on a branch. Each names moments
+  counted from the lead's arrival, so a recorded frame falls inside each
+  effect's window whatever the scene's length (the item's fifth criterion;
+  wishes CORE-04.16 and INTAKE.21). The effects' calls were read in every frame,
+  against the times and sizes worked out by hand.
+- Both ripples have their wait switched off, so that applying the wait changes
+  no recording. The scene of a ripple holding the lead comes with it.
+- A glow's opacities are written in thousandths. A screen has 256 steps, so
+  nothing looks different, and a recording no longer hangs on a sum's last bit.
+- The wait's proof gains a join and the walk's last stop.
+- The determinism guard (`src/core/model/purity.test.ts`) had failed since
+  e668787, unseen, as only narrow runs were made: it takes a field renamed while
+  it is unpacked for a global. A false alarm; the line is written without it.
+
+Standards: house conventions (a focused test for each new part); JSDoc rules 1
+and 2 (every export says why).
+**Supersedes:** none
+**Deferred:** none
