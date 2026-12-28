@@ -166,8 +166,8 @@ Open question: None.
   by him is recorded, and completes "Accept, I'll look in preview 51
   (Recommended)" (A4 and A18).
 - 2026-12-28 — On this item's commit of pull request 312, 113af4bd, whose
-  message cannot be changed. Its `Verify:` line says "0 failures" and leaves out the
-  checker's warnings; the lines that track them are GATE-01.2, CORE-07.3,
+  message cannot be changed. Its `Verify:` line says "0 failures" and leaves out
+  the checker's warnings; the lines that track them are GATE-01.2, CORE-07.3,
   TST-18.2 and GATE-07.2. It names claude-opus-5-6 without its effort: the app's
   record of that chat showed xhigh at 12:58 on 27 Dec 2026; whether it was so at
   the commit is not shown.
