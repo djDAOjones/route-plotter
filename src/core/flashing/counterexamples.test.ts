@@ -159,6 +159,25 @@ function inScene(probe: number, frames: readonly Drawn[]): readonly Sample[] {
   );
 }
 
+/**
+ * Every place on the screen that can see something different: each edge an element is painted with, and the middle of
+ * each gap between two of them. No edge lies inside a gap, so all of it sees the same, and beyond the outer edges
+ * nothing is seen. A count at these places is therefore a count at all of them, for the frames given.
+ */
+function everyPlace(frames: readonly Drawn[]): readonly number[] {
+  const painted = frames.flatMap(({ left, right, cameraX }) => [left - cameraX, right - cameraX]);
+  const edges = [...new Set(painted)].sort((a, b) => a - b);
+  return edges.flatMap((edge, index) => {
+    const next = edges[index + 1];
+    return next === undefined ? [edge] : [edge, (edge + next) / 2];
+  });
+}
+
+/** The worst count at any place on the screen, not only at the probes a test names. */
+function worstAnywhere(frames: readonly Drawn[]): Count {
+  return worst(Object.fromEntries(everyPlace(frames).map((place) => [String(place), onScreen(place, frames)])));
+}
+
 /** A frame every 20 ms, from 0 to 1,000: a closed second. */
 const FRAMES = Array.from({ length: 51 }, (_, index) => index * 20);
 
@@ -198,17 +217,43 @@ describe('one shape moving within one place', () => {
     expect(worst({ probe })).toEqual({ beginnings: 4, endings: 4 });
   });
 
-  it('is three when, from its second crossing to its third, it stays spread over the ground it has covered', () => {
-    const spread = frames.map((frame) =>
+  it('is three at 50, but five at 71, when it jumps to its whole spread and back', () => {
+    const jumped = frames.map((frame) =>
       frame.atMs >= 280 && frame.atMs < 540 ? { ...frame, left: 12, right: 88 } : frame,
     );
-    const probe = onScreen(50, spread);
+    const probe = onScreen(50, jumped);
     expectCrossings(probe, [
       [80, 140],
       [280, 540],
       [680, 740],
     ]);
     expect(worst({ probe })).toEqual({ beginnings: 3, endings: 3 });
+
+    // The jump itself is seen by the places the shape was not over: safe at the probe is not safe beside it.
+    expectCrossings(onScreen(71, jumped), [
+      [160, 200],
+      [220, 260],
+      [280, 540],
+      [560, 600],
+      [620, 660],
+    ]);
+    expect(worstAnywhere(jumped)).toEqual({ beginnings: 5, endings: 5 });
+  });
+
+  it('is three at every place when, from its first turn to its third, it stays spread to where it turned', () => {
+    const spread = frames.map((frame) => (frame.atMs >= 200 && frame.atMs < 600 ? { ...frame, right: 88 } : frame));
+    expectCrossings(onScreen(50, spread), [
+      [80, 140],
+      [280, 540],
+      [680, 740],
+    ]);
+    expectCrossings(onScreen(71, spread), [
+      [160, 200],
+      [220, 600],
+      [620, 660],
+    ]);
+    expect(worstAnywhere(frames)).toEqual({ beginnings: 4, endings: 4 });
+    expect(worstAnywhere(spread)).toEqual({ beginnings: 3, endings: 3 });
   });
 });
 
@@ -264,7 +309,7 @@ describe('a narrow edge carried across a probe by the camera', () => {
     }),
   );
 
-  it("is one beginning and no ending in the scene's own coordinates, and four of each on the screen", () => {
+  it('is one beginning and no ending in scene coordinates, and four of each on the screen', () => {
     expect(worst({ probe: inScene(50, frames) })).toEqual({ beginnings: 1, endings: 0 });
 
     const probe = onScreen(50, frames);
@@ -277,7 +322,7 @@ describe('a narrow edge carried across a probe by the camera', () => {
     expect(worst({ probe })).toEqual({ beginnings: 4, endings: 4 });
   });
 
-  it('is three when, from its second crossing to its third, it is widened by as far as the camera travels', () => {
+  it('is three at 50, but six at 38 and four at 44, when it is widened in the scene and the camera moves on', () => {
     const widened = frames.map((frame) => (frame.atMs >= 300 && frame.atMs < 520 ? { ...frame, left: 19 } : frame));
     const probe = onScreen(50, widened);
     expectCrossings(probe, [
@@ -286,6 +331,46 @@ describe('a narrow edge carried across a probe by the camera', () => {
       [700, 720],
     ]);
     expect(worst({ probe })).toEqual({ beginnings: 3, endings: 3 });
+
+    // The new left side is fixed in the scene, so the camera carries it across these places as it did the edge.
+    expectCrossings(onScreen(38, widened), [
+      [140, 160],
+      [260, 280],
+      [300, 380],
+      [440, 520],
+      [540, 560],
+      [660, 680],
+    ]);
+    expectCrossings(onScreen(44, widened), [
+      [120, 140],
+      [280, 400],
+      [420, 540],
+      [680, 700],
+    ]);
+    expect(worstAnywhere(widened)).toEqual({ beginnings: 6, endings: 6 });
+  });
+
+  it('is three at every place when, from its first turn to its third, its left side is held on the screen', () => {
+    const widened = frames.map((frame) =>
+      frame.atMs >= 200 && frame.atMs < 600 ? { ...frame, left: 19 + frame.cameraX } : frame,
+    );
+    expectCrossings(onScreen(50, widened), [
+      [100, 120],
+      [300, 520],
+      [700, 720],
+    ]);
+    expectCrossings(onScreen(38, widened), [
+      [140, 160],
+      [260, 560],
+      [660, 680],
+    ]);
+    expectCrossings(onScreen(44, widened), [
+      [120, 140],
+      [280, 540],
+      [680, 700],
+    ]);
+    expect(worstAnywhere(frames)).toEqual({ beginnings: 4, endings: 4 });
+    expect(worstAnywhere(widened)).toEqual({ beginnings: 3, endings: 3 });
   });
 });
 
@@ -335,14 +420,37 @@ describe('the edges of the count', () => {
     expect(events).toEqual({ beginnings: [100], endings: [400] });
   });
 
-  it('keeps places apart: three at one and three at another in the same second are three', () => {
-    const later = three.map(([fromMs, toMs]): Crossing => [fromMs + 100, toMs + 100]);
-    expect(worst({ here: pulses(three), there: pulses(later) })).toEqual({ beginnings: 3, endings: 3 });
+  it('keeps places apart: three at each of two in one second are three, and a fourth at either is four', () => {
+    const here: readonly Crossing[] = [
+      [100, 150],
+      [400, 450],
+      [700, 750],
+    ];
+    const there: readonly Crossing[] = [
+      [250, 300],
+      [550, 600],
+      [850, 900],
+    ];
+    const fourth: Crossing = [1000, 1050];
+
+    // One second holds all six, so a count that put the two places together would say six.
+    const together = eventsOf(pulses([...here, ...there]));
+    expect(within(together.beginnings, 100, SECOND_MS)).toBe(6);
+    expect(within(together.endings, 100, SECOND_MS)).toBe(6);
+    expect(worst({ here: pulses(here), there: pulses(there) })).toEqual({ beginnings: 3, endings: 3 });
+
+    // The fourth is found at either place, whichever of the two is counted first.
+    const fourHere = pulses([...here, fourth]);
+    const fourThere = pulses([...there, fourth]);
+    expect(worst({ here: fourHere, there: pulses(there) })).toEqual({ beginnings: 4, endings: 4 });
+    expect(worst({ there: pulses(there), here: fourHere })).toEqual({ beginnings: 4, endings: 4 });
+    expect(worst({ here: pulses(here), there: fourThere })).toEqual({ beginnings: 4, endings: 4 });
+    expect(worst({ there: fourThere, here: pulses(here) })).toEqual({ beginnings: 4, endings: 4 });
   });
 
   it('gives the same answer when the samples are shuffled and repeated', () => {
-    const inOrder = pulses(four);
-    const twice = [...inOrder, ...inOrder];
+    const once = pulses(four);
+    const twice = [...once, ...once];
     fc.assert(
       fc.property(fc.shuffledSubarray(twice, { minLength: twice.length }), (shuffled) => {
         expect(worst({ probe: shuffled })).toEqual({ beginnings: 4, endings: 4 });
@@ -507,6 +615,9 @@ describe('one painted second at double speed', () => {
   // tick before. The clock here is a list, not the transport, so these are arithmetic and not proof of what is
   // painted. NEITHER CASE ESTABLISHES THE FINAL WINDOW: each shows only that 2,200 ms of the scene is too short a one.
   const SPEED = 2;
+  // The pulse is 200 ms of the scene because the paints are that far apart where the second opens. The first rise is at
+  // offset 5 and the first paint after it shows offset 200: a 195 ms pulse ends just as that paint is made, and one of
+  // 100 ms is over by offset 105, so with either the first beginning would never be seen.
   const PULSE_MS = 200;
   const TOO_SHORT_MS = 2200;
 
