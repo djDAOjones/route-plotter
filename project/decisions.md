@@ -729,6 +729,17 @@ Export HTML's own sentence, imported, so one promise is written once.
   inside Help until the first Escape, where the first visit fails with "with
   Help open the chord downloaded"; and Save dead for one second after an Escape
   that follows an attempt inside Help, which the third visit catches.
+- The third landing read's named limits (4f0f1eb1) each have a home: a wish that
+  stood already; one extended, CORE-11.19, CORE-11.24 or CORE-11.39; a new one,
+  CORE-11.56 to CORE-11.63; or this entry. That the test of the advice to reload
+  calls the serializer, and cannot see the chord held back in the real dialog,
+  is answered by the mend's journey `save-by-keyboard`. Drawing, choosing
+  pictures, a video's export, the browser's own Save window and GitHub's real
+  pages, for which a stand-in answers, are outside the journey
+  `help-about-and-privacy` by design. This is the thirteenth live entry, so it
+  is outside the ten read at a session's start; `project/items/CORE-11.md`
+  points to it. The evidence on PDFs in `project/a11y/coverage.json` now names
+  Help's two links.
 - Outstanding after the mend: the gate on the new close's tree, CI, the
   landing's review again and the published page.
 - The announcement, the sentence and the two phrases were read against
