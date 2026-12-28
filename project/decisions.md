@@ -133,9 +133,9 @@ Undo: none needed; the review is listed, not given.
 Standards: record-only; house conventions, 80 characters.
 **Assumption:** PLAN-10.A6 — the progress page's leak test was opened and built
 in Phase 8 as PROG-04, at Routine build, on the owner's word of 24 Dec for the
-phase and no word of his on this item — undo: revert af3d515, take PROG-04 out
-of Phase 8's list by a new PLAN-10 entry, and file its wish, MODEL-01.1, again
-under a new ID.
+phase and no word of his on this item — undo: what shipped stays (af3d515, its
+history and its tests); if the owner rejects the choice, a new PLAN-10 entry
+corrects the phase's list and says where PROG-04 belongs.
 **Supersedes:** none
 **Deferred:** none
 

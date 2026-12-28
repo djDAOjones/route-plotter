@@ -29,7 +29,7 @@ see every v4 item.
 
 Updated: 2026-12-28
 
-Next step: None. The item is shipped.
+Next step: None.
 
 Open question: None.
 
