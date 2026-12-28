@@ -86,8 +86,8 @@ Tick a stage in the commit that lands it on main.
 What follows is the settled design, not yet built. It was made from three
 readers' drafts on the code, the orchestrator's decisions, Codex's blind draft
 and four plan reviews, and the owner's answers of 27 and 28 Dec. The proof
-belongs to stages 2 to 5: no test holds these clauses yet. The clauses on
-counting, the fourth cue and the window (C, F and W) are being added. The list
+belongs to stages 2 to 5; a counterexample test holds part of a clause now only
+where the clause says `Held by:`. The clauses run C, F, W, P and O. The list
 of questions below stays until every question is mapped to a clause.
 
 **Counting**
@@ -148,6 +148,126 @@ of questions below stays until every question is mapped to a clause.
   effects. Rests on: `src/features/highlighted-areas/model/areas.ts`, 94 to 99;
   `src/features/arrival-effects/model/arrivalEffects.ts`, 142 to 146. To prove:
   stage 3; reveals, stage 4.
+
+**The fourth cue**
+
+- F1. Softening comes first, within one element only, and is then fixed: a
+  ripple's joined rings are drawn as one swelling disc, and an element is held
+  lit rather than falling and rising again. Elements at different spots are
+  never joined: that shows a later point early. The lead, the stops, the camera,
+  the route and the scene's length never move. Author sees: rings as one disc,
+  or a cue held lit. Held by, in part: the adjustments chosen by hand in
+  `src/core/flashing/counterexamples.test.ts`. To prove: stages 2 to 4.
+- F2. Step one, the owner's decision. A cue is an area's whole showing, one
+  effect at one stop (its joined rings or softened swells included) or one
+  opening of a reveal. One that, softened, would still be a fourth beginning or
+  ending within one window (W1), at any place it touches, is left out, whole:
+  never early, never moved, never cut short. Author sees: a fourth quick cue
+  missing, not late. To prove: stages 2 to 4.
+- F3. Cues are admitted in the order of their authored first light; ties go by
+  the project's own order of scenes, features and elements, a stored key carried
+  with each cue, never the order a list arrives in. Later cues are counted
+  without the ones left out. The result is counted again, whole, in each
+  direction drawn: four fade-ins that end together begin weakening together in
+  reverse. Held by, for the need to count again: two adjustments in the same
+  test file, safe at one place and not beside it. To prove: stage 2, with
+  shuffled input.
+- F4. Four areas set to show always, or until arrival, in one part of the
+  picture are four beginnings at once. The owner chose: "the first three show,
+  the rest are left out with a note, and a reveal that would be unsafe stays
+  covered". First means F3's order. One area alone draws as before, unless the
+  camera carries its edges across one place a fourth time. To prove: stage 3;
+  with the camera, stage 4.
+- F5. The rule yields, with the timetable, a report of each cue left out: which
+  stop, which element and why. The silence accepted under CORE-24.A1 covers
+  softening only. Author sees: a note saying which stop and why, due when
+  authors can first meet such a project. To prove: stage 2; the note, FEAT-08's
+  stage 2. Open: the note's design, for the owner, by then.
+- F6. A reveal is one element whose drawing is replaced as a whole, never added
+  to. It starts with nothing uncovered. After each admitted opening it draws
+  those admitted so far, as softened, and from then on the cover as it then was,
+  kept in the scene. That is what "stays covered" draws; with none admitted, the
+  whole background is covered. A cover kept on the screen instead would show
+  places the lead has not reached. Rests on: `src/player/compose.ts`, 588. To
+  prove: stage 4.
+- F7. The camera carries a kept cover's edges across places for as long as it
+  stays. So each further opening is counted in the whole drawing to the scene's
+  end, the change into the kept cover included, in both directions drawn. What
+  cannot be proved is refused; the drawing already checked stays, with nothing
+  rolled back. Every form is frozen when kept: the moving head, the growing
+  introduction and the trail, growth included. A later opening never shows a
+  refused stretch. Rests on: `reveal.ts` at d1772747, 128 to 143. To prove:
+  stage 4.
+- F8. Nothing uncovered is safe only while the mask is drawn; without it the
+  whole background shows, and a drawing that throws can mark a shared mask. So
+  each element's mask work is isolated and failed work discarded; where no safe
+  picture can be made, a checked one is held or the output stops, in the preview
+  and the exports alike. Rests on: `src/player/compose.ts`, 442 to 446, 556 to
+  565 and 583 to 603. To prove: stage 4. Open: how it is built, for stage 2.
+- F9. The cost. An opening that would pass one place a fourth time is lost.
+  Where the camera sways, one can also be refused for its kept edge, though a
+  later opening would have replaced it. In the recorded case (14 stops by turns,
+  150 ms legs, 2×) a kept edge sways about 9 pixels at 1920 and one point has
+  five beginnings in 2,000 scene ms (arithmetic, not drawn), so the reveal may
+  never open. Stage 4 may admit several openings together, counted whole, to
+  lose fewer. Author sees: a reveal that can stay covered for a whole scene;
+  this part alone awaits the owner's review. To prove: stage 4. Open: the owner.
+  (CORE-24.A3)
+- F10. Why the pass is safe and ends. (i) It admits cues as counted; not shown:
+  that each form lists its events rightly (C9). (ii) Events are counted by
+  element, so removing a cue adds none to another; not shown: the same for the
+  visible picture, where an area can hide a reveal's moving edge. Only strengths
+  measured apart, with timing and camera fixed, are independent, and the
+  whole-drawing check needs no more. (iii) The empty drawing passes, the list is
+  finite and each admission keeps the whole within three and three; not shown:
+  that each check ends, so splitting (C4) has a stated bound and a cue
+  unresolved there is refused. (iv) A reveal only takes a drawing counted to the
+  scene's end; not shown: that it ever opens. To prove: stages 2 and 4. Open:
+  the bound, for stage 2.
+- F11. (v) Also not shown: that the count stands for what is seen where one
+  element is drawn over another; the window (W1); recovery (F12). The proof is
+  of counted events and does not by itself establish the whole WCAG criterion on
+  flashes (2.3.2).
+- F12. Recovery after a jump. Four areas lit seconds apart can return together,
+  four beginnings even after an empty second, and go together, four endings. So
+  features are restored and removed in stages, each picture between counted as
+  presented and each change charged, until the last is restored or refused. A
+  new seek starts again from the picture then shown and never refills the
+  rolling allowance. A press during play only pauses; a pending Move keeps its
+  own handling; a press while paused on a picture between is taken only if the
+  geometry shown is current and safe. Author sees: features returning in steps;
+  now and then, a refused press. Rests on: `src/editor/canvas/dom.ts`, 133 to
+  139 and 434 to 457. To prove: stage 5.
+- F13. Step two, "later", is not built by these stages and not proved. A cue
+  left out by step one would show whole at the first moment with room, never
+  early and at most 3 seconds of timeline late, the owner's figure; if later
+  still, or unable to finish inside the scene, it is left out with a note. A
+  delayed opening is dark until its shifted start. One timetable serves every
+  speed up to 2×. Open: its design, after these stages, with Codex's blind draft
+  and up to three reviews.
+
+**The window**
+
+- W1. The window is an obligation, not yet a figure: all the scene's time whose
+  rises or falls can be painted within one closed real second at up to 2×. It
+  runs to the last picture painted in that second from as far back as such a
+  change can have begun; in today's preview, where a paint shows the tick
+  before, that is two pictures before the first. Rests on:
+  `src/player/transport/transport.ts`, 181 to 184;
+  `src/editor/shell/previewLogic.ts`, 54 to 57. To prove: stage 2, by hand-run
+  clock tests of rises and of falls; each output, stage 5. Open: the figure, and
+  whether advancing and painting are brought together, for stage 2. (CORE-24.A4)
+- W2. Three clock cases at 2× show 2,200 scene ms to be too small: four rises in
+  a painted second that covers 2,220; four, 749 apart, in one of 2,300; and four
+  falls begun across 2,520. With every tick painted in order, the careful bound
+  for this preview is 2,600; advancing and painting together would give 2,400.
+  All are arithmetic from the drawing order; none establishes the window. Held
+  by, for the need alone: one painted second at 2× by two clocks, in the same
+  test file. To prove: as W1.
+- W3. A peak no picture shows can hide where a fall starts. So a rise or a fall
+  is charged for the whole interval in which the strength could be growing or
+  weakening, continuations included. To prove: stage 2. Open: charging a moving
+  shape for the whole time its footprint could cross a place, for stage 4.
 
 **Presentation**
 
