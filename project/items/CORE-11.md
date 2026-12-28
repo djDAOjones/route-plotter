@@ -38,7 +38,7 @@ Updated: 2026-12-28
 Next step: stage 3, Report a bug: preview, copy, download, from the branch
 core-11/drafts, with CORE-11.5's correction to criterion 3 and the points on the
 shared journey, CORE-11.12 to CORE-11.22, CORE-11.25, CORE-11.38 and CORE-11.39.
-Its assumptions are A6 to A9; the next free one is A15.
+Its assumptions are A6 to A9; the next free one is A18.
 
 Open question: None.
 
@@ -94,9 +94,16 @@ Open question: None.
   show.
 - 2026-12-28 — The owner's answers, by card: to CORE-11.A10, "Accept, and add
   the case (Recommended)"; to CORE-11.A11 and A12, "Accept both (Recommended)".
-  This replaces the note above that none is recorded. CORE-11.A13 and A14 await
-  his review. The next free assumption is CORE-11.A15, not the A3 that stage 1's
+  This replaces the note above that none is recorded. To CORE-11.A14, later the
+  same day: "Accept both (Recommended)". CORE-11.A13, A15, A16 and A17 await his
+  review. The next free assumption is CORE-11.A18, not the A3 that stage 1's
   note of 24 Dec gives.
+- 2026-12-28 — The landing's third review stopped 4f0f1eb1 on one point: Help
+  said to save and then reload, while the Save shortcut does nothing with Help
+  open, so work could be lost. Mended in 345ca474, eb63e31b and ba1c10a5: Help's
+  words now have it closed first (CORE-11.A15 to A17). The tenth read found that
+  the mend clears the blocker. Still to come: the gate, a new close, CI, the
+  landing's review again and the published page.
 - 2026-12-28 — The two landing reviews' named limits, one by one. R1 is the
   review of round 1 (28 limits), R2 of round 2 (26), each numbered in its own
   order. TRACKED: a wish line that stood already. MENDED: gone since 8e6a22e.

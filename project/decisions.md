@@ -597,9 +597,75 @@ Export HTML's own sentence, imported, so one promise is written once.
   a real tab closed; storage the browser clears; video export; the links' live
   destinations; CI; and the published page, its console and the version it shows
   included.
-- Outstanding as this is written: the gate on the close's tree, CI, the
-  landing's own review and the published page. The close commit carries the
-  gate's result.
+- Outstanding when the stage was closed (4f0f1eb1): the gate on the close's
+  tree, CI, the landing's own review and the published page. The close commit
+  carries the gate's result.
+- The landing's third review (28 Dec 2026, `tools/land.mjs`, round 3 of 7, on
+  4f0f1eb1) said revise, on one blocking finding. About's advice said to save
+  and then reload, but while Help is open the Save chord is taken and runs
+  nothing (`src/editor/shell/dispatch.ts` 185 to 187), and nothing says so. A
+  keyboard user who followed the advice from inside Help, when the browser had
+  also refused its recovery copy, could reload and lose work.
+- Three ways were weighed. Let Save run while Help is open: it changes a landed
+  rule of the shortcuts and a landed journey. Keep the rule and say that nothing
+  was saved: it needs new words and plumbing in the shell. Change the advice so
+  that following it is safe: chosen, as the smallest and inside this stage.
+  Codex checked the choice before any writer started (`decisions-b27`, round 2):
+  it agreed and gave the words, adding the step of confirming the files, since a
+  save can be cancelled, be refused, or miss an edit made while an earlier save
+  ran.
+- The mend changes three pieces of words, and no rule of the shortcuts
+  (345ca474, eb63e31b; nielsen 5, error prevention). About's advice
+  (`words.ts`). Was: "When you have finished working, save your project and
+  export anything you need, then reload the page to check." Now: "When you have
+  finished working, close Help. The Save project shortcut does nothing while
+  Help is open. Save your project and export anything you need. Once you have
+  confirmed that the files contain your latest changes, reload the page to check
+  the version." The notice (`words.ts`). Was: "To keep your work, use Save
+  project." Now: "To keep your work, close Help and use Save project." The
+  description of Help's switch (`switchHelp` in `src/editor/shell/Help.tsx`).
+  Was: its words ended "Duplicate and Select all keep working." Now: the same
+  words, then "Close Help to use these shortcuts."
+- Its tests. Unit: the order close, save, confirm, reload; no instruction to
+  save before the one to close; the notice's whole sentence; the switch's words.
+  The journey `help-about-and-privacy`: both late answers that fail show the
+  shortcut sentence, written out in the journey. The journey `save-by-keyboard`
+  (as ba1c10a5 leaves it): with Help open the chord is taken and downloads
+  nothing; after Escape it saves. It does this twice: after a fresh width of
+  640, with the chord first tried inside Help, and of 960, with Help only opened
+  and closed. Each saved record is parsed, its width compared as a number and
+  the whole record compared with the 800 save's; there is exactly one download;
+  and "Project saved" is heard after its own press.
+- The orchestrator ran, on tree b43c154a (head ba1c10a5), the build, which exits
+  0, and the journeys `help-about-and-privacy`, `reading-and-focus-order` and
+  `save-by-keyboard`, which pass. It planted faults in the built page and put
+  each back. The shortcut sentence removed: the first journey fails on its
+  assertion. A dialog once open counted as open for ever: the keyboard journey
+  fails, with no file, no words and 0 downloads in both passes. One press
+  starting two downloads: it fails, "started 2 downloads, not exactly 1". Saves
+  made silent once Help has been open: it fails, "never said".
+- NOT caught: "Project saved" said twice for one save, at once or 400 ms later,
+  passes. The same words said again reach the journey's listener as one, so its
+  "said once" check cannot see a repeat; the record's next commit files the
+  wish. Not planted in the built page, only replayed by the writer against a
+  stub page: a stale snapshot, a fractional width and malformed JSON.
+- The writers' checks on each of the three commits: 3,454 unit tests pass;
+  typecheck, lint, boundaries and deadcode exit 0; `node tools/check.mjs` gives
+  0 failures and 14 warnings.
+- The tenth read (28 Dec 2026, `core-11-s2` round 10 of 14, 345ca474 over
+  4f0f1eb1) found nothing that would stop a landing: the mend clears the
+  blocker. It replayed the dispatcher, the saver, recovery and the project file
+  in memory. With Help open the key is taken and no save attempted; with Help
+  closed the project is saved, and reopens with the edit; a cancelled Save
+  window or a refused field leaves no file, and the edit still marked unsaved.
+  It found no other instruction inside Help that sends a reader to save and
+  reload unsafely. Of its eight further points, six are answered by eb63e31b and
+  ba1c10a5, which it did not read, and two go to the record: the wish above, and
+  CORE-11.A10 below.
+- What the tenth read did not run: the build, the unit suite, the journeys, the
+  gate or the landing tool.
+- Outstanding after the mend: the gate on the new close's tree, CI, the
+  landing's review again and the published page.
 - The announcement, the sentence and the two phrases were read against
   `UI-STANDARDS.md` ("System status", "Robust") and the digests, from the
   changes and not in a browser: nothing was found that falls short. The notice's
@@ -629,7 +695,10 @@ last paragraph: "Accept, and add the case (Recommended)": "One plain sentence is
 added before Codex's next check, so that check covers it too. Cost: a small
 change now, and a slightly longer notice." To CORE-11.A11 and A12: "Accept both
 (Recommended)": "The orchestrator's recommendation. The words stand as shown. No
-cost." A13 and A14 await his review.
+cost." To CORE-11.A14, by 12:32: "Accept both (Recommended)": "The
+orchestrator's recommendation and Codex's. The words stand. No cost; the stage
+is landing now with them." Of this stage's assumptions A3 to A5, A10, A11, A12
+and A14 are reviewed; A13, A15, A16 and A17 await his review.
 **Assumption:** CORE-11.A3 — the notice adds that a copy of the work is kept in
 this browser, and each way it can go. The words he accepted called this "a thing
 v3 never did"; v3 did it, and its privacy words did not say so — undo: its last
@@ -662,12 +731,14 @@ work, use Save project. On a shared computer, anyone who uses this browser after
 you may be able to open a copy it has kept." Changed because a browser can
 refuse to save, or to delete pictures' data, and a copy open in another tab is
 not listed. Accepted by the owner on 28 Dec 2026 with the sentence on a page
-that closes added (3c44b471); two phrases changed after that (CORE-11.A14) —
-undo: the first draft in `words.ts`, untrue in those cases. No decision on
-`main` is superseded: A10 as the close at 300c3f17 had it was pushed on the
-branch and never reached `main`. This entry keeps it: that first draft is the
-one above, and the wording it chose is the one above without the sentence
-3c44b471 added and with the two phrases CORE-11.A14 gives as "Was".
+that closes added (3c44b471); two phrases changed after that (CORE-11.A14), and
+then one sentence, "To keep your work, use Save project.", which the "Now" above
+still gives as he was shown it (CORE-11.A16 has today's) — undo: the first draft
+in `words.ts`, untrue in those cases, with CORE-11.A16's sentence in place of
+its own. No decision on `main` is superseded: A10 as the close at 300c3f17 had
+it was pushed on the branch and never reached `main`. This entry keeps it: that
+first draft is the one above, and the wording it chose is the one above without
+the sentence 3c44b471 added and with the two phrases CORE-11.A14 gives as "Was".
 **Assumption:** CORE-11.A11 — while the version is awaited, About shows the
 build alone, "This is build …". First draft: the words for a version not known,
 with "or not finished" and the advice to reload. Changed because nothing is
@@ -682,8 +753,11 @@ and clears what a saved project does not keep, including the page title and
 language you set for Export HTML, and the steps you could undo or redo." Changed
 because a saved project does not hold an exported page's title and language, nor
 the steps, so the first advice could lose them. Accepted by the owner on 28 Dec
-2026, at 3c44b471, and unchanged since; a later change to the sentence goes back
-to him — undo: the first draft in `words.ts`.
+2026, at 3c44b471, in the words given here as "Now". Their first sentence
+changed after that, and goes back to him as CORE-11.A15; the rest is unchanged —
+undo: other accurate words of the owner's that still tell the reader to close
+Help before saving and to confirm the files before reloading, not the first
+draft.
 **Assumption:** CORE-11.A13 — every late end of the wait for the version,
 whether found, not found or timed out, is announced politely in Help's own
 status region. First draft: the version not found alone. The landing's first
@@ -703,12 +777,32 @@ available. After you discard a session or a newer copy replaces it, data from
 its pictures may remain in this browser if the browser refuses to delete it."
 Changed because Codex's eighth read ran the code and showed that the old phrases
 promised more than the browser keeps: a tab only listing the sessions hides them
-from another for a moment, and a refused Discard leaves the whole session —
-undo: other accurate words of the owner's choosing, not the two phrases as they
-were.
+from another for a moment, and a refused Discard leaves the whole session.
+Accepted by the owner on 28 Dec 2026 — undo: other accurate words of the owner's
+choosing, not the two phrases as they were.
+**Assumption:** CORE-11.A15 — About's advice, when the version cannot be found,
+has Help closed before the save and the files confirmed before the reload. Its
+first sentence, as the owner accepted it (CORE-11.A12), became: "When you have
+finished working, close Help. The Save project shortcut does nothing while Help
+is open. Save your project and export anything you need. Once you have confirmed
+that the files contain your latest changes, reload the page to check the
+version." Changed because following the old words from inside Help could lose
+work — undo: other accurate words of the owner's that still tell the reader to
+close Help before saving and to confirm the files before reloading.
+**Assumption:** CORE-11.A16 — the notice's sentence on keeping your work has
+Help closed first. Was, as the owner accepted it (CORE-11.A10): "To keep your
+work, use Save project." Now: "To keep your work, close Help and use Save
+project." Changed because following the old words from inside Help could lose
+work — undo: other accurate words of the owner's that still tell the reader to
+close Help before saving.
+**Assumption:** CORE-11.A17 — the description of Help's switch for the
+single-key shortcuts ends with one more sentence: "Close Help to use these
+shortcuts." Added because it said that Save project keeps working, and following
+that from inside Help could lose work — undo: other accurate words of the
+owner's that still tell the reader to close Help before saving.
 **Supersedes:** none
 **Reviewed:** CORE-11.A3, CORE-11.A4, CORE-11.A5, CORE-11.A10, CORE-11.A11,
-CORE-11.A12
+CORE-11.A12, CORE-11.A14
 **Deferred:** CORE-11
 
 ## 2026-12-28 — PROG-04 — A leaked check line is known by what it says was done
