@@ -83,6 +83,115 @@ Tick a stage in the commit that lands it on main.
 
 ## What stage 1 must settle
 
+What follows is the settled design, not yet built. It was made from three
+readers' drafts on the code, the orchestrator's decisions, Codex's blind draft
+and four plan reviews, and the owner's answers of 27 and 28 Dec. The proof
+belongs to stages 2 to 5: no test holds these clauses yet. The clauses on
+counting, the fourth cue and the window (C, F and W) are being added. The list
+of questions below stays until every question is mapped to a clause.
+
+**Presentation**
+
+- P1. A counted feature is an area, an effect or a reveal. A picture is true (as
+  ordinary play draws it), still (P2) or held (nothing is painted; the last
+  picture stays, the camera too). To prove: stage 5.
+- P2. The still form draws no area or effect, and a marker keeps its ordinary
+  size. A reveal keeps its cover (P9). All else is drawn, the camera and line
+  glow included. It lasts at least one real second from its first painted
+  picture, even if play is back at 1× sooner. Author sees: a second or more
+  without areas or effects after fast play. Rests on: `src/player/compose.ts`;
+  `src/features/catalogue.ts`. To prove: stage 5. (CORE-24.A5)
+- P3. Play in one direction up to 2× is true, once any still form is over. Play
+  above 2×, either way, is still, the route moving. A seek, a drag or a change
+  of direction is still until one real second after the last of them, a single
+  jump while paused included. Play pressed at the end, which restarts at 0, is
+  true if admitted (P5), else still. Author sees: areas go during a drag and
+  return when the thumb rests, let go or not. Rests on:
+  `src/player/transport/transport.ts`. To prove: stage 5. (CORE-24.A6)
+- P4. A seek is marked at the player's `seek` operation, and the mark is kept
+  until its picture is presented; the size of a step cannot tell one. Speed
+  above 2× is read from the playback. Rests on:
+  `src/player/transport/transport.ts`, 218 to 222. To prove: stage 5. Open:
+  small, repeated seeks in a drag, for stage 5. (CORE-24.A6)
+- P5. One allowance lists the beginnings and endings painted in the last closed
+  real second, by place. It is written after a paint, never at a tick; a paint
+  that throws is charged. Play is charged the schedule's events; any other
+  change, one of each wherever either picture has something counted. In play a
+  true picture is admitted only if the last second and the schedule's next keep
+  the limit together. The still form may end on a scheduled beginning, the two
+  rises being one. Rests on: `createDrawer` in
+  `src/editor/shell/previewLogic.ts`; `src/exported/frame.ts`. To prove:
+  stage 5. Open: whether a resume that changes nothing counted is free, for
+  stage 5. (CORE-24.A7)
+- P6. Every affected place is admitted apart: a scheduled beginning in one
+  cannot pay for a feature restored in another. A kept opening that moves with
+  the camera is charged, and so is the removal of the last counted feature. If
+  any place fails, the picture is held. Author sees: a freeze, up to about a
+  second when the still form is refused. Rests on: `src/player/compose.ts`, 526
+  and 588. To prove: stages 4 and 5. Open: a dense scene may stay still for
+  long, for stage 4. (CORE-24.A7)
+- P7. With the playhead still, the limit wins over an edit, an undo or a redo.
+  The rule's answer changes at the next frame; the picture shows it when
+  admitted, with a redraw booked for the newest state. A change that leaves
+  every counted value and the view alone is free. Author sees: a lit feature's
+  setting, dragged, updates about three times a second (an estimate; the three
+  may come together, then a noticeable wait). Rests on: `keyNow` and `changed`
+  in `src/editor/shell/previewLogic.ts`. To prove: stage 5. (CORE-24.A8)
+- P8. `drawNow()` answers true for a true or still picture and false for a held
+  one. Author sees: a press on a held picture is refused; a press that pauses
+  works, since it pauses first. Rests on: `src/editor/canvas/dom.ts`,
+  438 to 457. To prove: stage 5, with a Move already pending (338 to 348).
+  (CORE-24.A10)
+- P9. A kept cover is the opening in the last true picture, kept as geometry
+  that does not change or as every input that rebuilds it, joins and the
+  picture's dimensions included. It is the frame's fourth input, not a flag. It
+  is drawn under today's camera and size, never on a replaced picture. A reveal
+  new since then uncovers nothing; one since removed is not drawn. Author sees:
+  the opening stays behind as the lead moves on. Rests on:
+  `src/player/compose.ts`, 47 to 56, 318 to 319 and 520. To prove: stage 5, with
+  a replacement and a resize. Open: which of the two is kept, for stage 5.
+  (CORE-24.A9)
+- P10. Recovery. Paused, frames are booked only while a redraw is due: one true
+  paint, then none, on the page too. Playing at up to 2×, the next paint that
+  the second and the allowance admit is true. Rests on:
+  `src/player/transport/transport.ts`; `src/exported/frame.ts`. To prove:
+  stage 5.
+- P11. A protected reveal needs a safe failure rule: today a mask that fails
+  lets the whole background show. Rests on: `src/player/compose.ts`, 583 to 590.
+  To prove: stage 4. Open: the rule itself, for the owner, before stage 4
+  builds.
+
+**The outputs and the proof**
+
+- O1. Preview, video and page share one `compose` and one schedule, built from
+  the project and the frame's shape, never from pixels, speed or frame rate. The
+  proof compares, at the video's own moments, the schedule's joins exactly, then
+  the counted features' draw calls at one size. Rests on:
+  `src/player/compose.ts`. To prove: stage 5.
+- O2. Differences that stand: the preview's least widths, which a second test
+  shows are the only ones; its selection rings and guides, left out; the white
+  behind the picture, the page's coming from its stylesheet; and less motion,
+  whose case FEAT-08's stage 2 adds. Video rounds odd sides down; the page
+  rounds its fitted size. Rests on: `src/adapters/html/styles.ts`, 55;
+  `src/editor/export/exportJob.ts`, 246 to 254; `src/player/size.ts`, 23 to 29.
+  To prove: stage 5. Open: the comparison at real, unequal sizes, for stage 5.
+- O3. Eight walks, each on a dense and a calm scene at even and uneven paints:
+  each speed end to end; 2×, just above, and back; reversals; seeks while
+  playing; seeks while paused; pause and play by turns; a short scene restarted
+  rapidly; and a mix. A seeded random walk, short seeks and real mask calls are
+  added. The count is taken from painted strengths, never from the allowance.
+  Rests on: `src/player/transport/transport.ts`. To prove: stage 5.
+- O4. The order: this item's stages 2 and 3; FEAT-10's stage 2; FEAT-03's stage
+  2a (its forms); this item's stages 4 and 5; FEAT-08's stage 2; FEAT-03's stage
+  2b (its test of the exported frame); FEAT-08's stage 3 and the features' own
+  sections. Rests on: the items' stages. To prove: stage 5, over every form then
+  on main. Open: FEAT-06's later zoom changes and FEAT-02's drawn shapes repeat
+  the proof, for the stages that land them.
+- O5. FEAT-08's stage 2 can open a hand-written project, so a minimal notice
+  that a sequence was softened ships with it, before such projects open. Author
+  sees: that notice. Rests on: the way back for CORE-24.A1. To prove: FEAT-08's
+  stage 2, with accessibility tests. Open: the notice itself, for that stage.
+
 The mechanism is chosen: a schedule prepared when the scene is built, not a
 guard on the frames shown. It takes every added feature's lit stretches and
 holds the strength across the gap before a fourth flash. It is built for 2×, the
