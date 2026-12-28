@@ -202,13 +202,13 @@ exported page's fastest. The contract settles the rest:
 
 Updated: 2026-12-28
 
-Next step: stage 1, the contract, on paper and by counterexample tests; then
-Codex's third round. FEAT-10's stage 1b, first of the code, is built (c00d4ac).
+Next step: Codex reads the corrected tests again. Then, once the owner has
+answered: the contract's text in this record, settling the sixteen questions
+under "What stage 1 must settle"; Codex's stage check, which the owner accepted
+in place of a further plan review; and stage 1's close.
 
-Open question: sixteen design questions stand, seven from the first landing (the
-one on the match since widened), three from the next and six from the one after,
-listed under "What stage 1 must settle" with what is still open there; stage 1's
-contract answers them, and none is answered yet.
+Open question: Owner: when a fourth cue falls due in the same part of the picture
+within one second, is it left out, shown later or shown early?
 
 ## Context and sources
 
@@ -221,3 +221,21 @@ contract answers them, and none is answered yet.
 ## Notes
 
 - 2026-12-28 — Opened by PLAN-10 from wishes FEAT-02.2, FEAT-03.6 and FEAT-10.2.
+- 2026-12-28 — Stage 1's tests are written, ahead of the rule they will hold: 27
+  in `src/core/flashing/counterexamples.test.ts`, with a slow, plain counter of
+  their own that no other code can import. They show counts that look reasonable
+  passing four flashes in a second (a shape moving within one place, a dip that
+  does not reach nothing, an edge the camera carries across a place), adjustments
+  chosen by hand that bring each to three, the edges of the count, and one
+  painted second at double speed by two clocks. Codex read the first of them
+  (41f33f02): nothing that would stop a landing, six points to mend and three
+  small. The counter changed (87ea2d17): an element lit in its first frame begins
+  there; elements at one place are followed apart; times are compared in whole
+  microseconds; a pulse on its own before four catches a count that tries only
+  the first window; and an event can be charged for the whole span in which it
+  could cross a place. The examples changed (c0a88e81): two adjustments, safe at
+  the place first tested, gave five and six beside it; both stay as
+  counterexamples, and the two that replace them give at most three of each at
+  every place on the screen, in the frames tested. No test says what becomes of a
+  fourth cue. Nothing is ticked: the rule is stage 2, and the contract's text and
+  Codex's stage check are still to come.
