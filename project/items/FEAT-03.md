@@ -43,14 +43,14 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-27
+Updated: 2026-12-28
 
 Next step: stage 2, what the lead uncovered staying so. It is built on the
 branch feat-03/stage-2, over an older main, all but the exported page's frame
 test, which waits for FEAT-08's stage 2. No project can hold a reveal before
 that stage. Before it or this item's stage 3, whichever lands first, a reveal is
 kept within three flashes a second, under the limit shared with areas and
-effects: the owner's answer of 27 Dec (FEAT-03.6). A reveal under the camera is
+effects: the owner's answer of 27 Dec (CORE-24). A reveal under the camera is
 recorded (`under-the-camera` in the module's scenes).
 
 Open question: None.
