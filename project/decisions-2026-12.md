@@ -7927,3 +7927,78 @@ for Markdown); JSDoc rules 1 and 2; WCAG 2.2 (2.3.2 not claimed).
 **Supersedes:** 2026-12-25 — FEAT-03 — Stage 1 closed: the reveal drawn and
 recorded
 **Deferred:** FEAT-03, FEAT-08, FEAT-09
+
+## 2026-12-26 — PLAN-10 — Two writers were started without the overlap check
+**Decision:** Two writers were started without the check that their paths do not
+overlap, a departure from the orchestrating verb; since then a next writer
+starts on a brief for preparation alone, which passes the check, and its paths
+are widened only when the landing before it is done; by the orchestrator, owner
+review pending.
+**Rationale:** `verbs/orchestrate.md`, rule 4: `node tools/lanes.mjs overlap
+<brief> <brief>` "must pass before a second writer starts". By the
+orchestrator's log (26 Dec, 01:55, grade A), it was not run for:
+- FEAT-02's closing writer, started at 23:58 on 25 Dec, when the third record
+  slice was written and not yet landed (it landed at 23:59);
+- FEAT-09's closing writer, started at about 01:40 on 26 Dec, while FEAT-02 was
+  landing (it landed at 02:13).
+Each was told to stay in its own folder until the landing before it was done,
+and the log says that no two wrote one file at once. Run for this entry on their
+briefs, the check refuses both pairs: over `project`, and for the second over
+`src/features/catalogue.ts` too.
+The rule since: the preparation brief's `Expected paths:` line leaves out the
+shared record and the catalogue, and the check is run on it. FEAT-03's was the
+first, at 02:22 on 26 Dec; it passes against FEAT-09's, run again for this
+entry. Codex asked for both the account and the rule
+(`CODEX-DECISION-decisions-b6-r1.md` in the lane folder, D1). The verb's file is
+not changed. Undo: start each writer only after the last has landed, about 30
+minutes slower an item.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-26 — PLAN-10 — A fourth record slice on a hand-written brief
+**Decision:** The exception that lets a brief for PLAN-10 be written by hand
+covers this fourth record slice, and this one alone, because `tools/brief.mjs`
+still refuses PLAN-10, a closed item; by the orchestrator, owner review pending.
+**Rationale:** `verbs/orchestrate.md`, rule 3, makes a brief from that tool's
+output. The exception was made for the first record slice of 25 Dec and carried
+by the entry superseded to the two after it. The cause is the same here: rule
+1's reading is kept, and no item is invented to satisfy the tool.
+- Why now: the owner's answers of 26 Dec change what later stages must build,
+  and the brief for FEAT-08's stage 2 has to show them.
+- What the slice holds: this date's entries under FEAT-08, FEAT-10 and PLAN-10,
+  the one on FEAT-03's arrow, and the lines they name. No code and no test.
+Taken at 05:20 on 26 Dec 2026, grade A in the orchestrator's log, once Codex had
+asked for it to be logged before the start (`CODEX-DECISION-decisions-b8-r1.md`
+in the lane folder, D1). Undo: do not land the slice. Of the entry superseded
+only the reach of its exception changes; the 85% and the rest stand.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** 2026-12-25 — PLAN-10 — The owner says carry on; building stops
+at 85%
+**Deferred:** none
+
+## 2026-12-26 — FEAT-03 — The lead's arrow: what was verified, and what was not
+**Decision:** Stage 1 changes what a person sees in one case, the lead's arrow
+where a route doubles straight back; tests hold it, but the running app's
+readiness and the arrow's look in it are reported as not verified, because the
+stage's close said neither.
+**Rationale:** `DEV-INFRASTRUCTURE.md`, the close-out boot check: when a task
+changed what the app does at runtime, "check readiness as above or report it as
+not verified". Codex found that the close did neither
+(`CODEX-DECISION-decisions-b8-r1.md` in the lane folder, "Left out").
+- Verified: the gate's unit and browser runs were green on tree 2dc4f56a, which
+  is the tree of 455297c2 on main (26 Dec 2026, 04:09 to 04:31 GMT), and CI
+  passed on the branch's head. That the arrow swings one way at the turn is held
+  by tests, as the close says.
+- Not verified: readiness as that file defines it, the app opened and its
+  console read; and the arrow, which no person has looked at in the running app.
+  It is the second item of "What to try" in 4.0.0-preview.73, built from
+  455297c2.
+What Codex named when it approved two landings, each now a line:
+- Of FEAT-03's five, FEAT-03.4, FEAT-03.5 and FEAT-03.6 stand in the wish-list
+  and the later stages in the item's file. The fifth is new, FEAT-03.8.
+- Of FEAT-09's ten, seven are FEAT-09.1 to FEAT-09.7, and the checker's warnings
+  are TRIAL-01.7's. Two are new, FEAT-09.8 and FEAT-09.9.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** FEAT-03, FEAT-09
