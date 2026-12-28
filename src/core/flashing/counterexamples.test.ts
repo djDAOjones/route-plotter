@@ -7,10 +7,14 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-/** What one place shows at one painted frame: real milliseconds, and a strength from 0 (not lit) to 1. */
+/** What one element shows at one place in one painted frame: real milliseconds, and strength from 0 (not lit) to 1. */
 interface Sample {
   readonly atMs: number;
   readonly strength: number;
+  /** Which element is seen; a trace that names none has one element only. */
+  readonly element?: string;
+  /** Its turn within the frame: a higher one is painted later, over those before it. */
+  readonly order?: number;
 }
 
 /** The samples of every place, by the place's name. */
@@ -32,25 +36,27 @@ type Crossing = readonly [fromMs: number, toMs: number];
 const SECOND_MS = 1000;
 
 /**
- * A place's beginnings and endings. A beginning is the first frame of a rise, from nothing or from a dip; an ending is
- * the first frame of a fall, to nothing or to a dip. A level stretch is neither, so a rise in steps is one beginning.
+ * One element's beginnings and endings, its samples given in time order. A beginning is the first frame of a rise,
+ * from nothing or from a dip; an ending is the first frame of a fall, to nothing or to a dip. A level stretch is
+ * neither, so a rise in steps is one beginning. An element already lit in its first frame begins there: the viewer saw
+ * nothing before it.
  */
-function eventsOf(samples: readonly Sample[]): Events {
-  const painted = [...samples].sort((a, b) => a.atMs - b.atMs);
-  // Whether a place already lit in its first frame has begun is an open question of the item, so no trace may ask it.
-  if (painted[0]?.strength !== 0) throw new Error('a trace starts with a frame in which the place is not lit');
+function eventsOfElement(painted: readonly Sample[]): Events {
   const beginnings: number[] = [];
   const endings: number[] = [];
-  let last = painted[0];
+  let last: Sample | undefined;
   let heading: 'up' | 'down' = 'down';
   for (const sample of painted) {
-    if (sample.atMs === last.atMs && sample.strength !== last.strength) {
-      throw new Error(`two strengths at ${String(sample.atMs)} ms`);
+    if (sample.atMs === last?.atMs) {
+      // The same sample again says nothing new; a different one cannot be put in order once the input is shuffled.
+      if (sample.strength !== last.strength) throw new Error(`two strengths at ${String(sample.atMs)} ms`);
+      if (sample.order !== last.order) throw new Error(`two turns at ${String(sample.atMs)} ms`);
     }
-    if (sample.strength > last.strength && heading === 'down') {
+    const before = last?.strength ?? 0;
+    if (sample.strength > before && heading === 'down') {
       beginnings.push(sample.atMs);
       heading = 'up';
-    } else if (sample.strength < last.strength && heading === 'up') {
+    } else if (sample.strength < before && heading === 'up') {
       endings.push(sample.atMs);
       heading = 'down';
     }
@@ -59,9 +65,44 @@ function eventsOf(samples: readonly Sample[]): Events {
   return { beginnings, endings };
 }
 
+/**
+ * A place's beginnings and endings: those of every element seen there, each followed on its own. What the elements show
+ * together is not enough, since one can rise while another falls. The order they are painted in changes no count: it is
+ * read only to refuse a frame that gives two elements one turn.
+ */
+function eventsOf(samples: readonly Sample[]): Events {
+  const elements = new Map<string | undefined, Sample[]>();
+  const turns = new Map<string, string | undefined>();
+  for (const sample of [...samples].sort((a, b) => a.atMs - b.atMs)) {
+    const turn = `${String(sample.order ?? 0)} at ${String(sample.atMs)} ms`;
+    if (turns.has(turn) && turns.get(turn) !== sample.element) throw new Error(`two elements in one turn, ${turn}`);
+    turns.set(turn, sample.element);
+    const painted = elements.get(sample.element) ?? [];
+    painted.push(sample);
+    elements.set(sample.element, painted);
+  }
+  const events = [...elements.values()].map(eventsOfElement);
+  const inTime = (times: readonly number[]): readonly number[] => [...times].sort((a, b) => a - b);
+  return {
+    beginnings: inTime(events.flatMap(({ beginnings }) => beginnings)),
+    endings: inTime(events.flatMap(({ endings }) => endings)),
+  };
+}
+
+/**
+ * Whole microseconds. Frames at 60 a second fall on thirds of a millisecond, and adding a second to one can land just
+ * short of the frame a second later (3116.667 + 1000 is 4116.6669999999995). Rounding is chosen over an allowance
+ * because then both ends of the window follow one rule and no margin has to be picked.
+ */
+function toMicros(ms: number): number {
+  return Math.round(ms * 1000);
+}
+
 /** How many of the times lie in the window, both of its ends included. */
 function within(times: readonly number[], fromMs: number, lengthMs: number): number {
-  return times.filter((atMs) => atMs >= fromMs && atMs <= fromMs + lengthMs).length;
+  const from = toMicros(fromMs);
+  const to = from + toMicros(lengthMs);
+  return times.map(toMicros).filter((at) => at >= from && at <= to).length;
 }
 
 /** The most beginnings, and apart from them the most endings, at any one place in any window from a sample on. */
@@ -76,6 +117,21 @@ function worst(trace: Trace, lengthMs = SECOND_MS): Count {
     }
   }
   return { beginnings, endings };
+}
+
+/** All the time in which one event could cross a place, whichever frames are painted. */
+type Span = readonly [startMs: number, endMs: number];
+
+/** How many spans touch the closed window: an event is charged for the whole of its span, not at its beginning. */
+function charged(spans: readonly Span[], fromMs: number, lengthMs = SECOND_MS): number {
+  const from = toMicros(fromMs);
+  const to = from + toMicros(lengthMs);
+  return spans.filter(([startMs, endMs]) => toMicros(endMs) >= from && toMicros(startMs) <= to).length;
+}
+
+/** The most spans any window touches. The fullest can always start where one of its spans ends, frame or no frame. */
+function mostCharged(spans: readonly Span[]): number {
+  return Math.max(0, ...spans.map(([, endMs]) => charged(spans, endMs)));
 }
 
 /** One element in one painted frame: its two sides and the camera's place in the scene's units, and its strength. */
@@ -292,6 +348,122 @@ describe('the edges of the count', () => {
         expect(worst({ probe: shuffled })).toEqual({ beginnings: 4, endings: 4 });
       }),
     );
+  });
+});
+
+describe('a place already lit when the scene opens', () => {
+  it('begins at zero, and begins again when it brightens after a dip', () => {
+    const probe = [1, 0.4, 1].map((strength, index) => ({ atMs: index * 100, strength }));
+    expect(eventsOf(probe)).toEqual({ beginnings: [0, 200], endings: [100] });
+  });
+
+  it('begins when a start delay is over, whether or not the frames before it were sampled', () => {
+    const late: readonly Sample[] = [
+      { atMs: 500, strength: 1 },
+      { atMs: 900, strength: 1 },
+    ];
+    expect(eventsOf([{ atMs: 0, strength: 0 }, ...late])).toEqual({ beginnings: [500], endings: [] });
+    expect(eventsOf(late)).toEqual({ beginnings: [500], endings: [] });
+  });
+
+  it('is charged once, and not again in every window it stays lit through', () => {
+    const steady = Array.from({ length: 31 }, (_, index) => ({ atMs: index * 100, strength: 1, element: 'steady' }));
+    const { beginnings } = eventsOf(steady);
+    expect(beginnings).toEqual([0]);
+    expect([0, 1, 1000, 2000].map((fromMs) => within(beginnings, fromMs, SECOND_MS))).toEqual([1, 0, 0, 0]);
+
+    // Three pulses over it a second later are three: the steady light is not a fourth.
+    const over = pulses([
+      [1100, 1150],
+      [1400, 1450],
+      [1700, 1750],
+    ]).map((sample) => ({ ...sample, element: 'over', order: 1 }));
+    expect(worst({ probe: [...steady, ...over] })).toEqual({ beginnings: 3, endings: 3 });
+  });
+});
+
+describe('two elements at one place', () => {
+  const element = (name: string, order: number, strengths: readonly number[]): readonly Sample[] =>
+    strengths.map((strength, index) => ({ atMs: index * 100, strength, element: name, order }));
+  const first = [1, 0.4, 1, 0.4, 1];
+  const second = [0, 1, 0.4, 1, 0.4];
+  const probe = [...element('first', 0, first), ...element('second', 1, second)];
+
+  it('are one beginning to a count of their combined strength, while between them they begin five times', () => {
+    // One of the two is at full strength in every frame, so what they show together never changes.
+    const combined = first.map((strength, index) => ({
+      atMs: index * 100,
+      strength: 1 - (1 - strength) * (1 - (second[index] ?? Number.NaN)),
+    }));
+    expect(combined.map(({ strength }) => strength)).toEqual([1, 1, 1, 1, 1]);
+    expect(worst({ probe: combined })).toEqual({ beginnings: 1, endings: 0 });
+
+    expect(eventsOf(probe)).toEqual({ beginnings: [0, 100, 200, 300, 400], endings: [100, 200, 300, 400] });
+    expect(worst({ probe })).toEqual({ beginnings: 5, endings: 4 });
+  });
+
+  it('are counted alike whichever is painted over the other', () => {
+    const swapped = [...element('first', 1, first), ...element('second', 0, second)];
+    expect(eventsOf(swapped)).toEqual(eventsOf(probe));
+  });
+
+  it('are two events when they rise at the same instant, while one sample given twice is one', () => {
+    const together = [...element('first', 0, [0, 1, 0]), ...element('second', 1, [0, 1, 0])];
+    expect(eventsOf(together)).toEqual({ beginnings: [100, 100], endings: [200, 200] });
+    expect(eventsOf([...together, ...together])).toEqual(eventsOf(together));
+  });
+
+  it('are refused when one instant gives an element two strengths or two turns, or gives two elements one turn', () => {
+    const lit: Sample = { atMs: 0, strength: 1, element: 'first', order: 0 };
+    expect(() => eventsOf([lit, { ...lit, strength: 0.5 }])).toThrow('two strengths');
+    expect(() => eventsOf([lit, { ...lit, order: 1 }])).toThrow('two turns');
+    expect(() => eventsOf([lit, { ...lit, element: 'second' }])).toThrow('two elements in one turn');
+  });
+});
+
+describe('the windows a count has to try', () => {
+  it('finds four at the ordinary times of 60 frames a second, and three when the last is a microsecond late', () => {
+    const rises = [3116.667, 3450, 3783.333, 4116.667];
+    expect(within(rises, 3116.667, SECOND_MS)).toBe(4);
+    expect(within([...rises.slice(0, 3), 4116.668], 3116.667, SECOND_MS)).toBe(3);
+  });
+
+  it('finds four that follow a pulse on its own, where a count from the first rise or fall finds one', () => {
+    const probe = pulses([
+      [100, 150],
+      [1200, 1250],
+      [1500, 1550],
+      [1800, 1850],
+      [2200, 2250],
+    ]);
+    const { beginnings, endings } = eventsOf(probe);
+    expect(within(beginnings, 100, SECOND_MS)).toBe(1);
+    expect(within(endings, 150, SECOND_MS)).toBe(1);
+    expect(worst({ probe })).toEqual({ beginnings: 4, endings: 4 });
+  });
+
+  it('finds four by the spans in which a place could be crossed, where every window from a frame finds three', () => {
+    // A frame every 100 ms. Each passage could touch the place for its whole span, but is painted in one frame only.
+    const spans: readonly Span[] = [
+      [80, 150],
+      [480, 530],
+      [780, 830],
+      [1130, 1210],
+    ];
+    const paintedMs = Array.from({ length: 14 }, (_, index) => index * 100);
+    const probe = paintedMs.map((atMs) => ({ atMs, strength: charged(spans, atMs, 0) }));
+    expectCrossings(probe, [
+      [100, 200],
+      [500, 600],
+      [800, 900],
+      [1200, 1300],
+    ]);
+    expect(worst({ probe })).toEqual({ beginnings: 3, endings: 3 });
+    expect(Math.max(...paintedMs.map((fromMs) => charged(spans, fromMs)))).toBe(3);
+
+    // The window that holds all four starts between two frames, from 130 to 150 ms.
+    expect([129, 130, 150, 151].map((fromMs) => charged(spans, fromMs))).toEqual([3, 4, 4, 3]);
+    expect(mostCharged(spans)).toBe(4);
   });
 });
 
