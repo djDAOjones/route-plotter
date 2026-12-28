@@ -22,9 +22,10 @@ validated flash analyser is used here.
   shape moving within one place; a dip that does not reach nothing; an edge
   crossing a pixel again by the camera's motion.
 - [ ] Areas and effects, with the whole frame as one place: the recorded area
-  cases (stops 0.05 widths apart, no pauses, "at arrival", fades of 100 ms: five
-  in a second, nine at 2×; at 0.08 apart, three and six) and effects at close
-  stops give at most three. A scene with nothing added, one area alone and one
+  cases (stops 0.05 widths apart, no pauses, the lead at its usual 0.2 image
+  widths a second, "at arrival", fades of 100 ms: five in the first second, nine
+  at 2×; at 0.08 apart, three and six) and effects at close stops give at most
+  three. A scene with nothing added, one area alone and one
   effect alone draw as before. A fade of 0 ms in a hand-written project obeys. A
   changed setting changes the answer at the next frame.
 - [ ] Reveals, with places on the screen: the recorded case (a lead going by
@@ -35,9 +36,10 @@ validated flash analyser is used here.
   keep the limit. They are built in memory, so none waits for FEAT-08.
 - [ ] At the limit a sequence softens: the lead's timing, the stops and the
   scene's length do not change (the owner, 27 Dec).
-- [ ] Above 2×, and after a drag or a jump, the picture is held or shown without
-  added features, and a reveal keeps the cover it had, never the whole picture
-  (the owner, 27 Dec). A reversal is treated so too, by the orchestrator, for
+- [ ] Above 2×, during a drag, and after a drag or a jump, the picture is held
+  or shown without added features, and a reveal keeps the cover it had, never
+  the whole picture (the owner's card of 27 Dec on double speed, dragging and
+  jumping). A reversal is treated so too, by the orchestrator, for
   stage 1 to settle. The transport's whole accepted range, 0.1
   to 16 in both directions, is tested, with seeks, drags, reversals, repeated
   pause and resume, and changes of mode.
@@ -133,10 +135,15 @@ exported page's fastest. The contract settles the rest:
   - "Added features" are not drawn while the camera is kept, though the
     catalogue lists the camera as an added feature (`src/features/catalogue.ts`,
     about lines 78 to 85).
-  - The match up to 2× against two differences that exist already: a shared
-    page's viewer who asks for less motion, and the least width of an area's
-    edge in the preview alone (`project/decisions.md`, "One shared limit on
-    flashing joins Phase 8 as CORE-24", and FEAT-02's "Stage 1 closes", 26 Dec).
+  - The match up to 2× against the differences beside it. One is to come: a
+    shared page's viewer who asks for less motion, which FEAT-08's stage 2 still
+    owns; `src/exported/frame.ts` gives no `lessMotion` flag yet
+    (`project/decisions.md`, "One shared limit on flashing joins Phase 8 as
+    CORE-24"). Two exist, in the preview alone: the least width of an area's
+    edge (FEAT-02's "Stage 1 closes", 26 Dec), and the least widths of a line
+    and its glow (`src/features/line-glow/draw/lineGlow.ts`, about lines 44 to
+    60 and 75), which can also give different pictures at ordinary speed. The
+    owner's preview-only thin edge stands.
   - The order of the proof against FEAT-10's stage 2 and FEAT-03's stage 2: both
     bring forms the rule must count, and FEAT-03's test of the exported frame
     itself waits for FEAT-08's stage 2, which waits for this item's stage 5
@@ -146,6 +153,16 @@ exported page's fastest. The contract settles the rest:
     FEAT-08's stage 2, before it, waits for this item's stage 5
     (`project/items/FEAT-08.md`, "Stages" and "Now"). So that undo cannot be
     used as written until stage 1 gives one that works.
+- Design questions Codex named at the next landing (af7e8a8), none answered here
+  either; its fourth, on the least widths, is in the question on the match
+  above:
+  - What is drawn during a drag, as against after it (this file, the criterion
+    on play above 2×, drags and jumps).
+  - Line glow in the still form: the catalogue lists it, too, as an added
+    feature (`src/features/catalogue.ts`; this file, "The still form").
+  - When ordinary play resumes, if the still form's one-second hold is still
+    running after a switch from fast play back to 1× (this file, "The still
+    form", and the criterion on the match up to 2×).
 - The abstraction plan's §16.1, all eleven questions. Areas, effects and reveals
   are the consumers to compare.
 
@@ -156,9 +173,10 @@ Updated: 2026-12-28
 Next step: stage 1, the contract, on paper and by counterexample tests; then
 Codex's third round. FEAT-10's stage 1b is built first of the code.
 
-Open question: seven design questions stand, listed under "What stage 1 must
-settle" with what is still open there; stage 1's contract answers them, and none
-is answered yet.
+Open question: ten design questions stand, seven from the first landing (the one
+on the match since widened) and three from the next, listed under "What stage 1
+must settle" with what is still open there; stage 1's contract answers them, and
+none is answered yet.
 
 ## Context and sources
 

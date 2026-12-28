@@ -21,7 +21,8 @@ clean casing, as printed maps use, that a slider softens into a glow.
   edge) to a full glow. A casing and a glow at once, which v3 could draw, are
   one edge with one softness here, as his words ask. Its name in the app is the
   item's to weigh and put to the owner.
-- [ ] The preview, a video and an exported page show the same edge.
+- [ ] In ordinary play up to double speed the preview, a video and an exported
+  page show the same edge.
 - [ ] It changes only these paths: src/features/line-glow/**; one line each in
   `src/features/catalogue.ts` and `src/features/catalogue.editor.ts`, the lists
   of what the app holds; and, in stage 1 only,
@@ -47,14 +48,15 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-26
+Updated: 2026-12-28
 
 Next step: stage 2, begun on the branch feat-09/stage-2 and held until FEAT-08's
 stage 3 gives an added section a place in the route panel: the line in
 `src/features/catalogue.editor.ts`, then the browser journey, then the proof
-that the preview, a video and an exported page show the same edge, which also
-needs FEAT-08's stage 2. With it, the edge under a camera is recorded
-(FEAT-09.5) and the word check allows "edge" in its labels (FEAT-09.4).
+that the preview, a video and an exported page show the same edge in ordinary
+play up to double speed, which also needs FEAT-08's stage 2. With it, the edge
+under a camera is recorded (FEAT-09.5) and the word check allows "edge" in its
+labels (FEAT-09.4).
 
 Open question: None.
 
