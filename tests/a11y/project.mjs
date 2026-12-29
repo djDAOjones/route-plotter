@@ -813,6 +813,14 @@ const savedProjectJson = async (buffer) => {
   const zip = await JSZip.loadAsync(buffer);
   return (await zip.file('project.json')?.async('string')) ?? null;
 };
+// Every other entry of a saved file: its name, with its bytes in base64.
+const savedOtherEntries = async (buffer) => {
+  const root = process.env.A11Y_ROOT || process.cwd();
+  const JSZip = process.getBuiltinModule('node:module').createRequire(`${root}/package.json`)('jszip');
+  const { files } = await JSZip.loadAsync(buffer);
+  const others = Object.values(files).filter(({ name }) => name !== 'project.json');
+  return new Map(await Promise.all(others.map(async (entry) => [entry.name, await entry.async('base64')])));
+};
 // Said when a refused text stopped a save (SAVE_WORDS.stopped, saveLogic.ts).
 const SAVE_STOPPED = 'Project not saved. Correct the value in the field, then save again.';
 const saysSaved = (page) => page.waitForFunction(([s, w]) => document.querySelector(s)?.textContent === w, [STATUS, SAVED], { timeout: 6000 }).then(() => true, () => false);
@@ -2770,6 +2778,14 @@ const BUILD_ALONE = /^This is build ([0-9a-f]{7})\. Its version number is not kn
 // underline, a line of over 80 characters, paragraphs closer than one and a half lines, or anything past the window's
 // side; as words, none when all is well.
 const HELP_SECTION = '[role=dialog] .help-section';
+// Two promises of the privacy notice, each a whole sentence written out here and not read from words.ts, so that a
+// change of its meaning there is caught; whole, since words put before a part of one could turn it round (CORE-11.14).
+const PRIVACY_PROMISES = [
+  ['that a picture\'s stored details are kept', 'A saved project holds your routes, labels, timings and project ' +
+    'settings, including anything you have hidden, and each of its pictures whole, with any details stored inside ' +
+    'it, such as where a photo was taken and on which camera.'],
+  ['that file names are left out', 'Route Plotter does not add your pictures’ file names.'],
+];
 const HELP_STATUS = `${HELP_SECTION} [role=status]`; // where a late version answer is said (heard.ts)
 const HELP_DRAWN = `${HELP_SECTION} :is(a, p)`;
 const SECTION_SHAPE = (all) => all.flatMap((e) => {
@@ -4682,7 +4698,8 @@ const exportProject = async ({ width = EXPORT_SIZE.width, height = EXPORT_SIZE.h
 };
 // An exported page and a saved project, each held to the project given to `openForExport`: by its name and by its own
 // contents, so that neither passes for the other (Codex on 22a94183). The project's scene is compared whole and its
-// pictures by their records; the page's by its line's points with their labels, and its picture's bytes.
+// pictures by their records, their bytes being savedPictureFaults' to compare; the page's by its line's points with
+// their labels, and its picture's bytes.
 const exportedAndSaved = async (page, o, saved) => {
   const given = JSON.parse(await savedProjectJson((await exportProject(o)).buffer));
   const text = page.buffer?.toString('utf8') ?? '';
@@ -4698,6 +4715,21 @@ const exportedAndSaved = async (page, o, saved) => {
     wanted: { page: [true, true, points(given.scene), o.png ? Buffer.from(o.png).toString('base64') : null],
       project: [true, given.scene, given.images] },
   };
+};
+// What is wrong with the pictures in a project saved from one given to `openForExport`, in words: `png` is the picture
+// it was given, if any. A picture's record can be right with its bytes lost or changed (CORE-11.13).
+const savedPictureFaults = async (buffer, png) => {
+  const held = buffer && await savedOtherEntries(buffer).catch(() => null);
+  if (!held) return ['the saved project could not be read for its pictures'];
+  const faults = [];
+  const name = 'images/1.png';
+  if (png && !held.has(name)) faults.push('the saved project does not hold its picture');
+  else if (png && held.get(name) !== Buffer.from(png).toString('base64')) {
+    faults.push('the saved project\'s picture is not the one it was given, byte for byte');
+  }
+  const extra = [...held.keys()].filter((one) => !png || one !== name);
+  if (extra.length) faults.push(`the saved project holds what it should not: ${extra.join(', ')}`);
+  return faults;
 };
 const openForExport = async (page, o) => (await choose(page, await exportProject(o))) && (await saysOpened(page)) && (await quiet(page));
 // Whether the Format choice holds `value` ('mp4' or 'webm').
@@ -8314,7 +8346,6 @@ const PROJECT = {
           expect(await backOnHelp(page), 'Help did not close back to its button').toBe(true);
         }
         expect(askings(), 'requests for version.json once Help had been opened twice').toBe(1);
-        await page.unroute(VERSION_FILE);
 
         // Help stays as that left it, with a number, as a published page shows it: the shorter words put the first link
         // where Carbon's fade at the foot of a scrolled dialog once hid it and its ring as Tab reached it.
@@ -8370,11 +8401,23 @@ const PROJECT = {
         const full = { width: 1920, height: 1080, png, label: FIXTURE_LABEL };
         for (const [which, fixture] of [['with a picture and labels', full], ['with no picture', {}]]) {
           await visit();
+          // The version's answer let go and read before the project is opened: a request made only once the version is
+          // settled would never be made while it is held (CORE-11.12).
+          await page.evaluate(() => window.__letVersionGo());
+          const settled = await page.waitForFunction(() => window.__versionRead, null, { timeout: 10000 })
+            .then(() => true, () => false);
+          if (!settled) change.push(`the version's answer was not read before the project ${which} was opened`);
           expect(await openForExport(page, fixture), `the project ${which} did not open`).toBe(true);
           // Help opened and closed over the project too: a request made only then would carry its words unheard.
           // Two frames drawn, so that one made just after it opens is made before it closes.
           await openHelp();
           await twoFrames(page);
+          const notice = await page.locator(`${HELP_SECTION}[aria-labelledby="help-privacy"] p:visible`)
+            .allTextContents();
+          const sentences = notice.flatMap((words) => words.split(/(?<=\.) /));
+          for (const [promise, words] of PRIVACY_PROMISES) {
+            if (!sentences.includes(words)) change.push(`${which}: the notice does not say ${promise}`);
+          }
           await page.keyboard.press('Escape');
           expect(await backOnHelp(page), `Help did not close back to its button ${which}`).toBe(true);
           const made = await saveDownload(page, () => page.locator(EXPORT_HTML).click(), 15000);
@@ -8383,8 +8426,10 @@ const PROJECT = {
           expect(saved.name, `no project was saved ${which}`).toBeTruthy();
           const { found, wanted } = await exportedAndSaved(made, fixture, saved);
           expect(found, `the page exported and the project saved ${which}`).toEqual(wanted);
+          for (const fault of await savedPictureFaults(saved.buffer, fixture.png)) change.push(`${which}: ${fault}`);
           expect(askings(), `requests for version.json while a project ${which} was exported and saved`).toBe(1);
         }
+        await page.unroute(VERSION_FILE);
         // Each address whole, one of the site's own: the page, a file of the build, or version.json, which publishing
         // adds. A project's label would pass in any looser form, as in "/assets/<label>.js" (Codex on 3d7827ce).
         const files = siteFiles();
