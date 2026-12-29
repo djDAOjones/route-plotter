@@ -25,6 +25,195 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-29 — PLAN-10 — Codex's twenty-five points on the twelfth record slice
+**Decision:** Each of the twenty-five points Codex named when the twelfth record
+slice landed (a477132), and twelve of its thirteen points on the old overview's
+landing (4517c73), is mended in the record, tracked by a wish, already recorded,
+recorded as a limit or left for a named later piece of work, because the landing
+tool asks that each be written into the record.
+**Rationale:** From `LIMITS-slice-13.txt` in the lane folder, numbered in its
+order; line numbers in the record are those of a477132. "The stage 1b account"
+below is the entry "Codex's eighteen points on the ripple's stage 1b".
+- 1, a limit: an archived entry's "the entry above", on the owner's battery
+  ruling, means "The owner accepts three rulings on how work is run"
+  (section 13 of his answers). The archive is not edited; the class is
+  PLAN-10.13's.
+- 2, a limit: the stage 1b account says "the entry below" three times, in its
+  points 1, 2 and 11. Each means "The three-flash bound, with its limits said".
+  PLAN-10.13 again.
+- 3, mended here: the entry "PROG-04's ticks rest on its commit on main" takes
+  the place of the one whose Decision said the pull request had merged.
+- 4, put right here: the stage 1b account says the eleventh slice's first commit
+  was made on instructions Codex had not read, and not which. aae84ef9 was the
+  checked Part A. 0917dfed was made on a commit-only instruction that Codex had
+  not read and that allowed the message to be amended. f112610b had a correction
+  brief, which Codex read first. The checked brief was also continued for its
+  second writer (`BRIEF-plan-10-record-11-B.md`, lines 76 to 84, in the lane
+  folder); Codex could not establish that the continuation was read before use.
+- 5, a limit, the standing one of evidence kept outside the checkout: reports,
+  context readings, reads of briefs, CI results and looks at the published site
+  cannot all be checked from it.
+- 6, put right here: "The way back after PROG-04 shipped" says in its Rationale
+  that MODEL-01.1 "stays retired". It was promoted to PROG-04, not retired.
+- 7, already recorded, as CORE-12.1, which carries a measured figure: the gate's
+  log for FEAT-10's stage 1b gives 1,259 seconds for v4 against 600, so 659
+  over. The stage 1b account's point 18 had left that open.
+- 8 and 9, mended here: the entry "The three-flash bound, and what it does not
+  show" says where every speed was wrongly claimed, and what is claimed of WCAG
+  2.3.2. Beside them, FEAT-10.13 now covers the public progress page.
+- 10, tracked: FEAT-10.10 now holds the sweep's lost coverage.
+- 11, put right here: the stage 1b account's "nothing protects the whole-number
+  sizes" was wrong. They are enforced at run time; a regression test is what is
+  missing, and FEAT-10.15 now says so.
+- 12, mended: a new dated note in `project/items/FEAT-10.md`, on the marker's
+  own scaling in version 3.
+- 13, mended: the same note, and FEAT-10.6, on version 3's exception for video.
+- 14, left for FEAT-10 before its stage 3 and for FEAT-08's stage 2, as already
+  recorded; neither place is changed.
+- 15, mended in `project/items/CORE-24.md`, a clarification of fact: the
+  recorded four and seven are completed uncoverings at the place the lead starts
+  from; the other has three and six, and the two together seven and thirteen.
+- 16, left for CORE-24's stage 1, to reconcile with its new clauses at its
+  close: the true frame comes back only when the protection has ended and the
+  allowance admits it. A seek keeps the speed, and the paused or playing state
+  (`src/player/transport/transport.ts`, 218 to 221).
+- 17, left for the same close: the first-frame example holds for the appearance
+  "at arrival". "Always" and "until arrival" still give full opacity from the
+  timing there, and "never" gives none, whatever the start
+  (`src/features/highlighted-areas/model/timing.ts`, 55 to 67).
+- 18, mended: PROG-04.2, PROG-04.3, PROG-04.6 and PROG-04.7 say what was run,
+  the 28 progress tests that only read.
+- 19, mended: PROG-04.7 says that its equality covers open items of the record
+  only, and that the planted example checks neither total.
+- 20, mended: PROG-04.8 covers the five `NAMES_THE_COMMAND` openings, not the
+  six `REAL` near misses.
+- 21, mended: FEAT-10.11 counts three comment blocks.
+- 22, mended: FEAT-10.12 gives the gap that escapes, strictly between 300 and
+  305 ms, and no longer says that every short gap does.
+- 23, mended: FEAT-10.14 says what other sizes are checked for.
+- 24, mended: FEAT-10.12, FEAT-10.14 and FEAT-10.15 claim the feature's own
+  tests, with the four recordings for the first two.
+- 25, lines past 80 characters: PLAN-10.4, in step with the files again.
+Beside the twenty-five, its last line is evidence and no limit: the record-only
+gate and the commit check passed, and so did the 28 progress tests that only
+read. The four that need a temporary directory could not run read-only. That is
+not a writer's full run, and is not to be read as one.
+
+Codex's points on the landing of the entry "The old crowd overview's fifteen
+links shortened", from `LIMITS-plan-10-overview-landing.txt` in the lane folder,
+in its order. "That entry" below is the overview's.
+- O1, a limit, by the owner's word: an optional Markdown checker reads the
+  fifteen links as broken, since it takes `~` for a folder's name.
+- O2, a limit: the file's first line, and `pm_skills/project/file-map.md`, line
+  187, still say "verbatim". That entry holds the exception; neither file is
+  touched.
+- O3, put right here: the old targets name folders of the owner's computer. That
+  they opened there is not shown.
+- O4, put right here: that entry says too much of `tools/migrate.mjs`. The
+  ordinary gate does not read the overview's old fingerprint; but the tool also
+  checks other preserved files (465 to 469, 614 to 641), and a rollback
+  reconciles the snapshot's.
+- O5, tracked by PLAN-10.13: "the entry before this one" in that entry means
+  "Twelve real paths in the record shortened".
+- O6, a limit, by the owner's word: the old paths stay in public history, and
+  two in the migration snapshot.
+- O7, put right here: 037d093d has three `Checked:` lines, not two; the third is
+  its landing review's.
+- O8, a limit, as point 5: the cards, the review before it and the read of its
+  brief are outside the checkout.
+- O9, tracked: PLAN-10.4 holds both long lines, the archive index's and its own.
+- O10, tracked: CORE-12.1 is the gate's time, 1,274 seconds against 600 there.
+- O11, a limit: that commit's `Verify:` lines give the gate's result and not the
+  counts of tests that `project/digests/house-conventions.md`, 123 to 125, asks
+  for. A landed message cannot be changed; this slice's own line is to give
+  them.
+- O12, already recorded: the builder's model, Opus 5.6, is assumption
+  FEAT-10.A12, which the owner accepted on 28 December.
+This slice's brief was hand-written. Codex read it before any writer started
+(batches 30, 32, 34 and 35), its corrections put into the brief.
+Undo: none needed; corrections of fact.
+Standards: WCAG 2.2 (2.3.2 and 2.3.3: named, neither claimed; the preview's
+recorded exception to 2.3.3 stands); record-only; house conventions, Markdown:
+80 characters, a wish one line.
+**Supersedes:** none
+**Deferred:** FEAT-10, FEAT-08, CORE-24
+
+## 2026-12-29 — PLAN-10 — PROG-04's ticks rest on its commit on main
+**Decision:** Each of the sixteen points Codex named when PROG-04 landed
+(af3d515) stays tracked by a wish, brought into step or recorded as a limit, and
+PROG-04's last two criteria stay ticked, because the tree that was checked
+reached `main` as that commit and their evidence is in hand.
+**Rationale:** The superseded Decision, restated with one fact put right: it
+said the pull request had merged. The checked commit, dfcba169, reached `main`
+by squash as af3d5151, with the same tree (52bc3643), and pull request 322 was
+closed unmerged, as the landing tool does. Both ticks are kept. The sixteen,
+from `LAND-prog-04.log` in the lane folder, "Named limits", in its order; 1 to 7
+are gaps in `scripts/publish-progress.test.mjs`:
+- 1, Done items are left out of the search for leaks: PROG-04.2.
+- 2, the publishing step's own path is not searched: PROG-04.3.
+- 3, a semicolon after "0 failures" makes a false alarm: PROG-04.4.
+- 4, brackets within brackets hide a review line: PROG-04.5. "Whatever its
+  brackets hold", in PROG-04's entry, is true of one level only.
+- 5, no near miss holds a model's name alone: PROG-04.6.
+- 6, a hidden line dropped from the count goes unseen: PROG-04.7.
+- 7, one opening sentence used by two items fails the test: PROG-04.8.
+- 8, the plant's revision: 22 leaks on the base, b2e3a68, and 21 on the landed
+  tree, af3d515, because PROG-04 itself had closed.
+- 9, the landing message's "What to try" sent the owner to "Phase 8", where the
+  page says "4. Features"; and 10, it held a paragraph on the checker's
+  warnings, which the publisher took as a second instruction. A landed message
+  cannot be changed. The orchestrator's log told the owner, and the correction
+  went out in 4.0.0-preview.77. For later messages: PUB-01.9.
+- 11, the builder's model, Opus 5.6: recorded as assumption FEAT-10.A12.
+- 12, two check statuses in one message: LAND-01.5.
+- 13, the test file's long lines and double quotes: PROG-04.9.
+- 14, Markdown lines past 80 characters: PLAN-10.4.
+- 15, PROG-04.1 put above older lines: it was retired then, as paid by the two
+  ticks, so it needed no move.
+- 16, a limit of Codex's own review: it ran 28 progress tests and both record
+  checks. Four tests that need a temporary directory could not run read-only,
+  and it did not run the full gate again.
+The evidence for the ticks is in a dated note in `project/items/PROG-04.md`.
+Undo: untick the two criteria and file what PROG-04.1 held under a new ID.
+Standards: record-only; house conventions, Markdown: 80 characters.
+**Supersedes:** 2026-12-28 — PLAN-10 — Codex's sixteen points on PROG-04
+**Deferred:** none
+
+## 2026-12-29 — FEAT-10 — The three-flash bound, and what it does not show
+**Decision:** Every ripple has three nominally equal rings in a total time that
+does not change, so one ripple played once straight through with the view fixed,
+in either direction, shows a ring at most three times; stage 1b's tick stays on
+that evidence, which does not show how often the rendered picture flashes.
+**Rationale:** The superseded entry restated, two things put right; the owner's
+answer, "Three rings (Recommended)", and the cadence stand as they were.
+- Put right, the speeds: the superseded entry says that the landed one, "Stage
+  1b built: a ripple's three rings, same time", twice owns that not every speed
+  was tested. The landed one describes the sweep correctly in one place, as
+  sampled speeds. In two others, on the flash test and in FEAT-10.4's line, it
+  wrongly claims every speed.
+- Put right, the claim: the flash test counts the times a shape is there or not.
+  A ripple comes into view three times in its whole life, so no speed can show
+  more; that bounds how often a shape appears. It does not establish rendered
+  flashes.
+The evidence, unchanged: the sweep takes 162 sampled speeds at each of the 3,501
+whole sizes from 500% to 4000%, both ways, and its worst is three, where the old
+four-ring shape gives four. The two recorded fast cases, 500% at 2× and 1000% at
+4×, went from four to three. The ripple's total time and its wait are what they
+were.
+The limits, unchanged: the view is fixed. A moving view, replaying, seeking and
+effects that overlap are CORE-24's. The rings are equal in nominal time and not
+contiguous to the eye: nothing is drawn at an opacity of a hundredth or less,
+which leaves about 39 ms of scene time between visible rings at 1000%.
+What the tests can still miss is FEAT-10.7 to FEAT-10.15.
+Undo: on the owner's word, four rings again, the shortest ripples lasting
+longer.
+Standards: WCAG 2.2, 2.3.2 — the test counts non-null shapes. Rendered flashing
+remains unverified. No claim for one ripple or the item. The recorded 2.3.3
+preview exception stands. House conventions, Markdown 80 characters.
+**Supersedes:** 2026-12-28 — FEAT-10 — The three-flash bound, with its limits
+said
+**Deferred:** FEAT-10, CORE-24
+
 ## 2026-12-29 — PLAN-10 — The old crowd overview's fifteen links shortened
 **Decision:** The fifteen links in `specs/dot-crowd-navigator/app-overview.md`
 that gave a real path on the owner's computer now begin at `~/`, because the
