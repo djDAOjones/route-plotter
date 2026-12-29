@@ -7,7 +7,7 @@ The brief's decided foundations keep "previewable redacted diagnostics" for best
 ## Acceptance criteria
 
 - [ ] Diagnostics are allowlisted and redacted, previewable before sharing, and carry no project content.
-- [ ] The privacy notice says what v3's did in words true of v4, each sentence
+- [x] The privacy notice says what v3's did in words true of v4, each sentence
   proved (v3's says a project holds its pictures' file names; v4's holds none);
   help uses the glossary's words only (M6).
 - [ ] It changes only these paths: src/editor/help/**,
@@ -15,7 +15,7 @@ The brief's decided foundations keep "previewable redacted diagnostics" for best
   `src/editor/App.tsx` for the wiring, because Help is mounted there; and
   `vite.config.mjs`, for the line that lets the diagnostics' tests run.
 - [ ] Its pull request has a `## What to try` section for the owner; whatever screen or control it adds is covered in `tests/a11y/project.mjs` and `project/a11y/coverage.json`, shared files where it may add its own entries beyond its own paths; and its merge, which publishes, leaves the published page working (PLAN-7).
-- [ ] Help shows the version of the page that is open (wish PUB-01.2), not of a
+- [x] Help shows the version of the page that is open (wish PUB-01.2), not of a
   newer one published since; and the privacy notice can be read without opening
   a project.
 - [ ] The item's gate is green in CI, Codex (gpt-6.3-astra) has reviewed it
@@ -24,7 +24,7 @@ The brief's decided foundations keep "previewable redacted diagnostics" for best
 ## Stages
 
 - [x] Stage 1: the report and the version, with nothing on the page
-- [ ] Stage 2: About and the privacy notice, in Help
+- [x] Stage 2: About and the privacy notice, in Help
 - [ ] Stage 3: Report a bug: preview, copy, download
 - [ ] Stage 4: how to draw, in Help, after CORE-07's stage 5, which changes
   what it describes
@@ -33,11 +33,14 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-24
+Updated: 2026-12-28
 
-Next step: stage 2, About and the privacy notice in Help. Stage 1 left it the
-version's rule (`src/editor/help/version.ts`), which still needs the page file
-that reads `version.json`.
+Next step: stage 3, Report a bug: preview, copy, download, from the branch
+core-11/drafts, with CORE-11.5's correction to criterion 3 and the points on the
+shared journey, CORE-11.12 to CORE-11.22, CORE-11.25, CORE-11.38, CORE-11.39,
+CORE-11.53, CORE-11.54 and CORE-11.61 to CORE-11.63. The keyboard journey's
+points are CORE-11.43 to CORE-11.48, CORE-11.50 to CORE-11.52 and CORE-11.55.
+Its assumptions are A6 to A9; the next free one is A18.
 
 Open question: None.
 
@@ -64,3 +67,131 @@ Open question: None.
 - 2026-12-25 — Codex read stage 1 at a6673c6: nothing that would stop a landing,
   three findings to mend and one small. The three are mended; the small one, long
   lines, is the exception the close names. No new instruction of the owner's.
+- 2026-12-28 — Stage 2 built and closed in the record (its decision). Codex read
+  it seven times, the last at cf5fd861: nothing that would stop a landing. The
+  owner's instructions in force, word for word: PLAN-10's, "I open Phase 8,
+  features as modules, today." (24 Dec 2026); and to CORE-11.A3, A4 and A5,
+  "Accept them all (Recommended)" (by card, 24 Dec 2026, by 21:52 GMT). None is
+  recorded for A10 to A12.
+- 2026-12-28 — Evidence, moved here from the criteria so that each reads as a
+  plain sentence. Criterion 2, stage 2: `src/editor/help/About.test.ts`, the
+  journey `help-about-and-privacy`, and the words read by hand against the
+  glossary; stages 3 and 4 hold their own words to it. Criterion 5, stage 2:
+  `version.test.ts`, `About.test.ts` and the same journey, which answers with
+  this build's record and another's and opens Help with no project; the
+  published page's own number is checked after the merge.
+- 2026-12-28 — The stage was closed at 300c3f17; 8e6a22e4 merged `main` into it
+  and is the head pushed as pull request 323. The landing's review asked for one
+  mend: a late answer about the version is announced (8a9d36c1, 75b7ec11).
+  3c44b471 added the owner's sentence to the notice. He allowed seven more reads
+  by Codex, in his words "take another 7"; the first, its eighth, read 3c44b471,
+  that sentence in it, and found nothing that would stop a landing. After it,
+  50458a5c made two of the notice's phrases exact, afe8e782 made the journey
+  hold the announcement's whole history, 1ade2a1f merged `main` and 59a088e1
+  brought the record up to date. The ninth read, at 59a088e1, found nothing that
+  would stop a landing; the corrections it listed are made in the record, and
+  its further limits are CORE-11.24 and CORE-11.38 to CORE-11.41. Still to come:
+  the gate on the close's tree, CI, the landing's own review and the published
+  page. The stage's decision gives each commit's evidence and what it does not
+  show.
+- 2026-12-28 — The owner's answers, by card: to CORE-11.A10, "Accept, and add
+  the case (Recommended)"; to CORE-11.A11 and A12, "Accept both (Recommended)".
+  This replaces the note above that none is recorded. To CORE-11.A14, later the
+  same day: "Accept both (Recommended)". To CORE-11.A15, A16 and A17, by 13:39:
+  "Accept all three (Recommended)"; to CORE-11.A13: "Accept (Recommended)"; and
+  to A15's ending, "to check the version", by 13:53: "Accept it (Recommended)".
+  No assumption of this item awaits him. The next free one is CORE-11.A18, not
+  the A3 that stage 1's note of 24 Dec gives.
+- 2026-12-28 — The landing's third review stopped 4f0f1eb1 on one point: Help
+  said to save and then reload, while the Save shortcut does nothing with Help
+  open, so work could be lost. Mended in 345ca474, eb63e31b and ba1c10a5: Help's
+  words now have it closed first (CORE-11.A15 to A17). The tenth read found that
+  the mend clears the blocker. The eleventh, at ba1c10a5, found nothing that
+  would stop a landing; aa76b921 mends five of its points, and the rest are in
+  CORE-11.5, CORE-11.43, CORE-11.44 and CORE-11.46 to CORE-11.51. The twelfth's
+  are in CORE-11.47 and CORE-11.52 to CORE-11.55. The landing review's own named
+  limits that had no wish are in CORE-11.19, CORE-11.24, CORE-11.39 and
+  CORE-11.56 to CORE-11.63. Still to come: the gate, a new close, CI, the
+  landing's review again and the published page.
+- 2026-12-28 — The two landing reviews' named limits, one by one. R1 is the
+  review of round 1 (28 limits), R2 of round 2 (26), each numbered in its own
+  order. TRACKED: a wish line that stood already. MENDED: gone since 8e6a22e.
+  STATED: a limit of the evidence or the record, said in the stage's decision.
+  NEW: a wish line added with this note. "This commit" is the one that adds it.
+  R1: 11 tracked, 5 mended, 4 stated, 8 new. R2: 10, 3, 4 and 9.
+  - R1.1 NEW CORE-11.27: a late failure moves the text under the reader.
+  - R1.2 NEW CORE-11.28: no cause or next step when the build is unknown.
+  - R1.3 TRACKED CORE-11.1: the linked notices list is out of date.
+  - R1.4 NEW CORE-11.29: a bend's lost label is not in the sharing sentence.
+  - R1.5 MENDED 3c44b471: pictures left by a first save cut short;
+    `About.test.ts`, the simulated closing. Clearing them is CORE-11.24.
+  - R1.6 TRACKED CORE-11.8: versions of over 64 characters.
+  - R1.7 NEW CORE-11.30: a loader that throws at once.
+  - R1.8 NEW CORE-11.26: the time-out itself is not exercised.
+  - R1.9 TRACKED CORE-11.12: the version answer held over both visits.
+  - R1.10 TRACKED CORE-11.13: the saved picture's bytes.
+  - R1.11 TRACKED CORE-11.14: file names and details stored in pictures.
+  - R1.12 TRACKED CORE-11.15: the links' drawn order.
+  - R1.13 TRACKED CORE-11.16: pointer-down and abandoned presses.
+  - R1.14 NEW CORE-11.31: an extra tab from the last link.
+  - R1.15 TRACKED CORE-11.17: the depth of the fade.
+  - R1.16 TRACKED CORE-11.18: the journey's time at 25 frames a second.
+  - R1.17 TRACKED CORE-11.19: contrast, focus and speech not checked.
+  - R1.18 STATED: "The journey hears the editor page's own HTTP(S) requests
+    alone".
+  - R1.19 STATED: "Nor are drawing, choosing a picture or the browser's own
+    Save window".
+  - R1.20 NEW CORE-11.32: line 39 of `coverage.json`; this commit mends 47
+    and 51. Since mended, and CORE-11.32 retired, after the ninth read.
+  - R1.21 MENDED by this commit: what v3 said and kept, in the decision's
+    Rationale and CORE-11.A3.
+  - R1.22 MENDED by this commit: "though other journeys do open one project
+    after another".
+  - R1.23 MENDED by this commit: 2.4.12 stands under AAA in Standards.
+  - R1.24 STATED: the close-out check of the console and the version shown,
+    "both are NOT verified".
+  - R1.25 MENDED by this commit: the evidence is out of the criteria, in the
+    Note above that says so.
+  - R1.26 TRACKED CORE-11.2, which itself says the file is outside FEAT-04's
+    paths; the two lines' place was mended by the merge, 1ade2a1f.
+  - R1.27 NEW CORE-11.33: PLAN-10.4 still names CORE-11.7.
+  - R1.28 STATED: the exception for this item's wish lines; the archive
+    index's line is PLAN-10.4's.
+  - R2.1 NEW CORE-11.27: as R1.1.
+  - R2.2 NEW CORE-11.29: as R1.4.
+  - R2.3 NEW CORE-11.29: a hidden picture's dimensions, the same sentence.
+  - R2.4 TRACKED CORE-11.1: as R1.3.
+  - R2.5 NEW CORE-11.34: the script fetched at the first video export.
+  - R2.6 TRACKED CORE-11.8: as R1.6.
+  - R2.7 TRACKED CORE-11.14: as R1.11.
+  - R2.8 NEW CORE-11.35: retired words in all the messages and headings.
+  - R2.9 STATED: as R1.18.
+  - R2.10 STATED: as R1.19.
+  - R2.11 TRACKED CORE-11.12: as R1.9.
+  - R2.12 TRACKED CORE-11.13: as R1.10.
+  - R2.13 NEW CORE-11.36: an exported page's timings and hidden settings.
+  - R2.14 TRACKED CORE-11.15: as R1.12.
+  - R2.15 NEW CORE-11.31: as R1.14.
+  - R2.16 TRACKED CORE-11.16: as R1.13.
+  - R2.17 TRACKED CORE-11.17: as R1.15.
+  - R2.18 TRACKED CORE-11.18: as R1.16.
+  - R2.19 TRACKED CORE-11.19: as R1.17.
+  - R2.20 NEW CORE-11.37: the expected commit and Git's environment.
+  - R2.21 NEW CORE-11.32: as R1.20; this commit also mends line 11.
+  - R2.22 MENDED by this commit: as R1.21.
+  - R2.23 MENDED by this commit: as R1.22.
+  - R2.24 MENDED by this commit: as R1.23.
+  - R2.25 STATED: "Departures from the writers' briefs", and the incident of
+    27 Dec after it.
+  - R2.26 STATED: as R1.28.
+- 2026-12-29 — The owner's answer on the three pieces of stage 2 written without
+  all the routed reading (the stage's decision names them): by card on 29 Dec
+  2026 he chose "Accept all three (Recommended)", which the card put in these
+  words: "The orchestrator's recommendation and Codex's. A note goes in the
+  record, the full tests run again (22 minutes) and the stage lands: about an
+  hour. Cost: an exception to your read-first rule, resting on Codex's reading
+  after the fact. What reading cannot show (real screen-reader speech, a real
+  tab closing) is still untried." It is his exception, for these three pieces
+  alone, to the rule that a chat edits nothing before it has read what its task
+  is routed to and to the rule that the UI standards are read before
+  accessibility work; both rules stand. Not chosen: "Have them written again".

@@ -446,6 +446,532 @@ app offers Opus 5.5, or the owner signs a row that names 5.6.
 **Supersedes:** none
 **Deferred:** none
 
+## 2026-12-28 — CORE-11 — Stage 2: About and the privacy notice, in Help
+**Decision:** Help ends with two sections of text, About and Privacy, readable
+with no project open: the open page's version, the licence and two links to
+GitHub, each opening a new tab and saying so; and what a saved project, a shared
+HTML page and this browser hold, with nothing uploaded; because the author
+should know which page is open and where the work is kept before trusting it.
+**Rationale:** The words (`src/editor/help/words.ts`) are each a fact of the
+code named beside them. One thing v3 said is not carried: that a project holds
+its pictures' names. The criterion says v4's holds none; the notice says less,
+that Route Plotter does not add them, since a picture's own details can hold a
+name. One thing is added: that this browser may hold a copy. v3 kept recovery
+data too, pictures included (`README.md` 141 to 150), and its privacy words said
+that nothing was uploaded automatically (`v3/src/app/privacy.js` 17 to 31), not
+that nothing was kept, as this entry first had it. What a shared page holds is
+Export HTML's own sentence, imported, so one promise is written once.
+- The version is asked for as the page opens, not as Help does: a version
+  published in between is not this page's. No answer, or another build's, leaves
+  the build named, with why and what to do.
+- From this landing every commit gives the page other bytes, so a merge of v4's
+  tests or tools alone publishes a new number, as stage 1's entry says.
+- Two faults the mends found in the Help dialog, and their rules in
+  `src/editor/help/helpLook.css`. With a version number shown, About's first
+  link and its focus ring sat under the 80 px that Carbon fades at the foot of
+  the scrolled dialog (2.4.11, 2.4.12, 2.4.13): `scroll-padding-block-end`. The
+  notice's last line sat under the same fade at every font size tried (1.4.3):
+  room at the foot of the last section, inside the scroller. Room on the
+  scroller itself made the fade come and go (2.2.2), so the journey watches it
+  over many frames and window heights. Both leave out the short dialog, where
+  Carbon draws no fade. Links are at least `max(44px, 2.75rem)` tall (2.5.5):
+  words that wrap make one taller.
+- Codex (gpt-6.3-astra at max, read-only) read the one commit, as amended, seven
+  times (`core-11-s2`): 1, 75f35540, two points; 2, 3d7827ce, revise: the notice
+  promised too much, and five test weaknesses; 3, bb07c51e, nothing that would
+  stop a landing, six to mend; 4, d81f06b8, revise: About's advice could lose an
+  exported page's title and language; 5, 22a94183, revise: the last line under
+  the fade; 6, e4a3450e, revise: the fade that came and went; 7, cf5fd861,
+  "nothing that would stop a landing", with "I would hold no part of stage 2's
+  close for these findings". Each stopping point was mended and confirmed in the
+  next round. The seven points left are CORE-11.12 to CORE-11.18. Codex reads
+  the work again at the landing.
+- Proved: unit tests of the words, the version held and the drawing. One, in
+  `About.test.ts`, calls recovery's own `write` directly to show that a refused
+  write leaves the older copy; opening and changing a second project are not
+  done there. The journey `help-about-and-privacy`, by the keyboard, answers
+  `version.json` with this build's record and another's, opens both links, and
+  observes the editor page's own HTTP(S) requests while a project is opened,
+  exported as HTML and saved: each only reads a file of the page's own site. The
+  app supplies no credential of its own; its fetch does not itself leave out
+  credentials the browser manages for the same origin.
+- The orchestrator ran that journey and `reading-and-focus-order` by the pack's
+  own command in a real browser, on cf5fd861: both passed. That narrowed run's
+  report exits 1, with 79 rows unverified. The writers' planted cases ran only
+  on a one-process stand-in outside the checkout, not in the pack.
+- Read again for this close: cf5fd861, since rebased as 6d2ae751 with the same
+  `src/` and `tests/`. The words of `words.ts`, and Export HTML's sentence in
+  them, were read by hand against the glossary (M6, whose measure reads `.tsx`
+  files alone): none of its retired words (node, edge, path, guide, emitter,
+  flow layer, waypoint) is shown.
+- Not proved (CORE-11.19): painted contrast; a Tab press at 320 px, with text at
+  200% and in a short window; forced colours; what a screen reader says. No test
+  shows, in one real tab, a second project's changed copy taking the first one's
+  place in recovery, though other journeys do open one project after another. A
+  video's export is not in the journey. That a browser may remove what it keeps
+  is a fact of browsers. Open Help has no scanned state of its own. The
+  published page is not ready until the landing's merge publishes it: its own
+  number is seen only then, and is to be checked there.
+- Departures from the writers' briefs: in round 4 the mends were written
+  together and each plant run on the old and new journeys afterwards, and that
+  writer passed its 160,000 stop line during the checks; in round 5 three plants
+  ran together before the first of their mends.
+- The incident PLAN-10's entry "A writer reads its own context after each part"
+  leaves to this one: on 27 Dec 2026 a writer of this stage was seen at 306,168
+  tokens, past the 200,000 its brief gave it and the profile's Session line of
+  300k, without having seen it. Its commit was unchanged when it stopped; later
+  writers amended it. Whether the commit came before the line was crossed is not
+  shown. CORE-11.7 is retired by this.
+- CORE-11.5, criterion 3's agreed correction, waits for stage 3: this stage
+  changes neither `Dialog.tsx` nor its test, and the fix, its tests and the
+  owner's word for them come with stage 3.
+- The close was 300c3f17; 8e6a22e4, the merge of `main` into it, is the head
+  pushed as pull request 323. After that the landing's review asked for one
+  mend: with Help open before the version is known, a request that
+  then fails changed About's words with nothing said to a screen reader (4.1.3).
+  Two commits made it. 8a9d36c1 says About's words, as the wait ends, through
+  the house's announcement queue, in an empty polite status region inside About
+  (`src/editor/help/heard.ts`; `About.tsx` 27). The region is inside the dialog
+  because the editor's own stands outside it, where a reader that keeps to an
+  open dialog may not hear it. An answer that came before Help opened is not
+  announced. 75b7ec11 holds this in the journey, for this build's number,
+  another build's record and a request that fails late.
+- What that does not show: no test lets the wait run out. A time-out is taken to
+  end as a failed request does, since both refuse the one request
+  (`src/editor/help/siteRecord.ts` 8 to 10), and only the failure is tested. The
+  browser shows a status region's role, politeness and words, never speech. Real
+  screen-reader speech is NOT verified.
+- The owner's word of 28 Dec 2026, "take another 7", allows this stage seven
+  more reads by Codex. The first of them, the eighth in all, read 3c44b471, the
+  owner's sentence already in it, and found nothing that would stop a landing:
+  eight new points to mend, six already
+  held as CORE-11.12 to CORE-11.17, and three small, the last already
+  CORE-11.18. Points 1 and 2 are mended in afe8e782; 5, 6 and 7, and the other
+  two small ones, in 50458a5c; 3, 4 and 8 are CORE-11.20 to CORE-11.22.
+- 3c44b471 adds the sentence the owner asked for to the notice: a page closed
+  during a project's first save may leave its pictures with no saved session
+  listed. Its test in `About.test.ts` closes the page between the pictures and
+  the record. The closing is simulated: no real tab is closed.
+- 50458a5c makes two phrases of the notice exact (CORE-11.A14), and four tests
+  of `About.test.ts` hold them and the closing: another tab checking a copy; a
+  Discard refused its record; a Discard refused its pictures; and the clearing
+  tried, refused, then allowed. Eight planted faults each failed a test. They
+  run on a stand-in for the browser's storage, not in two real tabs. No storage
+  code changed.
+- afe8e782 makes the journey hold the announcement's whole history
+  (`tests/a11y/project.mjs` 2970 to 3040 and 8220 to 8275): empty, the words
+  once, empty again, with focus unmoved; and it reads the region while it is
+  full, in the browser's accessibility tree: role status, polite, not hidden.
+  The orchestrator built that tree and ran the journey in Chromium: it passes;
+  it passes when it looks three seconds late; and it fails under each of five
+  planted faults: cleared early, not live, hidden, focus moved, said twice. It
+  does not show Firefox or WebKit (CORE-11.21), a second saying after its last
+  read (CORE-11.25), or speech.
+- 1ade2a1f merges `main`. It has no check of its own.
+- The two landing reviews end with 28 and 26 named limits. Each has one home,
+  listed one by one in a Note of 28 Dec in `project/items/CORE-11.md`: tracked
+  by a wish 11 and 10, mended 5 and 3, stated in this entry 4 and 4, and a new
+  wish 8 and 9 (CORE-11.26 to CORE-11.37, of which CORE-11.32 is since paid).
+- Limits those reviews named that this entry had not said. The journey hears the
+  editor page's own HTTP(S) requests alone, and knows the project by one label,
+  so it does not show that every possible request carries nothing of a project.
+  Nor are drawing, choosing a picture or the browser's own Save window in it: it
+  saves by download. The close, 300c3f17, did not report the close-out check of
+  the console and of the version shown (`DEV-INFRASTRUCTURE.md` 142 to 151):
+  both are NOT verified.
+- The ninth read (28 Dec 2026, `core-11-s2` round 9 of 14, 59a088e1 over
+  a477132e) found nothing that would stop a landing. It replayed reviewed
+  functions in memory, with controlled stand-ins: the journey's held timer,
+  where a cancelled clear still runs; its history, which starts after Help opens
+  and discards the busy property; a comparison of seven characters planted in
+  place of the version's rule, which passed the examples there are; and
+  recovery's write and clearing, where a refused first record whose clean-up is
+  refused too leaves a picture and no session. These, and the drag journey's
+  failure message, are CORE-11.24 and CORE-11.38 to CORE-11.41. Its corrections
+  to the record are made in this entry, the item's file and `coverage.json`.
+- What the ninth read did not check: it ran no build, browser, unit suite, gate
+  or record checker; it did not reproduce the orchestrator's three journeys on
+  the merged tree, the late look or the five planted faults; and it did not see
+  the owner's cards. Still unverified: real speech; painted contrast; focus seen
+  during a late answer and under the adaptations CORE-11.19 names; composition;
+  a real tab closed; storage the browser clears; video export; the links' live
+  destinations; CI; and the published page, its console and the version it shows
+  included.
+- Outstanding when this entry was written for the close: the gate on the close's
+  tree, CI, the landing's own review and the published page. The gate was green
+  before the close, 4f0f1eb1, was made, and that commit carries its result.
+- The landing's third review (28 Dec 2026, `tools/land.mjs`, round 3 of 7, on
+  4f0f1eb1) said revise, on one blocking finding. About's advice said to save
+  and then reload, but while Help is open the Save chord is taken and runs
+  nothing (`src/editor/shell/dispatch.ts` 185 to 187), and nothing says so. A
+  keyboard user who followed the advice from inside Help, when the browser had
+  also refused its recovery copy, could reload and lose work.
+- Three ways were weighed. Let Save run while Help is open: it changes a landed
+  rule of the shortcuts and a landed journey. Keep the rule and say that nothing
+  was saved: it needs new words and plumbing in the shell. Change the advice so
+  that following it is safe: chosen, as the smallest and inside this stage.
+  Codex checked the choice before any writer started (`decisions-b27`, round 2):
+  it agreed and gave the words, adding the step of confirming the files, since a
+  save can be cancelled, be refused, or miss an edit made while an earlier save
+  ran.
+- The mend changes three pieces of words, and no rule of the shortcuts
+  (345ca474, eb63e31b; nielsen 5, error prevention). About's advice
+  (`words.ts`). Was: "When you have finished working, save your project and
+  export anything you need, then reload the page to check." Now: "When you have
+  finished working, close Help. The Save project shortcut does nothing while
+  Help is open. Save your project and export anything you need. Once you have
+  confirmed that the files contain your latest changes, reload the page to check
+  the version." The notice (`words.ts`). Was: "To keep your work, use Save
+  project." Now: "To keep your work, close Help and use Save project." The
+  description of Help's switch (`switchHelp` in `src/editor/shell/Help.tsx`).
+  Was: its words ended "Duplicate and Select all keep working." Now: the same
+  words, then "Close Help to use these shortcuts."
+- Its tests. Unit: the order close, save, confirm, reload; no instruction to
+  save before the one to close; the notice's whole sentence; the switch's words.
+  The journey `help-about-and-privacy`: both late answers that fail show the
+  shortcut sentence, written out in the journey. The journey `save-by-keyboard`
+  (as ba1c10a5 leaves it): with Help open the chord is taken and downloads
+  nothing; after Escape it saves. It does this twice: after a fresh width of
+  640, with the chord first tried inside Help, and of 960, with Help only opened
+  and closed. Each saved record is parsed, its width compared as a number and
+  the whole record compared with the 800 save's; there is exactly one download;
+  and "Project saved" is heard after its own press.
+- Three of those hold only within limits, each shown by a counterexample that
+  passes. "No instruction to save before the one to close": the unit test
+  accepts some contradictions put before the right words (CORE-11.49). "Exactly
+  one download": the journey counts from Help's opening to the end of that
+  visit's checks, and one that comes long after Escape, or between two visits,
+  can escape (CORE-11.47). "After its own press": the history is marked just
+  before the real key, so words a moment early count (CORE-11.46), and a save
+  that Escape itself starts late can be taken for the chord's (CORE-11.48).
+- The orchestrator ran, on tree b43c154a (head ba1c10a5), the build, which exits
+  0, and the journeys `help-about-and-privacy`, `reading-and-focus-order` and
+  `save-by-keyboard`, which pass. It planted faults in the built page and put
+  each back. The shortcut sentence removed: the first journey fails on its
+  assertion. A dialog once open counted as open for ever: the keyboard journey
+  fails, with no file, no words and 0 downloads in both passes. One press
+  starting two downloads: it fails, "started 2 downloads, not exactly 1". Saves
+  made silent once Help has been open: it fails, "never said".
+- NOT caught: "Project saved" said twice for one save, at once or 400 ms later,
+  passes. What was planted is a repeated request, and the real queue
+  (`src/editor/kit/announce.ts` 142 to 155) makes one write of two identical
+  requests, so the journey hears one (CORE-11.43). Two separate announcements
+  that can be observed do fail its "said once" check, in Codex's replay. Not
+  planted in the built page, only replayed by the writer against a stub page: a
+  stale snapshot, a fractional width and malformed JSON (CORE-11.45).
+- The writers' checks on each of the three commits: 3,454 unit tests pass;
+  typecheck, lint, boundaries and deadcode exit 0; `node tools/check.mjs` gives
+  0 failures and 14 warnings.
+- The tenth read (28 Dec 2026, `core-11-s2` round 10 of 14, 345ca474 over
+  4f0f1eb1) found nothing that would stop a landing: the mend clears the
+  blocker. It replayed the dispatcher, the saver, recovery and the project file
+  in memory. With Help open the key is taken and no save attempted; with Help
+  closed the project is saved, and reopens with the edit; a cancelled Save
+  window or a refused field leaves no file, and the edit still marked unsaved.
+  It found no other instruction inside Help that sends a reader to save and
+  reload unsafely. Of its eight further points, six are answered by eb63e31b and
+  ba1c10a5, which it did not read, and two go to the record: CORE-11.A10 below,
+  and the wish CORE-11.42, on the silent chord and the other items' messages
+  that say to save or reload. "Project saved" said twice is another wish,
+  CORE-11.43.
+- What the tenth read did not run: the build, the unit suite, the journeys, the
+  gate or the landing tool.
+- The eleventh read (28 Dec 2026, `core-11-s2` round 11 of 14, ba1c10a5 over
+  345ca474) found nothing that would stop a landing. It found the switch's new
+  sentence true and plain, rendered in memory with a known version, both switch
+  settings and both keyboard platforms, and reopened twelve saved files at
+  widths of 800, 640 and 960. It did not run the build, the unit suite, the
+  journeys, the gate or the landing tool.
+- It also found that the new sentence had weakened the keep "help's words
+  reachable": the word `Close` now came from the sentence as well as from the
+  button's label. aa76b921 mends that, with its points 3 and 4 and its small
+  points 1 and 2: the Close button is required by its own name, and the keyboard
+  journey gains a third visit, which saves at once after Escape with nothing
+  changed. Its point 1, the item's permitted paths, is added to CORE-11.5, and
+  the owner has answered it, by card on 28 Dec 2026 by 14:10: "Add both to the
+  list (Recommended)": "The orchestrator's recommendation. When the list is next
+  rewritten (with stage 3), it names both files, together with the test file you
+  already allowed on 24 December. Cost: none; until then the record notes the
+  difference." Its points 5 to 11 and small point 3 are CORE-11.43, CORE-11.44
+  and CORE-11.46 to CORE-11.51.
+- The orchestrator ran, on tree 3735348f (head aa76b921), the build, which exits
+  0, and the three journeys and the whole `shell` state, 15 tests, which pass.
+  It planted six faults in the built page, each failing where meant, and put
+  each back: the shortcut sentence removed; a dialog once open counted as open
+  for ever; one press starting two downloads; saves silent once Help has been
+  open; Save dead for one second after Escape, which only the third visit
+  catches; and the Close button's label removed, where the keep fails with "no
+  button labelled "Close" was judged for reach" in four adaptations.
+- The twelfth read (28 Dec 2026, `core-11-s2` round 12 of 14, aa76b921 over
+  ba1c10a5) found nothing that would stop a landing. It rendered Help sixteen
+  ways and found the check of the Close button back at its former strength in
+  every pass. It compared the Was and Now words across six revisions, and they
+  match. It did not run the build, the unit suite, the journeys, the `shell`
+  state, the gate or the landing tool.
+- It also showed that the visits' order in aa76b921 had lost a case that the
+  journey on `main` catches: the chord tried inside Help's first opening.
+  c643b506 restores it as that read found it, after an edit; the landing's
+  fourth review, below, found one more, on an unchanged project, now held by a
+  journey of its own. The visits are now 640, the chord tried inside that first
+  opening; 960, not tried; then, with no edit, tried, and pressed again at once
+  after Escape. That answers its points 1 to 3. With the tried visit first, the
+  second can inherit that attempt, the eleventh read's point 4 again: now
+  accepted as a limit, CORE-11.55.
+- Its points 4 and 6 and its small point 2 are CORE-11.52, CORE-11.53 and
+  CORE-11.54; its point 5 extends CORE-11.47; its points 7 to 10 and small point
+  1 are mended in this entry.
+- The orchestrator's last run, on tree 3b340d99 (head c643b506): the build exits
+  0, and the three journeys and the whole `shell` state, 15 tests, pass. It
+  planted eight faults in the built page, one at a time, each failing where
+  meant, and put each back: the shortcut sentence removed (the About journey); a
+  dialog once open counted as open for ever; one press starting two downloads;
+  saves silent once Help has been open; Save dead for one second after Escape,
+  which the third visit alone catches; the Close button's label removed, where
+  the keep "help's words reachable" fails in four adaptations; Save let through
+  inside Help until the first Escape, where the first visit fails with "with
+  Help open the chord downloaded"; and Save dead for one second after an Escape
+  that follows an attempt inside Help, which the third visit catches.
+- The third landing read's named limits (4f0f1eb1) each have a home: a wish that
+  stood already; one extended, CORE-11.19, CORE-11.24 or CORE-11.39; a new one,
+  CORE-11.56 to CORE-11.63; or this entry. That the test of the advice to reload
+  calls the serializer, and cannot see the chord held back in the real dialog,
+  is answered by the mend's journey `save-by-keyboard`. Drawing, choosing
+  pictures, a video's export, the browser's own Save window and GitHub's real
+  pages, for which a stand-in answers, are outside the journey
+  `help-about-and-privacy` by design. This is the thirteenth live entry, so it
+  is outside the ten read at a session's start; `project/items/CORE-11.md`
+  points to it. The evidence on PDFs in `project/a11y/coverage.json` now names
+  Help's two links.
+- The landing's fourth review (28 Dec 2026, `tools/land.mjs`, round 4 of 7, on
+  f6c08fe9) approved the stage. One of its limits, on the visits of
+  `save-by-keyboard` in `tests/a11y/project.mjs`, showed a case lost against
+  `main`: "The first Help opening now follows an edit. In an in-memory replay, a
+  save allowed exclusively on the first opening of an unchanged project failed
+  the base journey and passed this one."
+- The orchestrator planted that fault in the built page: the chord let through
+  inside an open dialog while no Escape has yet been pressed and nothing has
+  been edited since the last download. The journey at f6c08fe9 passed, so the
+  case was lost. The orchestrator stopped the landing before GitHub's checks
+  finished; nothing was merged.
+- Three commits mend it. 6668395a put the try in front of the three visits, on
+  the same page. Codex, checking the orchestrator's decisions the same day,
+  showed that a visit in front loses two cases f6c08fe9 caught: Save let through
+  on Help's first opening only after an edit, and the shortcut dead after Help's
+  first closure until its second opening. The orchestrator planted both, and the
+  journey at 6668395a passed both. So 2977e48c gives the try a journey and a
+  page of its own, `save-by-keyboard-unchanged`.
+- 219cf37b writes that journey again, because 2977e48c's writer said in its own
+  status that it had not read `UI-STANDARDS.md`, the WCAG digest or most of the
+  developer guide first. A chat that had read the whole routed set replaced the
+  journey and took in what Codex's thirteenth read asked for: a second opening
+  of Help after an edit, the chord tried inside; one history of every status
+  region, begun before the first save, behind every "Project saved" check; and
+  Help's own region watched as well as the shell's. Help is now opened by Enter,
+  not by the click that read named among its limits. `save-by-keyboard` is as at
+  f6c08fe9, to the byte: against it the file has 104 lines added and none
+  removed.
+- The orchestrator, not this entry's writer, ran 219cf37b's file on 28 Dec 2026,
+  after the run called its last above. The build and four journeys pass,
+  `help-about-and-privacy`, `reading-and-focus-order`, `save-by-keyboard` and
+  `save-by-keyboard-unchanged`, and so do the `shell` state's 15 tests. It
+  planted thirteen faults in the built page, one at a time, each failing where
+  meant. Eight are those of the run on c643b506. The ninth is the review's own
+  fault. The tenth and eleventh are the two cases 6668395a had lost. The twelfth
+  lets Save through inside Help only on a later opening with unsaved edits. The
+  thirteenth puts "Project saved" into Help's own status region when the chord
+  is pressed inside Help.
+- An incident of this stage: three pieces were written without all the routed
+  reading. The announcement of a late version answer (8a9d36c1, 75b7ec11): the
+  orchestrator's own brief withheld `UI-STANDARDS.md`. The notice's sentence on
+  a closed tab (3c44b471): the developer guide's last lines were cut off; where
+  exactly is not known. The journey (2977e48c): as above. Its rewrite's writer
+  (219cf37b) read the whole routed set, but not the README that the developer
+  guide tells a reader to read first: a narrower miss, which Codex read for
+  afterwards, in a check of the orchestrator's decisions on 28 Dec, and found no
+  defect from.
+- Codex's thirteenth read of fourteen (28 Dec 2026) read the three pieces, after
+  the fact, against the documents missed. The first two conform. The third, as
+  2977e48c had it, had three points to mend and one small, all taken in
+  219cf37b. What that read could not judge: real screen-reader speech, and a
+  real tab closing.
+- A reading after the fact does not meet the rule's timing, so the stage was
+  parked for the owner on 28 Dec 2026. By card on 29 Dec 2026 he chose "Accept
+  all three (Recommended)", which the card put in these words: "The
+  orchestrator's recommendation and Codex's. A note goes in the record, the full
+  tests run again (22 minutes) and the stage lands: about an hour. Cost: an
+  exception to your read-first rule, resting on Codex's reading after the fact.
+  What reading cannot show (real screen-reader speech, a real tab closing) is
+  still untried." It is his exception, for these three pieces alone, to the rule
+  that a chat edits nothing before it has read what its task is routed to and to
+  the rule that the UI standards are read before accessibility work; both rules
+  stand. Not chosen: "Have them written again".
+- From 28 Dec 2026 every brief names the routed reading in full and tells its
+  writer to hand over rather than skip it.
+- The fourth review's other limits are still to be written into the record, once
+  the stage has landed.
+- Outstanding after the mend: the gate on the new close's tree, CI, the
+  landing's review again and the published page.
+- The announcement, the sentence and the two phrases were read against
+  `UI-STANDARDS.md` ("System status", "Robust") and the digests, from the
+  changes and not in a browser: nothing was found that falls short. The notice's
+  last paragraph is now long (nielsen 8 and 10); splitting it is the owner's
+  call. The new sentences of the notice were read by hand against the glossary:
+  none of its retired words is shown.
+- Exception to the house's 80 characters for Markdown: the wish lines this stage
+  files, CORE-11.20 to CORE-11.25, because that file's form is one line an
+  entry. The same holds of CORE-11.1, CORE-11.2, CORE-11.8 to CORE-11.19,
+  CORE-11.26 to CORE-11.31 and CORE-11.33 to CORE-11.55, and of line 5 of
+  `project/archive-index.md`, one line an entry too, which PLAN-10.4 tracks.
+Standards: wcag-2.2-aaa (A and AA: 1.4.3, 2.2.2, 2.4.11, 4.1.3; AAA: 1.4.6,
+1.4.8, 2.4.12, 2.4.13, 2.5.5, 3.2.5); app-opinion, its level (AA the floor, AAA
+the aim, a shortfall recorded, then fixed or excepted, never silent: the faults
+found at 1.4.3, 2.2.2, 2.4.11 and 4.1.3 were mended, and what is not measured is
+CORE-11.19) and its targets, 44 px or a named exception to 2.5.5, none
+needed, by the journey's measure; carbon, its Link and type tokens; nielsen
+1, status visible and announced, 2 and 4, plain words with one meaning, 8 and
+10, short help, and 9, errors say what next; house-conventions, one source for a
+fact, a focused test for each claim, and line length; jsdoc 1 and 2.
+The owner's answer, by card in the chat "Questions walkthrough" on 24 Dec 2026,
+by 21:52 GMT, as that chat wrote it down: to CORE-11.A3, A4 and A5, among six on
+the card, "Accept them all (Recommended)" (not chosen: "Step through them"). A6
+to A9 are stage 3's.
+His answers, by card on 28 Dec 2026. To CORE-11.A10, shown the notice's whole
+last paragraph: "Accept, and add the case (Recommended)": "One plain sentence is
+added before Codex's next check, so that check covers it too. Cost: a small
+change now, and a slightly longer notice." To CORE-11.A11 and A12: "Accept both
+(Recommended)": "The orchestrator's recommendation. The words stand as shown. No
+cost." To CORE-11.A14, by 12:32: "Accept both (Recommended)": "The
+orchestrator's recommendation and Codex's. The words stand. No cost; the stage
+is landing now with them."
+His answers on the mend, by card the same day. By 13:39, to CORE-11.A15, A16 and
+A17: "Accept all three (Recommended)": "The orchestrator's recommendation; the
+words are Codex's, and Codex's tenth read found that they clear the fault. No
+cost. Tracked separately for a later decision of yours: whether Save should
+work, or say that nothing was saved, while Help is open." That later decision is
+CORE-11.42. To CORE-11.A13: "Accept (Recommended)": "The orchestrator's choice.
+Codex tried the announcement for every way the wait can end and found it right.
+No cost." That card showed A15's sentence ending "reload the page to check.", as
+345ca474 had it; eb63e31b then added "the version", on the tenth read's
+suggestion. By 13:53, by a further card on the sentence as it lands: "Accept it
+(Recommended)": "The orchestrator's recommendation, on Codex's point: the words
+say what is being checked. No cost." Of this stage's assumptions A3 to A5 and
+A10 to A17 are all reviewed; none awaits him.
+**Assumption:** CORE-11.A3 — the notice adds that a copy of the work is kept in
+this browser, and each way it can go. The words he accepted called this "a thing
+v3 never did"; v3 did it, and its privacy words did not say so — undo: its last
+paragraph.
+**Assumption:** CORE-11.A4 — the parts' licences are linked on GitHub, since the
+site does not ship their notices (CORE-11.1) — undo: ship and link them.
+**Assumption:** CORE-11.A5 — `version.json` is read once, at each opening of the
+page, with no wait shown — undo: read it as Help opens.
+**Assumption:** CORE-11.A10 — the notice's last paragraph promises only what the
+browser can be held to. First draft: "As you work, this browser keeps a copy of
+your project and its pictures, in case the page closes. When you next open Route
+Plotter it is offered under “Saved sessions”. It stays in this browser until you
+discard it there, clear the browser’s data, or open another project in the same
+tab and change it; the browser may also remove it to save space. To keep your
+work, use Save project. On a shared computer, anyone who uses this browser after
+you can open it." Now: "As you work, this browser tries to keep a copy of your
+project and its pictures, in case the page closes. When you next open Route
+Plotter, any copy it finds is listed under “Saved sessions”, unless another tab
+is using or checking it. A saved session stays in this browser until you discard
+it there, clear the browser’s data, or a newer copy replaces it: the browser
+tries to save one when you change the project, or open another project in the
+same tab and change it. If the browser cannot save the newer copy, the older one
+stays; the browser may also remove it to save space. When Discard succeeds, it
+removes the saved session. If it fails, the session may still be available.
+After you discard a session or a newer copy replaces it, data from its pictures
+may remain in this browser if the browser refuses to delete it. If the page
+closes while the browser is saving its first copy of a project, the project’s
+pictures may remain in this browser with no saved session listed. To keep your
+work, use Save project. On a shared computer, anyone who uses this browser after
+you may be able to open a copy it has kept." Changed because a browser can
+refuse to save, or to delete pictures' data, and a copy open in another tab is
+not listed. Accepted by the owner on 28 Dec 2026 with the sentence on a page
+that closes added (3c44b471); two phrases changed after that (CORE-11.A14), and
+then one sentence, "To keep your work, use Save project.", which the "Now" above
+still gives as he was shown it (CORE-11.A16 has today's) — undo: other accurate
+words of the owner's, not the first draft, which is untrue in those cases. They
+must still say that the browser only tries to keep a copy, and that an older one
+stays if a newer cannot be saved; each way a copy can go; that a copy another
+tab is using or checking is not listed, and that a failed Discard may leave the
+session (both CORE-11.A14); that pictures' data may remain after a Discard or a
+newer copy, or if the page closes during the first save; that someone else who
+uses this browser may be able to open a kept copy; and that Help is closed
+before saving (CORE-11.A16). No decision on `main` is superseded: A10 as the
+close at 300c3f17 had it was pushed on the branch and never reached `main`. This
+entry keeps it: that first draft is the one above, and the wording it chose is
+the one above without the sentence 3c44b471 added and with the two phrases
+CORE-11.A14 gives as "Was".
+**Assumption:** CORE-11.A11 — while the version is awaited, About shows the
+build alone, "This is build …". First draft: the words for a version not known,
+with "or not finished" and the advice to reload. Changed because nothing is
+wrong yet, so there is nothing to mend. Accepted by the owner on 28 Dec 2026, at
+3c44b471, and unchanged since; a later change to the sentence goes back to him —
+undo: `versionWords` without `waiting`.
+**Assumption:** CORE-11.A12 — when the version cannot be found, About's advice
+puts the work first. First draft: "Save your project, then reload the page to
+check." Now: "When you have finished working, save your project and export
+anything you need, then reload the page to check. A reload closes your project,
+and clears what a saved project does not keep, including the page title and
+language you set for Export HTML, and the steps you could undo or redo." Changed
+because a saved project does not hold an exported page's title and language, nor
+the steps, so the first advice could lose them. Accepted by the owner on 28 Dec
+2026, at 3c44b471, in the words given here as "Now". Their first sentence
+changed after that, and he accepted it as CORE-11.A15; the rest is unchanged —
+undo: other accurate words of the owner's that still tell the reader to close
+Help before saving and to confirm the files before reloading, not the first
+draft.
+**Assumption:** CORE-11.A13 — every late end of the wait for the version,
+whether found, not found or timed out, is announced politely in Help's own
+status region. First draft: the version not found alone. The landing's first
+review already named three such ends, a request that fails, one that times out
+and another build's answer, each leaving no number; announcing a number that is
+found, too, is this stage's own choice. Changed because About's words change at
+each of those ends, and an author who cannot see the change should hear it
+whichever it is. Accepted by the owner on 28 Dec 2026 — undo: in `heard.ts`,
+announce only when the version is not found.
+**Assumption:** CORE-11.A14 — two phrases of the notice's last paragraph changed
+after the owner accepted it (50458a5c). Was: "unless it is open in another tab."
+Now: "unless another tab is using or checking it." Was: "Discard removes the
+saved session, and a newer copy replaces it, but data from its pictures may
+remain in this browser if the browser refuses to delete it." Now: "When Discard
+succeeds, it removes the saved session. If it fails, the session may still be
+available. After you discard a session or a newer copy replaces it, data from
+its pictures may remain in this browser if the browser refuses to delete it."
+Changed because Codex's eighth read ran the code and showed that the old phrases
+promised more than the browser keeps: a tab only listing the sessions hides them
+from another for a moment, and a refused Discard leaves the whole session.
+Accepted by the owner on 28 Dec 2026 — undo: other accurate words of the owner's
+choosing, not the two phrases as they were.
+**Assumption:** CORE-11.A15 — About's advice, when the version cannot be found,
+has Help closed before the save and the files confirmed before the reload. Its
+first sentence, as the owner accepted it (CORE-11.A12), became: "When you have
+finished working, close Help. The Save project shortcut does nothing while Help
+is open. Save your project and export anything you need. Once you have confirmed
+that the files contain your latest changes, reload the page to check the
+version." Changed because following the old words from inside Help could lose
+work. Accepted by the owner on 28 Dec 2026, its ending "to check the version"
+by a card of its own — undo: other accurate words of the owner's that still tell
+the reader to close Help before saving and to confirm the files before
+reloading.
+**Assumption:** CORE-11.A16 — the notice's sentence on keeping your work has
+Help closed first. Was, as the owner accepted it (CORE-11.A10): "To keep your
+work, use Save project." Now: "To keep your work, close Help and use Save
+project." Changed because following the old words from inside Help could lose
+work. Accepted by the owner on 28 Dec 2026 — undo: other accurate words of the
+owner's that still tell the reader to close Help before saving.
+**Assumption:** CORE-11.A17 — the description of Help's switch for the
+single-key shortcuts ends with one more sentence: "Close Help to use these
+shortcuts." Added because it said that Save project keeps working, and following
+that from inside Help could lose work. Accepted by the owner on 28 Dec 2026 —
+undo: other accurate words of the owner's that still tell the reader to close
+Help before saving.
+**Supersedes:** none
+**Reviewed:** CORE-11.A3, CORE-11.A4, CORE-11.A5, CORE-11.A10, CORE-11.A11,
+CORE-11.A12, CORE-11.A13, CORE-11.A14, CORE-11.A15, CORE-11.A16, CORE-11.A17
+**Deferred:** CORE-11
+
 ## 2026-12-28 — PROG-04 — A leaked check line is known by what it says was done
 **Decision:** The progress page's test knows a leaked process line by marks of
 its own that name no model, not by the second model's name, because that name
@@ -1366,29 +1892,6 @@ nothing is reverted, because each was merged on his word.
 - Not verified: the mend against GitHub's real refusal. It has run only on a
   stand-in for `gh`, and no landing has met the refusal since. LAND-01.2 covers
   another case, so this has its own line, LAND-01.3.
-Standards: record-only; house conventions, 80 characters.
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-27 — PLAN-10 — The owner accepts three rulings on how work is run
-**Decision:** The landing tool's mend as LAND-01, FEAT-03's record joined by
-hand once, and the fourth record slice on a hand-written brief are accepted,
-because the owner answered so by card.
-**Rationale:** His card of 27 Dec 2026, by 00:28 (GMT), the label chosen, word
-for word as it was written down (the lane's
-JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md, section 13; the session
-writing this did not see the cards): to how the work is run, "Accept all three
-(Recommended)" (not chosen: "Skip the tool's mend for now"; "Change something
-else"). It takes the place of "owner review pending" in the three entries, all
-of 26 Dec, whose other words stand:
-- PLAN-10, "The landing tool's mend joins Phase 8 as LAND-01". The card gave it
-  as next, and as a pull request only he can merge.
-- FEAT-03, "Its record joined by hand, for a second cause". The card gave it as
-  done once and checked by script.
-- PLAN-10, "A fourth record slice on a hand-written brief".
-These are his own reviews. They have no Reviewed line because that field takes
-an assumption's id, and these rulings have none. LAND-01's entry of this date
-says that a record slice after it puts the answer in the record: this is it.
 Standards: record-only; house conventions, 80 characters.
 **Supersedes:** none
 **Deferred:** none

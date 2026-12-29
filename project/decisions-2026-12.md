@@ -8257,3 +8257,26 @@ not claimed); record-only; house conventions, 80 characters.
 **Supersedes:** 2026-12-25 — FEAT-10 — The owner reviews A1 to A7; the file list
 grows
 **Deferred:** FEAT-02, FEAT-10, FEAT-08
+
+## 2026-12-27 — PLAN-10 — The owner accepts three rulings on how work is run
+**Decision:** The landing tool's mend as LAND-01, FEAT-03's record joined by
+hand once, and the fourth record slice on a hand-written brief are accepted,
+because the owner answered so by card.
+**Rationale:** His card of 27 Dec 2026, by 00:28 (GMT), the label chosen, word
+for word as it was written down (the lane's
+JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md, section 13; the session
+writing this did not see the cards): to how the work is run, "Accept all three
+(Recommended)" (not chosen: "Skip the tool's mend for now"; "Change something
+else"). It takes the place of "owner review pending" in the three entries, all
+of 26 Dec, whose other words stand:
+- PLAN-10, "The landing tool's mend joins Phase 8 as LAND-01". The card gave it
+  as next, and as a pull request only he can merge.
+- FEAT-03, "Its record joined by hand, for a second cause". The card gave it as
+  done once and checked by script.
+- PLAN-10, "A fourth record slice on a hand-written brief".
+These are his own reviews. They have no Reviewed line because that field takes
+an assumption's id, and these rulings have none. LAND-01's entry of this date
+says that a record slice after it puts the answer in the record: this is it.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** none
