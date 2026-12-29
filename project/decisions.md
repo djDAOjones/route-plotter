@@ -710,10 +710,12 @@ Export HTML's own sentence, imported, so one promise is written once.
   state, the gate or the landing tool.
 - It also showed that the visits' order in aa76b921 had lost a case that the
   journey on `main` catches: the chord tried inside Help's first opening.
-  c643b506 restores it. The visits are now 640, the chord tried inside that
-  first opening; 960, not tried; then, with no edit, tried, and pressed again at
-  once after Escape. That answers its points 1 to 3. With the tried visit first,
-  the second can inherit that attempt, the eleventh read's point 4 again: now
+  c643b506 restores it as that read found it, after an edit; the landing's
+  fourth review, below, found one more, on an unchanged project, now held by a
+  journey of its own. The visits are now 640, the chord tried inside that first
+  opening; 960, not tried; then, with no edit, tried, and pressed again at once
+  after Escape. That answers its points 1 to 3. With the tried visit first, the
+  second can inherit that attempt, the eleventh read's point 4 again: now
   accepted as a limit, CORE-11.55.
 - Its points 4 and 6 and its small point 2 are CORE-11.52, CORE-11.53 and
   CORE-11.54; its point 5 extends CORE-11.47; its points 7 to 10 and small point
@@ -740,6 +742,73 @@ Export HTML's own sentence, imported, so one promise is written once.
   is outside the ten read at a session's start; `project/items/CORE-11.md`
   points to it. The evidence on PDFs in `project/a11y/coverage.json` now names
   Help's two links.
+- The landing's fourth review (28 Dec 2026, `tools/land.mjs`, round 4 of 7, on
+  f6c08fe9) approved the stage. One of its limits, on the visits of
+  `save-by-keyboard` in `tests/a11y/project.mjs`, showed a case lost against
+  `main`: "The first Help opening now follows an edit. In an in-memory replay, a
+  save allowed exclusively on the first opening of an unchanged project failed
+  the base journey and passed this one."
+- The orchestrator planted that fault in the built page: the chord let through
+  inside an open dialog while no Escape has yet been pressed and nothing has
+  been edited since the last download. The journey at f6c08fe9 passed, so the
+  case was lost. The orchestrator stopped the landing before GitHub's checks
+  finished; nothing was merged.
+- Three commits mend it. 6668395a put the try in front of the three visits, on
+  the same page. Codex, checking the orchestrator's decisions the same day,
+  showed that a visit in front loses two cases f6c08fe9 caught: Save let through
+  on Help's first opening only after an edit, and the shortcut dead after Help's
+  first closure until its second opening. The orchestrator planted both, and the
+  journey at 6668395a passed both. So 2977e48c gives the try a journey and a
+  page of its own, `save-by-keyboard-unchanged`.
+- 219cf37b writes that journey again, because 2977e48c's writer said in its own
+  status that it had not read `UI-STANDARDS.md`, the WCAG digest or most of the
+  developer guide first. A chat that had read the whole routed set replaced the
+  journey and took in what Codex's thirteenth read asked for: a second opening
+  of Help after an edit, the chord tried inside; one history of every status
+  region, begun before the first save, behind every "Project saved" check; and
+  Help's own region watched as well as the shell's. Help is now opened by Enter,
+  not by the click that read named among its limits. `save-by-keyboard` is as at
+  f6c08fe9, to the byte: against it the file has 104 lines added and none
+  removed.
+- The orchestrator, not this entry's writer, ran 219cf37b's file on 28 Dec 2026,
+  after the run called its last above. The build and four journeys pass,
+  `help-about-and-privacy`, `reading-and-focus-order`, `save-by-keyboard` and
+  `save-by-keyboard-unchanged`, and so do the `shell` state's 15 tests. It
+  planted thirteen faults in the built page, one at a time, each failing where
+  meant. Eight are those of the run on c643b506. The ninth is the review's own
+  fault. The tenth and eleventh are the two cases 6668395a had lost. The twelfth
+  lets Save through inside Help only on a later opening with unsaved edits. The
+  thirteenth puts "Project saved" into Help's own status region when the chord
+  is pressed inside Help.
+- An incident of this stage: three pieces were written without all the routed
+  reading. The announcement of a late version answer (8a9d36c1, 75b7ec11): the
+  orchestrator's own brief withheld `UI-STANDARDS.md`. The notice's sentence on
+  a closed tab (3c44b471): the developer guide's last lines were cut off; where
+  exactly is not known. The journey (2977e48c): as above. Its rewrite's writer
+  (219cf37b) read the whole routed set, but not the README that the developer
+  guide tells a reader to read first: a narrower miss, which Codex read for
+  afterwards, in a check of the orchestrator's decisions on 28 Dec, and found no
+  defect from.
+- Codex's thirteenth read of fourteen (28 Dec 2026) read the three pieces, after
+  the fact, against the documents missed. The first two conform. The third, as
+  2977e48c had it, had three points to mend and one small, all taken in
+  219cf37b. What that read could not judge: real screen-reader speech, and a
+  real tab closing.
+- A reading after the fact does not meet the rule's timing, so the stage was
+  parked for the owner on 28 Dec 2026. By card on 29 Dec 2026 he chose "Accept
+  all three (Recommended)", which the card put in these words: "The
+  orchestrator's recommendation and Codex's. A note goes in the record, the full
+  tests run again (22 minutes) and the stage lands: about an hour. Cost: an
+  exception to your read-first rule, resting on Codex's reading after the fact.
+  What reading cannot show (real screen-reader speech, a real tab closing) is
+  still untried." It is his exception, for these three pieces alone, to the rule
+  that a chat edits nothing before it has read what its task is routed to and to
+  the rule that the UI standards are read before accessibility work; both rules
+  stand. Not chosen: "Have them written again".
+- From 28 Dec 2026 every brief names the routed reading in full and tells its
+  writer to hand over rather than skip it.
+- The fourth review's other limits are still to be written into the record, once
+  the stage has landed.
 - Outstanding after the mend: the gate on the new close's tree, CI, the
   landing's review again and the published page.
 - The announcement, the sentence and the two phrases were read against

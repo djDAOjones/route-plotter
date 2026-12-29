@@ -184,3 +184,14 @@ Open question: None.
   - R2.25 STATED: "Departures from the writers' briefs", and the incident of
     27 Dec after it.
   - R2.26 STATED: as R1.28.
+- 2026-12-29 — The owner's answer on the three pieces of stage 2 written without
+  all the routed reading (the stage's decision names them): by card on 29 Dec
+  2026 he chose "Accept all three (Recommended)", which the card put in these
+  words: "The orchestrator's recommendation and Codex's. A note goes in the
+  record, the full tests run again (22 minutes) and the stage lands: about an
+  hour. Cost: an exception to your read-first rule, resting on Codex's reading
+  after the fact. What reading cannot show (real screen-reader speech, a real
+  tab closing) is still untried." It is his exception, for these three pieces
+  alone, to the rule that a chat edits nothing before it has read what its task
+  is routed to and to the rule that the UI standards are read before
+  accessibility work; both rules stand. Not chosen: "Have them written again".
