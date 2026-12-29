@@ -1,6 +1,6 @@
 {
- "asOf": "2026-12-28T09:16:04Z",
- "commit": "c00d4aca",
+ "asOf": "2026-12-29T14:16:08Z",
+ "commit": "cdd70fa9",
  "summary": {
   "v4Items": 64,
   "v4Done": 40,
@@ -1777,11 +1777,11 @@
         "met": false
        },
        {
-        "text": "Areas and effects, with the whole frame as one place: the recorded area cases (stops 0.05 widths apart, no pauses, the lead at its usual 0.2 image widths a second, \"at arrival\", fades of 100 ms: five in the first second, nine at 2×; at 0.08 apart, three and six) and effects at close stops give at most three. A scene with nothing added, one area alone and one effect alone draw as before. A fade of 0 ms in a hand-written project obeys. A changed setting changes the answer at the next frame.",
+        "text": "Areas and effects, with the whole frame as one place: the recorded area cases (several areas over one another, stops 0.05 widths apart, no pauses, the lead at its usual 0.2 image widths a second, \"at arrival\", fades of 100 ms: five in the first second, nine at 2×; at 0.08 apart, three and six) and effects at close stops give at most three. A scene with nothing added, one area alone and one effect alone draw as before. A fade of 0 ms in a hand-written project obeys. A changed setting changes the answer at the next frame.",
         "met": false
        },
        {
-        "text": "Reveals, with places on the screen: the recorded case (a lead going by turns between two places 0.15 widths apart, 14 stops, 1 width a second: four in a second, seven at 2×) gives at most three; one pass of the lead draws as before; the camera's transform is in the count.",
+        "text": "Reveals, with places on the screen: the recorded case (a lead going by turns between two places 0.15 widths apart, 14 stops, no pauses, 1 width a second, a hard spotlight of the usual size, 60 frames a second on 1920 by 1080, counting each time it uncovers one of the two and leaves it: four in a second, seven at 2×) gives at most three; one pass of the lead draws as before; the camera's transform is in the count.",
         "met": false
        },
        {
@@ -1931,7 +1931,7 @@
      "done": null,
      "since": "2026-11-18",
      "criteria": {
-      "met": 0,
+      "met": 2,
       "total": 6,
       "shown": [
        {
@@ -1940,11 +1940,11 @@
        },
        {
         "text": "The privacy notice says what v3's did in words true of v4, each sentence proved (v3's says a project holds its pictures' file names; v4's holds none); help uses the glossary's words only (M6).",
-        "met": false
+        "met": true
        },
        {
         "text": "Help shows the version of the page that is open (wish PUB-01.2), not of a newer one published since; and the privacy notice can be read without opening a project.",
-        "met": false
+        "met": true
        }
       ],
       "process": {
@@ -1953,7 +1953,7 @@
       }
      },
      "stages": {
-      "built": 1,
+      "built": 2,
       "total": 4,
       "list": [
        {
@@ -1962,7 +1962,7 @@
        },
        {
         "text": "Stage 2: About and the privacy notice, in Help",
-        "built": false
+        "built": true
        },
        {
         "text": "Stage 3: Report a bug: preview, copy, download",

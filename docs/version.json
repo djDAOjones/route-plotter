@@ -1,17 +1,17 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.77",
-  "preview": 77,
-  "source": "c00d4aca7c256f3eddda09523028e7e0d1284947",
-  "published": "2026-12-28T09:56:11Z",
+  "version": "4.0.0-preview.78",
+  "preview": 78,
+  "source": "cdd70fa97d2c720d872fa741b8d336aadd0210c7",
+  "published": "2026-12-29T14:56:53Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
     "No item has shipped since the last publish."
   ],
   "whatToTry": [
-    "Nothing new shows yet from the three-ring ripple (FEAT-10 stage 1b): no screen adds an arrival effect until a later stage. These steps check that nothing was lost.",
-    "Open a project you have saved and play it: it should look and run as it did.",
-    "Export a video and an HTML page: both should be as before.",
-    "A correction to preview.76's note on PROG-04: on the progress page the item is under \"4. Features\", not \"Phase 8\"; and the line about checker warnings was no instruction."
+    "With no project open, open Help and go to its end. \"About\" says which version of Route Plotter is open.",
+    "Read \"Privacy\", just below it: what a saved project and a shared page hold, and what this browser keeps.",
+    "Follow each of the two links in \"About\": each opens a new tab.",
+    "With Help open, press the Save shortcut: nothing is saved. Close Help and press it again: the project is saved."
   ]
 }
