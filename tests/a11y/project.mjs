@@ -4926,6 +4926,7 @@ const pageMade = async (download) => {
   const data = block ? JSON.parse(block[1]) : null, rest = block ? html.replace(block[0], '') : html;
   return {
     title, titleLang, lang: /<html lang="([^"]*)">/.exec(html)?.[1] ?? null, scene: data?.scene ?? null,
+    background: data?.background ?? null,
     player: rest.includes('RoutePlotterPlayer.start()') && /RoutePlotterPlayer\s*=/.test(rest)
       && typeof data?.shape === 'string' && rest.includes(data.shape),
   };
@@ -12343,12 +12344,14 @@ const PROJECT = {
       // which the owner's card of 25 Dec 2026 counts. The two files are read back, since a page that looks right may
       // still save the wrong scene. The harness takes the browser's own Save window away (NO_SAVE_WINDOW), so this
       // proves the download and not that window (CORE-07.10). A step whose control Tab cannot reach ends the journey
-      // and fails both rows, because nothing after it has been shown. For 2.4.3 it shows two things alone: that Tab or
-      // Shift+Tab reaches each control used, and where focus stands after each step. It presses Tab until it arrives,
-      // so the order between the controls, and a stop that should not be there, are not checked here.
+      // and fails all three rows, because nothing after it has been shown. For 2.4.3 it shows two things
+      // alone: that Tab or Shift+Tab reaches each control it goes to by them, and where focus stands after each step.
+      // The name's field and the stop's panel are opened by Enter, so that Tab reaches those two is not shown.
+      // It presses Tab until it arrives, so the order between the controls,
+      // and a stop that should not be there, are not checked here.
       name: 'route-to-export-by-keys',
       method: 'keyboard',
-      rows: ['2.1.1', '2.4.3'],
+      rows: ['2.1.1', '2.4.3', 'P06'],
       run: async ({ page, open, record, tab }) => {
         await page.clock.install(); // before the page opens, so that Play can be held; until then it runs as it would
         await open('shell');
@@ -12443,22 +12446,32 @@ const PROJECT = {
           }
         };
         const holds = (what, scene) => {
-          const routes = scene?.routes ?? [], points = routes[1]?.points ?? [], stop = points[1];
-          if (routes.length !== 2 || routes[0].points?.length !== 0 || points.length !== 2) {
-            const counts = routes.map((route) => route.points?.length ?? 'no');
+          // A list that is no list, or has a null in it, is told below in these words and does not throw here.
+          const list = (value) => (Array.isArray(value) ? value : []);
+          const routes = list(scene?.routes), points = list(routes[1]?.points), stop = points[1];
+          if (routes.length !== 2 || routes[0]?.points?.length !== 0 || points.length !== 2) {
+            const counts = routes.map((route) => route?.points?.length ?? 'no');
             wrong.push(`${what} holds routes of [${counts}] stops, not an empty Route 1 and a Route 2 of two`);
           }
+          const shown = scene?.settings?.background?.showImage;
+          if (shown !== true) wrong.push(`${what} has the background's showImage as ${shown}, not true`);
           // Both must be stops: a bend counts as a point, but has no marker and no pause.
-          const [one, two] = points, kinds = points.map((point) => point.kind), lines = routes[1]?.lines ?? [];
+          const [one, two] = points, kinds = points.map((point) => point?.kind ?? 'none');
+          const lines = list(routes[1]?.lines);
           if (kinds.some((kind) => kind !== 'stop')) {
             wrong.push(`${what} has Route 2's points as [${kinds}], not stops`);
           }
           if (!one?.id || !two?.id || one.id === two.id) {
             wrong.push(`${what} gives Route 2's stops the ids "${one?.id}" and "${two?.id}", not one each`);
           }
-          if (lines.length !== 1 || lines[0].from !== one?.id || lines[0].to !== two?.id) {
-            const ends = lines.map((line) => `${line.from} to ${line.to}`);
-            wrong.push(`${what} has Route 2's lines as [${ends}], not one from its first stop to its second`);
+          const [line] = lines, ends = lines.map((l) => `${l?.from} to ${l?.to} "${l?.direction}"`);
+          if (lines.length !== 1 || line?.from !== one?.id || line?.to !== two?.id || line?.direction !== 'one way') {
+            wrong.push(`${what} has Route 2's lines as [${ends}], not one "one way" from its first stop to its second`);
+          }
+          // Where the lead starts: from the second stop, that one-way line leads nowhere and no route is drawn.
+          const lead = routes[1]?.leadStart;
+          if (!lead || lead !== one?.id) {
+            wrong.push(`${what} starts Route 2's lead at "${lead}", not at its first stop, "${one?.id}"`);
           }
           // Finite first: a missing coordinate gives NaN, which no tolerance ever refuses.
           const near = (axis, point = stop, place = PLACE) => Number.isFinite(point?.[axis])
@@ -12469,8 +12482,14 @@ const PROJECT = {
           if (!near('x') || !near('y')) {
             wrong.push(`${what} has the moved stop at ${stop?.x}, ${stop?.y}, not at the ${PLACE.x}, ${PLACE.y} typed`);
           }
-          for (const [key, want] of [['label', LABEL], ['markerStyle', 'square'], ['pauseMs', 2500]]) {
-            if (stop?.[key] !== want) wrong.push(`${what} has the stop's ${key} as ${stop?.[key]}, not ${want}`);
+          // The first stop too, which nobody set: its marker is null, the route's own, and its pause the usual one.
+          for (const [key, usual, set] of [['label', '', LABEL], ['markerStyle', null, 'square'],
+            ['pauseMs', 1500, 2500]]) {
+            for (const [nth, point, want] of [['first', one, usual], ['second', two, set]]) {
+              const is = point?.[key];
+              if (is === want) continue;
+              wrong.push(`${what} has the ${nth} stop's ${key} as ${JSON.stringify(is)}, not ${JSON.stringify(want)}`);
+            }
           }
         };
 
@@ -12539,7 +12558,7 @@ const PROJECT = {
           if (!(await reads('Undo after "Delete point"', back))) return false;
           await onRow('Undo', 'Stop 1');
 
-          // A place refused, which moves nothing, then one taken, across and down.
+          // A place refused, after which every stop's place reads as it did, then one taken, across and down.
           if (!(await reach(ACROSS))) return false;
           const beforeRefused = await places();
           await enter('2000');
@@ -12553,7 +12572,8 @@ const PROJECT = {
           }
           await placed('after 2000 across was refused', '(55% across, 55% down');
           await kept('the refused place', ACROSS);
-          // Read after those two frames: every stop where it was, and what was typed still there to be put right.
+          // Read after those two frames: every place as it read,
+          // to the row's two decimals, and what was typed still there to be put right.
           const afterRefused = await places(), typed = (await fieldReads(page, OUTLINE_PLACE[0]))?.value;
           if (JSON.stringify(afterRefused) !== JSON.stringify(beforeRefused)) {
             wrong.push(`2000 across was refused, yet the stops went from [${beforeRefused}] to [${afterRefused}]`);
@@ -12602,11 +12622,15 @@ const PROJECT = {
           const button = async () => (await page.locator(PLAY).textContent())?.trim();
           const start = await at();
           await press('Enter');
-          await page.clock.runFor(1500);
+          // Read twice inside the play: a play that froze after one frame would still stand past its start.
+          await page.clock.runFor(500);
+          const early = await at();
+          await page.clock.runFor(1000);
           const going = await at(), playing = await button();
           if (playing !== 'Pause') wrong.push(`1.5 s after Enter on "Play" the button reads "${playing}", not "Pause"`);
-          if (!(going > start && going < 1000)) {
-            wrong.push(`1.5 s after Enter on "Play" the position is ${going}, not between ${start} and 1000`);
+          if (!(start < early && early < going && going < 1000)) {
+            wrong.push(`after Enter on "Play" the position is ${start} at first, ${early} after 0.5 s and ${going} `
+              + 'after 1.5 s, not further on each time and short of 1000');
           }
           await stands('"Play"', PLAY);
           const beforePause = (await heard()).length;
@@ -12635,6 +12659,11 @@ const PROJECT = {
               return null;
             });
             holds('the saved ZIP', saved?.scene);
+            // Open finds the picture by this list, so the bytes alone would not bring it back.
+            const images = saved?.images;
+            if (!Array.isArray(images) || images.length !== 1 || images[0]?.type !== 'image/png') {
+              wrong.push(`the saved ZIP lists its pictures as ${JSON.stringify(images)}, not one "image/png"`);
+            }
             const root = process.env.A11Y_ROOT || process.cwd();
             const JSZip = process.getBuiltinModule('node:module').createRequire(`${root}/package.json`)('jszip');
             const image = await JSZip.loadAsync(buffer)
@@ -12651,6 +12680,11 @@ const PROJECT = {
           else {
             const made = await pageMade(download).catch(() => null);
             holds('the exported HTML', made?.scene);
+            // The player draws no picture without this size, which is that of the picture `pictureFile` makes.
+            const size = made?.background;
+            if (size?.width !== 200 || size?.height !== 100) {
+              wrong.push(`the exported HTML has its background as ${JSON.stringify(size)}, not 200 by 100`);
+            }
             if (!made?.player) wrong.push('the exported HTML has no player in it to play the scene');
             const html = await downloadBytes(download).then((bytes) => bytes.toString('utf8')).catch(() => '');
             const [, image] = /id="player-background"[^>]* src="data:image\/png;base64,([^"]*)"/.exec(html) ?? [];
@@ -12661,7 +12695,7 @@ const PROJECT = {
           return true;
         })();
 
-        // Whatever ended the journey early, neither row may pass on what was never shown.
+        // Whatever ended the journey early, no row may pass on what was never shown.
         const cut = 'the journey stopped before the exported file, so what follows was not shown';
         for (const list of [wrong, focus]) if (!whole) list.push(cut);
         record('2.1.1', wrong.length === 0, wrong.join('; ')
@@ -12670,10 +12704,17 @@ const PROJECT = {
           + 'export; the ZIP and the HTML each hold the chosen picture, byte for byte, and Route 2 with its two stops, '
           + 'the moved one as it was typed');
         record('2.4.3', focus.length === 0, focus.join('; ')
-          || 'each control used was reachable by Tab or Shift+Tab, and after each step focus stood where the journey '
-          + 'looked for it: on the control used, or, where Enter sends it elsewhere, on a stop\'s row after "Delete '
+          || 'each control the journey went to by Tab or Shift+Tab was reached so; the name\'s field and the stop\'s '
+          + 'panel, which Enter opened, were not tried by Tab; after each step focus stood where the journey looked '
+          + 'for it: on the control used, or, where Enter sends it elsewhere, on a stop\'s row after "Delete '
           + 'point" and after a new label, in the name\'s field after "Rename stop" and on the stop\'s panel after '
           + '"Stop settings"; the order between the controls was not checked');
+        // The task as a whole, so anything wrong fails it, a lost focus too.
+        const all = [...new Set([...wrong, ...focus])];
+        record('P06', whole && all.length === 0, all.join('; ')
+          || 'one task run end to end by keys, from the page as it first opens to the saved ZIP and the exported HTML, '
+          + 'with two recoveries on the way: a deleted stop brought back by Undo, and a refused place put right; no '
+          + 'screen reader was run');
       },
     },
     {
