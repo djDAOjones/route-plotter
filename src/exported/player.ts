@@ -41,12 +41,17 @@ async function pictureOf(element: HTMLElement | null): Promise<HTMLImageElement 
   }
 }
 
-/** Keeps the canvas fitted to its box as either the box or the device's pixel ratio changes (a zoom, another screen). */
+/**
+ * Fits the canvas to its box now, which draws the first frame, then keeps it fitted as either the box or the device's
+ * pixel ratio changes (a zoom, another screen). Throws when that first frame cannot be drawn, so that the page says it
+ * could not start; a later frame that cannot be is told only to the console, since the page did start (CORE-10.A37).
+ */
 function keepFitted(player: Player, element: HTMLElement): void {
-  let box = { width: 0, height: 0 };
+  let box: { readonly width: number; readonly height: number } = element.getBoundingClientRect();
   const fit = () => {
     player.fit(box, devicePixelRatio);
   };
+  fit();
   new ResizeObserver(([entry]) => {
     if (entry === undefined) return;
     box = { width: entry.contentRect.width, height: entry.contentRect.height };

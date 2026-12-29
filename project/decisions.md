@@ -25,6 +25,318 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-29 — CORE-10 — Stage 5: the exported page in a real browser
+**Decision:** The gate's browser run now opens the pages Export HTML makes, from
+disk, as a viewer does, and holds their picture's size, keys, order, words,
+pointer and refusals, because until now no test opened one; what that showed to
+be wrong in the page is mended, and a first frame that cannot be drawn is told
+to the viewer; a part of a frame that alone fails is not (CORE-10.A42).
+**Rationale:** What was built. In `tests/a11y/project.mjs`, under "CORE-10
+stage 5": helpers that make a page in the built editor, one of each kind for
+each worker, save it in the run's own folder and open it by its `file:` address;
+a listener, put on each page once and there from its first opening to the test's
+end, that reads every request in one place: it lets through the page being
+opened and `data:` and `blob:` addresses, and any other, a neighbouring file
+too, fails the test at once, on every ending, naming the address; the state
+`exported-page`, paused at 0:05 of 0:10, with a picture and two labels; ten
+keyboard functions, `exported-page-*`; and five journeys, `exported-page-draws`
+(the sizing INTAKE.15 asked for), `-order`, `-says`, `-pointer` and
+`-cannot-start`. Two of the functions are of one key each,
+`exported-page-timeline-to-its-end` and
+`exported-page-timeline-back-by-its-arrow`, since End and then ArrowLeft end
+where they began, and two dead keys passed. One of the editor's helpers grew:
+`exportProject` takes a list of labels, one a stop.
+What plays holds the page's clock (Playwright's `page.clock`), so how fast the
+machine is changes nothing it reads: the journeys, the state's look after "play
+with Space", and its function "Space plays and pauses". In that function alone,
+six seconds pass after the second Space, so a page that ignores Pause fails.
+Only the functions `plays-by-space` and `plays-by-enter-on-play` still run on
+the real clock, since the shared runner presses their keys; they ask an
+observer, put on the Play button by the state's setup before any key, whether it
+has ever read "Pause", which a slow machine does not change. The first frame
+must show the map's blue and the white edge before Play is pressed; the route's
+line has a most, one and a half times its thickness, as well as a least; and the
+picture's box is measured, 192 px high, in a window of 320 by 256 with text at
+200%. `-order` reads the labels' words and their places down the screen. `-says`
+reads where focus is after every message, the French page's heading, and that
+every part of the page's own is English.
+Mended in the page:
+- `src/exported/player.ts` draws the first frame inside `start()`'s own `try`,
+  before the controls are bound. It was drawn by the `ResizeObserver`, outside
+  it, so a drawing that threw left a blank picture over working controls (wish
+  CORE-10.5, narrowed to a later frame).
+- `src/exported/controls.ts`: a key on the timeline that moves nothing no longer
+  takes back words still true (CORE-10.8), and a page arrow takes back the
+  earlier move's words when they wait to be written (CORE-10.9). Each had a test
+  seen red first.
+- `src/adapters/html/styles.ts`: what is kept from sight is clipped alone, at
+  the page's width, where a box of 1 px cut its words; the summary's paragraphs
+  keep their gap below; the picture's least height is in px, so that at 200%
+  the words alone grow; and with scripting off no empty picture stands by the
+  reason (both of CORE-10.10).
+Held in Node besides: the controls show only once the keys and the end of the
+playing are bound, and a scene of no length gives the timeline "0" (CORE-10.4),
+each seen red with a fault planted.
+The harness reads a screenshot by fetching it, as a `data:` address, inside the
+page, which the page's own policy refuses (`connect-src 'none'`). The state's
+setup answers that one kind of address, a PNG held in full, with the bytes it
+holds, whoever in the page asks for it (`answerScreenshots`); the policy stays
+as a viewer has it, and every other fetch still meets it (CORE-10.A40). The
+plan's recommended way, two lines of `tests/a11y/helpers.ts`, was built first
+and taken out: criterion 4 does not name that file and only the owner can widen
+it. So no file outside the criterion changes.
+The three choices the stage's plan left to the owner were settled for the
+night, on his word of 25 December, quoted in the item's notes: the harness's
+screenshots, A40; the ids of pictures, A41, since changed; and
+Firefox, Safari and a real screen reader, named here as limits and offered in
+"What to try", as recommended.
+By measure, in Node on this Mac and not in the editor: `buildPage` with a 16 MB
+picture takes 384 to 414 ms, seven runs, for a page of 22.4 million characters.
+The first whole run was red in two tests of 722, both on one reading: at 320 px
+the route's line is 0.5 px thick, as the owner chose to keep it on the page
+(FINDING-272), and lies between two rows, each a quarter of the way to its
+colour, where the test asked a hair more of one of them. The page was right. The
+test now adds up the column and asks for three quarters of the line's own
+thickness, which asks more of every larger size. Tried by hand in Chromium, its
+canvas in software as the gate's is: over 762 widths from 300 to 3,000 px a true
+line reads 0.80 to 1.20 of its thickness, and on an exported page a line of 2 px
+where 3 is due is found at none of the 17 places.
+Codex (gpt-6-astra, max) read e130d87 before the gate and said revise, on five
+points, each true and mended: the announcements' journey failed correct code
+when the keys came slowly; a request made after the page had opened was
+collected and never read; `helpers.ts`, above; §16.4's look back, promised to
+this stage by three entries, was not made; and lines past the house length. Its
+sixth is mended too: the contrast read under a pointer took the arrow beside the
+speeds for the words. Tried by hand in Chromium, on an exported page with
+Playwright's own clock in it: with half a second between the presses the region
+says one move, played to its end the timeline's value changes about a second
+apart, a PNG is decoded and any other fetch refused.
+The reviews after it. Codex's round 2 (gpt-6-astra, max) read 9fce0973 and said
+revise: a request made after the last press was still never read, the pointer
+journey pressed Play before it held the clock, the contrast reading did not
+scale with the screenshot, the state's setup pressed with the mouse by touch,
+and a space stood at a line's end. All five were mended on 29 December
+(f84b5ea4). Round 3 (gpt-6.3-astra, max) read 0ea45b2d and said revise: its
+earlier findings were all mended; one new one would stop a landing, in its words
+"Four playback checks still depend on automation speed", and "The check can
+therefore falsely certify that Pause works"; four were to mend and two small.
+All seven were mended the same day, the first in part (a6365c92) and wholly in
+add29324. Round 4 (gpt-6.3-astra, max) read a6365c92 and this record, staged,
+and said revise: both keyboard functions that play could still fail a right page
+asked seven seconds or more after the key, since the region is cleared two
+seconds after it speaks; seven were to mend, five in the checks and two in the
+record, and five small. All of the checks' mends but one are in add29324; that
+one, A40's, is said as it is instead. Round 5 (gpt-6.3-astra,
+max) read add29324 and this record, staged, and found nothing that would stop a
+landing: five to mend, all in the browser checks and none a fault of the page,
+are wish CORE-10.18; three are small. After it only this entry, the item's note,
+the wishes and the message changed.
+The pictures' names (0ea45b2d). An exported page now calls its pictures
+`picture-1` and so on, in its list and wherever the scene names one, passing
+over a number that a route, a line or a point has; the project itself is not
+changed. Neutral names are the owner's word, by his card of 25 December. Its own
+question said "pictures in shared pages get neutral names, so file details don't
+leak"; the orchestrator read it on 29 December in the chat where it was put
+(25 December, 19:18 UTC), for the answers file gives only the option he chose.
+Their timing, in this stage, is the orchestrator's. NOT renamed: routes, lines
+and points. The app makes its own ids for them, but a project file made
+elsewhere keeps the names it came with, and an exported page carries them (wish
+CORE-10.17). A page once shared cannot be taken back.
+By touch. The journey `exported-page-pointer`, run by hand on add29324 in
+Chromium's touch emulation, not on a device, passes: 2.5.2 and 2.5.7 both pass,
+and by mouse too. Before the setup's mend it had never truly run by touch: both
+rows were not run. Its first true run failed 2.5.2, a fault of the test and not
+of the page: a finger's slide off Play scrolls the page, and the test then
+pressed where Play had stood; it now finds Play again first (8b273fb8). No
+script of the project runs the touch project for this journey: Playwright's own
+command line did, and the gate runs the mouse alone.
+Faults planted: thirty-five trials, all as wanted, each run by the orchestrator
+in a clean copy. In the browser, on 8b273fb8, eight, the clean tests passing
+first:
+- a made-up outside request after the last press, and the page itself asking for
+  an outside picture when paused: each fails the test with "the exported page
+  asked for https://planted.invalid/a.png" (the row had already been recorded as
+  a pass; the test's own failure is what stops the run);
+- six seconds let pass while the scene plays: still green, the clock being held;
+- Play answering the press and not the release: red, "Play acted before the
+  release";
+- the hover reading at density 2: still green; the same with the speeds faint
+  under the pointer: red, "fails (speed 1.01:1)";
+- by touch, the mouse put back in the state's setup: both rows not run, "pressed
+  with the mouse 2 time(s)";
+- by touch, the old place pressed again after the slide: red, "a whole press on
+  Play did not play".
+In the unit tests, on 0ea45b2d, seven, all red with their words: the project's
+own list embedded; the head's, the markers' and a stop's picture each left as it
+was; two references swapped; no number passed over; the project's own scene
+renamed in place.
+In the browser, on a6365c92, eleven. Seven red in their words:
+- the second Space ignored: "6000 ms after Space it reads "Play" at 0:10, not
+  "Play" at 0:06";
+- Space doing nothing; the timeline's End doing nothing; its ArrowLeft doing
+  nothing;
+- the first frame not drawn: "the map is 0, 0, 0, 0";
+- the least height put back to 12rem: "384 px high, not 192";
+- a neighbouring file asked for.
+Four green, each with six seconds let pass at one of the four checks round 3
+named.
+In the browser, on add29324, nine. Seven red: Space doing nothing; Enter on Play
+doing nothing; the labels drawn from the bottom up; Skip to start letting go of
+its focus; the French heading with no words; Skip to start marked as French; and
+the editor's least thickness of line on the exported page. Two green: eight
+seconds let pass before each of the two functions that play is asked. On
+add29324 all 29 of the stage's browser tests pass clean.
+Not mended: the page draws its first picture twice, when the size watcher first
+speaks (`keepFitted`, `src/exported/player.ts`), which changes nothing a viewer
+sees.
+Not proved. Firefox, Safari and a real screen reader are untested, by the
+owner's card of 29 December: "Land it, named untested (Recommended)", the card
+saying "Cost: a fault in those browsers, or for screen reader users, could reach
+people before anyone finds it. Do not promise those three work until they are
+tried." The keys inside the open list of speeds: headless Chromium passes it
+none. How long the editor itself stands still for a 16 MB picture. That a
+browser test here fails for its fault, where neither a trial nor a reading above
+names it. A picture drawn late, because its box had no area when the page
+opened, and any later frame that throws, are told only to the console. Editor,
+video and page agreeing is stage 6's.
+The abstraction plan's §16.4, the look back which stage 2, stage 3 and the mend
+of stage 3 left to this stage, each against §16.2's eight warning signs, now
+that the gate opens a page with them:
+- `bindControls`, with `createVoice` inside it (`src/exported/controls.ts`):
+  kept. Two faults were mended within it here and its contract did not change;
+  its four parts are handed in once and passed no further; its test needs
+  stand-in elements and a clock, not the app.
+- `summaryOf` and the words (`src/exported/words.ts`), and `writeSummary`
+  (`src/exported/summary.ts`): kept. Neither has a flag, nor a special case at
+  a caller. `writeSummary` does more than forward: it marks the author's words
+  with their language, which `exported-page-says` now reads in a real page.
+- `whenComplete` (`src/exported/frame.ts`): kept. One consumer, and it is a
+  real one: "Animation complete" is said by it in the browser run.
+- `buildPage` (`src/adapters/html/page.ts`): kept. The consumer it was built
+  for came, Export HTML, and needed no case of its own.
+- `STYLES` (`src/adapters/html/styles.ts`): kept. Its one "no", that nothing
+  tested its effect, is answered: the state and the journeys do.
+- `numbersFrom` and `anyPage` (`src/exported/standins.ts`), `tagsOf` and
+  `partOf` (`src/adapters/html/standins.ts`), for tests alone: kept, unchanged.
+No sign of §16.2 has appeared in any of them, so none is revised or put back
+inline. Nothing new is asked §16.1: this stage adds no module and no export.
+Standards applied, each digest in `project/digests/` by its rule:
+- WCAG 2.2, by its digest: 1.4.6, 1.4.8, 2.1.3, 2.4.12, 2.4.13, 2.5.5 and 3.2.5.
+  From WCAG 2.2 itself: 1.3.2, 1.4.4, 1.4.10, 2.2.2, 2.4.3, 2.5.2, 2.5.7, 3.1.2
+  and 4.1.3, for the exported page alone. No exception is taken.
+- Carbon: "Spacing", as literals, since the page holds no Carbon.
+- Nielsen: 1, the state is shown and said; 4, the editor's words; 9, a page that
+  cannot start says why. A departure from 1 and 9, in three cases: CORE-10.A37.
+  Another from both: CORE-10.A42.
+- The app opinion: Line 3, the player holds no editor part, React or Carbon.
+- House conventions: Code style (120 characters in code, 80 in Markdown),
+  Minimal change, Documentation and Testing (what is unproved is named).
+  Exception to the 80: the wish lines this stage writes or narrows, CORE-10.5,
+  CORE-10.10, CORE-10.17 and CORE-10.18, because that file's form is one line a
+  wish.
+- JSDoc: rules 1 and 2.
+- Architecture: no new module, export or edge.
+The owner's review of A36 to A41 was his card of 25 December, by 19:18: "Accept
+them all (Recommended)"; the entry "The owner reviews the night's assumptions
+himself" gives it, and "The orchestrator settles A36 to A41, three choices" what
+he accepted. CORE-10.A42 came after his card, from Codex's round 5, and waits
+for his review.
+
+**Assumption:** CORE-10.A36 — the gate opens the pages from disk, as a viewer
+does — undo: serve them.
+**Assumption:** CORE-10.A37 — only a first frame that cannot be drawn shows the
+failure part. Three cases are told to the console alone: a later frame that
+fails; a first frame drawn late, because its box had no area at the start; and
+"Playing animation", which may then be false. This departs from Nielsen 1
+(status visible) and 9 (errors say what next). Stage 6's duty: words when a page
+stops, or wish CORE-10.5 says why not — undo: hold stage 5 until the words are
+built.
+**Assumption:** CORE-10.A38 — the exported page is one state of the browser run,
+and the rest is journeys — undo: declare more states.
+**Assumption:** CORE-10.A39 — the coverage feature `page-set` stays absent,
+since an exported page is one page with no link — undo: mark it present, with
+its rows.
+**Assumption:** CORE-10.A40 — the exported page's state answers one kind of
+address inside the page, a PNG held in full as a `data:` address, whoever in the
+page asks for it, and nothing else (`answerScreenshots`,
+`tests/a11y/project.mjs`) — undo: decode the harness's screenshot as an image in
+`tests/a11y/helpers.ts`, two lines, once the owner widens criterion 4 by that
+name.
+**Assumption:** CORE-10.A41 — an exported page names its pictures by number,
+done in this stage; the ids of routes, lines and points stay as the project has
+them — undo: put the pictures' own ids back, and tell the author in the sentence
+on sharing.
+**Assumption:** CORE-10.A42 — where one part of an exported page's picture alone
+cannot be drawn, in any frame, the first included, the rest is drawn and playing
+goes on (`compose`, `src/player/compose.ts`); the console alone is told, once
+(`src/exported/frame.test.ts`), and the viewer is not. This departs from Nielsen
+1 (status visible) and 9 (errors say what next). Stage 6's duty: words for the
+viewer, or wish CORE-10.5 says why not — undo: show the failure part when any
+part of the picture cannot be drawn.
+**Supersedes:** none
+**Reviewed:** CORE-10.A36, CORE-10.A37, CORE-10.A38, CORE-10.A39, CORE-10.A40,
+CORE-10.A41
+**Deferred:** CORE-10
+
+## 2026-12-29 — PLAN-10 — The old crowd overview's fifteen links shortened
+**Decision:** The fifteen links in `specs/dot-crowd-navigator/app-overview.md`
+that gave a real path on the owner's computer now begin at `~/`, because the
+repository is public; nothing else in the file changes.
+**Rationale:** Wish PLAN-10.9, its last part. The owner ruled on 28 Dec 2026, by
+card, in another chat; his words are as the orchestrator's brief gives them, and
+the session writing this did not see the cards.
+- The label chosen, then its text: "Shorten it (Recommended)": "The
+  orchestrator's recommendation, and mine. Done in its own small landing, from a
+  hand-written brief that Codex checks first. Cost: one landing (about an hour,
+  mostly waiting), perhaps a preview number with nothing new, a line in the
+  record saying the links were shortened, and an exception to your rule that
+  hand-written briefs are for record-only work."
+- The form, from another card the same day: "Each path becomes ~/ followed by
+  the project's own folder and file; the cloud folder's name is dropped."
+What changed: fifteen link targets on thirteen lines (8, 13 to 17, 19, 23 and 28
+to 32). In each, the home-folder part and the cloud-storage and parent folders
+became `~/`, so each target begins `~/dot-crowd-navigator/` and keeps its file
+and its line number. The links' visible words are as they were.
+What that means:
+- The file calls itself "archived verbatim". It is so except for these fifteen
+  targets; this entry, not the file, says what changed, as his card allows.
+- The links pointed at a working copy on one computer. They opened nowhere else
+  before, and open nowhere else now.
+- The migration snapshot's fingerprint of the file, in
+  `project/migration/inventory.json` and `project/migration/upgrade-v3.1.json`,
+  is of the file as it was at the snapshot, and is not changed. No gate compares
+  it: `tools/migrate.mjs` holds only carried directories under `tools/` and
+  `verbs/` to their snapshot bytes. The same is true of the ten prompts
+  shortened in the entry before this one.
+- Exception, for this file alone: the thirteen lines stay longer than the
+  house's 80 characters, as archived text whose bytes are kept but for the
+  fifteen targets.
+- History is not rewritten: the old lines remain in earlier commits.
+- With this, the real paths left in the current files are the snapshot's two, by
+  his word.
+The named limits of the landing before this one (037d093; Codex's verdict:
+approve), each with what is done about it. Put right here, by this entry: the
+snapshot's two paths (`project/migration/upgrade-v3.1.json`, lines 5642 and
+5646) hold an account name and scratch folders, not the cloud folder's name that
+the card quoted in that entry gives them; the twelve paths were twelve
+occurrences of three distinct paths; and the search's matches also include an
+illustrative placeholder that names no account
+(`reviews/codebase-abstraction-and-auditability-plan-2026-09-22.md`, line 3810).
+Paid here: PLAN-10.4 still listed PLAN-10.8. The long lines: PLAN-10.4 tracks
+the archive index's, and PLAN-10.9's own goes with it; the three that landing
+shortened and left over 80 characters, in this ledger, in GATE-06's item file
+and in the big-run prompt, PLAN-10.4 does not name, and they are recorded here
+as a limit. Recorded as limits: the cards are seen only through the
+orchestrator's copy; the shortened prompts no longer name the first place
+exactly; the mark that a quotation is shortened stands in another entry; the
+edit to GATE-06's file counts towards the progress page's revision, though that
+landing published nothing; and the reports behind the commit's two `Checked:`
+lines cannot be read from the repository.
+Undo: his word; the old lines are in git's history.
+Standards: house conventions, 80 characters, with the exception above.
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-29 — PLAN-10 — Twelve real paths in the record shortened
 **Decision:** Twelve lines of the record, one in each of twelve files, now give
 a real path on the owner's computer from `~/`, one of them inside a landed entry
@@ -1866,64 +2178,3 @@ Standards: record-only; house conventions, 80 characters.
 **Supersedes:** 2026-12-26 — PLAN-10 — A fourth record slice on a hand-written
 brief
 **Deferred:** none
-
-## 2026-12-27 — PLAN-10 — A record writer worked past its context line
-**Decision:** The writer of the fourth record slice went on past 300k tokens of
-context at the orchestrator's request, a departure from the orchestrating verb;
-since then a writer at its context line hands over and stops, because having no
-way to start its successor does not suspend the rule; by the orchestrator.
-**Rationale:** `verbs/orchestrate.md`, rule 1: at its end or its Session line a
-sub-chat "writes a hand-over there and stops. The orchestrator starts any
-continuation." The profile's Session line is 300k.
-- What happened, by the orchestrator's log (26 Dec 2026, 06:20, grade A): at
-  06:03 the writer was past 300k. The orchestrator could not start another chat
-  in that turn, so it asked this one for one mend, a commit and a push. The
-  commit was sound and stays; it landed as 2a94c816, Codex approving.
-- The rule since: the continuation waits for a start the app allows, even where
-  that means waiting for the owner.
-- Codex asked for it to be logged as a departure
-  (`CODEX-DECISION-decisions-b9-r1.md` in the lane folder, D3).
-- The owner was told of it on 27 Dec, for his information. He gave no review.
-Undo: nothing to undo; the rule is kept. The verb's file is not changed.
-Standards: record-only; house conventions, 80 characters.
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-27 — PLAN-10 — The second model's name joins Phase 8 as MODEL-01
-**Decision:** The change of one line in the rules file, so that it names
-`gpt-6.3-astra` as the model policy does, becomes the item MODEL-01, next in the
-queue; it is prepared and checked as a pull request that the owner alone merges,
-because the rules file is his; by the orchestrator, owner review pending.
-**Rationale:** The rules file says "Second model: codex gpt-6-astra max", while
-`project/model-policy.md` names `gpt-6.3-astra` at max in every row that has a
-second model.
-- PLAN-10.2 — promoted to MODEL-01 — the pull request it asks for needs an item
-  to carry it.
-- Where the record allows it: PLAN-10's entry of 25 Dec, "The owner gives the
-  orchestrator every decision". It keeps the landing of a change to a floor
-  file, the rules file among them, from the orchestrator, and adds: "It may
-  prepare one for him to merge". "How the orchestrator works on that word", of
-  the same date, already says this line is prepared so. Both are now in
-  `project/decisions-2026-12.md`.
-- Its sign-off, which `verbs/plan.md` asks for in step 5, is LAND-01's: his
-  instruction of 24 Dec to plan and execute this phase, quoted in "Phase 8,
-  features as modules, opens beside Phase 7", and his words of 25 Dec, "I need
-  continuous development with you taking all decision but keeping a log of
-  decisions for review, graded by importance." He has said nothing of this line
-  itself; his merge is where he does.
-- The overlap with REFRESH-517.3 is partial. REFRESH-517's entry of 24 Dec put
-  two questions to him under that number: which Codex model is meant, and
-  whether the rules file gets the policy's By-task row. MODEL-01 takes the
-  first alone. The second stays open as REFRESH-517.3, narrowed to it.
-- CORE-07.50 — retired — it said PLAN-10.2 repeats REFRESH-517.3; the point
-  above says how far that is so.
-- Not in the item: the profile's Handoff line, which names `gpt-6-astra` too
-  (PLAN-10.5).
-Undo: take the item out and file the wish again. Of the entry superseded only
-the list of items changes, by MODEL-01 added; LAND-01 has shipped since.
-Standards: record-only; house conventions, 80 characters.
-**Supersedes:** 2026-12-26 — PLAN-10 — The landing tool's mend joins Phase 8 as
-LAND-01
-**Items:** FEAT-08, LAND-01, MODEL-01, CORE-11, FEAT-04, FEAT-09, FEAT-10,
-FEAT-03, FEAT-06, FEAT-02, STACK-10, FEAT-01, CORE-22, CORE-23, FEAT-05, FEAT-07
-**Deferred:** MODEL-01

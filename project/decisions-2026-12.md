@@ -8318,3 +8318,64 @@ nothing is reverted, because each was merged on his word.
 Standards: record-only; house conventions, 80 characters.
 **Supersedes:** none
 **Deferred:** none
+
+## 2026-12-27 — PLAN-10 — The second model's name joins Phase 8 as MODEL-01
+**Decision:** The change of one line in the rules file, so that it names
+`gpt-6.3-astra` as the model policy does, becomes the item MODEL-01, next in the
+queue; it is prepared and checked as a pull request that the owner alone merges,
+because the rules file is his; by the orchestrator, owner review pending.
+**Rationale:** The rules file says "Second model: codex gpt-6-astra max", while
+`project/model-policy.md` names `gpt-6.3-astra` at max in every row that has a
+second model.
+- PLAN-10.2 — promoted to MODEL-01 — the pull request it asks for needs an item
+  to carry it.
+- Where the record allows it: PLAN-10's entry of 25 Dec, "The owner gives the
+  orchestrator every decision". It keeps the landing of a change to a floor
+  file, the rules file among them, from the orchestrator, and adds: "It may
+  prepare one for him to merge". "How the orchestrator works on that word", of
+  the same date, already says this line is prepared so. Both are now in
+  `project/decisions-2026-12.md`.
+- Its sign-off, which `verbs/plan.md` asks for in step 5, is LAND-01's: his
+  instruction of 24 Dec to plan and execute this phase, quoted in "Phase 8,
+  features as modules, opens beside Phase 7", and his words of 25 Dec, "I need
+  continuous development with you taking all decision but keeping a log of
+  decisions for review, graded by importance." He has said nothing of this line
+  itself; his merge is where he does.
+- The overlap with REFRESH-517.3 is partial. REFRESH-517's entry of 24 Dec put
+  two questions to him under that number: which Codex model is meant, and
+  whether the rules file gets the policy's By-task row. MODEL-01 takes the
+  first alone. The second stays open as REFRESH-517.3, narrowed to it.
+- CORE-07.50 — retired — it said PLAN-10.2 repeats REFRESH-517.3; the point
+  above says how far that is so.
+- Not in the item: the profile's Handoff line, which names `gpt-6-astra` too
+  (PLAN-10.5).
+Undo: take the item out and file the wish again. Of the entry superseded only
+the list of items changes, by MODEL-01 added; LAND-01 has shipped since.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** 2026-12-26 — PLAN-10 — The landing tool's mend joins Phase 8 as
+LAND-01
+**Items:** FEAT-08, LAND-01, MODEL-01, CORE-11, FEAT-04, FEAT-09, FEAT-10,
+FEAT-03, FEAT-06, FEAT-02, STACK-10, FEAT-01, CORE-22, CORE-23, FEAT-05, FEAT-07
+**Deferred:** MODEL-01
+
+## 2026-12-27 — PLAN-10 — A record writer worked past its context line
+**Decision:** The writer of the fourth record slice went on past 300k tokens of
+context at the orchestrator's request, a departure from the orchestrating verb;
+since then a writer at its context line hands over and stops, because having no
+way to start its successor does not suspend the rule; by the orchestrator.
+**Rationale:** `verbs/orchestrate.md`, rule 1: at its end or its Session line a
+sub-chat "writes a hand-over there and stops. The orchestrator starts any
+continuation." The profile's Session line is 300k.
+- What happened, by the orchestrator's log (26 Dec 2026, 06:20, grade A): at
+  06:03 the writer was past 300k. The orchestrator could not start another chat
+  in that turn, so it asked this one for one mend, a commit and a push. The
+  commit was sound and stays; it landed as 2a94c816, Codex approving.
+- The rule since: the continuation waits for a start the app allows, even where
+  that means waiting for the owner.
+- Codex asked for it to be logged as a departure
+  (`CODEX-DECISION-decisions-b9-r1.md` in the lane folder, D3).
+- The owner was told of it on 27 Dec, for his information. He gave no review.
+Undo: nothing to undo; the rule is kept. The verb's file is not changed.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** none

@@ -6,6 +6,7 @@
 // What each choice is for:
 // 1. The picture has the room the rest leaves, and never less than the box's least height: when the words or the
 //    controls take more, the page scrolls. The canvas is placed on its box, not in it, so it never decides its size.
+//    That least height is in px, so that at 200% the words alone grow and the picture keeps to its place.
 // 2. Text is sized in rem, wraps anywhere it must and stands in nothing of a fixed height or width, so none is lost at
 //    twice the size (WCAG 1.4.4), at 320 px wide (1.4.10) or with wider spacing (1.4.12). The list of speeds in Firefox
 //    is the one exception known (below). The space round the parts and between the controls is in px, so larger text
@@ -23,8 +24,11 @@
 //    canvas alone keeps its white: the map's colours are the author's, and are chosen against it.
 // 5. The summary is set for reading (WCAG 1.4.8, AAA): lines of 80 characters at most, a line and a half apart, and its
 //    paragraphs a line and a half of those apart.
-// 6. With scripting on, a page that cannot start shows why at its top, with no empty picture under it.
-// 7. One light look whatever the device prefers, and nothing that moves.
+// 6. A page that cannot start shows why, with no empty picture beside it: at its top with scripting on, and with
+//    scripting off in the summary's place.
+// 7. What is kept from sight, the title's heading and the live region, is clipped alone: at the page's full width, at
+//    its top and in the text's own size, so its words wrap and add nothing to what the page scrolls.
+// 8. One light look whatever the device prefers, and nothing that moves.
 
 /** The page's one style sheet. */
 export const STYLES = `
@@ -43,19 +47,20 @@ body {
 main { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .unseen {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  top: 0;
+  left: 0;
+  width: 100%;
   margin: 0;
-  overflow: hidden;
   clip-path: inset(50%);
-  white-space: nowrap;
+  font: inherit;
 }
 
-#player-box { position: relative; flex: 1 0 auto; min-height: max(12rem, 60vh); overflow: hidden; }
+#player-box { position: relative; flex: 1 0 auto; min-height: max(192px, 60vh); overflow: hidden; }
 #player-canvas { position: absolute; inset: 0; margin: auto; background: #fff; forced-color-adjust: none; }
 
 #player-failure { margin: 16px; padding: 16px; border: 1px solid #767676; border-left: 4px solid #161616; }
 #player-failure:not([hidden]) ~ #player-box { display: none; }
+@media (scripting: none) { #player-box { display: none; } }
 
 #player-controls {
   display: flex;
@@ -144,7 +149,8 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 .summary h2, .summary p, .summary ol { max-width: 52ch; margin: 0; }
 .summary h2 { font-size: 1rem; font-weight: 600; }
 .summary ol { padding-inline-start: 3rem; }
-.summary p + p, .summary ol + p { margin-top: 2.25rem; }
+.summary p:has(+ p) { margin-bottom: 2.25rem; }
+.summary ol + p { margin-top: 2.25rem; }
 
 @media (forced-colors: active) {
   button:focus-visible, select:focus-visible, input:focus-visible { outline-color: Highlight; }

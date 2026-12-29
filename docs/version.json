@@ -1,17 +1,14 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.78",
-  "preview": 78,
-  "source": "cdd70fa97d2c720d872fa741b8d336aadd0210c7",
-  "published": "2026-12-29T14:56:53Z",
+  "version": "4.0.0-preview.79",
+  "preview": 79,
+  "source": "98fa18da971c13c9c479265d112204c5eab977d5",
+  "published": "2026-12-29T17:18:18Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
     "No item has shipped since the last publish."
   ],
   "whatToTry": [
-    "With no project open, open Help and go to its end. \"About\" says which version of Route Plotter is open.",
-    "Read \"Privacy\", just below it: what a saved project and a shared page hold, and what this browser keeps.",
-    "Follow each of the two links in \"About\": each opens a new tab.",
-    "With Help open, press the Save shortcut: nothing is saved. Close Help and press it again: the project is saved."
+    "Nothing changes in the app, and there is nothing to try in it."
   ]
 }
