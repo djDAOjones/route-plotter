@@ -8786,8 +8786,8 @@ const PROJECT = {
       // With real key events: 2.4.3, Tab meets the reviewed controls in order; 3.2.2, the shell's one setting, the switch
       // in Help, turned off and on by Space changes no context (same page, no new window, Help still open, focus still on
       // the switch); 3.2.5, left
-      // alone for 3 s nothing changes context, nothing refreshes the page and no link opens another window; P06, the
-      // shell's one task by keyboard (since D209 took its link), turning single-key shortcuts off in Help, runs by Tab,
+      // alone for 3 s nothing changes context, nothing refreshes the page and no link opens another window; P06, a
+      // task by keyboard (since D209 took its link), turning single-key shortcuts off in Help, runs by Tab,
       // Enter, Space and Escape from a fresh open, and the same keys turn them on again, recovering the shell as it
       // opened; CONF03, the shell presents no process (PROCESSES).
       // CORE-12 stage 3: 3.2.2 takes in the scene panel's settings and the Fixed length field its choice shows,
@@ -9009,7 +9009,7 @@ const PROJECT = {
           }
         }
         if (page.url() !== start) task.push(`the task left the shell for ${page.url()}`);
-        record('P06', !task.length, task.length ? task.join('; ') : 'the shell\'s one task by keyboard, turning single-key shortcuts off in Help, runs from a fresh open by Tab to "Help", Enter, Tab to the switch, Space and Escape, with focus back on "Help"; the same keys turn them on again, recovering the shell as it opened');
+        record('P06', !task.length, task.length ? task.join('; ') : 'a task by keyboard, turning single-key shortcuts off in Help, runs from a fresh open by Tab to "Help", Enter, Tab to the switch, Space and Escape, with focus back on "Help"; the same keys turn them on again, recovering the shell as it opened');
         // CONF03: the shell's process boundary, observed. A form, or a link to another of the app's pages, means a process
         // may be presented: it is declared in PROCESSES and its journey runs every step.
         await open('shell');
@@ -12452,6 +12452,11 @@ const PROJECT = {
             const counts = routes.map((route) => route?.points?.length ?? 'no');
             wrong.push(`${what} holds routes of [${counts}] stops, not an empty Route 1 and a Route 2 of two`);
           }
+          // Open and the player refuse a scene whose routes share an id.
+          const [first, second] = routes.map((route) => route?.id);
+          if (!first || !second || first === second) {
+            wrong.push(`${what} gives its routes the ids "${first}" and "${second}", not one each`);
+          }
           const shown = scene?.settings?.background?.showImage;
           if (shown !== true) wrong.push(`${what} has the background's showImage as ${shown}, not true`);
           // Both must be stops: a bend counts as a point, but has no marker and no pause.
@@ -12466,6 +12471,10 @@ const PROJECT = {
           const [line] = lines, ends = lines.map((l) => `${l?.from} to ${l?.to} "${l?.direction}"`);
           if (lines.length !== 1 || line?.from !== one?.id || line?.to !== two?.id || line?.direction !== 'one way') {
             wrong.push(`${what} has Route 2's lines as [${ends}], not one "one way" from its first stop to its second`);
+          }
+          // Null is the route's own colour, as nobody set one: a line whose colour is "none" is there and never drawn.
+          if (line && line.colour !== null) {
+            wrong.push(`${what} has Route 2's line with the colour ${JSON.stringify(line.colour)}, not null`);
           }
           // Where the lead starts: from the second stop, that one-way line leads nowhere and no route is drawn.
           const lead = routes[1]?.leadStart;
@@ -12634,12 +12643,17 @@ const PROJECT = {
           await stands('"Play"', PLAY);
           const beforePause = (await heard()).length;
           await press('Enter');
-          // The last run is long enough for the words to come after any said before them, 2 s each.
-          for (const ms of [50, 1000, 14000]) {
+          // A frame's time at a run first, twelve times, so that a jump that comes and goes there is seen too. The last
+          // run is long enough for the words to come after any said before them, 2 s each.
+          const strayed = [];
+          let since = 0;
+          for (const ms of [...Array(12).fill(17), 50, 1000, 14000]) {
             await page.clock.runFor(ms);
+            since += ms;
             const now = await at();
-            if (now !== going) wrong.push(`paused at ${going}, the position is ${now} after ${ms} ms more`);
+            if (now !== going) strayed.push(`${now} after ${since} ms`);
           }
+          if (strayed.length) wrong.push(`paused at ${going}, the position did not stay there: ${strayed.join(', ')}`);
           const stopped = await button();
           if (stopped !== 'Play') wrong.push(`after Enter on "Pause" the button reads "${stopped}", not "Play"`);
           await stands('"Pause"', PLAY);
@@ -12662,6 +12676,9 @@ const PROJECT = {
             const images = saved?.images;
             if (!Array.isArray(images) || images.length !== 1 || images[0]?.type !== 'image/png') {
               wrong.push(`the saved ZIP lists its pictures as ${JSON.stringify(images)}, not one "image/png"`);
+            } else if (typeof images[0].id !== 'string' || !images[0].id) {
+              // Open refuses a picture with no id.
+              wrong.push(`the saved ZIP gives its picture the id ${JSON.stringify(images[0].id)}, not a name`);
             }
             const root = process.env.A11Y_ROOT || process.cwd();
             const JSZip = process.getBuiltinModule('node:module').createRequire(`${root}/package.json`)('jszip');
@@ -12686,9 +12703,14 @@ const PROJECT = {
             }
             if (!made?.player) wrong.push('the exported HTML has no player in it to play the scene');
             const html = await downloadBytes(download).then((bytes) => bytes.toString('utf8')).catch(() => '');
-            const [, image] = /id="player-background"[^>]* src="data:image\/png;base64,([^"]*)"/.exec(html) ?? [];
-            pictured('the exported HTML, in its #player-background,', image && Buffer.from(image, 'base64'),
-              picture.buffer);
+            const [, image] = /<img id="player-background"[^>]* src="data:image\/png;base64,([^"]*)"/.exec(html) ?? [];
+            // Compared as the text it is: Node's reader of base64 passes over a mark that is none.
+            const chosen = picture.buffer.toString('base64');
+            if (!image) wrong.push('the exported HTML, in its #player-background, holds no picture');
+            else if (image !== chosen) {
+              wrong.push('the exported HTML, in its #player-background, holds another picture, '
+                + `${image.length} characters of base64 to the chosen file's ${chosen.length}`);
+            }
           }
           await kept('"Export HTML"', EXPORT_HTML);
           return true;
@@ -12714,8 +12736,10 @@ const PROJECT = {
         const all = [...new Set([...wrong, ...focus])];
         record('P06', whole && all.length === 0, all.join('; ')
           || 'one task run end to end by keys, from the page as it first opens to the saved ZIP and the exported HTML, '
-          + 'with two recoveries on the way: a deleted stop brought back by Undo, and a refused place put right; no '
-          + 'screen reader was run');
+          + 'with two recoveries on the way: a deleted stop brought back by Undo, and a refused place put right; the '
+          + 'picture\'s file was handed by the test to the chooser that a key opened, and Save was the browser\'s '
+          + 'download, its own Save window taken away for the test, so choosing a file in the one and saving through '
+          + 'the other were not shown; no screen reader was run');
       },
     },
     {
