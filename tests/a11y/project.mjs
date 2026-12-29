@@ -19352,9 +19352,11 @@ const PROJECT = {
         await pointer.move(play.cx, play.y - 60);
         await pointer.up();
         if ((await reads()) !== 'Play') press.push('Play acted on a release away from it');
-        await pointer.tap(play.cx, play.cy);
+        // A finger's slide scrolls the page, as a mouse's does not, so Play is found again before it is pressed.
+        const moved = await middle('play');
+        await pointer.tap(moved.cx, moved.cy);
         if ((await reads()) !== 'Pause') press.push('a whole press on Play did not play');
-        await pointer.tap(play.cx, play.cy);
+        await pointer.tap(moved.cx, moved.cy);
         if ((await reads()) !== 'Play') press.push('a whole press on Pause did not pause');
         await page.clock.resume();
         await open('exported-page');
