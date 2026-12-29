@@ -4996,18 +4996,24 @@ const answerScreenshots = () => {
     return Promise.resolve(new Response(bytes, { headers: { 'Content-Type': 'image/png' } }));
   };
 };
-// An exported page may ask for nothing but itself and what it holds: `file:`, `data:` and `blob:` addresses. A request
-// for any other fails the running test on the spot, naming the address, whatever the test does after it, or if it does
-// nothing more. That and the screenshots' answer are put in once for a page, however often it is opened.
-const watchedPages = new WeakSet();
+// An exported page may ask for nothing but itself and what it holds: the address being opened, and `data:` and `blob:`
+// ones. A request for any other, a neighbouring file too, fails the running test on the spot, naming the address,
+// whatever the test does after it, or if it does nothing more. That and the screenshots' answer are put in once for a
+// page, however often it is opened, so the listener looks up the address the page was opened at last.
+const openedAt = new WeakMap();
+// The pages whose clock `holdOpenPage` stopped; opening one again lets its clock go first.
+const heldPages = new WeakSet();
 const openFile = async (page, url) => {
-  if (!watchedPages.has(page)) {
-    watchedPages.add(page);
+  const watched = openedAt.has(page);
+  openedAt.set(page, url);
+  if (!watched) {
     await page.addInitScript(answerScreenshots);
     page.on('request', (r) => {
-      if (!/^(file|data|blob):/.test(r.url())) throw new Error(`the exported page asked for ${r.url()}`);
+      if (!/^(data|blob):/.test(r.url()) && r.url() !== openedAt.get(page))
+        throw new Error(`the exported page asked for ${r.url()}`);
     });
   }
+  if (heldPages.delete(page)) await page.clock.resume();
   await page.goto(url);
 };
 const openPage = async (page, kind = 'english') => {
@@ -5016,11 +5022,18 @@ const openPage = async (page, kind = 'english') => {
   await page.locator(MADE.controls).waitFor({ state: 'visible', timeout: 5000 });
   await twoFrames(page);
 };
-// A journey that plays holds the page's clock, so that how fast this machine is changes nothing it reads: the clock is
-// put in before the page opens (`page.clock.install`), stopped here once it is still, and from then on moves only by
-// `page.clock.runFor`, frames and waits with it. `page.clock.resume` before the page is opened again: opening waits
-// for two frames, which a stopped clock never gives.
+// A check that plays holds the page's clock, so that how fast this machine is changes nothing it reads: once the page
+// is still the clock is stopped here, and from then on it moves only by `page.clock.runFor`, frames and waits with it.
+// It must go again before the page is opened again: opening waits for two frames, which a stopped clock never gives. A
+// journey opens its own pages, so it puts the clock in before the page opens (`page.clock.install`) and lets it go
+// itself (`page.clock.resume`). A state's interaction or function gets its page open, and the shared harness opens the
+// next: `holdOpenPage` puts the clock in and stops it, and `openFile` lets it go.
 const holdClock = async (page) => { await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 10000); };
+const holdOpenPage = async (page) => {
+  await page.clock.install();
+  heldPages.add(page);
+  await holdClock(page);
+};
 // The page paused half way, by one press of the focused timeline's own key, which says nothing in the region; then a
 // press on a blank corner takes focus off it and puts the Tab starting point at the page's start. Half way matters: the
 // contrast check of a range (helpers.ts, rangeParts) looks for a thumb as wide as the range is tall, 44 px, and the
@@ -5049,9 +5062,13 @@ const pagePlace = async (page) => {
     };
   }, MADE);
 };
-// Waits until the page's Play button reads so.
-const playReads = (page, want) => page.waitForFunction(([s, w]) => document.querySelector(s).textContent === w,
-  [MADE.play, want], { timeout: 2000 }).then(() => true, () => false);
+// Whether the page has played, by now or within two seconds: it is playing, or it says what only a scene played to its
+// end says (End says "Skipped to end"). For a key the shared runner presses, where the clock runs on: on a slow machine
+// the scene may have ended before it is asked, and the region speaks a little after the picture stops.
+const hasPlayed = (page) => page.waitForFunction(([play, spoken]) =>
+  document.querySelector(play).textContent === 'Pause'
+    || document.querySelector(spoken).textContent === 'Animation complete',
+  [MADE.play, MADE.spoken], { timeout: 2000 }).then(() => true, () => false);
 // Every message the page's live region gives from now on, in order.
 const hearPage = async (page) => {
   await page.evaluate((s) => {
@@ -7050,7 +7067,11 @@ const PROJECT = {
       ].join('\n'),
       dialogs: [],
       interactions: [
-        { name: 'play with Space', run: async ({ page }) => { await page.keyboard.press('Space'); },
+        { name: 'play with Space', run: async ({ page }) => {
+          await holdOpenPage(page);
+          await page.keyboard.press('Space');
+          await page.clock.runFor(1500);
+        },
           snapshot: ['- main:', ...madeControls('Pause')].join('\n') },
       ],
       keeps: {
@@ -7086,11 +7107,18 @@ const PROJECT = {
             if (low.length) throw new Error(low.map(([part, ratio]) => `${part} ${ratio.toFixed(2)}:1`).join(', '));
             return true;
           } },
+          // The scene has five seconds left. Six pass after the second Space, so a page that ignores it plays to its
+          // end, where the button reads "Play" too: only the time tells the two apart.
           { name: 'Space plays and pauses', run: async ({ page }) => {
-            await page.keyboard.press('Space');
-            if (!(await playReads(page, 'Pause'))) return false;
-            await page.keyboard.press('Space');
-            return playReads(page, 'Play');
+            await holdOpenPage(page);
+            for (const [ms, play, now] of [[1500, 'Pause', '0:06'], [6000, 'Play', '0:06']]) {
+              await page.keyboard.press('Space');
+              await page.clock.runFor(ms);
+              const at = await pagePlace(page);
+              if (at.play !== play || at.now !== now)
+                throw new Error(`${ms} ms after Space it reads "${at.play}" at ${at.now}, not "${play}" at ${now}`);
+            }
+            return true;
           } },
         ],
       },
@@ -7244,24 +7272,31 @@ const PROJECT = {
     // list of speeds. Its state is paused at 0:05 of 0:10. The keys inside the open list are the browser's own, and
     // headless Chromium passes none to it, so the speed is picked on the closed list.
     ...[
-      ['plays-by-space', [{ press: 'Space' }], (at) => at.play === 'Pause'],
+      ['plays-by-space', [{ press: 'Space' }], (at, page) => hasPlayed(page)],
       ['skips-to-start-by-home', [{ press: 'Home' }], (at) => at.words === '0:00 of 0:10' && at.play === 'Play'],
       ['skips-to-end-by-end', [{ press: 'End' }], (at) => at.words === '0:10 of 0:10' && at.play === 'Play'],
       ['moves-by-arrows', [{ press: 'ArrowRight' }, { press: 'ArrowRight' }, { press: 'ArrowLeft' }],
         (at) => at.words === '0:06 of 0:10'],
       ['plays-by-enter-on-play', [{ press: 'Tab' }, { press: 'Enter' }],
-        (at) => at.play === 'Pause' && at.focus === 'player-play'],
+        (at, page) => at.focus === 'player-play' && hasPlayed(page)],
       ['skips-to-start-by-its-button', [{ press: 'Tab' }, { press: 'Tab' }, { press: 'Space' }],
         (at) => at.words === '0:00 of 0:10' && at.focus === 'player-skip-to-start'],
       ['timeline-by-its-keys', [{ focus: MADE.timeline }, { press: 'End' }, { press: 'ArrowLeft' }],
         (at) => at.words === HALF_WAY && at.value === '500'
+          && at.focus === 'player-timeline' && at.spoken === ''],
+      // Those two keys end where they began, so each has a function of its own, which a dead key fails.
+      ['timeline-to-its-end', [{ focus: MADE.timeline }, { press: 'End' }],
+        (at) => at.words === '0:10 of 0:10' && at.value === '1000'
+          && at.focus === 'player-timeline' && at.spoken === ''],
+      ['timeline-back-by-its-arrow', [{ focus: MADE.timeline }, { press: 'ArrowLeft' }],
+        (at) => at.words === '0:00 of 0:10' && at.value === '0'
           && at.focus === 'player-timeline' && at.spoken === ''],
       ['speed-by-its-keys', [{ focus: MADE.speed }, { press: '2' }],
         (at) => at.speed === '2' && at.words === HALF_WAY && at.play === 'Play'],
     ].map(([name, steps, holds]) => ({ name: `exported-page-${name}`, state: 'exported-page', steps,
       check: async ({ page, why }) => {
       const at = await pagePlace(page);
-      return holds(at) || why(`it reads ${JSON.stringify(at)}`);
+      return (await holds(at, page)) || why(`it reads ${JSON.stringify(at)}`);
     } })),
   ],
   // Authored journeys: a name, a catalogue method (j-* or keyboard), the rows it claims, and run({ page, expect, open, record }).
@@ -19125,8 +19160,8 @@ const PROJECT = {
     {
       // CORE-10 stage 5 (INTAKE.15; 2.2.2): the exported page in a real browser. Its picture is whole, centred and
       // sharp in a wide, a tall, a narrow and a low window and on denser screens, at the same moment throughout; it
-      // never sizes its own box; nothing moves until Play; Pause holds it; and played to its end, by itself, it holds
-      // what End draws from a fresh open, the whole line.
+      // never sizes its own box, which keeps its least height; it is drawn before Play, and moves only then; Pause
+      // holds it; and played to its end, by itself, it holds what End draws from a fresh open, the whole line.
       name: 'exported-page-draws',
       method: 'j-timing',
       rows: ['2.2.2'],
@@ -19166,10 +19201,21 @@ const PROJECT = {
         await twoFrames(page);
         if ((await boxNow()) !== before)
           wrong.push(`a larger canvas changed its box from ${before} to ${await boxNow()}`);
+        // The box's least height is 192 px, not 12rem, which only text at 200% tells apart: 12rem would be 384 px here,
+        // taller than the window.
+        await page.setViewportSize({ width: 320, height: 256 });
+        await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+        await twoFrames(page);
+        const { height: low } = await page.locator(MADE.box).boundingBox();
+        if (low !== 192) wrong.push(`in a low window with large text the box is ${low} px high, not 192`);
+        await page.setViewportSize({ width: 1280, height: 800 });
         await page.clock.install();
         await openPage(page);
         await holdClock(page);
         const first = await pageDrawn(page);
+        if (!near(first.map, [51, 102, 204]) || !near(first.edge, [255, 255, 255]))
+          wrong.push(`at the start the picture is not drawn: the map is ${first.map.join(', ')}, `
+            + `the edge beside it ${first.edge.join(', ')}`);
         await page.clock.runFor(1000);
         if ((await pageDrawn(page)).mark !== first.mark || (await pagePlace(page)).words !== '0:00 of 0:10')
           wrong.push('it moved before Play');

@@ -131,7 +131,8 @@ function namedBy(scene: Scene, pictures: readonly string[]): string[] {
 /**
  * The scene with its pictures called by their numbers, in the order of `used`, and the list of those names. A number
  * is passed over when a route, a line or a point has its name, since ids are one set across scene and pictures. A
- * place missed here keeps an id the list has not, so the check of the page's scene refuses it.
+ * place missed here keeps its own id, which the check of the page's scene refuses, unless a project's id is itself one
+ * of these names (`picture-1`): it would then name another picture and pass, so the tests of this mapping guard it.
  */
 function numbered(scene: Scene, used: readonly string[]): { scene: Scene; pictures: string[] } {
   const taken = new Set(scene.routes.flatMap((route) => [route, ...route.points, ...route.lines].map(({ id }) => id)));

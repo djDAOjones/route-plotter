@@ -53,7 +53,7 @@ class Part extends EventTarget {
 type Keys = Partial<Omit<Press, 'key' | 'target' | 'preventDefault'>>;
 
 /** A page to bind, its time at 0, its scene paused at the start. */
-function setUp(lengthMs = LENGTH) {
+function setUp() {
   let nowMs = 0;
   let waits: { readonly atMs: number; readonly run: () => void }[] = [];
   const clock = {
@@ -75,7 +75,7 @@ function setUp(lengthMs = LENGTH) {
   const surface = (): Surface => { throw new Error('no surface is needed'); };
   const canvas = { width: 300, height: 150, style: { width: '', height: '' } };
   const report = (problem: unknown) => { throw problem; };
-  const page = { scene: sceneOf(lengthMs), background: null, language: 'en' };
+  const page = { scene: sceneOf(LENGTH), background: null, language: 'en' };
   const context = new Recorder();
   const player = createPlayer(page, { canvas, context, surface, frames: frames.source, picture: null, report });
   let listener: ((press: Press) => void) | null = null;
