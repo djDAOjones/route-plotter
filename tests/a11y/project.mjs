@@ -2840,14 +2840,14 @@ const HELP_END = (at) => {
 };
 // 2.2.2: whether Carbon's choice of a fade has come to rest. It measures Help's scroller and chooses again a frame
 // later, so room that changes with the choice switched the fade on and off without end (Codex on e4a3450e). Read over
-// 24 frames, since one reading can catch either half of that: the last 16 must be alike. What they were, in words,
-// where not.
+// 24 frames, since one reading can catch either half of that: the last 16 must be alike, the mask compared whole,
+// since a fade can change its depth and stay a fade (CORE-11.17). What they were, in words, where not.
 const HELP_AT_REST = async (at) => {
   const scroller = document.querySelector(at).closest('.cds--modal-content'), seen = [];
   for (let n = 0; n < 24; n += 1) {
     await new Promise((resolve) => { requestAnimationFrame(resolve); });
     const { paddingBottom, maskImage } = getComputedStyle(scroller);
-    seen.push([scroller.className.includes('--no-fade') ? 'no fade' : 'fade', maskImage === 'none' ? 'no mask' : 'mask',
+    seen.push([scroller.className.includes('--no-fade') ? 'no fade' : 'fade', maskImage,
       scroller.clientHeight - parseFloat(paddingBottom), scroller.clientHeight, scroller.scrollHeight].join(' '));
   }
   const kinds = [...new Set(seen.slice(8))];
@@ -2993,20 +2993,25 @@ const VERSION_HELD = () => {
 };
 // The queue's clear, 2 s after it says something (HOLD_MS in kit/announce.ts), kept back from `__holdClear` until
 // `__letClearGo` runs it and tells how many were waiting. Only a timer of exactly that length is kept: one that clears
-// sooner still runs, and is heard. So a reader that comes late still meets the words (Codex on 3c44b471).
+// sooner still runs, and is heard. So a reader that comes late still meets the words (Codex on 3c44b471). One that the
+// page cancels while it is held is forgotten, as the browser would, and is not among those told (CORE-11.38).
 const CLEAR_HELD = () => {
-  const set = window.setTimeout, held = [];
+  const set = window.setTimeout, clear = window.clearTimeout, held = new Map();
   let holding = false;
   window.__holdClear = () => { holding = true; };
   window.__letClearGo = () => {
     holding = false;
-    return held.splice(0).map((run) => run()).length;
+    let ran = 0;
+    for (const [id, run] of held) { held.delete(id); run(); ran += 1; }
+    return ran;
   };
   window.setTimeout = (run, ms, ...more) => {
     if (!holding || ms !== 2000) return set(run, ms, ...more);
-    held.push(() => run(...more));
-    return set(() => {}, ms);
+    const id = set(() => {}, ms);
+    held.set(id, () => run(...more));
+    return id;
   };
+  window.clearTimeout = (id) => { held.delete(id); clear(id); };
 };
 // What the page's status regions say from now on, the shell's and Help's own: each text that comes to stand in one, as
 // it comes, since the queue takes it out again after 2 s; a region that arrives with words in it counts. In Help's own
@@ -8239,6 +8244,16 @@ const PROJECT = {
             expect(ink, `${which}: Help's sections under 7:1 at ${width} px`).toEqual([]);
             const shape = await page.locator(HELP_DRAWN).evaluateAll(SECTION_SHAPE);
             expect(shape, `${which}: Help's sections at ${width} px`).toEqual([]);
+            // Where the links are drawn, all read in one frame, against the order Tab has just met them in: each on or
+            // below the foot of the one before, to half a pixel (CORE-11.15).
+            const drawn = await page.locator(`${HELP_SECTION} a`).evaluateAll((links) => links.map((a) => {
+              const { top, bottom } = a.getBoundingClientRect();
+              return { to: a.href, top, bottom };
+            }));
+            if (drawn.length !== HELP_LINKS.length || HELP_LINKS.some(([, address], n) =>
+              drawn[n].to !== address || (n > 0 && drawn[n].top < drawn[n - 1].bottom - 0.5)))
+              order.push(`${which}: the links are not drawn in the order Tab meets them at ${width} px: ` +
+                drawn.map(({ to, top }) => `${to} at ${Math.round(top)} px`).join(', '));
           }
           await page.setViewportSize(size);
         };
@@ -8399,6 +8414,7 @@ const PROJECT = {
         // where there is none, would never be made for the other (Codex on bb07c51e and d81f06b8).
         const png = await plainPng(page, 200, 100, '#3366cc');
         const full = { width: 1920, height: 1080, png, label: FIXTURE_LABEL };
+        const beforeProjects = asked.length;
         for (const [which, fixture] of [['with a picture and labels', full], ['with no picture', {}]]) {
           await visit();
           // The version's answer let go and read before the project is opened: a request made only once the version is
@@ -8440,6 +8456,13 @@ const PROJECT = {
           !BROWSER_HEADER.test(name) || value.toLowerCase().includes(FIXTURE_LABEL.toLowerCase()));
         const out = asked.filter(({ how, where, sent, heads }) =>
           how !== 'GET' || sent !== null || !site.has(where) || told(heads));
+        // And by value: what was sent before any project was open cannot hold a project's words, so it is the browser's
+        // own, and a pair first heard after that is told. The limit: a value sent from the first load on is taken as
+        // the browser's own, whoever set it (CORE-11.22).
+        const pairs = ({ heads }) => Object.entries(heads).map(([name, value]) => `${name}: ${value}`);
+        const own = new Set(asked.slice(0, beforeProjects).flatMap(pairs));
+        for (const late of asked.slice(beforeProjects)) for (const pair of pairs(late))
+          if (!own.has(pair)) change.push(`once a project was open, ${late.where} was sent a new header, "${pair}"`);
         expect(asked.length, 'no request was heard, so none was judged').toBeGreaterThan(0);
         expect(out, 'a request did more than read a file of the page\'s own site').toEqual([]);
 
