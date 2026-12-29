@@ -12386,7 +12386,7 @@ const PROJECT = {
           for (const list of [wrong, focus]) list.push(`${stop} was never reached, ${why}, so the journey ended there`);
           return false;
         };
-        // Asked once the step's effect is on the page and two frames after, so a focus about to be lost is not passed.
+        // Asked once the step's effect is on the page and two frames after, so a focus lost in that redraw is seen.
         const kept = async (what, stop) => {
           await twoFrames(page);
           if (!(await focusOn(page, stop))) focus.push(`${what} left focus on ${await where()}, not on ${stop}`);
@@ -12408,7 +12408,8 @@ const PROJECT = {
           if (off) wrong.push(`${what}: ${off}`);
           return !off;
         };
-        const rowsCome = (count) => soon(async () => (await page.locator(OUTLINE_ROW).count()) === count);
+        // Every stop's place, in order: a stop is named by its order, so only its place tells which one is left.
+        const places = () => page.locator(`${OUTLINE_ROW}[aria-level="3"] .rp-outline-detail`).allTextContents();
         const placed = async (what, words) => {
           const chosen = `${OUTLINE_ROW}[aria-level="3"][aria-selected="true"] .rp-outline-detail`;
           const now = () => page.evaluate((s) => document.querySelector(s)?.textContent ?? 'no place', chosen);
@@ -12471,17 +12472,24 @@ const PROJECT = {
           await kept('"Add route"', OUTLINE_ADD_ROUTE);
           if (!(await reach(OUTLINE_ADD_POINT))) return false;
           await press('Enter');
-          await rowsCome(4);
+          const first = ['1 Scene open', '2 Route 1', '2 Route 2 open chosen', '3 Stop 1 chosen'];
+          if (!(await reads('the first Enter on "Add point"', first))) return false;
           await kept('the first "Add point"', OUTLINE_ADD_POINT);
           await press('Enter');
           const two = ['1 Scene open', '2 Route 1', '2 Route 2 open chosen', '3 Stop 1', '3 Stop 2 chosen'];
-          if (!(await reads('Enter twice on "Add point"', two))) return false;
+          if (!(await reads('the second Enter on "Add point"', two))) return false;
           await kept('the second "Add point"', OUTLINE_ADD_POINT);
 
           // A mistake put right: the stop deleted, and brought back from where the delete left the focus.
           if (!(await reach(OUTLINE_DELETE_POINT))) return false;
           await press('Enter');
-          if (!(await rowsCome(4))) wrong.push('Enter on "Delete point" did not take Stop 2 out of the outline');
+          const oneLeft = async () => {
+            const all = await places();
+            return all.length === 1 && all[0].startsWith('(50% across, 50% down');
+          };
+          if (!(await soon(oneLeft))) {
+            wrong.push(`Enter on "Delete point" left [${await places()}], not one stop at 50% across, 50% down`);
+          }
           await onRow('"Delete point"', 'Stop 1');
           await press(UNDO);
           const back = two.map((row) => (row === '3 Stop 1' ? '3 Stop 1 focused' : row));
@@ -12495,7 +12503,10 @@ const PROJECT = {
             const field = await fieldReads(page, OUTLINE_PLACE[0]);
             return !!field?.invalid && field.error === PLACE_REFUSED;
           };
-          if (!(await soon(refused))) wrong.push(`2000 across was not refused with "${PLACE_REFUSED}"`);
+          if (!(await soon(refused))) {
+            const field = await fieldReads(page, OUTLINE_PLACE[0]);
+            wrong.push(`2000 across: "${field?.value}" stands and it says "${field?.error}", not "${PLACE_REFUSED}"`);
+          }
           await placed('after 2000 across was refused', '(55% across, 55% down');
           await kept('the refused place', ACROSS);
           await enter('35');
