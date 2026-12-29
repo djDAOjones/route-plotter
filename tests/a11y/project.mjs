@@ -11960,6 +11960,256 @@ const PROJECT = {
       },
     },
     {
+      // CORE-07 stage 7 (2.1.1, 2.4.3): the item's whole claim, that an author who uses no pointer can go from the page
+      // as it first opens to an exported file, so it opens no prepared project and touches the page by keys alone; the
+      // one thing given by hand is the picture, once a key has opened the chooser. In an author's order: a picture; a
+      // second route, two stops, one deleted and brought back by Undo; a place refused, then one taken; a label, a
+      // marker and a pause; Play and pause; save; export. The mistake put right and the refused place are there for P06
+      // of project/a11y/catalogue.json, "recovery included". Play, Save and Export are pressed at their own controls,
+      // which the owner's card of 25 Dec 2026 counts. The two files are read back, since a page that looks right may
+      // still save the wrong scene. The harness takes the browser's own Save window away (NO_SAVE_WINDOW), so this
+      // proves the download and not that window (CORE-07.10). A step whose control Tab cannot reach ends the journey
+      // and fails both rows, because nothing after it has been shown.
+      name: 'route-to-export-by-keys',
+      method: 'keyboard',
+      rows: ['2.1.1', '2.4.3'],
+      run: async ({ page, open, record, tab }) => {
+        await open('shell');
+        const wrong = [], focus = [];
+        const [ACROSS, DOWN] = OUTLINE_PLACE.map((id) => `#${id}`);
+        const MARKER = '#stop-marker-style', PAUSE = '#stop-pause';
+        const LABEL = 'Harbour', PLACE = { x: 0.35, y: 0.4 };
+        const press = async (...keys) => { for (const key of keys) await page.keyboard.press(key); };
+        const enter = async (text) => {
+          await press(`${COMMAND}+a`);
+          await page.keyboard.type(text);
+          await press('Enter');
+        };
+        const soon = async (look, ms = 2000) => {
+          const end = Date.now() + ms;
+          while (!(await look())) {
+            if (Date.now() >= end) return false;
+            await twoFrames(page);
+          }
+          return true;
+        };
+        const where = () => page.evaluate((row) => {
+          const e = document.activeElement;
+          if (!e || e === document.body) return 'nothing';
+          if (e.matches(row)) return `the row "${e.querySelector('.rp-outline-name')?.textContent}"`;
+          return e.id ? `#${e.id}` : `a ${e.tagName.toLowerCase()} with no id`;
+        }, OUTLINE_ROW);
+        // Tab or Shift+Tab, by where the control stands from the focus, as a person who knows the page would choose.
+        const reach = async (stop) => {
+          const back = await page.evaluate((s) => {
+            const to = document.querySelector(s), from = document.activeElement ?? document.body;
+            return to && !!(from.compareDocumentPosition(to) & Node.DOCUMENT_POSITION_PRECEDING);
+          }, stop);
+          for (let n = 0; back !== null && n < 120 && !(await focusOn(page, stop)); n += 1) await tab(back);
+          if (await focusOn(page, stop)) return true;
+          const key = back ? 'Shift+Tab' : 'Tab';
+          const why = back === null ? 'it is not on the page' : `120 presses of ${key} missed it`;
+          for (const list of [wrong, focus]) list.push(`${stop} was never reached, ${why}, so the journey ended there`);
+          return false;
+        };
+        // Asked once the step's effect is on the page and two frames after, so a focus about to be lost is not passed.
+        const kept = async (what, stop) => {
+          await twoFrames(page);
+          if (!(await focusOn(page, stop))) focus.push(`${what} left focus on ${await where()}, not on ${stop}`);
+        };
+        const sent = async (what, stop) => {
+          if (!(await soon(() => focusOn(page, stop)))) {
+            focus.push(`${what} left focus on ${await where()}, not on ${stop}`);
+          }
+        };
+        const onRow = async (what, words) => {
+          const there = () => page.evaluate(([row, w]) => {
+            const e = document.activeElement;
+            return !!e?.matches(row) && e.textContent.includes(w);
+          }, [OUTLINE_ROW, words]);
+          if (!(await soon(there))) focus.push(`${what} left focus on ${await where()}, not on the row "${words}"`);
+        };
+        const reads = async (what, want) => {
+          const off = await outlineComes(page, want);
+          if (off) wrong.push(`${what}: ${off}`);
+          return !off;
+        };
+        const rowsCome = (count) => soon(async () => (await page.locator(OUTLINE_ROW).count()) === count);
+        const placed = async (what, words) => {
+          const chosen = `${OUTLINE_ROW}[aria-level="3"][aria-selected="true"] .rp-outline-detail`;
+          const now = () => page.evaluate((s) => document.querySelector(s)?.textContent ?? 'no place', chosen);
+          if (!(await soon(async () => (await now()).startsWith(words)))) {
+            wrong.push(`${what}: the chosen stop reads "${await now()}", not "${words}"`);
+          }
+        };
+        const taken = async (what, id, value) => {
+          const is = async () => {
+            const field = await fieldReads(page, id);
+            return !!field && !field.invalid && Number(field.value) === value;
+          };
+          if (!(await soon(is))) {
+            const field = await fieldReads(page, id);
+            wrong.push(`${what} was not taken: the field holds "${field?.value}" and says "${field?.error ?? ''}"`);
+          }
+        };
+        const holds = (what, scene) => {
+          const routes = scene?.routes ?? [], points = routes[1]?.points ?? [], stop = points[1];
+          if (routes.length !== 2 || routes[0].points?.length !== 0 || points.length !== 2) {
+            const counts = routes.map((route) => route.points?.length ?? 'no');
+            wrong.push(`${what} holds routes of [${counts}] stops, not an empty Route 1 and a Route 2 of two`);
+          }
+          // Finite first: a missing coordinate gives NaN, which no tolerance ever refuses.
+          const near = (axis) => Number.isFinite(stop?.[axis]) && Math.abs(stop[axis] - PLACE[axis]) < 1e-9;
+          if (!near('x') || !near('y')) {
+            wrong.push(`${what} has the moved stop at ${stop?.x}, ${stop?.y}, not at the ${PLACE.x}, ${PLACE.y} typed`);
+          }
+          for (const [key, want] of [['label', LABEL], ['markerStyle', 'square'], ['pauseMs', 2500]]) {
+            if (stop?.[key] !== want) wrong.push(`${what} has the stop's ${key} as ${stop?.[key]}, not ${want}`);
+          }
+        };
+
+        const whole = await (async () => {
+          // A picture: the key opens the chooser, and only then is the file handed over.
+          const picture = await pictureFile(page);
+          await holdInterception(page);
+          if (!(await reach(CHOOSE_IMAGE))) return false;
+          const opened = page.waitForEvent('filechooser', { timeout: 6000 }).then((c) => c, () => null);
+          await press('Enter');
+          const chooser = await opened;
+          if (!chooser) {
+            wrong.push('Enter on "Choose image" opened no file chooser');
+            return false;
+          }
+          await chooser.setFiles(picture);
+          if (!(await comesToWords(page, IMAGE_CHOSEN))) wrong.push(`the page never said "${IMAGE_CHOSEN}"`);
+          await kept('choosing a picture', CHOOSE_IMAGE);
+
+          // The outline, one stop of Tab, and a second route in it with two stops.
+          if (!(await reach(`${OUTLINE_ROW}[tabindex="0"]`))) return false;
+          await press('Home');
+          await sent('Home in the outline', SCENE_ROW);
+          if (await focusOn(page, `${SCENE_ROW}[aria-expanded="false"]`)) await press('ArrowRight');
+          await reads('the outline as the page first opens', ['1 Scene open focused', '2 Route 1']);
+          await kept('opening "Scene"', SCENE_ROW);
+          if (!(await reach(OUTLINE_ADD_ROUTE))) return false;
+          await press('Enter');
+          await reads('Enter on "Add route"', ['1 Scene open', '2 Route 1', '2 Route 2 chosen']);
+          await kept('"Add route"', OUTLINE_ADD_ROUTE);
+          if (!(await reach(OUTLINE_ADD_POINT))) return false;
+          await press('Enter');
+          await rowsCome(4);
+          await kept('the first "Add point"', OUTLINE_ADD_POINT);
+          await press('Enter');
+          const two = ['1 Scene open', '2 Route 1', '2 Route 2 open chosen', '3 Stop 1', '3 Stop 2 chosen'];
+          if (!(await reads('Enter twice on "Add point"', two))) return false;
+          await kept('the second "Add point"', OUTLINE_ADD_POINT);
+
+          // A mistake put right: the stop deleted, and brought back from where the delete left the focus.
+          if (!(await reach(OUTLINE_DELETE_POINT))) return false;
+          await press('Enter');
+          if (!(await rowsCome(4))) wrong.push('Enter on "Delete point" did not take Stop 2 out of the outline');
+          await onRow('"Delete point"', 'Stop 1');
+          await press(UNDO);
+          const back = two.map((row) => (row === '3 Stop 1' ? '3 Stop 1 focused' : row));
+          if (!(await reads('Undo after "Delete point"', back))) return false;
+          await onRow('Undo', 'Stop 1');
+
+          // A place refused, which moves nothing, then one taken, across and down.
+          if (!(await reach(ACROSS))) return false;
+          await enter('2000');
+          const refused = async () => {
+            const field = await fieldReads(page, OUTLINE_PLACE[0]);
+            return !!field?.invalid && field.error === PLACE_REFUSED;
+          };
+          if (!(await soon(refused))) wrong.push(`2000 across was not refused with "${PLACE_REFUSED}"`);
+          await placed('after 2000 across was refused', '(55% across, 55% down');
+          await kept('the refused place', ACROSS);
+          await enter('35');
+          await placed('after 35 across', '(35% across, 55% down');
+          await taken('35 across', OUTLINE_PLACE[0], 35);
+          await kept('the move across', ACROSS);
+          if (!(await reach(DOWN))) return false;
+          await enter('40');
+          await placed('after 40 down', '(35% across, 40% down');
+          await taken('40 down', OUTLINE_PLACE[1], 40);
+          await kept('the move down', DOWN);
+
+          // Its label, then its marker and its pause in the stop's own panel, where "Stop settings" leads.
+          if (!(await reach(OUTLINE_RENAME_STOP))) return false;
+          await press('Enter');
+          await sent('"Rename stop"', OUTLINE_RENAME);
+          await enter(LABEL);
+          await onRow('the new label', LABEL);
+          if (!(await reach(OUTLINE_STOP_SETTINGS))) return false;
+          await press('Enter');
+          await sent('"Stop settings"', STOP_SETTINGS);
+          if (!(await reach(MARKER))) return false;
+          await press('s');
+          const marker = () => page.evaluate((s) => document.querySelector(s)?.selectedOptions?.[0]?.textContent.trim(),
+            MARKER);
+          if (!(await soon(async () => (await marker()) === 'Square'))) {
+            wrong.push(`the letter s in the marker's list chose "${await marker()}", not "Square"`);
+          }
+          await kept('choosing a marker', MARKER);
+          if (!(await reach(PAUSE))) return false;
+          await enter('2.5');
+          await taken('a pause of 2.5', PAUSE.slice(1), 2.5);
+          await kept('entering a pause', PAUSE);
+
+          // Play: the position goes on, then stands. The words may wait behind three others, 2 s each, hence the 10 s.
+          if (!(await reach(PLAY))) return false;
+          const says = (word) => soon(async () => (await page.locator(PLAY).textContent())?.trim() === word);
+          await press('Enter');
+          if (!(await says('Pause'))) wrong.push('Enter on "Play" did not turn the button to "Pause"');
+          const going = (await sample(page, 12)).map(([, at]) => at);
+          if (!(going.at(-1) > going[0])) wrong.push(`while playing the position stood at ${going[0]}`);
+          await kept('"Play"', PLAY);
+          await press('Enter');
+          if (!(await says('Play'))) wrong.push('Enter on "Pause" did not turn the button to "Play"');
+          const still = (await sample(page, 12)).map(([, at]) => at);
+          if (!still.every((at) => at === still[0])) wrong.push(`paused, the position went on to ${still.at(-1)}`);
+          if (!(still[0] >= going.at(-1))) wrong.push(`paused, the position fell to ${still[0]} from ${going.at(-1)}`);
+          const paused = async () => (await page.locator(STATUS).first().textContent()) === PAUSED;
+          if (!(await soon(paused, 10000))) wrong.push(`the page never said "${PAUSED}"`);
+          await kept('"Pause"', PLAY);
+
+          // The two files, each read back for what was made.
+          if (!(await reach(SAVE))) return false;
+          const { buffer } = await saveDownload(page, () => press('Enter'));
+          if (!buffer?.length) wrong.push('Enter on "Save project" downloaded nothing');
+          else {
+            const json = await savedProjectJson(buffer).catch(() => null);
+            holds('the saved ZIP', json ? JSON.parse(json).scene : null);
+          }
+          if (!(await saysSaved(page))) wrong.push(`the page never said "${SAVED}"`);
+          await kept('"Save project"', SAVE);
+          if (!(await reach(EXPORT_HTML))) return false;
+          const coming = page.waitForEvent('download', { timeout: 10000 }).then((d) => d, () => null);
+          await press('Enter');
+          const download = await coming;
+          if (!download) wrong.push('Enter on "Export HTML" downloaded nothing');
+          else {
+            const made = await pageMade(download).catch(() => null);
+            holds('the exported HTML', made?.scene);
+            if (!made?.player) wrong.push('the exported HTML has no player in it to play the scene');
+          }
+          await kept('"Export HTML"', EXPORT_HTML);
+          return true;
+        })();
+
+        // Whatever ended the journey early, neither row may pass on what was never shown.
+        const cut = 'the journey stopped before the exported file, so what follows was not shown';
+        for (const list of [wrong, focus]) if (!whole) list.push(cut);
+        record('2.1.1', wrong.length === 0, wrong.join('; ')
+          || 'by keys alone, from the page as it first opens: a picture, a second route with two stops, one deleted '
+          + 'and brought back, a place refused and one taken, a label, a marker and a pause, play and pause, save and '
+          + 'export; the ZIP and the HTML each hold Route 2 with its two stops and the moved stop as it was typed');
+        record('2.4.3', focus.length === 0, focus.join('; ')
+          || 'each control was reached by Tab or Shift+Tab, and after each step focus stood on the control used, or on '
+          + 'the row, field or panel the step leads to');
+      },
+    },
+    {
       // CORE-07 stage 5 (4.1.3): what the outline itself says, in the status region, which the outline is given by the
       // page (App.tsx); without it every word here is lost and nothing else shows it. The journeys' project with a
       // second route, every text the region is given kept. The region is let empty before each step, so no word waits
