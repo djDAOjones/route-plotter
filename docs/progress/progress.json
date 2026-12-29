@@ -1,6 +1,6 @@
 {
- "asOf": "2026-12-29T14:16:08Z",
- "commit": "cdd70fa9",
+ "asOf": "2026-12-29T20:47:10Z",
+ "commit": "b8996272",
  "summary": {
   "v4Items": 64,
   "v4Done": 40,
@@ -1616,7 +1616,7 @@
       }
      },
      "stages": {
-      "built": 5,
+      "built": 6,
       "total": 7,
       "list": [
        {
@@ -1641,7 +1641,7 @@
        },
        {
         "text": "Stage 5: the exported page in a real browser, its access and its sizing",
-        "built": false
+        "built": true
        },
        {
         "text": "Stage 6: the close: editor, video and page agree, held lines, records",

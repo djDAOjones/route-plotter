@@ -1,17 +1,19 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.78",
-  "preview": 78,
-  "source": "cdd70fa97d2c720d872fa741b8d336aadd0210c7",
-  "published": "2026-12-29T14:56:53Z",
+  "version": "4.0.0-preview.80",
+  "preview": 80,
+  "source": "b89962721ef47bff321aacf997a77ac4e32fadc2",
+  "published": "2026-12-29T21:28:05Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
     "No item has shipped since the last publish."
   ],
   "whatToTry": [
-    "With no project open, open Help and go to its end. \"About\" says which version of Route Plotter is open.",
-    "Read \"Privacy\", just below it: what a saved project and a shared page hold, and what this browser keeps.",
-    "Follow each of the two links in \"About\": each opens a new tab.",
-    "With Help open, press the Save shortcut: nothing is saved. Close Help and press it again: the project is saved."
+    "Export a page with \"Export HTML\" and open the file. Press \"Play\": the route draws, and the time on the left counts up.",
+    "Make the window narrow, then tall, then wide. The whole map shows, never cut off or stretched.",
+    "Zoom to 200% and put the mouse aside. Tab reaches every control. Stop on \"Play\": Space plays, and Home goes back to the start. (On \"Playback speed\" they do not, since that list keeps those keys for itself.)",
+    "Click the small arrow in \"Playback speed\" and choose another. The route plays at that speed.",
+    "Open the same file in Safari, then in Firefox. Nobody has tried either yet.",
+    "Turn on a screen reader, such as VoiceOver, and play the page. Nobody has tried one yet."
   ]
 }
