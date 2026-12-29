@@ -5039,6 +5039,8 @@ const holdOpenPage = async (page) => {
 // contrast check of a range (helpers.ts, rangeParts) looks for a thumb as wide as the range is tall, 44 px, and the
 // page's is 24 px, so only at the middle do the two agree where its centre is. The press is a touch where the page says
 // it has touch: a journey run under touch earns nothing once the mouse is pressed, in its setup too (journeys.spec.ts).
+// From then on the page keeps whether its Play button has read "Pause", for hasPlayed: each opening is a new page, so
+// it is put in at each, before any key of a function.
 const HALF_WAY = '0:05 of 0:10';
 const pageHalfWay = async (page, kind) => {
   await openPage(page, kind);
@@ -5050,6 +5052,11 @@ const pageHalfWay = async (page, kind) => {
   const at = await pagePlace(page);
   if (at.words !== HALF_WAY || at.value !== '500' || at.focus !== 'BODY')
     throw new Error(`the page did not come to rest half way: ${JSON.stringify(at)}`);
+  await page.evaluate((play) => {
+    const button = document.querySelector(play);
+    new MutationObserver(() => { if (button.textContent === 'Pause') window.__hasPlayed = true; })
+      .observe(button, { childList: true, characterData: true, subtree: true });
+  }, MADE.play);
 };
 const pagePlace = async (page) => {
   return page.evaluate((s) => {
@@ -5062,13 +5069,12 @@ const pagePlace = async (page) => {
     };
   }, MADE);
 };
-// Whether the page has played, by now or within two seconds: it is playing, or it says what only a scene played to its
-// end says (End says "Skipped to end"). For a key the shared runner presses, where the clock runs on: on a slow machine
-// the scene may have ended before it is asked, and the region speaks a little after the picture stops.
-const hasPlayed = (page) => page.waitForFunction(([play, spoken]) =>
-  document.querySelector(play).textContent === 'Pause'
-    || document.querySelector(spoken).textContent === 'Animation complete',
-  [MADE.play, MADE.spoken], { timeout: 2000 }).then(() => true, () => false);
+// Whether the page has played, by now or within two seconds: its Play button has read "Pause", which it does only once
+// playing has begun, however soon that ends. The page kept it (pageHalfWay), since what it shows when asked is not
+// enough for a key the shared runner presses, where the clock runs on: on a slow machine the scene may have ended by
+// then, and the region is emptied two seconds after it says so.
+const hasPlayed = (page) => page.waitForFunction(() => window.__hasPlayed === true, null, { timeout: 2000 })
+  .then(() => true, () => false);
 // Every message the page's live region gives from now on, in order.
 const hearPage = async (page) => {
   await page.evaluate((s) => {
@@ -5109,8 +5115,10 @@ const pictureStands = async (page) => {
 };
 // The picture's pixels: a mark for all of them, and at how many of seventeen places along the route its line is drawn
 // at its own thickness, 3 px of a picture 1920 wide: down a column of seven pixels there, how far each has gone from
-// the map's blue (51, 102, 204) to the line's #d55e00 (213, 94, 0), added up, is at least three quarters of it. Added
-// up, since in a small window a line under a pixel thick falls between two rows, and neither has much of it.
+// the map's blue (51, 102, 204) to the line's #d55e00 (213, 94, 0), added up, is at least three quarters of it and at
+// most one and a half times it: a true line reads 0.80 to 1.20 of it, and one held to a least thickness, as the
+// editor's is, reads more in a small window. Added up, since there a line under a pixel thick falls between two rows,
+// and neither has much of it.
 const pageDrawn = (page) => page.locator(MADE.canvas).evaluate((c) => {
   const g = c.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height).data;
   let mark = 0;
@@ -5120,7 +5128,8 @@ const pageDrawn = (page) => page.locator(MADE.canvas).evaluate((c) => {
     const column = g.getImageData(Math.floor((0.3 + i * 0.025) * c.width), Math.floor(c.height / 2) - 3, 1, 7).data;
     const gone = [0, 1, 2, 3, 4, 5, 6].map((y) =>
       Math.max(0, Math.min((column[y * 4] - 51) / 162, (204 - column[y * 4 + 2]) / 204)));
-    return gone.reduce((sum, part) => sum + part, 0) >= thick * 0.75;
+    const drawn = gone.reduce((sum, part) => sum + part, 0);
+    return drawn >= thick * 0.75 && drawn <= thick * 1.5;
   }).filter(Boolean).length;
   const at = (x, y) => [...g.getImageData(Math.floor(x * c.width), Math.floor(y * c.height), 1, 1).data];
   return { mark, lined, map: at(0.1, 0.5), edge: at(0.5, 0.02) };
@@ -19256,7 +19265,9 @@ const PROJECT = {
     {
       // CORE-10 stage 5 (1.3.2, 2.4.3): the exported page's own orders, not the editor's (READING and FOCUS). What a
       // screen reader meets, what Tab meets, there and back, and where each stands on the screen, wide and narrow, all
-      // run the same way: the list of speeds shown first would keep the first two and be caught by the third.
+      // run the same way: the list of speeds shown first would keep the first two and be caught by the third. The
+      // summary's labels are asked by their words, as held and as shown: a style can turn the screen's order
+      // round alone.
       name: 'exported-page-order',
       method: 'j-order',
       rows: ['1.3.2', '2.4.3'],
@@ -19281,6 +19292,15 @@ const PROJECT = {
             if (!(part.y >= last.bottom - 1 || (part.x >= last.right - 1 && part.bottom > last.y)))
               read.push(`at ${width} px ${part.s} is shown before ${last.s}`);
           });
+          const labels = await page.locator(`${MADE.summary} li`).evaluateAll((all) => all.map((e) => {
+            const { x, y } = e.getBoundingClientRect();
+            return { words: e.textContent, x, y };
+          }));
+          const wordsOf = (list) => JSON.stringify(list.map(({ words }) => words));
+          const held = wordsOf(labels), shown = wordsOf([...labels].sort((a, b) => a.y - b.y || a.x - b.x));
+          const made = JSON.stringify(MADE_LABELS);
+          if (held !== made) read.push(`at ${width} px the summary's labels are read as ${held}, not ${made}`);
+          if (shown !== made) read.push(`at ${width} px the summary's labels are shown as ${shown}, not ${made}`);
           const walk = async (back) => {
             const steps = [];
             for (let i = 0; i < order.length; i++) { await tab(back); steps.push((await pagePlace(page)).focus); }
@@ -19302,9 +19322,10 @@ const PROJECT = {
     },
     {
       // CORE-10 stage 5 (4.1.3): what the exported page says in its live region, each message once and in turn, focus
-      // moved by none; the focused timeline's value in words while the scene plays, at most one change a second. Then a
-      // page made in French: its title and labels are marked so, its own words are not, and the picture's name leaves
-      // the title out. Language of parts (3.1.2) is no journey's row, so what is wrong with it fails this one.
+      // moved by none, asked after each; the focused timeline's value in words while the scene plays, at most one
+      // change a second. Then a page made in French: its title, heading and labels are marked so, no part of its own
+      // is, and the picture's name leaves the title out. Language of parts (3.1.2) is no journey's row, so what is
+      // wrong with it fails this one.
       name: 'exported-page-says',
       method: 'j-forms',
       rows: ['4.1.3'],
@@ -19314,22 +19335,28 @@ const PROJECT = {
         await open('exported-page');
         await holdClock(page);
         const heard = await hearPage(page), want = [];
+        // Where the test last put focus: asked after each message, since its next step may put it back.
+        let put = 'player-skip-to-start';
         // A second is longer than the arrows' rest and the wait before a message together, so each is said by its end.
         const says = async (words, act, ms = 1000) => {
           want.push(words);
           await act();
           await page.clock.runFor(ms);
           if ((await heard()).at(-1) !== words) wrong.push(`"${words}" was not said`);
+          const { focus } = await pagePlace(page);
+          if (focus !== put) wrong.push(`after "${words}" focus went to ${focus}, not ${put}`);
         };
         await page.locator(MADE.skip).focus();
         await says('Skipped to start', () => page.keyboard.press('Enter'));
         await says('Moved to 0:01 of 0:10', () => page.keyboard.press('ArrowRight'));
+        put = 'player-play';
         await says('Playing animation', () => page.locator(MADE.play).click());
         await says('Animation paused', () => page.keyboard.press('Enter'));
         await says('Skipped to end', () => page.keyboard.press('End'));
         await says('Moved to 0:06 of 0:10', async () => {
           for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowLeft');
         });
+        put = 'player-timeline';
         await page.locator(MADE.timeline).focus();
         await page.evaluate((s) => {
           const line = document.querySelector(s);
@@ -19354,17 +19381,24 @@ const PROJECT = {
           const lang = (e) => e?.closest('[lang]')?.getAttribute('lang') ?? null;
           const canvas = document.querySelector(s.canvas);
           return {
-            title: [document.title, lang(document.querySelector('title')), lang(document.querySelector('h1'))],
+            title: [document.title, lang(document.querySelector('title'))],
+            heading: [document.querySelector('h1')?.textContent, lang(document.querySelector('h1'))],
             labels: [...document.querySelectorAll(`${s.summary} li`)].map((e) => [e.textContent, lang(e)]),
             own: [s.play, s.speed, s.spoken, '.summary h2', `${s.summary} p`]
               .map((e) => lang(document.querySelector(e))),
+            // Every part of the page's own, by name, that is not in English. The five above hold that parts are there.
+            notEnglish: [...document.querySelectorAll(
+              [s.controls, `${s.controls} *`, '.summary h2', `${s.summary} p`, s.spoken].join())]
+              .filter((e) => lang(e) !== 'en')
+              .map((e) => `${e.tagName.toLowerCase()} ${e.id || e.className || e.textContent}`),
             picture: [canvas.getAttribute('aria-label'), lang(canvas),
               document.getElementById(canvas.getAttribute('aria-describedby'))?.textContent],
           };
         }, MADE);
         const french = {
-          title: [MADE_KINDS.french.title, 'fr', 'fr'], labels: MADE_LABELS.map((label) => [label, 'fr']),
-          own: ['en', 'en', 'en', 'en', 'en'],
+          title: [MADE_KINDS.french.title, 'fr'], heading: [MADE_KINDS.french.title, 'fr'],
+          labels: MADE_LABELS.map((label) => [label, 'fr']),
+          own: ['en', 'en', 'en', 'en', 'en'], notEnglish: [],
           picture: ['Animated route map', 'en', 'Scene length: 0:10. 1 route, 2 stops, 0 bends. 2 stops show a label.'],
         };
         if (JSON.stringify(marks) !== JSON.stringify(french))
@@ -19372,7 +19406,7 @@ const PROJECT = {
         record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ')
           : `the region said ${want.map((w) => `"${w}"`).join(', ')}, in turn and nothing else; playing, the `
             + `focused timeline read ${values.map(([, words]) => words).join(', ')}; a page made in French marks `
-            + 'its title and labels, and no word of its own');
+            + 'its title, heading and labels, and no part of its own; focus stayed where it was put after each');
       },
     },
     {

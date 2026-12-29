@@ -121,7 +121,10 @@ function withoutHiddenLabels(route: Route, textLabels: boolean): Route {
  */
 export const PAGE_SHAPE = 'route-plotter-page:2;';
 
-/** Those of the project's pictures that the scene names. One in a field missed here fails the page's check. */
+/**
+ * Those of the project's pictures that the scene names. One in a field missed here fails the page's check, unless its
+ * own id is one of the page's names (`numbered`, below).
+ */
 function namedBy(scene: Scene, pictures: readonly string[]): string[] {
   const named = new Set(scene.routes.flatMap(({ points, settings }) =>
     [settings.lead.headPicture, settings.markers.picture, ...points.map((point) => point.markerPicture)]));
