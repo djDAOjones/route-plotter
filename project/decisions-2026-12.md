@@ -8690,3 +8690,27 @@ Standards: record-only; house conventions, 80 characters.
 **Supersedes:** 2026-12-26 — PLAN-10 — A fourth record slice on a hand-written
 brief
 **Deferred:** none
+
+## 2026-12-28 — PLAN-10 — A writer reads its own context after each part
+**Decision:** Every writer's brief tells it to read its own context with the
+app's usage tool after each part and to hand over at 170,000 tokens, because one
+went far past its line without seeing it; the orchestrator's rule, accepted by
+the owner by card.
+**Rationale:** On 27 Dec 2026 a writer of CORE-11's stage 2 was seen at 306,168
+tokens, past the 200,000 its brief gave it and the profile's Session line of
+300k. It had not noticed.
+- Its commit was unchanged afterwards. Whether the commit came before the line
+  was crossed is not shown.
+- The incident itself is recorded under CORE-11, at that stage's close.
+- The two writers since then read 173,996 (the sixth record slice) and 173,346
+  (CORE-11's mends).
+- His card of 28 Dec 2026, by 03:00, on two of the orchestrator's working rules,
+  this one among them, as it was written down (section 18 of the lane's
+  JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md; the session writing this
+  did not see it): "Accept both (Recommended)", its text "Fewer slips like these
+  two. Cost: an extra Codex read now and then, and more handovers between writer
+  chats." (not chosen: "Only the Codex re-read"; "Only the writer limit").
+Undo: his word.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** none

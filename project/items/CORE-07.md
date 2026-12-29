@@ -6,14 +6,14 @@ Keyboard-only authoring is how v4 meets AAA for people who cannot use the canvas
 
 ## Acceptance criteria
 
-- [ ] The outline lists the scene, its routes, each route's stops and, later, each added feature; its keys port v3's stable encoding.
-- [ ] Every core action (add a route, add and move a stop, set a label, marker or pause, play, save, export) can be done from the outline by keyboard alone, tested in Playwright.
-- [ ] It is mounted in the shell's outline slot.
-- [ ] It changes only these paths: src/editor/outline/**, src/editor/canvas/**,
+- [x] The outline lists the scene, its routes, each route's stops and, later, each added feature; its keys port v3's stable encoding.
+- [x] Every core action (add a route, add and move a stop, set a label, marker or pause, play, save, export) can be done from the outline by keyboard alone, tested in Playwright.
+- [x] It is mounted in the shell's outline slot.
+- [x] It changes only these paths: src/editor/outline/**, src/editor/canvas/**,
   src/editor/lists/**, src/editor/shell/**, src/editor/store/command.ts; any
   further file is named in the record (widened on the owner's "Yes, widen it
   (Recommended)", 24 Dec 2026).
-- [ ] Its held lines in the plan's §16 are passed or weighed, each named in the pull request.
+- [x] Its held lines in the plan's §16 are passed or weighed, each named in the pull request.
 - [ ] Its pull request has a `## What to try` section for the owner; whatever screen or control it adds is covered in `tests/a11y/project.mjs` and `project/a11y/coverage.json`, shared files where it may add its own entries beyond its own paths; and its merge, which publishes, leaves the published page working (PLAN-7).
 - [ ] The item's gate is green in CI, Codex (gpt-6.3-astra) has reviewed it
   read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
@@ -26,15 +26,15 @@ Keyboard-only authoring is how v4 meets AAA for people who cannot use the canvas
 - [x] Stage 4: the outline on the page: read and choose
 - [x] Stage 5: add, move and delete from the outline, settling first what Escape does to the chosen route
 - [x] Stage 6: a stop's settings and lines from the outline
-- [ ] Stage 7: the close: one keyboard journey to export, evidence, records
+- [x] Stage 7: the close: one keyboard journey to export, evidence, records
 
 Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-25
+Updated: 2026-12-29
 
-Next step: stage 7: one keyboard journey to export, the evidence, the records.
+Next step: None.
 
 Open question: None.
 
@@ -231,3 +231,19 @@ Open question: None.
   accepted Save's change to A16; what he was shown is in PLAN-10's entry "The
   owner reviews the night's assumptions himself". New: wish CORE-07.54, the one
   limit Codex named on stage 6's landing that no line held.
+- 2026-12-29 — Stage 7 built and the item closed. The evidence for the five
+  ticked criteria, the owner's exception for the journey's first commit and what
+  the journey does not show are in the decision "Stage 7: the outline closes".
+  Criteria 6 and 7 wait for the merge, the published page, CI and the landing's
+  Codex check, as PROG-04's last two did; a later record slice ticks them (wish
+  CORE-07.55). Codex's last eight points are wish CORE-07.56. Paid: wishes
+  CORE-07.11, .13, .25 and .31. The owner's instructions still in force,
+  verbatim: "Standard now, extended before v4.0 (Recommended)" (Q22); "The
+  chosen route (Recommended)" (21 Dec); "Save window in Chrome, Edge
+  (Recommended)", "Drop it on open (Recommended)", "Save nothing until fixed
+  (Recommended)" and "Accept both (Recommended)" (by 22 Dec); "Yes, a second
+  press closes it (Recommended)" and "Accept as built (Recommended)" (23 Dec);
+  "Keep the route", "Always show Add route (Recommended)" and "Yes, widen it
+  (Recommended)", with "Any further files must still be named in the record"
+  (24 Dec); "Yes, that counts (Recommended)" (25 Dec); and "Yes, keep it this
+  once (Recommended)" (29 Dec), for commit 6abcd6bb alone.

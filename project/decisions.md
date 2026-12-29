@@ -25,6 +25,72 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-29 — CORE-07 — Stage 7: the outline closes
+**Decision:** The scene outline is done: one browser test goes by keyboard alone
+from the page as it opens to an exported file read back, and the item leaves the
+backlog with criteria 6 and 7 open, because the published page, CI and the
+landing's check can be shown only after it lands, as with PROG-04.
+**Rationale:** The stage changes one test, `route-to-export-by-keys` in
+`tests/a11y/project.mjs`, three evidence texts in `project/a11y/coverage.json`,
+and the record. No product code, snapshot or other test changes.
+- Criterion 1: `outline.test.ts` (v3's keys), `outlineView.test.ts` and the
+  journey `outline-by-keys`. "Later, each added feature" is, by its own words,
+  later work: it is not claimed here.
+- Criterion 2: `outline-edit-by-keys` (add a route; add, move and delete a
+  stop), `outline-label-by-keys`, `outline-settings-by-keys` (marker, pause),
+  and this stage's journey for the whole job. Play, Save and Export count at
+  their own controls, the owner's "Yes, that counts (Recommended)" (25 Dec).
+- Criterion 3: `src/editor/App.tsx` fills the slot `outline` of
+  `src/editor/shell/Frame.tsx`; `Frame.test.ts` holds its order.
+- Criterion 4: this stage's two files are those criterion 6 allows. Stages 4, 5
+  and 6 name their further files in their own entries. Stage 2's list left out
+  `tests/a11y/helpers.ts`, which it changed: it is named here (CORE-07.13).
+  `src/editor/lists/listLogic.ts` (CORE-07.25) is inside the paths since the
+  owner's "Yes, widen it (Recommended)" (24 Dec).
+- Criterion 5: UI-06 is the one held input. J-06, an empty state names the
+  keyboard's way, is met by "Add route", always shown; C-2, a refused field
+  keeps its red mark, by the rename's field at 7.8:1 and the kit's own field;
+  the rest are v3's stylesheet and its crowd fields, not on v4's page. The
+  landing message says the same.
+- What the journey shows, in Chromium: a picture chosen; a second route with
+  two stops; one stop deleted and brought back by Undo; a place refused and one
+  taken; a label, a marker and a pause; Play and Pause; Save; Export HTML. Both
+  files are read back for the picture's bytes, the two stops, the line between
+  them and what the moved stop was given.
+- What it does not show: the picture's file is handed to the chooser by the
+  test; the exported page is matched as text and not opened; no video is made;
+  no screen reader was run; the order between the controls is not claimed; and
+  the browser's own Save window is not walked (CORE-07.10).
+- The owner's exception, as another chat wrote it down from his card of 29 Dec
+  (by 20:42); no chat of this item saw the card. "Yes, keep it this once
+  (Recommended)": "The orchestrator's and Codex's recommendation, and mine. A
+  new writer who has read everything checks every line and may refuse it, and
+  the test must catch five planted faults. Cost: your second exception to the
+  read-first rule today." Not chosen: "Write it again". It covers commit
+  6abcd6bb, the journey as first written: its writer had read three of the five
+  shipped lines rule 1 asks for, not REFRESH-517 nor CORE-21, and ended at
+  171,012 tokens against the 170,000 the owner accepts.
+- Its conditions, each met: a new writer, the whole reading done, judged every
+  line and kept it with four mends (940285df); and it failed on all five faults,
+  each in its own words: "Add point" deaf to keys, Play out of the Tab order,
+  focus lost after a delete, focus lost after a move, and the moved stop saved
+  at its old place. A clean run passed in 13.0 s.
+- One departure more, the orchestrator's: it started the evidence's writer
+  while Codex was still reading 940285df, against its own instruction to build
+  nothing new on a branch until its check is clean. Codex read that work,
+  f1169e3d, before the gate.
+- Codex (gpt-6.3-astra, max) reviewed it four times: "revise" on 940285df and
+  on 62dba34f, then "nothing that would stop a landing" on a0174109 and on
+  221b27a2. Every point of the first three is mended; the fourth's eight are
+  wish CORE-07.56. The last trials: 32 planted faults on 3e37800e and four on
+  221b27a2, 33 of them different, each caught in its own words.
+- Left open: criteria 6 and 7, ticked after the landing (wish CORE-07.55).
+Undo: revert the commit; the page is unchanged by it.
+Standards: WCAG 2.2 AAA, 2.1.3 Keyboard (No Exception), with 2.1.1, 2.4.3 and
+the evidence's 3.3.6; house conventions, no test deleted, skipped or weakened.
+**Supersedes:** none
+**Deferred:** CORE-07
+
 ## 2026-12-29 — CORE-10 — Stage 5: the exported page in a real browser
 **Decision:** The gate's browser run now opens the pages Export HTML makes, from
 disk, as a viewer does, and holds their picture's size, keys, order, words,
@@ -2453,28 +2519,4 @@ Undo: none needed; a correction of fact.
 Standards: record-only; house conventions, 80 characters.
 **Supersedes:** 2026-12-28 — PLAN-10 — The orchestrator waits inside the owner's
 turn
-**Deferred:** none
-
-## 2026-12-28 — PLAN-10 — A writer reads its own context after each part
-**Decision:** Every writer's brief tells it to read its own context with the
-app's usage tool after each part and to hand over at 170,000 tokens, because one
-went far past its line without seeing it; the orchestrator's rule, accepted by
-the owner by card.
-**Rationale:** On 27 Dec 2026 a writer of CORE-11's stage 2 was seen at 306,168
-tokens, past the 200,000 its brief gave it and the profile's Session line of
-300k. It had not noticed.
-- Its commit was unchanged afterwards. Whether the commit came before the line
-  was crossed is not shown.
-- The incident itself is recorded under CORE-11, at that stage's close.
-- The two writers since then read 173,996 (the sixth record slice) and 173,346
-  (CORE-11's mends).
-- His card of 28 Dec 2026, by 03:00, on two of the orchestrator's working rules,
-  this one among them, as it was written down (section 18 of the lane's
-  JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md; the session writing this
-  did not see it): "Accept both (Recommended)", its text "Fewer slips like these
-  two. Cost: an extra Codex read now and then, and more handovers between writer
-  chats." (not chosen: "Only the Codex re-read"; "Only the writer limit").
-Undo: his word.
-Standards: record-only; house conventions, 80 characters.
-**Supersedes:** none
 **Deferred:** none
