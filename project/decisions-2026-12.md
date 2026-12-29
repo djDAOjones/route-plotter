@@ -8280,3 +8280,41 @@ says that a record slice after it puts the answer in the record: this is it.
 Standards: record-only; house conventions, 80 characters.
 **Supersedes:** none
 **Deferred:** none
+
+## 2026-12-27 — PLAN-10 — How pull requests 312 and 313 reached main
+**Decision:** Both pull requests stand on main as merged, 312 outside the
+landing tool and with no second model's check before it, 313 by the owner
+himself after both; what Codex found in 312 afterwards goes forward as lines and
+nothing is reverted, because each was merged on his word.
+**Rationale:** Read in git and in the lane's files, times GMT, 27 Dec 2026.
+312, the closes of CORE-19, CORE-20 and CORE-21 and CORE-08's struck stage:
+- His other chat, "Progress page stuck items", merged it at 12:38 (d6c37ba6, a
+  merge commit) on his typed instruction there, "Merge and publish". He did not
+  merge it himself. The session writing this did not see it typed.
+- It did not go through `tools/land.mjs`, which `verbs/close.md` asks for in
+  step 7, and no second model had read it. Its four commits say so: "Checked:
+  none — skipped". Main's Verify run passed (52109716439).
+- 4.0.0-preview.74 was then published from it by hand, at 12:40 (bd40369d).
+- Codex read the change after the merge, at 1225943c, as his words of 25 Dec ask
+  of work done without it (`CODEX-closes-1225943c.md` in the lane folder). Its
+  verdict: "nothing that would stop a landing", with four things to mend and two
+  small. No code or test had changed. It did not check GitHub's runs or the app
+  in a browser.
+- What it found is one line each, mended in a later slice: CORE-21.1; CORE-19.10
+  and CORE-19.11, on the four commits' `Verify:` lines; CORE-19.12, CORE-20.9
+  and CORE-21.2, on acceptances left out; CORE-08.30; and, for three long
+  lines, PLAN-10.4.
+313, LAND-01, the landing tool's mend:
+- Asked by card "Will you merge pull request 313, the landing tool's fix?", he
+  typed under Other: "I will but step me through" (not chosen: "Close it
+  unmerged"; "Leave it open for now"). The session writing this did not see the
+  card.
+- He merged it himself at 12:42 (43148686, a merge commit, so its three commits
+  stand on main). The landing tool had opened it and had Codex read the whole
+  close, which approved. Main's Verify run passed (52110169542).
+- Not verified: the mend against GitHub's real refusal. It has run only on a
+  stand-in for `gh`, and no landing has met the refusal since. LAND-01.2 covers
+  another case, so this has its own line, LAND-01.3.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** none
