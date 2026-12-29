@@ -25,6 +25,56 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-29 — PLAN-10 — Opus 5.6 in the policy, and the site on the list
+**Decision:** The model policy's two rows that named Opus 5.5 name Opus 5.6, and
+the published site's host, `djdaojones.github.io`, joins the profile's Network
+line, because the owner allowed each by card; both are in force only from his
+own merge of the pull request that carries them.
+**Rationale:** His cards of 28 Dec 2026, each option word for word as another
+chat wrote it down from them; the session writing this did not see the cards.
+- The policy: "Accept, update the policy (Recommended)", the card saying "The
+  last questions chat's recommendation. The orchestrator prepares a pull request
+  that changes 5.5 to 5.6 in the policy; you merge it and I give you the steps.
+  Cost: one merge by you, and the policy becomes this project's own, signed by
+  you, instead of the shared one. Codex advised leaving the policy alone unless
+  you ask for this."
+- Its second row: "Yes, both rows (Recommended)", the card saying "My
+  recommendation: the policy then matches what actually runs, in one pull
+  request. Cost: none beyond the merge you already agreed to."
+- The network list: "Add it, by pull request (Recommended)", the card saying
+  "The last questions chat's recommendation; the orchestrator is neutral. It
+  prepares a one-line change to the project's profile; you merge it and I give
+  you the steps. Cost: one merge by you, and tools on this Mac may then load
+  your public site to check it."
+The cards authorised each change by itself. Putting the two in one pull request
+is the orchestrator's decision, so that he merges once.
+The policy, `project/model-policy.md`: the rows are "Routine build to a settled
+design" and "Finding, evidence reading, a hard disagreement"; their efforts,
+`high` and `xhigh`, and every other word of the table stay. Its Signed section
+is now this project's, dated 28 Dec 2026, the day of his own review of this
+change by card, not the day of the pull request or of the merge. From now on a
+refresh of pm-skills keeps this policy as the project's own and does not replace
+it with canon's (`tools/migrate.mjs`, line 273), so a later change of canon's
+policy reaches this project only by a change made here.
+The Network line, `project/profile.md`: no other line of the file changes. The
+orchestrator's own rule that the published site is not loaded from this Mac ends
+with his merge, not before.
+Not changed: any settings file. The profile authorises the host; the sandbox of
+the project's Claude chats keeps its own, narrower list. If he wants that
+widened, he runs `node tools/harness.mjs --widen` in his own terminal, and the
+settings then go to him in a pull request of their own, as in REFRESH-514's
+entry of 2026-12-10, "Both Claude settings files as `node tools/harness.mjs
+--widen` wrote them, by pull request for the owner to merge".
+PLAN-10.14 — retired — this pull request is the one that wish asked for.
+Undo: before the merge, he leaves it unmerged; after it, a pull request that
+puts the old lines back, which he merges.
+Standards: record-only; house conventions, Markdown, 80 characters. An exception
+(`AGENTS.md`, rule 8): the profile's Network line (96 characters) and the
+policy's two table rows (146 and 172) stay one line each, as their files' forms
+ask.
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-29 — CORE-10 — Stage 5: the exported page in a real browser
 **Decision:** The gate's browser run now opens the pages Export HTML makes, from
 disk, as a viewer does, and holds their picture's size, keys, order, words,
@@ -2453,28 +2503,4 @@ Undo: none needed; a correction of fact.
 Standards: record-only; house conventions, 80 characters.
 **Supersedes:** 2026-12-28 — PLAN-10 — The orchestrator waits inside the owner's
 turn
-**Deferred:** none
-
-## 2026-12-28 — PLAN-10 — A writer reads its own context after each part
-**Decision:** Every writer's brief tells it to read its own context with the
-app's usage tool after each part and to hand over at 170,000 tokens, because one
-went far past its line without seeing it; the orchestrator's rule, accepted by
-the owner by card.
-**Rationale:** On 27 Dec 2026 a writer of CORE-11's stage 2 was seen at 306,168
-tokens, past the 200,000 its brief gave it and the profile's Session line of
-300k. It had not noticed.
-- Its commit was unchanged afterwards. Whether the commit came before the line
-  was crossed is not shown.
-- The incident itself is recorded under CORE-11, at that stage's close.
-- The two writers since then read 173,996 (the sixth record slice) and 173,346
-  (CORE-11's mends).
-- His card of 28 Dec 2026, by 03:00, on two of the orchestrator's working rules,
-  this one among them, as it was written down (section 18 of the lane's
-  JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md; the session writing this
-  did not see it): "Accept both (Recommended)", its text "Fewer slips like these
-  two. Cost: an extra Codex read now and then, and more handovers between writer
-  chats." (not chosen: "Only the Codex re-read"; "Only the writer limit").
-Undo: his word.
-Standards: record-only; house conventions, 80 characters.
-**Supersedes:** none
 **Deferred:** none
