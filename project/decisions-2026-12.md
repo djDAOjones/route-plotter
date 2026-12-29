@@ -8357,3 +8357,25 @@ LAND-01
 **Items:** FEAT-08, LAND-01, MODEL-01, CORE-11, FEAT-04, FEAT-09, FEAT-10,
 FEAT-03, FEAT-06, FEAT-02, STACK-10, FEAT-01, CORE-22, CORE-23, FEAT-05, FEAT-07
 **Deferred:** MODEL-01
+
+## 2026-12-27 — PLAN-10 — A record writer worked past its context line
+**Decision:** The writer of the fourth record slice went on past 300k tokens of
+context at the orchestrator's request, a departure from the orchestrating verb;
+since then a writer at its context line hands over and stops, because having no
+way to start its successor does not suspend the rule; by the orchestrator.
+**Rationale:** `verbs/orchestrate.md`, rule 1: at its end or its Session line a
+sub-chat "writes a hand-over there and stops. The orchestrator starts any
+continuation." The profile's Session line is 300k.
+- What happened, by the orchestrator's log (26 Dec 2026, 06:20, grade A): at
+  06:03 the writer was past 300k. The orchestrator could not start another chat
+  in that turn, so it asked this one for one mend, a commit and a push. The
+  commit was sound and stays; it landed as 2a94c816, Codex approving.
+- The rule since: the continuation waits for a start the app allows, even where
+  that means waiting for the owner.
+- Codex asked for it to be logged as a departure
+  (`CODEX-DECISION-decisions-b9-r1.md` in the lane folder, D3).
+- The owner was told of it on 27 Dec, for his information. He gave no review.
+Undo: nothing to undo; the rule is kept. The verb's file is not changed.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** none
