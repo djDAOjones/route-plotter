@@ -12344,11 +12344,10 @@ const PROJECT = {
       // which the owner's card of 25 Dec 2026 counts. The two files are read back, since a page that looks right may
       // still save the wrong scene. The harness takes the browser's own Save window away (NO_SAVE_WINDOW), so this
       // proves the download and not that window (CORE-07.10). A step whose control Tab cannot reach ends the journey
-      // and fails all three rows, because nothing after it has been shown. For 2.4.3 it shows two things
-      // alone: that Tab or Shift+Tab reaches each control it goes to by them, and where focus stands after each step.
-      // The name's field and the stop's panel are opened by Enter, so that Tab reaches those two is not shown.
-      // It presses Tab until it arrives, so the order between the controls,
-      // and a stop that should not be there, are not checked here.
+      // and fails all three rows, because nothing after it has been shown. For 2.4.3 it shows two things alone: that
+      // Tab or Shift+Tab reaches each control it goes to by them, and where focus stands after each step. The name's
+      // field and the stop's panel are opened by Enter, so that Tab reaches those two is not shown. It presses Tab
+      // until it arrives, so the order between the controls, and a stop that should not be there, are not checked here.
       name: 'route-to-export-by-keys',
       method: 'keyboard',
       rows: ['2.1.1', '2.4.3', 'P06'],
@@ -12572,8 +12571,8 @@ const PROJECT = {
           }
           await placed('after 2000 across was refused', '(55% across, 55% down');
           await kept('the refused place', ACROSS);
-          // Read after those two frames: every place as it read,
-          // to the row's two decimals, and what was typed still there to be put right.
+          // Read after those two frames: every place as it read, to the row's two decimals, and what was typed still
+          // there to be put right.
           const afterRefused = await places(), typed = (await fieldReads(page, OUTLINE_PLACE[0]))?.value;
           if (JSON.stringify(afterRefused) !== JSON.stringify(beforeRefused)) {
             wrong.push(`2000 across was refused, yet the stops went from [${beforeRefused}] to [${afterRefused}]`);
@@ -12702,7 +12701,9 @@ const PROJECT = {
           || 'by keys alone, from the page as it first opens: a picture, a second route with two stops, one deleted '
           + 'and brought back, a place refused and one taken, a label, a marker and a pause, play and pause, save and '
           + 'export; the ZIP and the HTML each hold the chosen picture, byte for byte, and Route 2 with its two stops, '
-          + 'the moved one as it was typed');
+          + 'the moved one as it was typed; the picture\'s file was handed by the test to the chooser that a key '
+          + 'opened, and Save was the browser\'s download, its own Save window taken away for the test, so choosing a '
+          + 'file in the one and saving through the other were not shown');
         record('2.4.3', focus.length === 0, focus.join('; ')
           || 'each control the journey went to by Tab or Shift+Tab was reached so; the name\'s field and the stop\'s '
           + 'panel, which Enter opened, were not tried by Tab; after each step focus stood where the journey looked '
