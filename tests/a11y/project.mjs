@@ -4985,13 +4985,6 @@ const madePage = async (page, kind) => {
     await context.close();
   }
 };
-// What the page has asked for since it was last opened, other than itself and what it holds. It is read each time the
-// page's place is, and before the page is opened again, so nothing asked for on the way is missed.
-const askedFor = new WeakMap();
-const askedNothing = (page) => {
-  const asked = askedFor.get(page) ?? [];
-  if (asked.length) throw new Error(`the exported page asked for ${asked.join(', ')}`);
-};
 // The harness reads a screenshot by fetching it, as a data: address, inside the page (helpers.ts), and the page's own
 // policy lets nothing be fetched. So that address alone, a PNG held in full, is answered here with the bytes it holds:
 // the policy stays as every viewer has it, and anything else the page fetches still meets it.
@@ -5003,13 +4996,18 @@ const answerScreenshots = () => {
     return Promise.resolve(new Response(bytes, { headers: { 'Content-Type': 'image/png' } }));
   };
 };
+// An exported page may ask for nothing but itself and what it holds: `file:`, `data:` and `blob:` addresses. A request
+// for any other fails the running test on the spot, naming the address, whatever the test does after it, or if it does
+// nothing more. That and the screenshots' answer are put in once for a page, however often it is opened.
+const watchedPages = new WeakSet();
 const openFile = async (page, url) => {
-  if (askedFor.has(page)) askedNothing(page);
-  else {
+  if (!watchedPages.has(page)) {
+    watchedPages.add(page);
     await page.addInitScript(answerScreenshots);
-    page.on('request', (r) => { if (!/^(file|data|blob):/.test(r.url())) askedFor.get(page).push(r.url()); });
+    page.on('request', (r) => {
+      if (!/^(file|data|blob):/.test(r.url())) throw new Error(`the exported page asked for ${r.url()}`);
+    });
   }
-  askedFor.set(page, []);
   await page.goto(url);
 };
 const openPage = async (page, kind = 'english') => {
@@ -5017,7 +5015,6 @@ const openPage = async (page, kind = 'english') => {
   await openFile(page, url);
   await page.locator(MADE.controls).waitFor({ state: 'visible', timeout: 5000 });
   await twoFrames(page);
-  askedNothing(page);
 };
 // A journey that plays holds the page's clock, so that how fast this machine is changes nothing it reads: the clock is
 // put in before the page opens (`page.clock.install`), stopped here once it is still, and from then on moves only by
@@ -5027,20 +5024,21 @@ const holdClock = async (page) => { await page.clock.pauseAt((await page.evaluat
 // The page paused half way, by one press of the focused timeline's own key, which says nothing in the region; then a
 // press on a blank corner takes focus off it and puts the Tab starting point at the page's start. Half way matters: the
 // contrast check of a range (helpers.ts, rangeParts) looks for a thumb as wide as the range is tall, 44 px, and the
-// page's is 24 px, so only at the middle do the two agree where its centre is.
+// page's is 24 px, so only at the middle do the two agree where its centre is. The press is a touch where the page says
+// it has touch: a journey run under touch earns nothing once the mouse is pressed, in its setup too (journeys.spec.ts).
 const HALF_WAY = '0:05 of 0:10';
 const pageHalfWay = async (page, kind) => {
   await openPage(page, kind);
   await page.locator(MADE.timeline).focus();
   await page.keyboard.press('ArrowRight');
-  await page.mouse.click(1, 1);
+  if (await page.evaluate(() => navigator.maxTouchPoints > 0)) await page.touchscreen.tap(1, 1);
+  else await page.mouse.click(1, 1);
   await twoFrames(page);
   const at = await pagePlace(page);
   if (at.words !== HALF_WAY || at.value !== '500' || at.focus !== 'BODY')
     throw new Error(`the page did not come to rest half way: ${JSON.stringify(at)}`);
 };
 const pagePlace = async (page) => {
-  askedNothing(page);
   return page.evaluate((s) => {
     const of = (part) => document.querySelector(s[part]);
     return {
@@ -5117,7 +5115,8 @@ const wordsUnderPointer = async (page) => {
   for (const part of ['play', 'skip', 'speed']) {
     const target = page.locator(MADE[part]);
     await target.hover();
-    const png = (await target.screenshot({ animations: 'disabled' })).toString('base64');
+    // One pixel for each CSS pixel, whatever the screen's density, since what is left out below is in CSS pixels.
+    const png = (await target.screenshot({ animations: 'disabled', scale: 'css' })).toString('base64');
     // The arrow beside the speeds is a drawing (styles.ts gives it the list's last 28 px), and would hide faint words.
     const right = part === 'speed' ? 34 : 6;
     read.push([part, await page.evaluate(async ([b64, end]) => {
@@ -7033,7 +7032,7 @@ const PROJECT = {
     {
       name: 'exported-page',
       path: 'about:blank',
-      setAside: [{ selector: MADE.canvas, count: 1, 
+      setAside: [{ selector: MADE.canvas, count: 1,
         reason: "the exported page's picture is the author's own map and route in the author's own colours (1.4.11, "
           + 'essential); what it shows is read by the journey exported-page-draws' }],
       setup: ({ page }) => pageHalfWay(page),
@@ -19203,7 +19202,6 @@ const PROJECT = {
           wrong.push(`at its end ${ended.lined} of 17 places on the route are drawn, and the picture is ${same}what `
             + 'End draws');
         }
-        askedNothing(page);
         record('2.2.2', !wrong.length, wrong.length ? wrong.join('; ')
           : `whole, centred and sharp at ${sizes.join('; ')}, all at ${HALF_WAY}; a larger canvas left its box as `
             + 'it was; still until Play, held by Pause, and at its end the whole route, as End draws it');
@@ -19325,7 +19323,6 @@ const PROJECT = {
         };
         if (JSON.stringify(marks) !== JSON.stringify(french))
           wrong.push(`the page made in French reads ${JSON.stringify(marks)}, not ${JSON.stringify(french)}`);
-        askedNothing(page);
         record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ')
           : `the region said ${want.map((w) => `"${w}"`).join(', ')}, in turn and nothing else; playing, the `
             + `focused timeline read ${values.map(([, words]) => words).join(', ')}; a page made in French marks `
@@ -19342,7 +19339,9 @@ const PROJECT = {
       rows: ['2.5.2', '2.5.7'],
       run: async ({ page, open, record, pointer }) => {
         const press = [], drag = [];
+        await page.clock.install();
         await open('exported-page');
+        await holdClock(page);
         const middle = async (part) => {
           const b = await page.locator(MADE[part]).boundingBox();
           return { ...b, cx: b.x + b.width / 2, cy: b.y + b.height / 2 };
@@ -19357,7 +19356,7 @@ const PROJECT = {
         if ((await reads()) !== 'Pause') press.push('a whole press on Play did not play');
         await pointer.tap(play.cx, play.cy);
         if ((await reads()) !== 'Play') press.push('a whole press on Pause did not pause');
-        await page.clock.install();
+        await page.clock.resume();
         await open('exported-page');
         await holdClock(page);
         const line = await middle('timeline'), value = async () => Number((await pagePlace(page)).value);
@@ -19409,7 +19408,6 @@ const PROJECT = {
       run: async ({ page, record }) => {
         const wrong = [];
         const shown = async (name) => {
-          askedNothing(page);
           for (const part of ['controls', 'box'])
             if (await page.locator(MADE[part]).isVisible()) wrong.push(`${name}: its ${part} still show`);
         };
