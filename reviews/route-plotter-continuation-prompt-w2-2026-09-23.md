@@ -11,7 +11,7 @@ closed. The safety net exists. Your job now is to use it: fix the defects that a
 front of users, one per pull request, each proved by a test written before the fix.**
 
 **Repository:** `djDAOjones/route-plotter`.
-**Maintainer's working copy (OneDrive):** `/Users/joe/Library/CloudStorage/OneDrive-TheUniversityofNottingham/_Joe Bell UoN Files/2_Projects/2025-10-14 Gary Priestnall PARM Maps Encore/Route Plotter v3`
+**Maintainer's working copy (OneDrive):** `~/Route Plotter v3`
 
 The owner is Joe. Follow `AGENTS.md` (via `CLAUDE.md`). Where this prompt and the
 repository disagree, the repository wins — **except where this prompt names a stale
