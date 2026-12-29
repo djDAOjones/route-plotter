@@ -10,7 +10,9 @@
 // 2. The page is made to be shared, so this is left out of it: the picture when it does not show, the ids of pictures
 //    the scene does not name, and the words of the labels the map never draws: a bend's, those of a stop whose labels
 //    are `off`, and every label while the scene's Text labels is off (CORE-08 stage 4). The rest of the
-//    scene goes in, drawn or not: a label it ends before reaching stays.
+//    scene goes in, drawn or not: a label it ends before reaching stays. The pictures the scene does name are called
+//    `picture-1` and so on, since an id can hold a file's or a person's name; the ids of routes, lines and points go in
+//    as the project has them.
 // 3. v3's security policy, whole: the page asks for nothing over the network, whatever is in it.
 // 4. A page whose script never runs says so: with scripting off, in the summary's place; with a script the browser
 //    cannot read, in the failure part, by the last script, which is written in the oldest syntax for that reason.
@@ -119,11 +121,37 @@ function withoutHiddenLabels(route: Route, textLabels: boolean): Route {
  */
 export const PAGE_SHAPE = 'route-plotter-page:2;';
 
-/** Those of the project's pictures that the scene names. One in a field missed here fails the second check below. */
+/** Those of the project's pictures that the scene names. One in a field missed here fails the page's check. */
 function namedBy(scene: Scene, pictures: readonly string[]): string[] {
   const named = new Set(scene.routes.flatMap(({ points, settings }) =>
     [settings.lead.headPicture, settings.markers.picture, ...points.map((point) => point.markerPicture)]));
   return pictures.filter((id) => named.has(id));
+}
+
+/**
+ * The scene with its pictures called by their numbers, in the order of `used`, and the list of those names. A number
+ * is passed over when a route, a line or a point has its name, since ids are one set across scene and pictures. A
+ * place missed here keeps an id the list has not, so the check of the page's scene refuses it.
+ */
+function numbered(scene: Scene, used: readonly string[]): { scene: Scene; pictures: string[] } {
+  const taken = new Set(scene.routes.flatMap((route) => [route, ...route.points, ...route.lines].map(({ id }) => id)));
+  const names = new Map<string, string>();
+  let number = 0;
+  for (const id of used) {
+    do number += 1; while (taken.has(`picture-${number}`));
+    names.set(id, `picture-${number}`);
+  }
+  const renamed = (id: string | null) => (id === null ? null : names.get(id) ?? id);
+  const routes = scene.routes.map((route) => ({
+    ...route,
+    settings: {
+      ...route.settings,
+      lead: { ...route.settings.lead, headPicture: renamed(route.settings.lead.headPicture) },
+      markers: { ...route.settings.markers, picture: renamed(route.settings.markers.picture) },
+    },
+    points: route.points.map((point) => ({ ...point, markerPicture: renamed(point.markerPicture) })),
+  }));
+  return { scene: { ...scene, routes }, pictures: [...names.values()] };
 }
 
 /**
@@ -157,20 +185,20 @@ export function buildPage(content: PageContent): BuiltPage {
   const size = background === null ? null : sizeRead(background);
   if (background !== null && size === null) return { ok: false, reason: 'background' };
   // Checked as given, before any label is left out, so that no fault in one is left out with it, and before anything in
-  // it is read, so that one of the wrong shape is refused, not thrown at; then again with only the pictures it names.
+  // it is read, so that one of the wrong shape is refused, not thrown at; then again as the page
+  // holds it, its pictures renamed.
   const checked = checkScene(given, pictures);
   if (!checked.ok) return { ok: false, reason: 'scene' };
-  const used = namedBy(checked.value, pictures);
-  if (!checkScene(checked.value, used).ok) return { ok: false, reason: 'scene' };
   const { textLabels } = checked.value.settings.export;
   const routes = checked.value.routes.map((route) => withoutHiddenLabels(route, textLabels));
-  const scene = { ...checked.value, routes };
+  const { scene, pictures: names } = numbered({ ...checked.value, routes }, namedBy(checked.value, pictures));
+  if (!checkScene(scene, names).ok) return { ok: false, reason: 'scene' };
 
   const words = SEEN.test(typed) ? typed.trim() : UNTITLED;
   const title = escaped(words);
   const own = language === LANGUAGE || words === UNTITLED;
   const marked = own ? '' : ` lang="${language}"`;
-  const data = embedded({ shape: PAGE_SHAPE, scene, background: size, pictures: used, language });
+  const data = embedded({ shape: PAGE_SHAPE, scene, background: size, pictures: names, language });
   const canvasName = own ? `${CANVAS_NAME}: ${title}` : CANVAS_NAME;
   const picture = background === null || !scene.settings.background.showImage ? ''
     : `<img id="player-background" alt="" hidden src="${dataUrl(background.type, background.bytes)}">`;
