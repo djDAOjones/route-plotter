@@ -371,6 +371,182 @@ Standards: record-only; house conventions, 80 characters.
 **Supersedes:** none
 **Deferred:** none
 
+## 2026-12-29 — PLAN-10 — The owner accepts ten working habits
+**Decision:** The owner has reviewed and accepted ten working habits of the
+orchestrator's, nine told here and the tenth in the next entry, because he gave
+his answer by card; and joining the record by hand is no longer allowed: a
+refusal by `node tools/lanes.mjs union` is parked for him.
+**Rationale:** His card of 29 Dec 2026, by 16:15, word for word as another chat
+wrote it down from the card (the lane's
+JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md, section 23); the session
+writing this did not see the cards. "Accept all ten (Recommended)", the card
+saying "My recommendation; the orchestrator has made none yet. Each is done,
+protects your privacy or avoids wasted work, and can be undone later. It also
+matters now: at five unreviewed choices the project may start no new item. Cost:
+none that I can see." (not chosen: "Step through them").
+That round settled twelve choices that had said "owner review pending" and had
+never been put to him. Eleven are in this entry and the next. The twelfth, what
+CORE-10's stage 5 left untried, is in that stage's own entry, "Stage 5: the
+exported page in a real browser". None gets a number: a choice he has accepted
+waits for nobody.
+The cards were put by the questions chat, on Opus 5.6 at his typed "continue on
+opus" there, without Codex's blind draft and though the signed model policy's
+first row gives owner questions to Fable. He was told so at the end of the
+round.
+The nine, as the card put them, each with its entry and an undo from today:
+- "The item renaming the Codex model went next in the queue (done; you merged
+  it).": "The second model's name joins Phase 8 as MODEL-01", of 27 Dec. Undo:
+  none is left for its place in the queue, since the item has shipped; the line
+  it changed stays, unless he merges another change to the rules file.
+- "Usage is read hourly once above 75% (it is now 76%).": "The owner says carry
+  on; building stops at 85%", of 25 Dec. Undo: his word; the reading every two
+  hours alone.
+- "At 85% its background runner stops too.": the same entry. Undo: he names
+  another ceiling, or lets the runner go on past this one.
+- "A second writer may prepare while the first one's work lands, in files nobody
+  else is using.": "Two writers were started without the overlap check", of
+  26 Dec. Undo: start each writer only after the last has landed, by that entry
+  about 30 minutes slower an item.
+- "Only the orchestrator hands out the "locks", the markers that stop two test
+  runs or landings colliding.": "How the orchestrator works on that word", of
+  25 Dec, its point "Locks". Undo: his word, naming who else may take or hand on
+  a lock.
+- "A lock is freed by rewriting its note, never by deleting it.": the same
+  point. Undo: go back to removing the lock's folder, which would need his
+  permission.
+- "Full tests are never run early, before the landing ahead is in: the result
+  would not count.": the same entry, its point "Gates". Undo: run the gate
+  early, and again after the landing ahead of it.
+- "Every landing is first searched for your Mac's folder paths.": "A home-folder
+  path reached the public record", of 28 Dec. Undo: his word; the search stops
+  for later landings.
+- "~/ is written for your home folder everywhere.": the same entry, whose rule
+  names every tracked file, commit message and pull request. Undo: his word, for
+  what is written later; the paths already shortened stay so.
+NOT among those twelve: joining the record by hand. "One join of the record may
+be made by hand, and proved", of 25 Dec, let a writer take main's files whole
+and add its own item's entries where the tool refused, the orchestrator proving
+the result by script before landing. The owner accepted the one join of 25 Dec
+by his card of 28 Dec (the entry above), and the same method for FEAT-03 on
+27 Dec.
+- The same exception was used twice more, for FEAT-09 and FEAT-02, as the notes
+  of their stage 1 in `project/decisions-2026-12.md` say. Both were proved by
+  script, as the entry asks: for each the lane's file gives every entry of main
+  there, none missing, changed or doubled, and three new, with 45 live. Both
+  trees reached `main` unchanged (d8de58ca and 1b1e30a9).
+- What ends here is the standing permission to make such joins. The joins
+  already made and proved stand. So does that entry's rule that a join is proved
+  before it lands: one whose proof fails stops there.
+- From this entry on, any refusal by the tool is parked for the owner. This is
+  the orchestrator's choice, not his card's; it narrows what the orchestrator
+  may do. Undo: his word gives the permission back, with its proof.
+What needed no card: the owner's typed first line to this orchestrator, at 12:43
+on 27 Dec, as the lane's OWNER-WORDS-2026-12-27-this-chat-2.md has it, begins
+"Take over from the other orchestrator and carry on, following
+ORCHESTRATOR-PROMPT-v2.md in route-plotter-lane." What lines 25 to 31 of that
+prompt settle was his instruction already; this slice's entry on how the work is
+run gives those.
+The count, by the drive's own rule (`inspect` in `tools/ledger.mjs`, its
+`unreviewed`): on main at b8996272, four of 373 assumptions wait for his review,
+PLAN-10.A6, FEAT-10.A12 and CORE-24.A1, which the entry above clears, and
+CORE-10.A42, which "The owner's two answers on the exported page's gaps" clears;
+with this slice's entries so far, none of 373. At five the project's drive
+starts nothing new, the item in hand excepted (`tools/drive.mjs`), and his
+answers keep it clear of that.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** 2026-12-25 — PLAN-10 — One join of the record may be made by
+hand, and proved
+**Deferred:** none
+
+## 2026-12-29 — PUB-01 — The owner accepts two rules of publishing by hand
+**Decision:** The owner has reviewed and accepted that a publication made by
+hand joins the "What to try" of every stage landed since the last, and that a
+publication is never taken back to a build that cannot open a save format
+already released, because he gave both answers by card.
+**Rationale:** His cards of 29 Dec 2026, by 16:15, word for word as another chat
+wrote them down (the same file and section as the entry above); the session
+writing this did not see them. Both rules are in "Publishing by itself is paused
+while stages queue", of 25 Dec, which said "owner review pending". Neither gets
+a number, for the reason the entry above gives.
+The joined notes, the tenth habit of the card "Accept all ten (Recommended)",
+quoted whole in the entry above: "A publish by hand carries the "What to try"
+notes of every stage since the last."
+- Why by hand: the workflow's own run takes the first "What to try" it finds,
+  newest first, among at most five commits since the last publication
+  (`tryFromLandings` in `scripts/publish.mjs`), so the notes of the stages
+  before that one are not shown.
+- Its limit: the joined notes are themselves held to ten points of at most 600
+  characters each (`TRY_MOST`, `TRY_LONGEST` and `whatToTry`, the same file). A
+  longer point is left out whole, and so is any after the tenth; whoever joins
+  them keeps them within that.
+- Undo: his word; later publications by hand then carry the note the workflow
+  finds. What is already published stays.
+Going back to an older published version: "Never go back that far
+(Recommended)", the card saying "The orchestrator's choice, and my
+recommendation. Nobody loses access to saved work. Cost: when the save format
+has changed, a faulty preview stays live until a repair lands, usually an hour
+or more. Going back to a version that opens every saved file is still allowed."
+(not chosen: "Ask me each time"). "Usually an hour or more" is the questions
+chat's estimate, from the time a landing takes, and not a measurement.
+- What it means: a fault in such a build is mended forward, by a new landing and
+  a new publication. A publication may still be taken back to a build that opens
+  every saved file.
+- Undo: his word, and authors must still be able to reopen what they have saved.
+  So the older build is first given the reading of every save format released
+  by then, in a landing of its own, and only that build is published. The
+  formats already released stay readable whatever he says of this rule.
+NOT among these cards:
+- the pause while two or more stages wait to land, and publishing by hand when
+  the queue falls to one, at least every eight hours and before the owner is
+  expected. His instruction of 27 Dec, quoted in the entry above, directs them:
+  step 7 of the prompt it names says "Publishing stays paused while two or more
+  stages wait to land, and you publish by hand as the strategy says", and the
+  strategy's line "Publishing is paused while two or more stages wait to land"
+  gives the rest (`STRATEGY-2026-12-25-v2.md` in the lane folder);
+- the gap between two landings, in which alone a publication by hand goes out.
+  He accepted it by his card of 28 Dec ("The owner's reviews of 28 December").
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-29 — CORE-10 — The owner's two answers on the exported page's gaps
+**Decision:** The owner has reviewed and accepted that the names of routes,
+lines and points in an exported page stay a wish, CORE-10.17, and that until
+stage 6 a page may leave out a part of the picture without telling the viewer,
+CORE-10.A42, because he gave both answers by card.
+**Rationale:** His cards of 29 Dec 2026, word for word as another chat wrote
+them down (the lane's JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md, section
+24); the session writing this did not see them. In the order he gave them:
+- CORE-10.17, by 20:42: "Leave it as a wish (Recommended)", the card saying "The
+  orchestrator's choice, and mine; Codex agrees with the scope. The record
+  states the limit. Cost: until it is built, anyone sharing a page from a
+  project file made elsewhere could give away names in it." (not chosen: "Build
+  it as its own stage"). Nothing is numbered, and the wish stays open. Until it
+  is built, a page made from a project file made elsewhere can give away names
+  in it, and a shared page cannot be called back, as the card told him. Undo:
+  his word makes the wish a stage; pages already shared keep their names.
+- CORE-10.A42, by 20:44: "Accept until stage 6 (Recommended)", the card saying
+  "The orchestrator's recommendation, and mine: it should be rare, and a page
+  that mostly works is better than none. Nothing changes in the landing under
+  way. Cost: until stage 6, a viewer could miss something, such as a label,
+  without knowing." (not chosen: "Show the failure message"). "It should be
+  rare" is the questions chat's judgement, not a measurement. He accepts it on
+  the terms of the three cases of CORE-10.A37: stage 6 adds words for the viewer
+  or records why not. Undo: his word; a later landing then shows the failure
+  part when any part of the picture cannot be drawn. Until one lands, the page
+  stays as stage 5 left it.
+Told elsewhere, and not again here:
+- his card on what stage 5 left untried, "Land it, named untested
+  (Recommended)", and his review of CORE-10.A41: in "Stage 5: the exported page
+  in a real browser";
+- his answer on wish CORE-10.16: in that landing's commit message (b8996272);
+- his other answers of that evening, on CORE-07's keyboard test and on CORE-08's
+  two findings: they go with those items' own records.
+Standards: record-only; house conventions, 80 characters.
+**Reviewed:** CORE-10.A42
+**Supersedes:** none
+**Deferred:** CORE-10
+
 ## 2026-12-29 — PLAN-10 — Codex's twenty-five points on the twelfth record slice
 **Decision:** Each of the twenty-five points Codex named when the twelfth record
 slice landed (a477132), and twelve of its thirteen points on the old overview's
