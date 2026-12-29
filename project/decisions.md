@@ -25,6 +25,67 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-29 — CORE-11 — Codex's points on the landing of stage 2
+**Decision:** Each of the 115 points Codex named in the last two reviews of
+stage 2's landing (cdd70fa9) is held by a wish, recorded as a limit, mended or,
+in one part, untrue, because the landing tool asks that each be written into the
+record; and this record opens stage 3, so that its tests start from settled wish
+numbers.
+**Rationale:** From the landing tool's fourth review, on f6c08fe9 (58 points),
+and its fifth, on 20bbac3f (57); both approved the stage. They are kept in
+`LIMITS-core-11-landing-round-4.txt` and `-5.txt` in the lane folder.
+How they were counted: one point can hold several claims, and many claims are in
+both reviews. Each claim taken once makes 93, L1 to L93 in
+`FINDINGS-core-11-limits.md` beside them, and each has one disposition. A helper
+sorted them, reading only; this item's writers judged its proposals, opening the
+lines where one was in doubt. Codex's replays in memory were not repeated: those
+claims are taken as true from the code read, not from a trial.
+- 13 are in five new wishes. CORE-11.64: three visits the two keyboard Save
+  journeys do not make. CORE-11.65: seven things their checks let pass.
+  CORE-11.66: a page closed before old pictures are cleared leaves them in the
+  browser. CORE-11.67: a comment in `Help.tsx`. CORE-11.68: the browser's Save
+  window, for the next "What to try" that asks for a save. CORE-11.66 may end in
+  wider words for the notice; those are the owner's.
+- 12 are joined to a wish, its line reworded to hold them: CORE-11.1, .19, .24,
+  .29, .31, .34, .41, .46, .47, .50 and .56, and PLAN-10.4.
+- 59 were already held, by 56 wishes: CORE-11.1, .4, .5, .8, .9, .12 to .31, .34
+  to .55 and .57 to .63, with CORE-07.10 and CORE-12.1. Words or line numbers
+  are put right in .28, .40, .44, .57 and .62.
+- One of those 59 is untrue in part. The fourth review says that a comparison of
+  the first seven characters alone would pass `version.test.ts`. The bare rule
+  fails there, on the example "a short commit" (line 65). What does pass is that
+  rule applied to whole commits only, since no two whole ones in the examples
+  share seven characters: CORE-11.40.
+- 7 are limits, with no wish:
+  - L85, the privacy journey hears the editor page's own HTTP(S) requests alone:
+    the stage's entry says so, and CORE-11.34 has the comment that claims more.
+  - L86, drawing, choosing pictures, a video's export, the Save window and
+    GitHub's real pages are outside that journey: by design, as that entry says.
+  - L87, recovery is shown on stand-ins, with no real tab closed: that entry
+    says so. If a test in real tabs is wanted, CORE-09.10 is the wish to widen.
+  - L88, the card for CORE-11.A13 said Codex tried every way the wait can end,
+    while the tests let a refusal stand for the time-out: a card's words are
+    history, and CORE-11.26 holds the test.
+  - L89, the stage's entry is outside the ten read at a session's start, now the
+    sixteenth: that is the log's order, and the item's file points to it.
+  - L90, the item's Now was older than its last Note: this commit dates it.
+  - L91, what the reviews did not run, the gate, the build, the browser suite,
+    CI and the live page: a statement about the reviews, with nothing to mend.
+- 2 are mended. L92, before the landing: Save let through on Help's first
+  opening of an unchanged project; the journey `save-by-keyboard-unchanged`
+  (219cf37b) tries it. L93, after it: PLAN-10.4 no longer names CORE-11.7, and
+  CORE-11.33, the wish for that, is gone (98fa18da).
+What neither review could verify: what a screen reader really says; a real tab
+closing in the middle of a write, a browser clearing its storage, or the wait of
+20 seconds running out in a real browser; and the published page, its console
+and the version it shows. Nor did this record's writers try any of them.
+Undo: take CORE-11.64 to CORE-11.68 out and put the reworded lines back.
+Standards: record-only, nothing on the page changes; the wishes name what they
+touch, wcag-2.2-aaa 2.1.1 and 4.1.3 most often; house conventions, Markdown: 80
+characters, a wish one line (PLAN-10.4).
+**Supersedes:** none
+**Deferred:** CORE-11
+
 ## 2026-12-29 — PLAN-10 — The old crowd overview's fifteen links shortened
 **Decision:** The fifteen links in `specs/dot-crowd-navigator/app-overview.md`
 that gave a real path on the owner's computer now begin at `~/`, because the
@@ -1924,26 +1985,4 @@ CORE-07.52 — retired — paid: it asked the same of PLAN-10's.
 Standards: record-only; house conventions, 80 characters.
 **Supersedes:** 2026-12-26 — PLAN-10 — A fourth record slice on a hand-written
 brief
-**Deferred:** none
-
-## 2026-12-27 — PLAN-10 — A record writer worked past its context line
-**Decision:** The writer of the fourth record slice went on past 300k tokens of
-context at the orchestrator's request, a departure from the orchestrating verb;
-since then a writer at its context line hands over and stops, because having no
-way to start its successor does not suspend the rule; by the orchestrator.
-**Rationale:** `verbs/orchestrate.md`, rule 1: at its end or its Session line a
-sub-chat "writes a hand-over there and stops. The orchestrator starts any
-continuation." The profile's Session line is 300k.
-- What happened, by the orchestrator's log (26 Dec 2026, 06:20, grade A): at
-  06:03 the writer was past 300k. The orchestrator could not start another chat
-  in that turn, so it asked this one for one mend, a commit and a push. The
-  commit was sound and stays; it landed as 2a94c816, Codex approving.
-- The rule since: the continuation waits for a start the app allows, even where
-  that means waiting for the owner.
-- Codex asked for it to be logged as a departure
-  (`CODEX-DECISION-decisions-b9-r1.md` in the lane folder, D3).
-- The owner was told of it on 27 Dec, for his information. He gave no review.
-Undo: nothing to undo; the rule is kept. The verb's file is not changed.
-Standards: record-only; house conventions, 80 characters.
-**Supersedes:** none
 **Deferred:** none

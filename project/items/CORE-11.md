@@ -33,14 +33,16 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-28
+Updated: 2026-12-29
 
 Next step: stage 3, Report a bug: preview, copy, download, from the branch
 core-11/drafts, with CORE-11.5's correction to criterion 3 and the points on the
 shared journey, CORE-11.12 to CORE-11.22, CORE-11.25, CORE-11.38, CORE-11.39,
-CORE-11.53, CORE-11.54 and CORE-11.61 to CORE-11.63. The keyboard journey's
-points are CORE-11.43 to CORE-11.48, CORE-11.50 to CORE-11.52 and CORE-11.55.
-Its assumptions are A6 to A9; the next free one is A18.
+CORE-11.53, CORE-11.54 and CORE-11.61 to CORE-11.63. The keyboard journeys'
+points are CORE-11.43 to CORE-11.48, CORE-11.50 to CORE-11.52, CORE-11.55,
+CORE-11.64 and CORE-11.65. CORE-11.67 goes with the change to `Help.tsx`, and
+CORE-11.68 with the stage's "What to try". CORE-11.66 waits for the owner's
+choice. Its assumptions are A6 to A9; the next free one is A18.
 
 Open question: None.
 
