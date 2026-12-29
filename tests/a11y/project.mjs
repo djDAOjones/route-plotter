@@ -4926,6 +4926,7 @@ const pageMade = async (download) => {
   const data = block ? JSON.parse(block[1]) : null, rest = block ? html.replace(block[0], '') : html;
   return {
     title, titleLang, lang: /<html lang="([^"]*)">/.exec(html)?.[1] ?? null, scene: data?.scene ?? null,
+    background: data?.background ?? null,
     player: rest.includes('RoutePlotterPlayer.start()') && /RoutePlotterPlayer\s*=/.test(rest)
       && typeof data?.shape === 'string' && rest.includes(data.shape),
   };
@@ -8782,13 +8783,12 @@ const PROJECT = {
       },
     },
     {
-      // With real key events: 2.4.3, Tab meets the reviewed controls in order; 3.2.2, the shell's one setting, the switch
-      // in Help, turned off and on by Space changes no context (same page, no new window, Help still open, focus still on
-      // the switch); 3.2.5, left
-      // alone for 3 s nothing changes context, nothing refreshes the page and no link opens another window; P06, the
-      // shell's one task by keyboard (since D209 took its link), turning single-key shortcuts off in Help, runs by Tab,
-      // Enter, Space and Escape from a fresh open, and the same keys turn them on again, recovering the shell as it
-      // opened; CONF03, the shell presents no process (PROCESSES).
+      // With real key events: 2.4.3, Tab meets the reviewed controls in order; 3.2.2, the shell's one setting, the
+      // switch in Help, turned off and on by Space changes no context (same page, no new window, Help still open, focus
+      // still on the switch); 3.2.5, left alone for 3 s nothing changes context, nothing refreshes the page and no link
+      // opens another window; P06, a task by keyboard (since D209 took its link), turning single-key shortcuts off in
+      // Help, runs by Tab, Enter, Space and Escape from a fresh open, and the same keys turn them on again, recovering
+      // the shell as it opened; CONF03, the shell presents no process (PROCESSES).
       // CORE-12 stage 3: 3.2.2 takes in the scene panel's settings and the Fixed length field its choice shows,
       // each changed by the keyboard (the comment at the check says by which keys); the shell's settings are known
       // each by its id, so a further one fails until its check is written.
@@ -9008,7 +9008,11 @@ const PROJECT = {
           }
         }
         if (page.url() !== start) task.push(`the task left the shell for ${page.url()}`);
-        record('P06', !task.length, task.length ? task.join('; ') : 'the shell\'s one task by keyboard, turning single-key shortcuts off in Help, runs from a fresh open by Tab to "Help", Enter, Tab to the switch, Space and Escape, with focus back on "Help"; the same keys turn them on again, recovering the shell as it opened');
+        record('P06', !task.length, task.length
+          ? task.join('; ')
+          : 'a task by keyboard, turning single-key shortcuts off in Help, runs from a fresh open by Tab to "Help", '
+            + 'Enter, Tab to the switch, Space and Escape, with focus back on "Help"; the same keys turn them on '
+            + 'again, recovering the shell as it opened');
         // CONF03: the shell's process boundary, observed. A form, or a link to another of the app's pages, means a process
         // may be presented: it is declared in PROCESSES and its journey runs every step.
         await open('shell');
@@ -12331,6 +12335,417 @@ const PROJECT = {
           || 'the buttons and the place fields are met by Tab from the tree in order; the adds keep focus; a row moved '
           + 'by Alt with Up keeps it; "Delete point" gives it to the stop before the last, "Delete route" to the route '
           + 'before, each seen whole with its ring');
+      },
+    },
+    {
+      // CORE-07 stage 7 (2.1.1, 2.4.3): the item's whole claim, that an author who uses no pointer can go from the page
+      // as it first opens to an exported file, so it opens no prepared project and touches the page by keys alone; the
+      // one thing given by hand is the picture, once a key has opened the chooser. In an author's order: a picture; a
+      // second route, two stops, one deleted and brought back by Undo; a place refused, then one taken; a label, a
+      // marker and a pause; Play and pause; save; export. The mistake put right and the refused place are there for P06
+      // of project/a11y/catalogue.json, "recovery included". Play, Save and Export are pressed at their own controls,
+      // which the owner's card of 25 Dec 2026 counts. The two files are read back, since a page that looks right may
+      // still save the wrong scene. The harness takes the browser's own Save window away (NO_SAVE_WINDOW), so this
+      // proves the download and not that window (CORE-07.10). A step whose control Tab cannot reach ends the journey
+      // and fails all three rows, because nothing after it has been shown. For 2.4.3 it shows two things alone: that
+      // Tab or Shift+Tab reaches each control it goes to by them, and where focus stands after each step. The name's
+      // field and the stop's panel are opened by Enter, so that Tab reaches those two is not shown. It presses Tab
+      // until it arrives, so the order between the controls, and a stop that should not be there, are not checked here.
+      name: 'route-to-export-by-keys',
+      method: 'keyboard',
+      rows: ['2.1.1', '2.4.3', 'P06'],
+      run: async ({ page, open, record, tab }) => {
+        await page.clock.install(); // before the page opens, so that Play can be held; until then it runs as it would
+        await open('shell');
+        const wrong = [], focus = [];
+        const [ACROSS, DOWN] = OUTLINE_PLACE.map((id) => `#${id}`);
+        const MARKER = '#stop-marker-style', PAUSE = '#stop-pause';
+        const LABEL = 'Harbour', PLACE = { x: 0.35, y: 0.4 };
+        const press = async (...keys) => { for (const key of keys) await page.keyboard.press(key); };
+        const enter = async (text) => {
+          await press(`${COMMAND}+a`);
+          await page.keyboard.type(text);
+          await press('Enter');
+        };
+        const soon = async (look, ms = 2000) => {
+          const end = Date.now() + ms;
+          while (!(await look())) {
+            if (Date.now() >= end) return false;
+            await twoFrames(page);
+          }
+          return true;
+        };
+        // Every message from here on, since the region clears after 2 s and a slow reader would miss one. `since` is
+        // how many had been said before the action, so that an earlier message is never taken for the action's own.
+        const heard = await hear(page);
+        const said = async (words, since) => {
+          const after = async () => (await heard()).slice(since);
+          if (!(await soon(async () => (await after()).includes(words), 10000))) {
+            wrong.push(`the page never said "${words}" after the action, only [${(await after()).join(' | ')}]`);
+          }
+        };
+        const where = () => page.evaluate((row) => {
+          const e = document.activeElement;
+          if (!e || e === document.body) return 'nothing';
+          if (e.matches(row)) return `the row "${e.querySelector('.rp-outline-name')?.textContent}"`;
+          return e.id ? `#${e.id}` : `a ${e.tagName.toLowerCase()} with no id`;
+        }, OUTLINE_ROW);
+        // Tab or Shift+Tab, by where the control stands from the focus, as a person who knows the page would choose.
+        const reach = async (stop) => {
+          const back = await page.evaluate((s) => {
+            const to = document.querySelector(s), from = document.activeElement ?? document.body;
+            return to && !!(from.compareDocumentPosition(to) & Node.DOCUMENT_POSITION_PRECEDING);
+          }, stop);
+          for (let n = 0; back !== null && n < 120 && !(await focusOn(page, stop)); n += 1) await tab(back);
+          if (await focusOn(page, stop)) return true;
+          const key = back ? 'Shift+Tab' : 'Tab';
+          const why = back === null ? 'it is not on the page' : `120 presses of ${key} missed it`;
+          for (const list of [wrong, focus]) list.push(`${stop} was never reached, ${why}, so the journey ended there`);
+          return false;
+        };
+        // Asked once the step's effect is on the page and two frames after, so a focus lost in that redraw is seen.
+        const stands = async (what, stop) => {
+          if (!(await focusOn(page, stop))) focus.push(`${what} left focus on ${await where()}, not on ${stop}`);
+        };
+        const kept = async (what, stop) => {
+          await twoFrames(page);
+          await stands(what, stop);
+        };
+        const sent = async (what, stop) => {
+          if (!(await soon(() => focusOn(page, stop)))) {
+            focus.push(`${what} left focus on ${await where()}, not on ${stop}`);
+          }
+        };
+        const onRow = async (what, words) => {
+          const there = () => page.evaluate(([row, w]) => {
+            const e = document.activeElement;
+            return !!e?.matches(row) && e.textContent.includes(w);
+          }, [OUTLINE_ROW, words]);
+          if (!(await soon(there))) focus.push(`${what} left focus on ${await where()}, not on the row "${words}"`);
+        };
+        const reads = async (what, want) => {
+          const off = await outlineComes(page, want);
+          if (off) wrong.push(`${what}: ${off}`);
+          return !off;
+        };
+        // Every stop's place, in order: a stop is named by its order, so only its place tells which one is left.
+        const places = () => page.locator(`${OUTLINE_ROW}[aria-level="3"] .rp-outline-detail`).allTextContents();
+        const placed = async (what, words) => {
+          const chosen = `${OUTLINE_ROW}[aria-level="3"][aria-selected="true"] .rp-outline-detail`;
+          const now = () => page.evaluate((s) => document.querySelector(s)?.textContent ?? 'no place', chosen);
+          if (!(await soon(async () => (await now()).startsWith(words)))) {
+            wrong.push(`${what}: the chosen stop reads "${await now()}", not "${words}"`);
+          }
+        };
+        const taken = async (what, id, value) => {
+          const is = async () => {
+            const field = await fieldReads(page, id);
+            return !!field && !field.invalid && Number(field.value) === value;
+          };
+          if (!(await soon(is))) {
+            const field = await fieldReads(page, id);
+            wrong.push(`${what} was not taken: the field holds "${field?.value}" and says "${field?.error ?? ''}"`);
+          }
+        };
+        const holds = (what, scene) => {
+          // A list that is no list, or has a null in it, is told below in these words and does not throw here.
+          const list = (value) => (Array.isArray(value) ? value : []);
+          const routes = list(scene?.routes), points = list(routes[1]?.points), stop = points[1];
+          if (routes.length !== 2 || routes[0]?.points?.length !== 0 || points.length !== 2) {
+            const counts = routes.map((route) => route?.points?.length ?? 'no');
+            wrong.push(`${what} holds routes of [${counts}] stops, not an empty Route 1 and a Route 2 of two`);
+          }
+          // Open and the player refuse a scene whose routes share an id.
+          const [first, second] = routes.map((route) => route?.id);
+          if (!first || !second || first === second) {
+            wrong.push(`${what} gives its routes the ids "${first}" and "${second}", not one each`);
+          }
+          const shown = scene?.settings?.background?.showImage;
+          if (shown !== true) wrong.push(`${what} has the background's showImage as ${shown}, not true`);
+          // Both must be stops: a bend counts as a point, but has no marker and no pause.
+          const [one, two] = points, kinds = points.map((point) => point?.kind ?? 'none');
+          const lines = list(routes[1]?.lines);
+          if (kinds.some((kind) => kind !== 'stop')) {
+            wrong.push(`${what} has Route 2's points as [${kinds}], not stops`);
+          }
+          if (!one?.id || !two?.id || one.id === two.id) {
+            wrong.push(`${what} gives Route 2's stops the ids "${one?.id}" and "${two?.id}", not one each`);
+          }
+          const [line] = lines, ends = lines.map((l) => `${l?.from} to ${l?.to} "${l?.direction}"`);
+          if (lines.length !== 1 || line?.from !== one?.id || line?.to !== two?.id || line?.direction !== 'one way') {
+            wrong.push(`${what} has Route 2's lines as [${ends}], not one "one way" from its first stop to its second`);
+          }
+          // Null is the route's own colour, as nobody set one: a line whose colour is "none" is there and never drawn.
+          if (line && line.colour !== null) {
+            wrong.push(`${what} has Route 2's line with the colour ${JSON.stringify(line.colour)}, not null`);
+          }
+          // Where the lead starts: from the second stop, that one-way line leads nowhere and no route is drawn.
+          const lead = routes[1]?.leadStart;
+          if (!lead || lead !== one?.id) {
+            wrong.push(`${what} starts Route 2's lead at "${lead}", not at its first stop, "${one?.id}"`);
+          }
+          // Finite first: a missing coordinate gives NaN, which no tolerance ever refuses.
+          const near = (axis, point = stop, place = PLACE) => Number.isFinite(point?.[axis])
+            && Math.abs(point[axis] - place[axis]) < 1e-9;
+          if (!['x', 'y'].every((axis) => near(axis, one, { x: 0.5, y: 0.5 }))) {
+            wrong.push(`${what} has the first stop at ${one?.x}, ${one?.y}, not at the 0.5, 0.5 it was added at`);
+          }
+          if (!near('x') || !near('y')) {
+            wrong.push(`${what} has the moved stop at ${stop?.x}, ${stop?.y}, not at the ${PLACE.x}, ${PLACE.y} typed`);
+          }
+          // The first stop too, which nobody set: its marker is null, the route's own, and its pause the usual one.
+          for (const [key, usual, set] of [['label', '', LABEL], ['markerStyle', null, 'square'],
+            ['pauseMs', 1500, 2500]]) {
+            for (const [nth, point, want] of [['first', one, usual], ['second', two, set]]) {
+              const is = point?.[key];
+              if (is === want) continue;
+              wrong.push(`${what} has the ${nth} stop's ${key} as ${JSON.stringify(is)}, not ${JSON.stringify(want)}`);
+            }
+          }
+        };
+
+        // The scene alone does not show the picture: a file can lose it and still hold every stop.
+        const pictured = (what, bytes, chosen) => {
+          if (!bytes?.length) wrong.push(`${what} holds no picture`);
+          else if (Buffer.compare(bytes, chosen) !== 0) {
+            wrong.push(`${what} holds another picture, ${bytes.length} bytes to the chosen file's ${chosen.length}`);
+          }
+        };
+
+        const whole = await (async () => {
+          // A picture: the key opens the chooser, and only then is the file handed over.
+          const picture = await pictureFile(page);
+          await holdInterception(page);
+          if (!(await reach(CHOOSE_IMAGE))) return false;
+          const opened = page.waitForEvent('filechooser', { timeout: 6000 }).then((c) => c, () => null);
+          await press('Enter');
+          const chooser = await opened;
+          if (!chooser) {
+            wrong.push('Enter on "Choose image" opened no file chooser');
+            return false;
+          }
+          const beforePicture = (await heard()).length;
+          await chooser.setFiles(picture);
+          await said(IMAGE_CHOSEN, beforePicture);
+          await kept('choosing a picture', CHOOSE_IMAGE);
+
+          // The outline, and in it a second route with two stops.
+          if (!(await reach(`${OUTLINE_ROW}[tabindex="0"]`))) return false;
+          if (await focusOn(page, `${SCENE_ROW}[aria-expanded="false"]`)) await press('ArrowRight');
+          await reads('the outline as the page first opens', ['1 Scene open focused', '2 Route 1']);
+          await kept('opening "Scene"', SCENE_ROW);
+          // Down a row before Home, which has nothing to do while the focus is on "Scene" already.
+          await press('ArrowDown');
+          await onRow('ArrowDown from "Scene"', 'Route 1');
+          await press('Home');
+          await sent('Home from "Route 1"', SCENE_ROW);
+          if (!(await reach(OUTLINE_ADD_ROUTE))) return false;
+          await press('Enter');
+          await reads('Enter on "Add route"', ['1 Scene open', '2 Route 1', '2 Route 2 chosen']);
+          await kept('"Add route"', OUTLINE_ADD_ROUTE);
+          if (!(await reach(OUTLINE_ADD_POINT))) return false;
+          await press('Enter');
+          const first = ['1 Scene open', '2 Route 1', '2 Route 2 open chosen', '3 Stop 1 chosen'];
+          if (!(await reads('the first Enter on "Add point"', first))) return false;
+          await kept('the first "Add point"', OUTLINE_ADD_POINT);
+          await press('Enter');
+          const two = ['1 Scene open', '2 Route 1', '2 Route 2 open chosen', '3 Stop 1', '3 Stop 2 chosen'];
+          if (!(await reads('the second Enter on "Add point"', two))) return false;
+          await kept('the second "Add point"', OUTLINE_ADD_POINT);
+
+          // A mistake put right: the stop deleted, and brought back from where the delete left the focus.
+          if (!(await reach(OUTLINE_DELETE_POINT))) return false;
+          await press('Enter');
+          const oneLeft = async () => {
+            const all = await places();
+            return all.length === 1 && all[0].startsWith('(50% across, 50% down');
+          };
+          if (!(await soon(oneLeft))) {
+            wrong.push(`Enter on "Delete point" left [${await places()}], not one stop at 50% across, 50% down`);
+          }
+          await onRow('"Delete point"', 'Stop 1');
+          await press(UNDO);
+          const back = two.map((row) => (row === '3 Stop 1' ? '3 Stop 1 focused' : row));
+          if (!(await reads('Undo after "Delete point"', back))) return false;
+          await onRow('Undo', 'Stop 1');
+
+          // A place refused, after which every stop's place reads as it did, then one taken, across and down.
+          if (!(await reach(ACROSS))) return false;
+          const beforeRefused = await places();
+          await enter('2000');
+          const refused = async () => {
+            const field = await fieldReads(page, OUTLINE_PLACE[0]);
+            return !!field?.invalid && field.error === PLACE_REFUSED;
+          };
+          if (!(await soon(refused))) {
+            const field = await fieldReads(page, OUTLINE_PLACE[0]);
+            wrong.push(`2000 across: "${field?.value}" stands and it says "${field?.error}", not "${PLACE_REFUSED}"`);
+          }
+          await placed('after 2000 across was refused', '(55% across, 55% down');
+          await kept('the refused place', ACROSS);
+          // Read after those two frames: every place as it read, to the row's two decimals, and what was typed still
+          // there to be put right.
+          const afterRefused = await places(), typed = (await fieldReads(page, OUTLINE_PLACE[0]))?.value;
+          if (JSON.stringify(afterRefused) !== JSON.stringify(beforeRefused)) {
+            wrong.push(`2000 across was refused, yet the stops went from [${beforeRefused}] to [${afterRefused}]`);
+          }
+          if (typed !== '2000') wrong.push(`after 2000 across was refused the field holds "${typed}", not "2000"`);
+          await enter('35');
+          await placed('after 35 across', '(35% across, 55% down');
+          await taken('35 across', OUTLINE_PLACE[0], 35);
+          await kept('the move across', ACROSS);
+          if (!(await reach(DOWN))) return false;
+          await enter('40');
+          await placed('after 40 down', '(35% across, 40% down');
+          await taken('40 down', OUTLINE_PLACE[1], 40);
+          await kept('the move down', DOWN);
+
+          // Its label, then its marker and its pause in the stop's own panel, where "Stop settings" leads.
+          if (!(await reach(OUTLINE_RENAME_STOP))) return false;
+          await press('Enter');
+          await sent('"Rename stop"', OUTLINE_RENAME);
+          await enter(LABEL);
+          await onRow('the new label', LABEL);
+          if (!(await reach(OUTLINE_STOP_SETTINGS))) return false;
+          await press('Enter');
+          await sent('"Stop settings"', STOP_SETTINGS);
+          if (!(await reach(MARKER))) return false;
+          await press('s');
+          const marker = () => page.evaluate((s) => document.querySelector(s)?.selectedOptions?.[0]?.textContent.trim(),
+            MARKER);
+          if (!(await soon(async () => (await marker()) === 'Square'))) {
+            wrong.push(`the letter s in the marker's list chose "${await marker()}", not "Square"`);
+          }
+          await kept('choosing a marker', MARKER);
+          if (!(await reach(PAUSE))) return false;
+          await enter('2.5');
+          // The stop's own row, asked while the focus is still in the field: the field holds a draft just as well, and
+          // leaving it enters the draft, so neither would show that Enter did.
+          await placed('after Enter on a pause of 2.5', '(35% across, 40% down, pause 2.5 seconds)');
+          await taken('a pause of 2.5', PAUSE.slice(1), 2.5);
+          await kept('entering a pause', PAUSE);
+
+          // Play and pause, with the page's clock held: how fast this machine is then changes nothing read here, and
+          // the second Enter falls inside the play. Nothing here may wait for a frame until the clock is let go.
+          if (!(await reach(PLAY))) return false;
+          await holdClock(page);
+          const at = async () => (await atNow(page)).now;
+          const button = async () => (await page.locator(PLAY).textContent())?.trim();
+          const start = await at();
+          await press('Enter');
+          // Read twice inside the play: a play that froze after one frame would still stand past its start.
+          await page.clock.runFor(500);
+          const early = await at();
+          await page.clock.runFor(1000);
+          const going = await at(), playing = await button();
+          if (playing !== 'Pause') wrong.push(`1.5 s after Enter on "Play" the button reads "${playing}", not "Pause"`);
+          if (!(start < early && early < going && going < 1000)) {
+            wrong.push(`after Enter on "Play" the position is ${start} at first, ${early} after 0.5 s and ${going} `
+              + 'after 1.5 s, not further on each time and short of 1000');
+          }
+          await stands('"Play"', PLAY);
+          const beforePause = (await heard()).length;
+          await press('Enter');
+          // A frame's time at a run for the first 1.1 s, so that a jump that comes and goes there is seen too, then
+          // once more after a last run, long enough for the words to come after any said before them, 2 s each.
+          const strayed = [];
+          let since = 0;
+          for (const ms of [...Array(65).fill(17), 14000]) {
+            await page.clock.runFor(ms);
+            since += ms;
+            const now = await at();
+            if (now !== going) strayed.push(`${now} after ${since} ms`);
+          }
+          if (strayed.length) {
+            const more = strayed.length > 3 ? ` (the first three of ${strayed.length} such readings)` : '';
+            wrong.push(`paused at ${going}, the position did not stay there: ${strayed.slice(0, 3).join(', ')}${more}`);
+          }
+          const stopped = await button();
+          if (stopped !== 'Play') wrong.push(`after Enter on "Pause" the button reads "${stopped}", not "Play"`);
+          await stands('"Pause"', PLAY);
+          await page.clock.resume();
+          await said(PAUSED, beforePause);
+
+          // The two files, each read back for what was made.
+          if (!(await reach(SAVE))) return false;
+          const beforeSave = (await heard()).length;
+          const { buffer } = await saveDownload(page, () => press('Enter'));
+          if (!buffer?.length) wrong.push('Enter on "Save project" downloaded nothing');
+          else {
+            // Parsed inside the catch, so that a broken file is told in these words and the journey goes on.
+            const saved = await savedProjectJson(buffer).then((json) => JSON.parse(json)).catch((e) => {
+              wrong.push(`the saved ZIP's project.json could not be read: ${e.message}`);
+              return null;
+            });
+            holds('the saved ZIP', saved?.scene);
+            // Open finds the picture by this list, so the bytes alone would not bring it back.
+            const images = saved?.images;
+            if (!Array.isArray(images) || images.length !== 1 || images[0]?.type !== 'image/png') {
+              wrong.push(`the saved ZIP lists its pictures as ${JSON.stringify(images)}, not one "image/png"`);
+            } else if (typeof images[0].id !== 'string' || !images[0].id) {
+              // Open refuses a picture with no id.
+              wrong.push(`the saved ZIP gives its picture the id ${JSON.stringify(images[0].id)}, not a name`);
+            }
+            const root = process.env.A11Y_ROOT || process.cwd();
+            const JSZip = process.getBuiltinModule('node:module').createRequire(`${root}/package.json`)('jszip');
+            const image = await JSZip.loadAsync(buffer)
+              .then((zip) => zip.file('images/1.png')?.async('nodebuffer')).catch(() => null);
+            pictured('the saved ZIP, at images/1.png,', image, picture.buffer);
+          }
+          await said(SAVED, beforeSave);
+          await kept('"Save project"', SAVE);
+          if (!(await reach(EXPORT_HTML))) return false;
+          const coming = page.waitForEvent('download', { timeout: 10000 }).then((d) => d, () => null);
+          await press('Enter');
+          const download = await coming;
+          if (!download) wrong.push('Enter on "Export HTML" downloaded nothing');
+          else {
+            const made = await pageMade(download).catch(() => null);
+            holds('the exported HTML', made?.scene);
+            // The player draws no picture without this size, which is that of the picture `pictureFile` makes.
+            const size = made?.background;
+            if (size?.width !== 200 || size?.height !== 100) {
+              wrong.push(`the exported HTML has its background as ${JSON.stringify(size)}, not 200 by 100`);
+            }
+            if (!made?.player) wrong.push('the exported HTML has no player in it to play the scene');
+            const html = await downloadBytes(download).then((bytes) => bytes.toString('utf8')).catch(() => '');
+            const [, image] = /<img id="player-background"[^>]* src="data:image\/png;base64,([^"]*)"/.exec(html) ?? [];
+            // Compared as the text it is: Node's reader of base64 passes over a mark that is none.
+            const chosen = picture.buffer.toString('base64');
+            if (!image) wrong.push('the exported HTML, in its #player-background, holds no picture');
+            else if (image !== chosen) {
+              wrong.push('the exported HTML, in its #player-background, holds another picture, '
+                + `${image.length} characters of base64 to the chosen file's ${chosen.length}`);
+            }
+          }
+          await kept('"Export HTML"', EXPORT_HTML);
+          return true;
+        })();
+
+        // Whatever ended the journey early, no row may pass on what was never shown.
+        const cut = 'the journey stopped before the exported file, so what follows was not shown';
+        for (const list of [wrong, focus]) if (!whole) list.push(cut);
+        record('2.1.1', wrong.length === 0, wrong.join('; ')
+          || 'by keys alone, from the page as it first opens: a picture, a second route with two stops, one deleted '
+          + 'and brought back, a place refused and one taken, a label, a marker and a pause, play and pause, save and '
+          + 'export; the ZIP and the HTML each hold the chosen picture, byte for byte, and Route 2 with its two stops, '
+          + 'the moved one as it was typed; the picture\'s file was handed by the test to the chooser that a key '
+          + 'opened, and Save was the browser\'s download, its own Save window taken away for the test, so choosing a '
+          + 'file in the one and saving through the other were not shown');
+        record('2.4.3', focus.length === 0, focus.join('; ')
+          || 'each control the journey went to by Tab or Shift+Tab was reached so; the name\'s field and the stop\'s '
+          + 'panel, which Enter opened, were not tried by Tab; after each step focus stood where the journey looked '
+          + 'for it: on the control used, or, where Enter sends it elsewhere, on a stop\'s row after "Delete '
+          + 'point" and after a new label, in the name\'s field after "Rename stop" and on the stop\'s panel after '
+          + '"Stop settings"; the order between the controls was not checked');
+        // The task as a whole, so anything wrong fails it, a lost focus too.
+        const all = [...new Set([...wrong, ...focus])];
+        record('P06', whole && all.length === 0, all.join('; ')
+          || 'one task run end to end by keys, from the page as it first opens to the saved ZIP and the exported HTML, '
+          + 'with two recoveries on the way: a deleted stop brought back by Undo, and a refused place put right; the '
+          + 'picture\'s file was handed by the test to the chooser that a key opened, and Save was the browser\'s '
+          + 'download, its own Save window taken away for the test, so choosing a file in the one and saving through '
+          + 'the other were not shown; no screen reader was run');
       },
     },
     {
