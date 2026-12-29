@@ -12343,7 +12343,9 @@ const PROJECT = {
       // which the owner's card of 25 Dec 2026 counts. The two files are read back, since a page that looks right may
       // still save the wrong scene. The harness takes the browser's own Save window away (NO_SAVE_WINDOW), so this
       // proves the download and not that window (CORE-07.10). A step whose control Tab cannot reach ends the journey
-      // and fails both rows, because nothing after it has been shown.
+      // and fails both rows, because nothing after it has been shown. For 2.4.3 it shows two things alone: that Tab or
+      // Shift+Tab reaches each control used, and where focus stands after each step. It presses Tab until it arrives,
+      // so the order between the controls, and a stop that should not be there, are not checked here.
       name: 'route-to-export-by-keys',
       method: 'keyboard',
       rows: ['2.1.1', '2.4.3'],
@@ -12472,6 +12474,14 @@ const PROJECT = {
           }
         };
 
+        // The scene alone does not show the picture: a file can lose it and still hold every stop.
+        const pictured = (what, bytes, chosen) => {
+          if (!bytes?.length) wrong.push(`${what} holds no picture`);
+          else if (Buffer.compare(bytes, chosen) !== 0) {
+            wrong.push(`${what} holds another picture, ${bytes.length} bytes to the chosen file's ${chosen.length}`);
+          }
+        };
+
         const whole = await (async () => {
           // A picture: the key opens the chooser, and only then is the file handed over.
           const picture = await pictureFile(page);
@@ -12489,13 +12499,16 @@ const PROJECT = {
           await said(IMAGE_CHOSEN, beforePicture);
           await kept('choosing a picture', CHOOSE_IMAGE);
 
-          // The outline, one stop of Tab, and a second route in it with two stops.
+          // The outline, and in it a second route with two stops.
           if (!(await reach(`${OUTLINE_ROW}[tabindex="0"]`))) return false;
-          await press('Home');
-          await sent('Home in the outline', SCENE_ROW);
           if (await focusOn(page, `${SCENE_ROW}[aria-expanded="false"]`)) await press('ArrowRight');
           await reads('the outline as the page first opens', ['1 Scene open focused', '2 Route 1']);
           await kept('opening "Scene"', SCENE_ROW);
+          // Down a row before Home, which has nothing to do while the focus is on "Scene" already.
+          await press('ArrowDown');
+          await onRow('ArrowDown from "Scene"', 'Route 1');
+          await press('Home');
+          await sent('Home from "Route 1"', SCENE_ROW);
           if (!(await reach(OUTLINE_ADD_ROUTE))) return false;
           await press('Enter');
           await reads('Enter on "Add route"', ['1 Scene open', '2 Route 1', '2 Route 2 chosen']);
@@ -12528,6 +12541,7 @@ const PROJECT = {
 
           // A place refused, which moves nothing, then one taken, across and down.
           if (!(await reach(ACROSS))) return false;
+          const beforeRefused = await places();
           await enter('2000');
           const refused = async () => {
             const field = await fieldReads(page, OUTLINE_PLACE[0]);
@@ -12539,6 +12553,12 @@ const PROJECT = {
           }
           await placed('after 2000 across was refused', '(55% across, 55% down');
           await kept('the refused place', ACROSS);
+          // Read after those two frames: every stop where it was, and what was typed still there to be put right.
+          const afterRefused = await places(), typed = (await fieldReads(page, OUTLINE_PLACE[0]))?.value;
+          if (JSON.stringify(afterRefused) !== JSON.stringify(beforeRefused)) {
+            wrong.push(`2000 across was refused, yet the stops went from [${beforeRefused}] to [${afterRefused}]`);
+          }
+          if (typed !== '2000') wrong.push(`after 2000 across was refused the field holds "${typed}", not "2000"`);
           await enter('35');
           await placed('after 35 across', '(35% across, 55% down');
           await taken('35 across', OUTLINE_PLACE[0], 35);
@@ -12568,6 +12588,9 @@ const PROJECT = {
           await kept('choosing a marker', MARKER);
           if (!(await reach(PAUSE))) return false;
           await enter('2.5');
+          // The stop's own row, asked while the focus is still in the field: the field holds a draft just as well, and
+          // leaving it enters the draft, so neither would show that Enter did.
+          await placed('after Enter on a pause of 2.5', '(35% across, 40% down, pause 2.5 seconds)');
           await taken('a pause of 2.5', PAUSE.slice(1), 2.5);
           await kept('entering a pause', PAUSE);
 
@@ -12606,8 +12629,17 @@ const PROJECT = {
           const { buffer } = await saveDownload(page, () => press('Enter'));
           if (!buffer?.length) wrong.push('Enter on "Save project" downloaded nothing');
           else {
-            const json = await savedProjectJson(buffer).catch(() => null);
-            holds('the saved ZIP', json ? JSON.parse(json).scene : null);
+            // Parsed inside the catch, so that a broken file is told in these words and the journey goes on.
+            const saved = await savedProjectJson(buffer).then((json) => JSON.parse(json)).catch((e) => {
+              wrong.push(`the saved ZIP's project.json could not be read: ${e.message}`);
+              return null;
+            });
+            holds('the saved ZIP', saved?.scene);
+            const root = process.env.A11Y_ROOT || process.cwd();
+            const JSZip = process.getBuiltinModule('node:module').createRequire(`${root}/package.json`)('jszip');
+            const image = await JSZip.loadAsync(buffer)
+              .then((zip) => zip.file('images/1.png')?.async('nodebuffer')).catch(() => null);
+            pictured('the saved ZIP, at images/1.png,', image, picture.buffer);
           }
           await said(SAVED, beforeSave);
           await kept('"Save project"', SAVE);
@@ -12620,6 +12652,10 @@ const PROJECT = {
             const made = await pageMade(download).catch(() => null);
             holds('the exported HTML', made?.scene);
             if (!made?.player) wrong.push('the exported HTML has no player in it to play the scene');
+            const html = await downloadBytes(download).then((bytes) => bytes.toString('utf8')).catch(() => '');
+            const [, image] = /id="player-background"[^>]* src="data:image\/png;base64,([^"]*)"/.exec(html) ?? [];
+            pictured('the exported HTML, in its #player-background,', image && Buffer.from(image, 'base64'),
+              picture.buffer);
           }
           await kept('"Export HTML"', EXPORT_HTML);
           return true;
@@ -12631,10 +12667,13 @@ const PROJECT = {
         record('2.1.1', wrong.length === 0, wrong.join('; ')
           || 'by keys alone, from the page as it first opens: a picture, a second route with two stops, one deleted '
           + 'and brought back, a place refused and one taken, a label, a marker and a pause, play and pause, save and '
-          + 'export; the ZIP and the HTML each hold Route 2 with its two stops and the moved stop as it was typed');
+          + 'export; the ZIP and the HTML each hold the chosen picture, byte for byte, and Route 2 with its two stops, '
+          + 'the moved one as it was typed');
         record('2.4.3', focus.length === 0, focus.join('; ')
-          || 'each control was reached by Tab or Shift+Tab, and after each step focus stood on the control used, or on '
-          + 'the row, field or panel the step leads to');
+          || 'each control used was reachable by Tab or Shift+Tab, and after each step focus stood where the journey '
+          + 'looked for it: on the control used, or, where Enter sends it elsewhere, on a stop\'s row after "Delete '
+          + 'point" and after a new label, in the name\'s field after "Rename stop" and on the stop\'s panel after '
+          + '"Stop settings"; the order between the controls was not checked');
       },
     },
     {
