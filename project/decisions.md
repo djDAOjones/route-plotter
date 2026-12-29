@@ -25,6 +25,65 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-29 — PLAN-10 — The old crowd overview's fifteen links shortened
+**Decision:** The fifteen links in `specs/dot-crowd-navigator/app-overview.md`
+that gave a real path on the owner's computer now begin at `~/`, because the
+repository is public; nothing else in the file changes.
+**Rationale:** Wish PLAN-10.9, its last part. The owner ruled on 28 Dec 2026, by
+card, in another chat; his words are as the orchestrator's brief gives them, and
+the session writing this did not see the cards.
+- The label chosen, then its text: "Shorten it (Recommended)": "The
+  orchestrator's recommendation, and mine. Done in its own small landing, from a
+  hand-written brief that Codex checks first. Cost: one landing (about an hour,
+  mostly waiting), perhaps a preview number with nothing new, a line in the
+  record saying the links were shortened, and an exception to your rule that
+  hand-written briefs are for record-only work."
+- The form, from another card the same day: "Each path becomes ~/ followed by
+  the project's own folder and file; the cloud folder's name is dropped."
+What changed: fifteen link targets on thirteen lines (8, 13 to 17, 19, 23 and 28
+to 32). In each, the home-folder part and the cloud-storage and parent folders
+became `~/`, so each target begins `~/dot-crowd-navigator/` and keeps its file
+and its line number. The links' visible words are as they were.
+What that means:
+- The file calls itself "archived verbatim". It is so except for these fifteen
+  targets; this entry, not the file, says what changed, as his card allows.
+- The links pointed at a working copy on one computer. They opened nowhere else
+  before, and open nowhere else now.
+- The migration snapshot's fingerprint of the file, in
+  `project/migration/inventory.json` and `project/migration/upgrade-v3.1.json`,
+  is of the file as it was at the snapshot, and is not changed. No gate compares
+  it: `tools/migrate.mjs` holds only carried directories under `tools/` and
+  `verbs/` to their snapshot bytes. The same is true of the ten prompts
+  shortened in the entry before this one.
+- Exception, for this file alone: the thirteen lines stay longer than the
+  house's 80 characters, as archived text whose bytes are kept but for the
+  fifteen targets.
+- History is not rewritten: the old lines remain in earlier commits.
+- With this, the real paths left in the current files are the snapshot's two, by
+  his word.
+The named limits of the landing before this one (037d093; Codex's verdict:
+approve), each with what is done about it. Put right here, by this entry: the
+snapshot's two paths (`project/migration/upgrade-v3.1.json`, lines 5642 and
+5646) hold an account name and scratch folders, not the cloud folder's name that
+the card quoted in that entry gives them; the twelve paths were twelve
+occurrences of three distinct paths; and the search's matches also include an
+illustrative placeholder that names no account
+(`reviews/codebase-abstraction-and-auditability-plan-2026-09-22.md`, line 3810).
+Paid here: PLAN-10.4 still listed PLAN-10.8. The long lines: PLAN-10.4 tracks
+the archive index's, and PLAN-10.9's own goes with it; the three that landing
+shortened and left over 80 characters, in this ledger, in GATE-06's item file
+and in the big-run prompt, PLAN-10.4 does not name, and they are recorded here
+as a limit. Recorded as limits: the cards are seen only through the
+orchestrator's copy; the shortened prompts no longer name the first place
+exactly; the mark that a quotation is shortened stands in another entry; the
+edit to GATE-06's file counts towards the progress page's revision, though that
+landing published nothing; and the reports behind the commit's two `Checked:`
+lines cannot be read from the repository.
+Undo: his word; the old lines are in git's history.
+Standards: house conventions, 80 characters, with the exception above.
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-29 — PLAN-10 — Twelve real paths in the record shortened
 **Decision:** Twelve lines of the record, one in each of twelve files, now give
 a real path on the owner's computer from `~/`, one of them inside a landed entry
@@ -1888,42 +1947,3 @@ Undo: nothing to undo; the rule is kept. The verb's file is not changed.
 Standards: record-only; house conventions, 80 characters.
 **Supersedes:** none
 **Deferred:** none
-
-## 2026-12-27 — PLAN-10 — The second model's name joins Phase 8 as MODEL-01
-**Decision:** The change of one line in the rules file, so that it names
-`gpt-6.3-astra` as the model policy does, becomes the item MODEL-01, next in the
-queue; it is prepared and checked as a pull request that the owner alone merges,
-because the rules file is his; by the orchestrator, owner review pending.
-**Rationale:** The rules file says "Second model: codex gpt-6-astra max", while
-`project/model-policy.md` names `gpt-6.3-astra` at max in every row that has a
-second model.
-- PLAN-10.2 — promoted to MODEL-01 — the pull request it asks for needs an item
-  to carry it.
-- Where the record allows it: PLAN-10's entry of 25 Dec, "The owner gives the
-  orchestrator every decision". It keeps the landing of a change to a floor
-  file, the rules file among them, from the orchestrator, and adds: "It may
-  prepare one for him to merge". "How the orchestrator works on that word", of
-  the same date, already says this line is prepared so. Both are now in
-  `project/decisions-2026-12.md`.
-- Its sign-off, which `verbs/plan.md` asks for in step 5, is LAND-01's: his
-  instruction of 24 Dec to plan and execute this phase, quoted in "Phase 8,
-  features as modules, opens beside Phase 7", and his words of 25 Dec, "I need
-  continuous development with you taking all decision but keeping a log of
-  decisions for review, graded by importance." He has said nothing of this line
-  itself; his merge is where he does.
-- The overlap with REFRESH-517.3 is partial. REFRESH-517's entry of 24 Dec put
-  two questions to him under that number: which Codex model is meant, and
-  whether the rules file gets the policy's By-task row. MODEL-01 takes the
-  first alone. The second stays open as REFRESH-517.3, narrowed to it.
-- CORE-07.50 — retired — it said PLAN-10.2 repeats REFRESH-517.3; the point
-  above says how far that is so.
-- Not in the item: the profile's Handoff line, which names `gpt-6-astra` too
-  (PLAN-10.5).
-Undo: take the item out and file the wish again. Of the entry superseded only
-the list of items changes, by MODEL-01 added; LAND-01 has shipped since.
-Standards: record-only; house conventions, 80 characters.
-**Supersedes:** 2026-12-26 — PLAN-10 — The landing tool's mend joins Phase 8 as
-LAND-01
-**Items:** FEAT-08, LAND-01, MODEL-01, CORE-11, FEAT-04, FEAT-09, FEAT-10,
-FEAT-03, FEAT-06, FEAT-02, STACK-10, FEAT-01, CORE-22, CORE-23, FEAT-05, FEAT-07
-**Deferred:** MODEL-01
