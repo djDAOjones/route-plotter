@@ -8318,3 +8318,42 @@ nothing is reverted, because each was merged on his word.
 Standards: record-only; house conventions, 80 characters.
 **Supersedes:** none
 **Deferred:** none
+
+## 2026-12-27 — PLAN-10 — The second model's name joins Phase 8 as MODEL-01
+**Decision:** The change of one line in the rules file, so that it names
+`gpt-6.3-astra` as the model policy does, becomes the item MODEL-01, next in the
+queue; it is prepared and checked as a pull request that the owner alone merges,
+because the rules file is his; by the orchestrator, owner review pending.
+**Rationale:** The rules file says "Second model: codex gpt-6-astra max", while
+`project/model-policy.md` names `gpt-6.3-astra` at max in every row that has a
+second model.
+- PLAN-10.2 — promoted to MODEL-01 — the pull request it asks for needs an item
+  to carry it.
+- Where the record allows it: PLAN-10's entry of 25 Dec, "The owner gives the
+  orchestrator every decision". It keeps the landing of a change to a floor
+  file, the rules file among them, from the orchestrator, and adds: "It may
+  prepare one for him to merge". "How the orchestrator works on that word", of
+  the same date, already says this line is prepared so. Both are now in
+  `project/decisions-2026-12.md`.
+- Its sign-off, which `verbs/plan.md` asks for in step 5, is LAND-01's: his
+  instruction of 24 Dec to plan and execute this phase, quoted in "Phase 8,
+  features as modules, opens beside Phase 7", and his words of 25 Dec, "I need
+  continuous development with you taking all decision but keeping a log of
+  decisions for review, graded by importance." He has said nothing of this line
+  itself; his merge is where he does.
+- The overlap with REFRESH-517.3 is partial. REFRESH-517's entry of 24 Dec put
+  two questions to him under that number: which Codex model is meant, and
+  whether the rules file gets the policy's By-task row. MODEL-01 takes the
+  first alone. The second stays open as REFRESH-517.3, narrowed to it.
+- CORE-07.50 — retired — it said PLAN-10.2 repeats REFRESH-517.3; the point
+  above says how far that is so.
+- Not in the item: the profile's Handoff line, which names `gpt-6-astra` too
+  (PLAN-10.5).
+Undo: take the item out and file the wish again. Of the entry superseded only
+the list of items changes, by MODEL-01 added; LAND-01 has shipped since.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** 2026-12-26 — PLAN-10 — The landing tool's mend joins Phase 8 as
+LAND-01
+**Items:** FEAT-08, LAND-01, MODEL-01, CORE-11, FEAT-04, FEAT-09, FEAT-10,
+FEAT-03, FEAT-06, FEAT-02, STACK-10, FEAT-01, CORE-22, CORE-23, FEAT-05, FEAT-07
+**Deferred:** MODEL-01
