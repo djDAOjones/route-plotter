@@ -12348,6 +12348,7 @@ const PROJECT = {
       method: 'keyboard',
       rows: ['2.1.1', '2.4.3'],
       run: async ({ page, open, record, tab }) => {
+        await page.clock.install(); // before the page opens, so that Play can be held; until then it runs as it would
         await open('shell');
         const wrong = [], focus = [];
         const [ACROSS, DOWN] = OUTLINE_PLACE.map((id) => `#${id}`);
@@ -12366,6 +12367,15 @@ const PROJECT = {
             await twoFrames(page);
           }
           return true;
+        };
+        // Every message from here on, since the region clears after 2 s and a slow reader would miss one. `since` is
+        // how many had been said before the action, so that an earlier message is never taken for the action's own.
+        const heard = await hear(page);
+        const said = async (words, since) => {
+          const after = async () => (await heard()).slice(since);
+          if (!(await soon(async () => (await after()).includes(words), 10000))) {
+            wrong.push(`the page never said "${words}" after the action, only [${(await after()).join(' | ')}]`);
+          }
         };
         const where = () => page.evaluate((row) => {
           const e = document.activeElement;
@@ -12387,9 +12397,12 @@ const PROJECT = {
           return false;
         };
         // Asked once the step's effect is on the page and two frames after, so a focus lost in that redraw is seen.
+        const stands = async (what, stop) => {
+          if (!(await focusOn(page, stop))) focus.push(`${what} left focus on ${await where()}, not on ${stop}`);
+        };
         const kept = async (what, stop) => {
           await twoFrames(page);
-          if (!(await focusOn(page, stop))) focus.push(`${what} left focus on ${await where()}, not on ${stop}`);
+          await stands(what, stop);
         };
         const sent = async (what, stop) => {
           if (!(await soon(() => focusOn(page, stop)))) {
@@ -12433,8 +12446,24 @@ const PROJECT = {
             const counts = routes.map((route) => route.points?.length ?? 'no');
             wrong.push(`${what} holds routes of [${counts}] stops, not an empty Route 1 and a Route 2 of two`);
           }
+          // Both must be stops: a bend counts as a point, but has no marker and no pause.
+          const [one, two] = points, kinds = points.map((point) => point.kind), lines = routes[1]?.lines ?? [];
+          if (kinds.some((kind) => kind !== 'stop')) {
+            wrong.push(`${what} has Route 2's points as [${kinds}], not stops`);
+          }
+          if (!one?.id || !two?.id || one.id === two.id) {
+            wrong.push(`${what} gives Route 2's stops the ids "${one?.id}" and "${two?.id}", not one each`);
+          }
+          if (lines.length !== 1 || lines[0].from !== one?.id || lines[0].to !== two?.id) {
+            const ends = lines.map((line) => `${line.from} to ${line.to}`);
+            wrong.push(`${what} has Route 2's lines as [${ends}], not one from its first stop to its second`);
+          }
           // Finite first: a missing coordinate gives NaN, which no tolerance ever refuses.
-          const near = (axis) => Number.isFinite(stop?.[axis]) && Math.abs(stop[axis] - PLACE[axis]) < 1e-9;
+          const near = (axis, point = stop, place = PLACE) => Number.isFinite(point?.[axis])
+            && Math.abs(point[axis] - place[axis]) < 1e-9;
+          if (!['x', 'y'].every((axis) => near(axis, one, { x: 0.5, y: 0.5 }))) {
+            wrong.push(`${what} has the first stop at ${one?.x}, ${one?.y}, not at the 0.5, 0.5 it was added at`);
+          }
           if (!near('x') || !near('y')) {
             wrong.push(`${what} has the moved stop at ${stop?.x}, ${stop?.y}, not at the ${PLACE.x}, ${PLACE.y} typed`);
           }
@@ -12455,8 +12484,9 @@ const PROJECT = {
             wrong.push('Enter on "Choose image" opened no file chooser');
             return false;
           }
+          const beforePicture = (await heard()).length;
           await chooser.setFiles(picture);
-          if (!(await comesToWords(page, IMAGE_CHOSEN))) wrong.push(`the page never said "${IMAGE_CHOSEN}"`);
+          await said(IMAGE_CHOSEN, beforePicture);
           await kept('choosing a picture', CHOOSE_IMAGE);
 
           // The outline, one stop of Tab, and a second route in it with two stops.
@@ -12541,32 +12571,45 @@ const PROJECT = {
           await taken('a pause of 2.5', PAUSE.slice(1), 2.5);
           await kept('entering a pause', PAUSE);
 
-          // Play: the position goes on, then stands. The words may wait behind three others, 2 s each, hence the 10 s.
+          // Play and pause, with the page's clock held: how fast this machine is then changes nothing read here, and
+          // the second Enter falls inside the play. Nothing here may wait for a frame until the clock is let go.
           if (!(await reach(PLAY))) return false;
-          const says = (word) => soon(async () => (await page.locator(PLAY).textContent())?.trim() === word);
+          await holdClock(page);
+          const at = async () => (await atNow(page)).now;
+          const button = async () => (await page.locator(PLAY).textContent())?.trim();
+          const start = await at();
           await press('Enter');
-          if (!(await says('Pause'))) wrong.push('Enter on "Play" did not turn the button to "Pause"');
-          const going = (await sample(page, 12)).map(([, at]) => at);
-          if (!(going.at(-1) > going[0])) wrong.push(`while playing the position stood at ${going[0]}`);
-          await kept('"Play"', PLAY);
+          await page.clock.runFor(1500);
+          const going = await at(), playing = await button();
+          if (playing !== 'Pause') wrong.push(`1.5 s after Enter on "Play" the button reads "${playing}", not "Pause"`);
+          if (!(going > start && going < 1000)) {
+            wrong.push(`1.5 s after Enter on "Play" the position is ${going}, not between ${start} and 1000`);
+          }
+          await stands('"Play"', PLAY);
+          const beforePause = (await heard()).length;
           await press('Enter');
-          if (!(await says('Play'))) wrong.push('Enter on "Pause" did not turn the button to "Play"');
-          const still = (await sample(page, 12)).map(([, at]) => at);
-          if (!still.every((at) => at === still[0])) wrong.push(`paused, the position went on to ${still.at(-1)}`);
-          if (!(still[0] >= going.at(-1))) wrong.push(`paused, the position fell to ${still[0]} from ${going.at(-1)}`);
-          const paused = async () => (await page.locator(STATUS).first().textContent()) === PAUSED;
-          if (!(await soon(paused, 10000))) wrong.push(`the page never said "${PAUSED}"`);
-          await kept('"Pause"', PLAY);
+          // The last run is long enough for the words to come after any said before them, 2 s each.
+          for (const ms of [50, 1000, 14000]) {
+            await page.clock.runFor(ms);
+            const now = await at();
+            if (now !== going) wrong.push(`paused at ${going}, the position is ${now} after ${ms} ms more`);
+          }
+          const stopped = await button();
+          if (stopped !== 'Play') wrong.push(`after Enter on "Pause" the button reads "${stopped}", not "Play"`);
+          await stands('"Pause"', PLAY);
+          await page.clock.resume();
+          await said(PAUSED, beforePause);
 
           // The two files, each read back for what was made.
           if (!(await reach(SAVE))) return false;
+          const beforeSave = (await heard()).length;
           const { buffer } = await saveDownload(page, () => press('Enter'));
           if (!buffer?.length) wrong.push('Enter on "Save project" downloaded nothing');
           else {
             const json = await savedProjectJson(buffer).catch(() => null);
             holds('the saved ZIP', json ? JSON.parse(json).scene : null);
           }
-          if (!(await saysSaved(page))) wrong.push(`the page never said "${SAVED}"`);
+          await said(SAVED, beforeSave);
           await kept('"Save project"', SAVE);
           if (!(await reach(EXPORT_HTML))) return false;
           const coming = page.waitForEvent('download', { timeout: 10000 }).then((d) => d, () => null);
