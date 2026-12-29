@@ -1,14 +1,19 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.79",
-  "preview": 79,
-  "source": "98fa18da971c13c9c479265d112204c5eab977d5",
-  "published": "2026-12-29T17:18:18Z",
+  "version": "4.0.0-preview.80",
+  "preview": 80,
+  "source": "b89962721ef47bff321aacf997a77ac4e32fadc2",
+  "published": "2026-12-29T21:28:05Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
     "No item has shipped since the last publish."
   ],
   "whatToTry": [
-    "Nothing changes in the app, and there is nothing to try in it."
+    "Export a page with \"Export HTML\" and open the file. Press \"Play\": the route draws, and the time on the left counts up.",
+    "Make the window narrow, then tall, then wide. The whole map shows, never cut off or stretched.",
+    "Zoom to 200% and put the mouse aside. Tab reaches every control. Stop on \"Play\": Space plays, and Home goes back to the start. (On \"Playback speed\" they do not, since that list keeps those keys for itself.)",
+    "Click the small arrow in \"Playback speed\" and choose another. The route plays at that speed.",
+    "Open the same file in Safari, then in Firefox. Nobody has tried either yet.",
+    "Turn on a screen reader, such as VoiceOver, and play the page. Nobody has tried one yet."
   ]
 }
