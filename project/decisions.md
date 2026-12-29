@@ -25,6 +25,99 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-29 — PLAN-10 — The owner's reviews of 28 December
+**Decision:** The owner has reviewed and accepted PLAN-10.A6, FEAT-10.A12 and
+CORE-24.A1, and seven choices without a number that said "owner review pending";
+his answers take the place of those words, because he gave them by card.
+**Rationale:** His cards of 28 Dec 2026, each option word for word as another
+chat wrote it down from them (the lane's
+JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md, section 20); the session
+writing this did not see the cards.
+- PLAN-10.A6, PROG-04 opened without his word, by 12:30: "Accept it
+  (Recommended)", the card saying "The orchestrator's choice, recorded as
+  reviewed by you. No cost." (not chosen: "Reject the choice"). It ends the wait
+  told in "PROG-04's opening still waits for the owner's review".
+- FEAT-10.A12, stage 1b's builders on Opus 5.6, by 10:59: "Accept, update the
+  policy (Recommended)", the card saying "The last questions chat's
+  recommendation. The orchestrator prepares a pull request that changes 5.5 to
+  5.6 in the policy; you merge it and I give you the steps. Cost: one merge by
+  you, and the policy becomes this project's own, signed by you, instead of the
+  shared one. Codex advised leaving the policy alone unless you ask for this."
+  (not chosen: "Accept, leave the policy"; "Only use 5.5"). Asked by 12:30 of
+  the policy's second row that names Opus 5.5: "Yes, both rows (Recommended)",
+  the card saying "My recommendation: the policy then matches what actually
+  runs, in one pull request. Cost: none beyond the merge you already agreed to."
+  (not chosen: "Routine build only"). This entry does not change
+  `project/model-policy.md`: that is the pull request he merges himself.
+- CORE-24.A1, no note yet where the limit softens a sequence, by 11:25: "Accept
+  for now (Recommended)", the card saying "The orchestrator's choice. The note
+  is added when the panels arrive. Cost: until then an author gets no
+  explanation of why a quick sequence looks softer." (not chosen: "Hold the last
+  stage").
+- The seven, on one card, by 12:30: "Accept all seven (Recommended)", the card
+  saying "My recommendation; the orchestrator asked only that they be set out
+  for you. Each is either already done, follows from something you chose, or is
+  easy to undo. They are recorded as reviewed by you, so they never count
+  towards the limit of five. No cost." (not chosen: "Step through them"; "All
+  but the queue order"). So they get no number here.
+The seven as the card put them, each with the entry it belongs to:
+- "The flashing limit was opened as its own item, CORE-24, first in the queue.":
+  "One shared limit on flashing joins Phase 8 as CORE-24", of 28 Dec.
+- "The Vite upgrade sits after CORE-11 stages 2 and 3 and before CORE-22.": "The
+  Vite upgrade joins Phase 8 as STACK-10", of 25 Dec, for its place in the
+  queue; the upgrade itself was already his word.
+- "Usage habits: a reading before every start and every two hours, a notice to
+  you at 50% and 70%, and at 85% the working writer is asked to hand over.":
+  "The owner says carry on; building stops at 85%", of 25 Dec. The card does not
+  name that entry's hourly reading above 75%, its stopping of the background
+  runner or its longer reach for a hand-written brief, so this answer is not
+  read as covering them. The answers file gives its rule on Fable as already
+  his.
+- "A publish by hand goes out only in the gap between two landings.": "A
+  publication waits for the gap between two stages", PUB-01, of 25 Dec.
+- "On 25 Dec the record was joined by hand once and proved by script (you
+  accepted the same method for FEAT-03 on 27 Dec).": "One join of the record may
+  be made by hand, and proved", of 25 Dec.
+- "Nineteen open items' check lines now name the Codex model you merged in pull
+  request 316.": "Open items' check lines name the new second model", MODEL-01,
+  of 28 Dec. It is the review that wish MODEL-01.2 asks for.
+- "CORE-11: two edits to the interface standards that follow your 24 Dec
+  answers, and one test file named in a criterion; these are made with stage
+  3.": "The orchestrator accepts A9, settles three changes", CORE-11, of 25 Dec,
+  for the three changes alone. Wishes CORE-11.3 and CORE-11.5 track them.
+Other entries still say those words though his earlier answers cover them. By
+Codex's table (`CODEX-DECISION-decisions-b26-r1.md` in the lane folder), each
+after the entry that holds his answer:
+- "The owner reviews the night's assumptions himself": "The orchestrator accepts
+  A11 and A12" (FEAT-04), "The orchestrator accepts A8" (FEAT-08) and "The
+  orchestrator accepts A30 to A36" (CORE-07).
+- "The owner accepts FEAT-06.A9 and FEAT-10.A10": "An effect past 24 hours plays
+  whole" and "The camera is told how large the picture is placed".
+- "The fast ripple is fixed first; FEAT-08 stage 2 waits": "The flash bound is
+  held at normal speed only" and "The flash bound is owed before any route to a
+  viewer". Its own added rule on waiting is answered in "Stage 2 waits for the
+  fast ripple and the shared limit".
+- "The owner brings a reveal under the shared limit": "A reveal comes under the
+  limit of three flashes".
+- "The owner keeps the hour rule and accepts two others": "How pull request 315
+  reached main; lines paid" and "A changed ground sends a grade A decision to
+  Codex".
+- "Record slices may run on a hand-written brief": "A fifth record slice on a
+  hand-written brief".
+- "The owner accepts three rulings on how work is run": "Its record joined by
+  hand, for a second cause", "A fourth record slice on a hand-written brief" and
+  "The landing tool's mend joins Phase 8 as LAND-01".
+The answers file counts MODEL-01's opening as covered too, by his merge of pull
+request 316; Codex's table does not, for its place in the phase, so it is not
+listed here.
+Not here: his answers on CORE-24 (the fourth cue, "later", CORE-24.A3) go with
+CORE-24's stage 1; those on CORE-11's criteria 2 and 3 with its stage 3; those
+on the shortened paths are in their own entries.
+Standards: record-only; house conventions, 80 characters.
+**Reviewed:** PLAN-10.A6, FEAT-10.A12, CORE-24.A1
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-29 — PLAN-10 — Codex's twenty-five points on the twelfth record slice
 **Decision:** Each of the twenty-five points Codex named when the twelfth record
 slice landed (a477132), and twelve of its thirteen points on the old overview's
