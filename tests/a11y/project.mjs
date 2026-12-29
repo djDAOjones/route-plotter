@@ -8783,13 +8783,12 @@ const PROJECT = {
       },
     },
     {
-      // With real key events: 2.4.3, Tab meets the reviewed controls in order; 3.2.2, the shell's one setting, the switch
-      // in Help, turned off and on by Space changes no context (same page, no new window, Help still open, focus still on
-      // the switch); 3.2.5, left
-      // alone for 3 s nothing changes context, nothing refreshes the page and no link opens another window; P06, a
-      // task by keyboard (since D209 took its link), turning single-key shortcuts off in Help, runs by Tab,
-      // Enter, Space and Escape from a fresh open, and the same keys turn them on again, recovering the shell as it
-      // opened; CONF03, the shell presents no process (PROCESSES).
+      // With real key events: 2.4.3, Tab meets the reviewed controls in order; 3.2.2, the shell's one setting, the
+      // switch in Help, turned off and on by Space changes no context (same page, no new window, Help still open, focus
+      // still on the switch); 3.2.5, left alone for 3 s nothing changes context, nothing refreshes the page and no link
+      // opens another window; P06, a task by keyboard (since D209 took its link), turning single-key shortcuts off in
+      // Help, runs by Tab, Enter, Space and Escape from a fresh open, and the same keys turn them on again, recovering
+      // the shell as it opened; CONF03, the shell presents no process (PROCESSES).
       // CORE-12 stage 3: 3.2.2 takes in the scene panel's settings and the Fixed length field its choice shows,
       // each changed by the keyboard (the comment at the check says by which keys); the shell's settings are known
       // each by its id, so a further one fails until its check is written.
@@ -9009,7 +9008,11 @@ const PROJECT = {
           }
         }
         if (page.url() !== start) task.push(`the task left the shell for ${page.url()}`);
-        record('P06', !task.length, task.length ? task.join('; ') : 'a task by keyboard, turning single-key shortcuts off in Help, runs from a fresh open by Tab to "Help", Enter, Tab to the switch, Space and Escape, with focus back on "Help"; the same keys turn them on again, recovering the shell as it opened');
+        record('P06', !task.length, task.length
+          ? task.join('; ')
+          : 'a task by keyboard, turning single-key shortcuts off in Help, runs from a fresh open by Tab to "Help", '
+            + 'Enter, Tab to the switch, Space and Escape, with focus back on "Help"; the same keys turn them on '
+            + 'again, recovering the shell as it opened');
         // CONF03: the shell's process boundary, observed. A form, or a link to another of the app's pages, means a process
         // may be presented: it is declared in PROCESSES and its journey runs every step.
         await open('shell');
@@ -12643,17 +12646,20 @@ const PROJECT = {
           await stands('"Play"', PLAY);
           const beforePause = (await heard()).length;
           await press('Enter');
-          // A frame's time at a run first, twelve times, so that a jump that comes and goes there is seen too. The last
-          // run is long enough for the words to come after any said before them, 2 s each.
+          // A frame's time at a run for the first 1.1 s, so that a jump that comes and goes there is seen too, then
+          // once more after a last run, long enough for the words to come after any said before them, 2 s each.
           const strayed = [];
           let since = 0;
-          for (const ms of [...Array(12).fill(17), 50, 1000, 14000]) {
+          for (const ms of [...Array(65).fill(17), 14000]) {
             await page.clock.runFor(ms);
             since += ms;
             const now = await at();
             if (now !== going) strayed.push(`${now} after ${since} ms`);
           }
-          if (strayed.length) wrong.push(`paused at ${going}, the position did not stay there: ${strayed.join(', ')}`);
+          if (strayed.length) {
+            const more = strayed.length > 3 ? ` (the first three of ${strayed.length} such readings)` : '';
+            wrong.push(`paused at ${going}, the position did not stay there: ${strayed.slice(0, 3).join(', ')}${more}`);
+          }
           const stopped = await button();
           if (stopped !== 'Play') wrong.push(`after Enter on "Pause" the button reads "${stopped}", not "Play"`);
           await stands('"Pause"', PLAY);
