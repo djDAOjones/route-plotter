@@ -36,11 +36,10 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-25
+Updated: 2026-12-29
 
 Next step: Stage 6, the close: a test that editor, video and page show the same
-frame, the held lines, and neutral names for the ids of pictures (wish
-CORE-10.15).
+frame, words for a page that stops (wish CORE-10.5), and the held lines.
 
 Open question: None.
 
@@ -145,3 +144,17 @@ Open question: None.
   export in each worker that opens it. A journey that plays holds the page's
   clock (`holdClock`); `page.clock.resume` comes before the page is opened
   again.
+- 2026-12-29 — Stage 5 mended and closed (its decision). The owner's words in
+  force for it, verbatim, by card. Of 25 December, on A36 to A41: "Accept them
+  all (Recommended)", the card's own question saying "pictures in shared pages
+  get neutral names, so file details don't leak" (read by the orchestrator on
+  29 December in the chat where it was put, 25 December, 19:18 UTC; the answers
+  file gives only the option chosen). Of 29 December, on Firefox, Safari and a
+  real screen reader: "Land it, named untested (Recommended)", the card saying
+  "Do not promise those three work until they are tried." For stage 6: words
+  when a page stops, for A37's three cases, and for A42, when it plays on with a
+  part missing, or wish CORE-10.5 says why not. The first picture is now drawn
+  before the controls show (`src/exported/player.ts`), so the two frames' wait
+  of the note of 23 December serves only the last layout.
+  A state's interaction or function that plays holds the clock by
+  `holdOpenPage`, which `openFile` lets go before the page is opened again.
