@@ -50,8 +50,10 @@ of 17 Dec 2026, word for word: on the six, "Right after stage 7
   "Hide line hides that line alone"; `df4488e`, LineStopSection.test.ts;
   a long "Line to …" wraps at 320 CSS px, `6d321b5`, the a11y state
   stop-panel-line-long.
-- [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it
+- [x] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it
   read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
+  `ffc9255` (#275): its `Verify: tools/land.mjs` and `Checked:` lines, Codex's
+  round 2 approving bb6fe69; CI on `main`, Verify run 50732985777, passed.
 
 ## What to try
 
@@ -88,13 +90,11 @@ of 17 Dec 2026, word for word: on the six, "Right after stage 7
 
 ## Now
 
-Updated: 2026-12-21
+Updated: 2026-12-27
 
-Codex's round 1 on #275 (revise) is mended on the branch by sub-chat 307
-(Notes, 2026-12-21). Next step: the drive's check and Codex's round 2.
+Next step: None.
 
-Open question: None. Where "None" is offered was answered by the owner's "Yes,
-add it that way (Recommended)", 17:46 UTC 17 Dec 2026 (Notes).
+Open question: None.
 
 ## Context and sources
 
@@ -166,3 +166,20 @@ add it that way (Recommended)", 17:46 UTC 17 Dec 2026 (Notes).
   content, which spills over the row above, so the a11y focus check reads that
   row as partly hidden (2.4.12); the new state names the stop more briefly, and
   the lane's HANDOVER-307 hands the fault to the lead.
+- 2026-12-27 — Closed in the record, record only; nothing in the app changes. It
+  landed as `ffc9255` (#275) on 21 Dec 2026, Codex's round 2 approving, and this
+  close was left undone, so the progress page went on showing it in progress.
+  The owner asked by chat on 27 Dec 2026, of that page: "appears stuck for some
+  items, can you fix". His words still in force: "Keep all three (Recommended)",
+  18 Dec 2026, to silent lowering (A5), Show line in the route's colour (A14)
+  and a line past a fork hidden by right-click alone (A15). Wishes CORE-19.1 to
+  CORE-19.9 stay open.
+- 2026-12-28 — On this item's commit of pull request 312, ba2fc757, whose
+  message cannot be changed. Its `Verify:` line says "0 failures" and leaves out
+  the checker's warnings; the lines that track them are GATE-01.2, CORE-07.3,
+  TST-18.2 and GATE-07.2. It names claude-opus-5-6 without its effort: the app's
+  record of that chat showed xhigh at 12:58 on 27 Dec 2026; whether it was so at
+  the commit is not shown.
+- 2026-12-28 — Left out of the closing note, and still in force: to CORE-19.A18,
+  A19 and A20 the owner answered by card, 21 Dec 2026, "Accept all three
+  (Recommended)" (CORE-20's entry of that date).

@@ -1,4 +1,4 @@
-// CORE-08 (wishes CORE-08.5 and CORE-12.28): what the points list says of renaming a stop, by the rule of the kit's
+// CORE-08 (wishes CORE-08.5 and CORE-12.28): what is said of renaming a stop, by the rule of the kit's
 // `createTeller` (kit/announce.ts), so the last heard of it is never at odds with what the last answer did (4.1.3).
 // Said as routine messages, a refusal was pushed out unheard by three more, its text only shown under the field.
 //
@@ -10,7 +10,10 @@
 //    them back.
 // 4. A refused text put right and not yet entered leaves its refusal waiting: the label is still the old one, and the
 //    refusal says to press Enter again.
-// renameHeard.test.ts walks them; Lists.tsx calls them, `closed` as the open rename goes.
+// 5. The list and the outline may each hold a rename (CORE-07 stage 6), each with its own teller over the one queue,
+//    and be refused in the same words. The queue holds one copy, known by its words, so each refusal is kept with the
+//    tellers whose open rename it is still of, and is taken back only once the last of those has gone.
+// renameHeard.test.ts walks them; Rename.tsx calls them, `closed` as the open rename goes.
 import { createTeller, type Announce, type Withdraw } from '../kit/announce';
 import type { enterRename, OpenRename } from './listLogic';
 
@@ -25,7 +28,8 @@ export const RENAME_WORDS = Object.freeze({
     `Finish renaming ${name} first: Enter saves it; Escape or Cancel rename leaves it as it was.`,
 });
 
-/** The points list's voice for renaming: each call says what one answer did, or takes back what no longer holds. */
+/** One rename's voice, the points list's or the outline's: each call says what one answer did, or takes back what no
+ *  longer holds. */
 interface RenameTeller {
   /**
    * What entering `rename` did. A refusal is said each time at Enter; at a save (`atSave`) only when it is not the one
@@ -40,21 +44,29 @@ interface RenameTeller {
   closed(): void;
 }
 
-/** Makes the points list's rename teller over the page's one queue. */
+/** For each page's queue, by its `announce`: each refusal told, and the open renames it is still of (point 5). */
+const refusedOn = new WeakMap<Announce, Map<string, Set<object>>>();
+
+/** Makes a rename's teller, the points list's or the outline's, over the page's one queue. */
 export function createRenameTeller(announce: Announce, withdraw?: Withdraw): RenameTeller {
   const { takeBack, tell } = createTeller(announce, withdraw);
-  /** The refusals told of the open rename, each the key it was told under. */
-  const refusals = new Set<string>();
+  const refusals = refusedOn.get(announce) ?? new Map<string, Set<object>>();
+  refusedOn.set(announce, refusals);
+  /** This teller's own open rename, among those a refusal is of. */
+  const mine = {};
   const say = (words: string) => {
     takeBack(words, true);
     tell(words);
   };
   const closed = () => {
-    for (const words of refusals) takeBack(words);
-    refusals.clear();
+    for (const [words, of] of refusals) {
+      if (!of.delete(mine) || of.size > 0) continue;
+      refusals.delete(words);
+      takeBack(words);
+    }
   };
   const refuse = (words: string) => {
-    refusals.add(words);
+    refusals.set(words, (refusals.get(words) ?? new Set()).add(mine));
     say(words);
   };
   return {

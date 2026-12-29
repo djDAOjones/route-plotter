@@ -7,6 +7,7 @@ import { playLength, sceneTime } from '../core/clock/clock';
 import { aspectOf } from '../core/geometry/units';
 import { travelOrder } from '../core/model/commands/order';
 import { newLine, newPoint, newRoute, newScene, type Route, type Scene } from '../core/model/scene';
+import { group } from '../core/schema/field';
 import { routeTimeline } from '../core/timing/timeline';
 import { formatTime as editorsTime } from '../editor/shell/timelineLogic';
 import { WORDS as EDITORS } from '../editor/transport/transport';
@@ -114,6 +115,33 @@ describe('the summary', () => {
       listed += size;
     }
     expect(listed, 'there were labels to compare').toBeGreaterThan(400);
+  });
+
+  test('lists no label the lead is held short of: a wait an added feature asks is in its times (FEAT-08)', () => {
+    // Weir is far from Mill: a label fades in over the lead's last half second of moving, wherever it then rests.
+    const places = [{ label: 'Gate' }, { label: 'Mill' }, { label: 'Weir', x: 0.9 }];
+    const route = { ...routeOf(places), features: { ripple: {} } };
+    const [, mill, weir] = route.points;
+    const reached = routeTimeline(route, 1).points.get(weir?.id ?? '')?.arriveMs ?? Number.NaN;
+    // A scene that ends 5 seconds after the lead would have reached Weir, had nothing held it at Mill for a minute.
+    const scene = sceneOf([route]);
+    const lengthMs = sceneTime(scene.settings.clock, Infinity, reached + 5000);
+    const waits: NonNullable<typeof CATALOGUE.added>['route'][number] = {
+      id: 'ripple',
+      title: 'made for the test',
+      description: 'made for the test',
+      group: 'at stops',
+      settings: group({ of: {}, description: 'nothing' }),
+      evaluate: () => ({ ok: true, value: null }),
+      end: () => null,
+      layers: {},
+      pauses: () => new Map([[mill?.id ?? '', 60_000]]),
+    };
+    const page: Page = { scene, background: null, language: 'en' };
+    expect(summaryOf(page, lengthMs).at(-1)).toEqual({ list: ['Gate', 'Mill', 'Weir'] });
+    const held = summaryOf(page, lengthMs, { ...CATALOGUE, added: { route: [waits], scene: [] } });
+    expect(held.at(-1)).toEqual({ list: ['Gate', 'Mill'] });
+    expect(JSON.stringify(held[0])).toContain('2 stops show a label.');
   });
 
   test('leaves out a label that does not show: off for the route or the stop, blank, or on a bend', () => {

@@ -4,7 +4,8 @@
 // lead walks from. Every saved field, the ids, references and lists included, is declared once, here or in
 // src/core/config/settings.ts, with the few rules no single field states beside the entity they constrain; the types,
 // a new scene and the check at open (`checkScene`) all come from those declarations. The model is pure: ids come from
-// the caller's `IdSource`, never from a clock or a random number.
+// the caller's `IdSource`, never from a clock or a random number. The settings of the features an author adds are kept
+// under `features` (FEAT-08), declared by the features themselves and handed in (`sceneOf`, added.ts).
 import { LIMITS } from '../config/limits';
 import {
   BACKGROUND_SETTINGS,
@@ -19,6 +20,7 @@ import {
 } from '../config/settings';
 import { check, describe, type Checked } from '../schema/check';
 import {
+  added,
   choice,
   defaultsOf,
   group,
@@ -29,16 +31,23 @@ import {
   optional,
   reference,
   text,
+  type AddedField,
+  type AddedValues,
   type Breach,
   type Rule,
   type Values,
 } from '../schema/field';
+import { groupsOf, NO_ADDED, type Added } from './added';
 
 /** Gives a new id each call; the editor supplies one, a test a counter. Never `Date.now` or `Math.random`. */
 export type IdSource = () => string;
 
 const idOf = (what: string) =>
   id({ maxLength: LIMITS.idLength, description: `The ${what}’s id, used by nothing else in the scene.` });
+
+/** Where added features keep their settings (FEAT-08), by feature id: none known here, `sceneOf` declares them. */
+const addedTo = (what: string) =>
+  added({ of: {}, description: `The ${what}’s settings for each added feature; no key without one.` });
 
 const coordinate = (axis: string) =>
   number({
@@ -148,6 +157,7 @@ export const POINT_FIELDS = {
     of: LABEL_SETTINGS.backgroundOpacity,
     description: 'How solid the colour behind the stop’s label is; empty, as the route’s.',
   }),
+  features: addedTo('point'),
 };
 
 /** A line's own colour that hides it (v3's "None" colour, CORE-13.8, D308): drawn as nothing, timed as before. */
@@ -193,6 +203,7 @@ export const LINE_FIELDS = {
     of: LINE_SETTINGS.shape,
     description: 'Whether the line is plain, wavy or randomised; empty, as the route is.',
   }),
+  features: addedTo('line'),
 };
 
 type Line = Values<typeof LINE_FIELDS>;
@@ -237,6 +248,7 @@ export const ROUTE_FIELDS = {
     description: 'The point the lead walks from: the first point drawn until the author picks another; none yet.',
   }),
   settings: group({ of: ROUTE_SETTINGS, description: 'The route’s settings, module by module.' }),
+  features: addedTo('route'),
 };
 
 export type Route = Values<typeof ROUTE_FIELDS>;
@@ -288,6 +300,7 @@ const SCENE_FIELDS = {
     description: 'The scene’s routes, in drawing order.',
   }),
   settings: group({ of: SCENE_SETTINGS, description: 'The scene’s settings, module by module.' }),
+  features: addedTo('scene'),
 };
 
 export type Scene = Values<typeof SCENE_FIELDS>;
@@ -306,8 +319,58 @@ const IN_ALL_ROUTES: Rule<Scene> = {
   },
 };
 
-/** The whole project, as saved: its routes and settings, and the rules across them. */
-export const SCENE = group({ of: SCENE_FIELDS, rules: [IN_ALL_ROUTES], description: 'The project’s one scene.' });
+/**
+ * A point's or a line's settings for a feature need that feature where it is added: on its route, or on the scene for
+ * a scene feature. Left behind by a removal, they would come back unasked when it was added again.
+ */
+function keptWhereAdded(known: Added): Rule<Scene> {
+  const has = (features: AddedValues | undefined, featureId: string) =>
+    features !== undefined && Object.hasOwn(features, featureId);
+  return {
+    breaches: (scene) =>
+      scene.routes.flatMap((route, r) => {
+        const on = (held: AddedValues | undefined, where: string): Breach[] => {
+          if (held === undefined) return [];
+          return Object.keys(held).flatMap((featureId): Breach[] => {
+            const ofScene = Object.hasOwn(known.scene, featureId);
+            if (has(ofScene ? scene.features : route.features, featureId)) return [];
+            const expected = `a feature added to the ${ofScene ? 'scene' : 'route'}`;
+            const at = `routes[${r}].${where}.features.${featureId}`;
+            return [{ at, rule: 'reference', expected, received: describe(featureId) }];
+          });
+        };
+        return [
+          ...route.points.flatMap((point, p) => on(point.features, `points[${p}]`)),
+          ...route.lines.flatMap((line, l) => on(line.features, `lines[${l}]`)),
+        ];
+      }),
+  };
+}
+
+/**
+ * The whole project, as saved, for a caller that knows the added features given: its routes and settings, each added
+ * feature's settings where it may keep them, and the rules across them. A feature not given is refused by name.
+ */
+export function sceneOf(known: Added) {
+  const holding = <F extends { readonly features: AddedField }>(fields: F, of: AddedField['of']) =>
+    ({ ...fields, features: { ...fields.features, of } });
+  const onPoints = { ...groupsOf(known.route, 'pointSettings'), ...groupsOf(known.scene, 'pointSettings') };
+  const points = holding(POINT_FIELDS, onPoints);
+  const lines = holding(LINE_FIELDS, groupsOf(known.route, 'lineSettings'));
+  const routes = {
+    ...holding(ROUTE_FIELDS, groupsOf(known.route, 'settings')),
+    points: { ...ROUTE_FIELDS.points, of: points },
+    lines: { ...ROUTE_FIELDS.lines, of: lines },
+  };
+  return group({
+    of: { ...holding(SCENE_FIELDS, groupsOf(known.scene, 'settings')), routes: { ...SCENE_FIELDS.routes, of: routes } },
+    rules: [IN_ALL_ROUTES, keptWhereAdded(known)],
+    description: 'The project’s one scene.',
+  });
+}
+
+/** The whole project, as saved, with no added feature known. */
+export const SCENE = sceneOf(NO_ADDED);
 
 type Point = Values<typeof POINT_FIELDS>;
 
@@ -316,9 +379,9 @@ type Point = Values<typeof POINT_FIELDS>;
  * picture, resolves against these ids as it does at Open, where the file declares `images` beside `scene`
  * (src/adapters/io/format.ts). Only the ids are here: the pictures' count and types are the file's, held at Open.
  */
-const SCENE_WITH_PICTURES = group({
+const withPictures = (known: Added) => group({
   of: {
-    scene: SCENE,
+    scene: sceneOf(known),
     images: list({
       of: { id: id({ maxLength: LIMITS.idLength, description: 'A picture’s id, used by nothing else in the project.' }) },
       max: Number.MAX_SAFE_INTEGER,
@@ -333,10 +396,11 @@ const inScene = (path: string) => (path === 'scene' ? '' : path.replace(/^scene\
 
 /**
  * The scene as an open checks it: the scene itself, holding declared fields only, or every problem found, each by its
- * path in the scene. `imageIds` are the project's pictures; a scene naming any other is refused. None by default.
+ * path in the scene. `imageIds` are the project's pictures; a scene naming any other is refused. `known` declares the
+ * added features the caller has; a scene holding any other is refused. None of either by default.
  */
-export function checkScene(value: unknown, imageIds: readonly string[] = []): Checked<Scene> {
-  const verdict = check(SCENE_WITH_PICTURES, { scene: value, images: imageIds.map((image) => ({ id: image })) });
+export function checkScene(value: unknown, imageIds: readonly string[] = [], known: Added = NO_ADDED): Checked<Scene> {
+  const verdict = check(withPictures(known), { scene: value, images: imageIds.map((image) => ({ id: image })) });
   if (verdict.ok) return { ok: true, value: verdict.value.scene };
   return { ok: false, problems: verdict.problems.map((problem) => ({ ...problem, path: inScene(problem.path) })) };
 }

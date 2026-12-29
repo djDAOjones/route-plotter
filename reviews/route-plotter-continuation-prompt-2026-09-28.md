@@ -18,7 +18,7 @@ TST-04, which §14.5 wants before W4. A release happens only when Joe calls
 one.
 
 **Repository:** `djDAOjones/route-plotter`.
-**Maintainer's working copy (OneDrive):** `/Users/joe/Library/CloudStorage/OneDrive-TheUniversityofNottingham/_Joe Bell UoN Files/2_Projects/2025-10-14 Gary Priestnall PARM Maps Encore/Route Plotter v3`
+**Maintainer's working copy (OneDrive):** `~/Route Plotter v3`
 
 The owner is Joe. Follow `AGENTS.md` (via `CLAUDE.md`). Where this prompt and
 the repository disagree, the repository wins, and you tell Joe.

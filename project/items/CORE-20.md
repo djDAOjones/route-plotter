@@ -51,8 +51,10 @@ control."
   name with no spaces wraps at 320 px in the busy line and the refusal (Codex
   round 1, finding 3): state choose-image-refused with a 60-character name,
   and a third state, choose-image-loading-long-name.
-- [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it
+- [x] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it
   read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
+  `9c4484f` (#276): its `Verify: tools/land.mjs` and `Checked:` lines, Codex's
+  round 2 approving 52032ba; CI on `main`, Verify run 50949493514, passed.
 
 ## What to try
 
@@ -80,13 +82,11 @@ image (Recommended)".
 
 ## Now
 
-Updated: 2026-12-22
+Updated: 2026-12-27
 
-Next step: landed as `9c4484f` (#276), 22 Dec 2026; Codex round 2's named
-limits are wishes CORE-20.3 to CORE-20.8. The close waits for the lead.
+Next step: None.
 
-Open question: none. The naming is answered: "Choose image (Recommended)",
-21 Dec (CORE-20.A7).
+Open question: None.
 
 ## Context and sources
 
@@ -149,3 +149,28 @@ Open question: none. The naming is answered: "Choose image (Recommended)",
   land.mjs takes the head commit's. CORE-20's own message, the one that
   describes Choose image, is `bd70872`'s, the parent of 52032ba (#276's
   head, kept as refs/pull/276/head); #276's body gives the same account.
+- 2026-12-27 — Closed in the record, record only; nothing in the app changes. It
+  landed as `9c4484f` (#276) on 22 Dec 2026, Codex's round 2 approving; "The
+  close waits for the lead", which stood in Now, named no reason or blocker, and
+  none was found. The owner asked by chat on 27 Dec 2026, of the progress page:
+  "appears stuck for some items, can you fix". His words still in force, 21 Dec
+  2026: "Choose image (Recommended)" (A7); "Accept, I'll look in preview 51
+  (Recommended)" (A4 and A18), and no such look is recorded; "Accept, keep the
+  wish (Recommended)" (A6); "Accept 80 MB (Recommended)" (A2 and A14). Wishes
+  CORE-20.1 and CORE-20.3 to CORE-20.8 stay open.
+- 2026-12-27 — The owner has looked at Choose image, and accepts it. By card on
+  27 Dec 2026, by 12:40: "I've looked, it's fine", its text "The record will say
+  you looked and accepted it." He chose it against the recommended option, "Not
+  yet, leave it closed (Recommended)" (also not chosen: "I want something
+  changed"). It puts right the note above of this date, which says that no look
+  by him is recorded, and completes "Accept, I'll look in preview 51
+  (Recommended)" (A4 and A18).
+- 2026-12-28 — On this item's commit of pull request 312, 113af4bd, whose
+  message cannot be changed. Its `Verify:` line says "0 failures" and leaves out
+  the checker's warnings; the lines that track them are GATE-01.2, CORE-07.3,
+  TST-18.2 and GATE-07.2. It names claude-opus-5-6 without its effort: the app's
+  record of that chat showed xhigh at 12:58 on 27 Dec 2026; whether it was so at
+  the commit is not shown.
+- 2026-12-28 — Left out of the closing note, and still in force: to CORE-20.A25,
+  A26 and A27 the owner answered by card, by 00:25 UTC on 22 Dec 2026, "Accept
+  all three (Recommended)" (CORE-20's entry of 21 Dec).

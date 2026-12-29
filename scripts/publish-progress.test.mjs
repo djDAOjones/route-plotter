@@ -384,15 +384,70 @@ test('a criterion that names the check command but delivers something is shown; 
   }
 });
 
+// PROG-04: how a leaked process line is known on the page. The marks are the test's own, never read from
+// progress/process-lines.json, so a pattern there that stops hiding a line is caught; and none is a model's name,
+// which changes: a check line is known by what it says was done, whether or not it names the model that did it.
+const LEAK_MARKS = [
+  /\b[Gg]ate (?:is|and CI are) green\b/,
+  /\bCodex(?: \([^)]*\))? (?:has reviewed|reviews|approves)\b/,
+  /\bgives? 0 failures(?: on every commit)?(?:;[^;]*)?\.?$/,
+  /`npm run check:v4` exits 0\.?$/,
+  /`## What to try`/,
+  /^It changes only\b/,
+  /held lines in the plan's §16/
+];
+const isLeak = text => LEAK_MARKS.some(mark => mark.test(text));
+const openItems = data => data.phases.flatMap(phase => phase.items).filter(item => item.status !== 'Done' && item.criteria);
+const leaks = data => openItems(data).flatMap(item => item.criteria.shown.filter(c => isLeak(c.text)).map(c => `${item.id}: ${c.text}`));
+const recordPage = processLines => buildProgress({
+  backlog: readFileSync(join(ROOT, 'project/backlog.md'), 'utf8'), trajectory: readFileSync(join(ROOT, 'project/trajectory.md'), 'utf8'),
+  names: NAMES, criteria: itemCriteria(join(ROOT, 'project', 'items')), processLines
+});
+
+// Process lines planted here, never in the record, each beside a deliverable that is no leak.
+const LEAK_PLANTS = {
+  'a check line naming the present model': "The item's gate is green in CI, Codex (gpt-6.3-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.",
+  'a check line naming a model to come': "The item's gate is green in CI, Codex (gpt-9-nova) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.",
+  'a check line naming no model': "The item's gate is green in CI, Codex has reviewed it read-only as `project/model-policy.md` says, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.",
+  'the gate alone': "The item's gate is green in CI.",
+  'the review alone': 'Codex (gpt-6.3-astra) reviews the pushed range read-only and approves it.',
+  "the ledger's check alone": '`node tools/check.mjs` and `--commit HEAD` give 0 failures.',
+  "v4's checks alone": 'No package added, removed or upgraded; `npm run check:v4` exits 0.',
+  'a scope line that lists paths': 'It changes only these paths: src/features/crowd/**.',
+  'a scope line that names files': 'It changes only `scripts/publish-progress.test.mjs` and the record.',
+  'what to try': 'Its pull request has a `## What to try` section for the owner.',
+  'the held lines': "Its held lines in the plan's §16 are passed or weighed, each named in the pull request."
+};
+
+test('a process line that reaches the page is known as a leak, whatever model it names or none', () => {
+  for (const [name, text] of Object.entries(LEAK_PLANTS)) {
+    const page = processLines => buildProgress({ backlog: BACKLOG, trajectory: TRAJECTORY, names: NAMES, processLines,
+      criteria: { 'CORE-07': [{ text: 'Exports.', met: false }, { text, met: false }] } });
+    assert.deepEqual(leaks(page([])), [`CORE-07: ${text}`], `${name}: shown, it is a leak`);
+    assert.deepEqual(leaks(page(PROCESS)), [], `${name}: hidden, it is none`);
+  }
+});
+
+test('on the record, every line the page hides would be a leak if shown, and a near miss would not', () => {
+  const hidden = processPatterns(PROCESS);
+  const all = Object.values(itemCriteria(join(ROOT, 'project', 'items'))).flat().map(c => c.text);
+  const lines = all.filter(text => hidden.some(pattern => pattern.test(text)));
+  assert.ok(lines.length > 100);
+  assert.deepEqual(lines.filter(text => !isLeak(text)), [], 'the page hides it, so the marks must know it');
+  for (const [, miss] of Object.values(REAL)) assert.ok(!isLeak(miss), miss);
+  for (const start of Object.values(NAMES_THE_COMMAND)) {
+    const found = all.filter(text => text.startsWith(start));
+    assert.equal(found.length, 1, start);
+    assert.ok(!isLeak(found[0]), found[0]);
+  }
+});
+
 test("on the record, the open items' standard check lines are hidden and their deliverables shown", () => {
-  const data = buildProgress({
-    backlog: readFileSync(join(ROOT, 'project/backlog.md'), 'utf8'), trajectory: readFileSync(join(ROOT, 'project/trajectory.md'), 'utf8'),
-    names: NAMES, criteria: itemCriteria(join(ROOT, 'project', 'items')), processLines: PROCESS
-  });
-  const open = data.phases.flatMap(phase => phase.items).filter(item => item.status !== 'Done' && item.criteria);
+  const data = recordPage(PROCESS);
+  const open = openItems(data);
   assert.ok(open.length > 10);
+  assert.deepEqual(leaks(data), []);
   for (const item of open) {
-    for (const c of item.criteria.shown) assert.doesNotMatch(c.text, /gpt-6-astra|`## What to try`|^It changes only these paths|held lines in the plan's §16/, item.id);
     assert.equal(item.criteria.shown.length + item.criteria.process.total, item.criteria.total, item.id);
   }
   const gate06 = open.find(item => item.id === 'GATE-06');

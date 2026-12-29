@@ -13,7 +13,7 @@ request, each proved by a test written first and attacked by Codex — then run
 the W3 pilot.
 
 **Repository:** `djDAOjones/route-plotter`.
-**Maintainer's working copy (OneDrive):** `/Users/joe/Library/CloudStorage/OneDrive-TheUniversityofNottingham/_Joe Bell UoN Files/2_Projects/2025-10-14 Gary Priestnall PARM Maps Encore/Route Plotter v3`
+**Maintainer's working copy (OneDrive):** `~/Route Plotter v3`
 
 The owner is Joe. Follow `AGENTS.md` (via `CLAUDE.md`). Where this prompt and
 the repository disagree, the repository wins, and you tell Joe.

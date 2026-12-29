@@ -90,7 +90,8 @@ export const MARKER_DRAWINGS: Drawings<MarkersDrawing> = {
     for (const marker of markers) {
       const { look } = marker;
       const { style } = look;
-      if (style === 'none' || look.colour === CLEAR) continue;
+      // A stop whose marker does not show now is passed over here, where its size is read (FEAT-10).
+      if (!(marker.scale > 0) || style === 'none' || look.colour === CLEAR) continue;
       const source = style === 'custom' && look.image !== null ? frame.images.get(look.image) : undefined;
       context.fillStyle = look.colour;
       const { x, y } = imageToCanvas(frame.bounds, marker.at);

@@ -1,31 +1,16 @@
 // CORE-04: what the lead draws (the plan's §8, P4): each head in the lead's head layer, at its place on the picture,
 // turned to its heading as measured on the canvas, its size scaled once by the frame's render scale. Ported from v3's
-// drawPathHead (RenderingService.js:2068–2140) and getHeadDirection's blendAngles (:752).
+// drawPathHead (RenderingService.js:2068–2140); the angle of a heading is the core's (src/core/timing/heading.ts).
 import type { DrawContext } from '../../../adapters/render/context';
 import type { Drawings, Frame } from '../../../adapters/render/layers';
 import { imageToCanvas } from '../../../core/geometry/transform';
-import type { Course, Heading, LeadDrawing } from '../model/lead';
+import { headingAngle, type Heading } from '../../../core/timing/heading';
+import type { LeadDrawing } from '../model/lead';
 import type { HeadLook, HeadStyle } from '../model/presets';
-
-/** An angle in (−π, π]. */
-const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
-
-/** A course's angle on the canvas, where v3 measured it, so a picture wider than tall turns a diagonal flatter. */
-function angleOf(frame: Frame, [from, to]: Course): number {
-  const [a, b] = [imageToCanvas(frame.bounds, from), imageToCanvas(frame.bounds, to)];
-  return Math.atan2(b.y - a.y, b.x - a.x);
-}
-
-/** v3's blendAngles: from one angle toward another the short way round, by a weight from 0 to 1. */
-function blend(from: number, to: number, weight: number): number {
-  return wrap(wrap(from) + wrap(wrap(to) - wrap(from)) * weight);
-}
 
 /** The head's turn: its heading unless fixed upright, then the look's offset (v3's drawPathHead :2083–2092). */
 function turnOf(look: HeadLook, heading: Heading, frame: Frame): number {
-  const course = angleOf(frame, heading.course);
-  const angle = heading.toward === null ? course : blend(course, angleOf(frame, heading.toward), heading.weight);
-  return (look.rotation === 'fixed' ? 0 : angle) + (look.offsetDegrees * Math.PI) / 180;
+  return (look.rotation === 'fixed' ? 0 : headingAngle(heading, frame.bounds)) + (look.offsetDegrees * Math.PI) / 180;
 }
 
 function dot(context: DrawContext, size: number) {

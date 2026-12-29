@@ -4,8 +4,8 @@
 // control offers, so a value that opens is one its control can show (DEF-20.2, INTAKE.29). A control reads `min`,
 // `max` and `unit`, or `choices`, or `maxLength`, from the field itself. The project's shape is declared the same way:
 // an entity's id, a reference to an item of a list, a field that may be empty, a list of entities, and a group of
-// fields saved together; a list or group also carries the rules no single field states, so the check at open is the
-// declaration's check and nothing else.
+// fields saved together, and the settings of the features an author has added (FEAT-08); a list or group also carries
+// the rules no single field states, so the check at open is the declaration's check and nothing else.
 
 /** What a number measures: shown beside a control, and named in a check's report. */
 type Unit =
@@ -75,7 +75,7 @@ interface OptionalField<O extends Field = Field> extends Declared<'optional'> {
 /** Where a value breaks a rule: a path inside it (empty for the whole), what the rule expects and what it found. */
 export interface Breach {
   readonly at: string;
-  readonly rule: 'reference' | 'duplicate' | 'total' | 'count';
+  readonly rule: 'reference' | 'duplicate' | 'total' | 'count' | 'order';
   readonly expected: string;
   readonly received: string;
 }
@@ -99,6 +99,18 @@ export interface GroupField<E extends Fields = Fields> extends Declared<'group'>
   readonly rules: readonly Rule<Values<E>>[];
 }
 
+/**
+ * The settings of the features an author has added, by feature id (FEAT-08): `of` declares each feature that may be
+ * there. Its key is absent while nothing is added, so a new entity has none and an empty one is refused; an id that is
+ * there must be declared, and its value is checked and filled as its group.
+ */
+export interface AddedField extends Declared<'added'> {
+  readonly of: Readonly<Record<string, GroupField>>;
+}
+
+/** What an `added` field holds: each added feature's settings, by its id. */
+export type AddedValues = Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+
 export type Field =
   | NumberField
   | BooleanField
@@ -109,7 +121,8 @@ export type Field =
   | ReferenceField
   | OptionalField
   | ListField
-  | GroupField;
+  | GroupField
+  | AddedField;
 
 /** The fields of one entity or group, by the name each is saved under. */
 export interface Fields {
@@ -134,13 +147,18 @@ type ValueOf<F extends Field> = F extends ChoiceField<infer C>
             ? Fields extends E
               ? Readonly<Record<string, unknown>>
               : Values<E>
-            : string;
+            : F extends AddedField
+              ? AddedValues
+              : string;
 
 /**
  * The saved shape of an entity or group: one property per declared field, nothing else. A list, group or optional
  * field declared only as `Fields` or `Field`, as the walker sees every one, stands for any value, so the type ends.
+ * An `added` field's key alone may be absent.
  */
-export type Values<G extends Fields> = { -readonly [K in keyof G]: ValueOf<G[K]> };
+export type Values<G extends Fields> = {
+  -readonly [K in keyof G as G[K] extends AddedField ? never : K]: ValueOf<G[K]>;
+} & { -readonly [K in keyof G as G[K] extends AddedField ? K : never]?: ValueOf<G[K]> };
 
 /** The fields a new entity cannot take from its declaration: its id, and a reference that must name an item. */
 type Given<G extends Fields> = {
@@ -204,6 +222,11 @@ export function group<E extends Fields>(spec: Ruled<GroupField<E>>): GroupField<
   return { kind: 'group', ...spec, rules: spec.rules ?? [] };
 }
 
+/** Declares the settings of added features, by feature id; the key is absent while nothing is added. */
+export function added(spec: Spec<AddedField>): AddedField {
+  return { kind: 'added', ...spec };
+}
+
 /**
  * A plain object, as JSON makes and the editor writes: its prototype is `Object.prototype` or null. Anything else,
  * an object inheriting a project's fields included, is refused, so only a value's own fields are ever read.
@@ -222,7 +245,17 @@ export function isList(value: unknown): value is readonly unknown[] {
 const COLOUR = /^#[0-9a-f]{6}$/i;
 
 /** The rule a value breaks for one field, or null when the field accepts it: the one test behind every check. */
-type FieldRule = 'type' | 'range' | 'integer' | 'choice' | 'colour' | 'length' | 'id' | 'reference' | 'count';
+type FieldRule =
+  | 'type'
+  | 'range'
+  | 'integer'
+  | 'choice'
+  | 'colour'
+  | 'length'
+  | 'id'
+  | 'reference'
+  | 'count'
+  | 'unknown';
 
 /** The rule one value breaks for its field, or null when the field accepts it: every check at open asks this. */
 export function ruleBrokenBy(field: Field, value: unknown): FieldRule | null {
@@ -253,6 +286,10 @@ export function ruleBrokenBy(field: Field, value: unknown): FieldRule | null {
       return value.length <= field.max ? null : 'count';
     case 'group':
       return isRecord(value) ? null : 'type';
+    case 'added':
+      if (!isRecord(value)) return 'type';
+      // Nothing added has no key, so a key holding nothing is one no declaration knows.
+      return Object.keys(value).length > 0 ? null : 'unknown';
   }
 }
 
@@ -267,13 +304,16 @@ export function holdsValues<G extends Fields>(fields: G, value: unknown): value 
 }
 
 function holdsOwn(field: Field, value: Readonly<Record<string, unknown>>, name: string): boolean {
-  return Object.hasOwn(value, name) && holds(field, value[name]);
+  return Object.hasOwn(value, name) ? holds(field, value[name]) : field.kind === 'added';
 }
 
 function holds(field: Field, value: unknown): boolean {
   if (ruleBrokenBy(field, value) !== null) return false;
   if (field.kind === 'optional') return value === null || holds(field.of, value);
   if (field.kind === 'group') return holdsAll(field.of, value);
+  if (field.kind === 'added') {
+    return isRecord(value) && Object.entries(value).every(([id, held]) => holdsAdded(field, id, held));
+  }
   if (field.kind !== 'list' || !isList(value)) return true;
   for (let i = 0; i < value.length; i += 1) {
     if (!Object.hasOwn(value, i) || !holdsAll(field.of, value[i])) return false;
@@ -281,12 +321,17 @@ function holds(field: Field, value: unknown): boolean {
   return true;
 }
 
+function holdsAdded(field: AddedField, id: string, value: unknown): boolean {
+  const declared = Object.hasOwn(field.of, id) ? field.of[id] : undefined;
+  return declared !== undefined && holds(declared, value);
+}
+
 function isGiven(field: Field): boolean {
   return field.kind === 'id' || field.kind === 'reference';
 }
 
 /** A field's own default, as a new entity takes it: a list empty, a group at its defaults, an optional field null. */
-export function defaultOf(field: Exclude<Field, IdField | ReferenceField>): unknown {
+export function defaultOf(field: Exclude<Field, IdField | ReferenceField | AddedField>): unknown {
   switch (field.kind) {
     case 'optional':
       return null;
@@ -305,13 +350,13 @@ function holdsDefaults<G extends Fields>(fields: G, value: Readonly<Record<strin
 
 /**
  * A new entity's or group's values from its declaration: each field at its default, a list empty, a group at its
- * fields' defaults, a field that may be empty null. Ids and references are the caller's to give. A default its own
- * field refuses is a fault in the declaration, and throws.
+ * fields' defaults, a field that may be empty null, no key for added features. Ids and references are the caller's. A
+ * default its own field refuses is a fault in the declaration, and throws.
  */
 export function defaultsOf<G extends Fields>(fields: G): Defaults<G> {
   const values: Record<string, unknown> = {};
   for (const [name, field] of Object.entries(fields)) {
-    if (field.kind !== 'id' && field.kind !== 'reference') values[name] = defaultOf(field);
+    if (field.kind !== 'id' && field.kind !== 'reference' && field.kind !== 'added') values[name] = defaultOf(field);
   }
   if (holdsDefaults(fields, values)) return values;
   const refused = Object.entries(fields).filter(([name, field]) => !isGiven(field) && !holdsOwn(field, values, name));

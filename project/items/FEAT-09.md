@@ -21,7 +21,8 @@ clean casing, as printed maps use, that a slider softens into a glow.
   edge) to a full glow. A casing and a glow at once, which v3 could draw, are
   one edge with one softness here, as his words ask. Its name in the app is the
   item's to weigh and put to the owner.
-- [ ] The preview, a video and an exported page show the same edge.
+- [ ] In ordinary play up to double speed the preview, a video and an exported
+  page show the same edge.
 - [ ] It changes only these paths: src/features/line-glow/**; one line each in
   `src/features/catalogue.ts` and `src/features/catalogue.editor.ts`, the lists
   of what the app holds; and, in stage 1 only,
@@ -33,12 +34,12 @@ clean casing, as printed maps use, that a slider softens into a glow.
   `project/a11y/coverage.json`, shared files where it may add beyond its own
   paths; and its merge, which publishes, leaves the published page working
   (PLAN-7's line, wish PLAN-7.2).
-- [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it
+- [ ] The item's gate is green in CI, Codex (gpt-6.3-astra) has reviewed it
   read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
 ## Stages
 
-- [ ] Stage 1: the drawn line's shape moved to the core, and the casing and
+- [x] Stage 1: the drawn line's shape moved to the core, and the casing and
   glow drawn from it
 - [ ] Stage 2, on FEAT-08's stage 3: the panel's section, the goldens, the
   browser journey
@@ -47,11 +48,22 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-24
+Updated: 2026-12-28
 
-Next step: stage 1, on top of FEAT-08's stage 1.
+Next step: stage 2, begun on the branch feat-09/stage-2 and held until FEAT-08's
+stage 3 gives an added section a place in the route panel: the line in
+`src/features/catalogue.editor.ts`, then the browser journey, then the proof
+that the preview, a video and an exported page show the same edge in ordinary
+play up to double speed, which also needs FEAT-08's stage 2. With it, the edge
+is recorded under a camera and over a background drawn larger (FEAT-09.5), and
+the word check allows "edge" in its labels (FEAT-09.4). That last change reaches
+`scripts/measures.mjs` and the architecture plan, outside this item's paths: it
+needs paths the owner grants, or another item.
 
-Open question: None.
+Open question: the criterion on the same edge, even at ordinary speed, since the
+preview alone keeps a least width for a line and its glow. It is recorded under
+[CORE-24](./CORE-24.md), "What stage 1 must settle", in the question on the
+match, and is not answered here. The owner's preview-only thin edge stands.
 
 ## Context and sources
 
@@ -61,6 +73,12 @@ Open question: None.
 
 ## Notes
 
+- 2026-12-25 — Stage 1's parts complete. The owner's instructions in force,
+  labels he selected, written by the asking chat: the name, "Line edge
+  (Recommended)"; a thin edge in a small preview, "Yes, preview only
+  (Recommended)". The edge's recorded scenes came in stage 1, not stage 2, since
+  FEAT-08's scenes test refuses an added feature without them: three, in
+  `src/features/line-glow/scenes.ts`.
 - 2026-12-24 — The owner's instruction in force, word for word: "I open Phase
   8, features as modules, today." His requirement (D161) is quoted whole in the
   criteria. "perhaps rename glow to casing" is a suggestion, not a ruling

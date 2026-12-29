@@ -49,14 +49,16 @@ describe('reference scaling', () => {
 });
 
 describe('the layers', () => {
-  test('are P4’s, bottom first, and the editor’s overlays are not among them', () => {
+  test('are P4’s and the two FEAT-08 adds, bottom first, and the editor’s overlays are not among them', () => {
     expect(LAYERS).toEqual([
       'backgroundMask',
       'background',
       'backgroundEffects',
       'highlightedAreas',
+      'lineEdges',
       'lines',
       'crowdDots',
+      'arrivalEffects',
       'markers',
       'leadHead',
       'labels',

@@ -200,6 +200,19 @@ describe('the bound on animation that cycles: the grace period and the author’
     expect(contentEndMs(scene, 0.75, parts)).toBe(2_000);
   });
 
+  it('a part that finishes just past 24 hours is not cut, if the last lead ends near then; an endless one is', () => {
+    // FEAT-10, Codex's case: the lead starts late and walks for a second, and its last stop's glow lasts three.
+    const late = { totalTimeMs: 1_000, startsAtMs: 86_398_500 };
+    expect(contentEndMs(sceneOf([late]), 0.75, [{ endsAtMs: 86_402_500 }])).toBe(86_402_500);
+    const longest = { endsAtMs: Number.MAX_VALUE };
+    expect(contentEndMs(sceneOf([late]), 0.75, [longest])).toBe(86_399_500 + LIMITS.pauseMs);
+    // However late the lead: its own limits let it end past 24 hours.
+    const later = sceneOf([{ totalTimeMs: 5_000_000, startsAtMs: LIMITS.timeMs }, { totalTimeMs: 1_000 }]);
+    const ends = LIMITS.timeMs + 5_000_000;
+    expect(contentEndMs(later, 0.75, [{ endsAtMs: ends + 3_000 }])).toBe(ends + 3_000);
+    expect(contentEndMs(later, 0.75, [longest])).toBe(ends + LIMITS.pauseMs);
+  });
+
   it('no sum of times, and no dot however slow, makes the scene endless (Codex, stage 2)', () => {
     const scene = sceneOf([{ totalTimeMs: 1_000 }]);
     const huge = { cycles: { releaseEndMs: Number.MAX_VALUE, allowanceMs: Number.MAX_VALUE } };

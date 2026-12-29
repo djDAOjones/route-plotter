@@ -9,9 +9,9 @@ import { newScene } from '../../core/model/scene';
 import { checkPage } from '../../exported/frame';
 import { addPoint } from '../canvas/commands';
 import { createNumberField } from '../kit/controls';
-import { enterDraft, holdDraft, holdRefused } from '../kit/draft';
+import { enterDraft, holdDraft, holdRefused, type ValueDraft } from '../kit/draft';
 import { renameStop } from '../lists/commands';
-import { enterRename, retypeRename, type OpenRename } from '../lists/listLogic';
+import { enterRename, openRename, renameDraft, retypeRename, type OpenRename } from '../lists/listLogic';
 import { fittedOf } from '../panels/sections';
 import { addRoute } from '../store/command';
 import { createStore } from '../store/store';
@@ -58,10 +58,11 @@ function page() {
     void exporter.start(); // the player has come, so all of a press happens at once
   };
   /** Holds a field on the page as its view does while it shows its refusal. */
-  const hold = (name: string, enter: () => boolean) => {
+  const hold = (name: string, enter: () => boolean, draft?: () => ValueDraft | null) => {
     held.push(holdRefused({
       enter,
       input: () => ({ focus: () => { focused.now = name; }, matches: () => focused.now === name }),
+      ...(draft === undefined ? {} : { draft }),
     }));
   };
   const field = createNumberField(fittedOf(store).export.width, undefined, () => undefined);
@@ -113,9 +114,50 @@ describe('Export HTML beside a text the page refused', () => {
     expect(made).toEqual([{ width: 640, label: 'Gate' }]);
   });
 
+  it('two renames open on one stop, the first typed in again: the page has the text typed last', () => {
+    const { store, route, point, made, press, hold } = page();
+    const opened = (name: string) => {
+      let rename = openRename({ opening: 0, route, point }, 'Gate');
+      hold(name, () => enterRename(store, rename).ok, () => renameDraft(store.getState().project, rename));
+      return (draft: string) => {
+        rename = retypeRename(store.getState().project, rename, draft);
+      };
+    };
+    const [outline, list] = [opened('outline'), opened('list')];
+    outline('Quay');
+    list('Pier');
+    outline('Quayside');
+    press();
+    expect(made).toEqual([{ width: 1920, label: 'Quayside' }]);
+  });
+
+  it('two renames open on one stop, one refused and typed back: the page has the other’s text', () => {
+    const { store, route, point, made, press, hold } = page();
+    const opened = (name: string) => {
+      let rename = openRename({ opening: 0, route, point }, 'Gate');
+      const enter = () => {
+        const entered = enterRename(store, rename);
+        if (!entered.ok) rename = entered.rename;
+        return entered.ok;
+      };
+      hold(name, enter, () => renameDraft(store.getState().project, rename));
+      const type = (draft: string) => {
+        rename = retypeRename(store.getState().project, rename, draft);
+      };
+      return { enter, type };
+    };
+    const [outline, list] = [opened('outline'), opened('list')];
+    outline.type('x'.repeat(LIMITS.textLength + 1));
+    expect(outline.enter()).toBe(false);
+    list.type('Pier');
+    outline.type('Gate');
+    press();
+    expect(made).toEqual([{ width: 1920, label: 'Pier' }]);
+  });
+
   it('a refused rename stops it; corrected and not entered, the page has the new label', () => {
     const { store, route, point, said, made, focused, press, hold } = page();
-    let rename: OpenRename | null = { on: { opening: 0, route, point }, draft: 'Gate', problem: null, refused: false };
+    let rename: OpenRename | null = openRename({ opening: 0, route, point }, 'Gate');
     const type = (draft: string) => {
       if (rename !== null) rename = retypeRename(store.getState().project, rename, draft);
     };
@@ -127,7 +169,7 @@ describe('Export HTML beside a text the page refused', () => {
     };
     type('x'.repeat(LIMITS.textLength + 1));
     expect(enter()).toBe(false);
-    hold('rename', enter);
+    hold('rename', enter, () => (rename === null ? null : renameDraft(store.getState().project, rename)));
     press();
     expect(focused.now).toBe('rename');
     expect(said).toEqual([HTML_WORDS.stopped]);

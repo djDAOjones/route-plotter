@@ -10,9 +10,9 @@ import { addPoint } from '../canvas/commands';
 import type { ExportAnswer } from '../export/exportJob';
 import { createExporter, EXPORTER_WORDS } from '../export/exporterLogic';
 import { createNumberField } from '../kit/controls';
-import { enterDraft, holdRefused } from '../kit/draft';
+import { enterDraft, holdRefused, type ValueDraft } from '../kit/draft';
 import { renameStop } from '../lists/commands';
-import { enterRename, retypeRename, type OpenRename } from '../lists/listLogic';
+import { enterRename, openRename, renameDraft, retypeRename, type OpenRename } from '../lists/listLogic';
 import { fittedOf } from '../panels/sections';
 import { addRoute } from '../store/command';
 import { createStore } from '../store/store';
@@ -42,10 +42,11 @@ function page({ canPlay = true } = {}) {
   const said: string[] = [];
   const focused = { now: 'export-video' };
   /** Holds a field on the page as its view does while it shows its refusal. */
-  const hold = (name: string, enter: () => boolean) => {
+  const hold = (name: string, enter: () => boolean, draft?: () => ValueDraft | null) => {
     const letGo = holdRefused({
       enter,
       input: () => ({ focus: () => { focused.now = name; }, matches: () => focused.now === name }),
+      ...(draft === undefined ? {} : { draft }),
     });
     held.push(letGo);
     return letGo;
@@ -89,7 +90,7 @@ function leftRefused(options?: { canPlay?: boolean }) {
 function renameRefused() {
   const parts = page();
   const { store, route, point, hold } = parts;
-  let rename: OpenRename | null = { on: { opening: 0, route, point }, draft: 'Gate', problem: null, refused: false };
+  let rename: OpenRename | null = openRename({ opening: 0, route, point }, 'Gate');
   const type = (draft: string) => {
     if (rename !== null) rename = retypeRename(store.getState().project, rename, draft);
   };
@@ -101,7 +102,7 @@ function renameRefused() {
   };
   type(TOO_LONG);
   expect(enter()).toBe(false);
-  hold('rename', enter);
+  hold('rename', enter, () => (rename === null ? null : renameDraft(store.getState().project, rename)));
   return { ...parts, type };
 }
 
@@ -143,6 +144,56 @@ describe('Export video beside a text the page refused (CORE-08.4)', () => {
     type('Market');
     press();
     expect(made).toEqual([{ width: 1920, label: 'Market' }]);
+  });
+
+  it('a rename typed and never entered: the video has the new label (CORE-07.A38)', () => {
+    const { made, said, store, route, point, hold, press } = page();
+    const rename = retypeRename(store.getState().project, openRename({ opening: 0, route, point }, 'Gate'), 'Market');
+    hold('rename', () => enterRename(store, rename).ok, () => renameDraft(store.getState().project, rename));
+    press();
+    expect(made).toEqual([{ width: 1920, label: 'Market' }]);
+    expect(said).toEqual([STARTED]);
+  });
+
+  it('two renames open on one stop, the first typed in again: the video has the text typed last', () => {
+    const { store, route, point, made, press, hold } = page();
+    const opened = (name: string) => {
+      let rename = openRename({ opening: 0, route, point }, 'Gate');
+      hold(name, () => enterRename(store, rename).ok, () => renameDraft(store.getState().project, rename));
+      return (draft: string) => {
+        rename = retypeRename(store.getState().project, rename, draft);
+      };
+    };
+    const [outline, list] = [opened('outline'), opened('list')];
+    outline('Quay');
+    list('Pier');
+    outline('Quayside');
+    press();
+    expect(made).toEqual([{ width: 1920, label: 'Quayside' }]);
+  });
+
+  it('two renames open on one stop, one refused and typed back: the video has the other’s text', () => {
+    const { store, route, point, made, press, hold } = page();
+    const opened = (name: string) => {
+      let rename = openRename({ opening: 0, route, point }, 'Gate');
+      const enter = () => {
+        const entered = enterRename(store, rename);
+        if (!entered.ok) rename = entered.rename;
+        return entered.ok;
+      };
+      hold(name, enter, () => renameDraft(store.getState().project, rename));
+      const type = (draft: string) => {
+        rename = retypeRename(store.getState().project, rename, draft);
+      };
+      return { enter, type };
+    };
+    const [outline, list] = [opened('outline'), opened('list')];
+    outline.type('x'.repeat(LIMITS.textLength + 1));
+    expect(outline.enter()).toBe(false);
+    list.type('Pier');
+    outline.type('Gate');
+    press();
+    expect(made).toEqual([{ width: 1920, label: 'Pier' }]);
   });
 
   it('two refused: focus goes to the first refused, or stays in the one that has it', () => {

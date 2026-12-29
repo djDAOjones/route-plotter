@@ -52,3 +52,11 @@ describe('a chosen row, told by its edge (wish CORE-07.26)', () => {
     expect(on).toContain('padding-inline-start: calc(var(--cds-spacing-04, 0.75rem) - 4px)');
   });
 });
+
+describe('a refused rename, the list’s and the outline’s', () => {
+  it('has nothing drawn over its field: Carbon’s in-box warning icon is not drawn (2.4.12)', () => {
+    for (const where of ['.rp-lists', '.rp-outline-rename']) {
+      expect(declared(`${where} .cds--text-area__invalid-icon`)).toContain('display: none');
+    }
+  });
+});

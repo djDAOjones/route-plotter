@@ -1,0 +1,111 @@
+// FEAT-04 stage 2, CROWD-05.2: how much work a crowd's first walk is, by count, which no slow machine can upset.
+import { expect, it, vi } from 'vitest';
+import { AT_ONCE, crowd, EVEN, routeOf, seen } from './standins';
+import { crowdOf } from './walk';
+
+const draws = vi.hoisted(() => ({ count: 0 }));
+vi.mock('./hash', async (original) => {
+  const hash = await original<typeof import('./hash')>();
+  return {
+    ...hash,
+    draw: (...of: Parameters<typeof hash.draw>) => {
+      draws.count += 1;
+      return hash.draw(...of);
+    },
+  };
+});
+
+/** Points `across` by `across`, each joined to its neighbours both ways, so every one is a fork. */
+function grid(across: number): string {
+  const lines: string[] = [];
+  for (let y = 0; y < across; y += 1) {
+    for (let x = 0; x < across; x += 1) {
+      if (x + 1 < across) lines.push(`p${x}_${y}-p${x + 1}_${y}`);
+      if (y + 1 < across) lines.push(`p${x}_${y}-p${x}_${y + 1}`);
+    }
+  }
+  return lines.join(' ');
+}
+
+it('is at most 2,048 forks a dot, however large the route and however rare its way out', () => {
+  const rare = new Map([
+    ['c>e', 1e-9],
+    ['c>d', 100],
+  ]);
+  const routes = [
+    { route: routeOf('a>b b>c c>d d>a c>e'), weights: { ...EVEN, lines: rare } },
+    { route: routeOf(grid(4), { starts: ['p0_0'], ends: ['p3_3'] }), weights: EVEN },
+    // 5,040 ways, more than the forks a dot may pass.
+    { route: routeOf(grid(36), { starts: ['p0_0'], ends: ['p35_35'] }), weights: EVEN },
+  ];
+  const most = routes.map(({ route, weights }) => {
+    draws.count = 0;
+    crowd(route, { count: 20, journeyEnd: 'disappear' }, { weights });
+    return draws.count / 20;
+  });
+  // A dot's start, release and pace are three draws more.
+  for (const each of most) expect(each).toBeLessThanOrEqual(2048 + 3);
+  // The first does come to that bound, so it is the bound that holds it.
+  expect(most[0]).toBeGreaterThan(2000);
+});
+
+it('is not walked again for each frame, long after a repeating dot’s lap was ended for it', () => {
+  const eight = crowd(routeOf('a>b b>a a>c c>a'), { count: 20, journeyEnd: 'repeat' });
+  seen(eight, 1e8);
+  draws.count = 0;
+  for (let frame = 1; frame <= 10; frame += 1) seen(eight, 1e8 + frame * 16);
+  // A dot's pace is one draw a frame, and few pass a fork in so short a time; walked again, each would draw thousands.
+  expect(draws.count / 20 / 10).toBeLessThan(5);
+});
+
+/** Counts how often the lists it is given are read, item by item. */
+function counter() {
+  let count = 0;
+  const counted = <T extends object>(list: T): T =>
+    new Proxy(list, {
+      get: (from, key) => {
+        if (typeof key === 'string' && /^\d+$/.test(key)) count += 1;
+        return Reflect.get(from, key, from) as unknown;
+      },
+    });
+  return { counted, reads: () => count };
+}
+
+it('steps from fork to fork, however many lines join the way between', () => {
+  // A ring of 100 points, a side line into each but the first, whose rare way out most dots never take. Leg by leg, a
+  // dot would take 100 steps from fork to fork: 200,000 in all, and 5,000 dots 4 s.
+  const specs = ['r0>x', 'r0>r1'];
+  for (let i = 1; i < 100; i += 1) specs.push(`r${i}>r${(i + 1) % 100}`, `s${i}>r${i}`);
+  const lines = new Map([
+    ['r0>x', 1e-9],
+    ['r0>r1', 100],
+  ]);
+  const ring = routeOf(specs.join(' '), { starts: ['r0'] });
+  const { course, walking } = crowd(ring, { count: 1 }, { weights: { ...EVEN, lines } });
+  const { counted, reads } = counter();
+  const map = { ...course.map, legs: counted(course.map.legs), follows: counted(course.map.follows) };
+  const many = crowdOf({ ...walking, count: 20 }, AT_ONCE, { ...course, map }, { points: new Map(), endMs: 0 });
+  // Two reads a fork.
+  const made = reads();
+  expect(made / 20).toBeGreaterThan(2048);
+  expect(made / 20).toBeLessThan(2048 * 3);
+  // Nor when first asked where its dots are, long after.
+  seen(many, 1e9);
+  expect((reads() - made) / 20).toBeLessThan(2048 * 4);
+});
+
+it('finds a dot on a ring with no way off in few steps, in every frame, however many lines join it', () => {
+  const specs = Array.from({ length: 200 }, (_, i) => `r${i}>r${(i + 1) % 200} s${i}>r${i}`).join(' ');
+  const made = crowd(routeOf(specs), { count: 50, journeyEnd: 'disappear' });
+  const { counted, reads } = counter();
+  const { course } = made;
+  const round = new Map([...course.round].map(([leg, on]) => [leg, { ...on, ends: counted(on.ends) }]));
+  const lists = { widths: counted(course.widths), map: { ...course.map, follows: counted(course.map.follows) } };
+  const ring = { ...made, course: { ...course, ...lists, round } };
+  seen(ring, 60_000);
+  const before = reads();
+  for (let frame = 1; frame <= 10; frame += 1) seen(ring, 60_000 + frame * 16);
+  expect(reads()).toBeGreaterThan(before);
+  // Halving 200 legs takes eight looks.
+  expect((reads() - before) / 50 / 10).toBeLessThan(20);
+});

@@ -1,0 +1,223 @@
+# CORE-24 — One shared limit on flashing
+
+## Intent
+
+Nothing a viewer sees should flash more than three times in any one second,
+whatever the author combines: highlighted areas, arrival effects and reveals, in
+the editor's preview, an exported page and a video alike. Today nothing bounds
+them together, and no viewer can meet them until this is built. That is the aim.
+The proof is narrower: what is counted stands in for flashing, since no
+validated flash analyser is used here.
+
+## Acceptance criteria
+
+- [ ] The contract under "What stage 1 must settle" is written and backed by
+  counterexample tests, and Codex has read it (a third round, `plan-flash`)
+  before any builder starts on the rule.
+- [ ] The rule is pure, in src/core/flashing/: at most three beginnings and
+  three endings in any closed window of a second at any place. Tests hold the
+  edge of exactly three and windows that cross a whole second; order and
+  repetition do not change the answer; a planted fourth fails.
+- [ ] Three counterexamples are tests that fail without the rule's counting: a
+  shape moving within one place; a dip that does not reach nothing; an edge
+  crossing a pixel again by the camera's motion.
+- [ ] Areas and effects, with the whole frame as one place: the recorded area
+  cases (several areas over one another, stops 0.05 widths apart, no pauses, the
+  lead at its usual 0.2 image widths a second, "at arrival", fades of 100 ms:
+  five in the first second, nine at 2×; at 0.08 apart, three and six) and
+  effects at close stops give at most three. A scene with nothing added, one
+  area alone and one effect alone draw as before. A fade of 0 ms in a
+  hand-written project obeys. A changed setting changes the answer at the next
+  frame.
+- [ ] Reveals, with places on the screen: the recorded case (a lead going by
+  turns between two places 0.15 widths apart, 14 stops, no pauses, 1 width a
+  second, a hard spotlight of the usual size, 60 frames a second on 1920 by
+  1080, counting each time it uncovers one of the two and leaves it: four in a
+  second, seven at 2×) gives at most three; one pass of the lead draws as
+  before; the camera's transform is in the count.
+- [ ] Scenes that mix areas, effects and reveals, with and without the camera,
+  keep the limit. They are built in memory, so none waits for FEAT-08.
+- [ ] At the limit a sequence softens: the lead's timing, the stops and the
+  scene's length do not change (the owner, 27 Dec).
+- [ ] Above 2×, during a drag, and after a drag or a jump, the picture is held
+  or shown without added features, and a reveal keeps the cover it had, never
+  the whole picture (the owner's card of 27 Dec on double speed, dragging and
+  jumping). A reversal is treated so too, by the orchestrator, for
+  stage 1 to settle. The transport's whole accepted range, 0.1
+  to 16 in both directions, is tested, with seeks, drags, reversals, repeated
+  pause and resume, and changes of mode.
+- [ ] The preview, a video and an exported page show the same thing at the same
+  moment in ordinary play up to 2×. The page cannot be set faster; a second of
+  video never covers more of the scene's time than the top speed allows.
+- [ ] A test fails when a feature is left out of the pass, when the camera's
+  transform is, and when the rule above 2× is removed.
+- [ ] A browser test on real canvases shows that the features were drawn; the
+  cost is measured on a long scene; `project/a11y/coverage.json` says what is
+  and is not measured. WCAG 2.3.2 is claimed no further than that evidence.
+- [ ] The pull request that brings the shared rule answers the abstraction
+  plan's §16, and a decision holds the answers.
+- [ ] It changes only these paths: src/core/flashing/**;
+  `src/core/feature/contract.ts`; `src/player/compose.ts`;
+  src/player/transport/**; src/features/{highlighted-areas,arrival-effects,
+  reveal-background}/**; `src/editor/shell/previewLogic.ts`; the video's
+  `src/editor/export/exportJob.ts` and `src/adapters/video/framePlan.ts`;
+  src/exported/**; tests/a11y/** and `project/a11y/coverage.json`; and their
+  tests. Each stage's brief completes its own list first.
+- [ ] Its pull request has a `## What to try` section for the owner, and its
+  merge, which publishes, leaves the published page working (PLAN-7's line, wish
+  PLAN-7.2).
+- [ ] The item's gate is green in CI, Codex (gpt-6.3-astra) has reviewed it
+  read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
+
+## Stages
+
+- [ ] Stage 1: Scoping: the contract for what is counted and what is presented,
+  on paper and by counterexample tests, read by Codex
+- [ ] Stage 2: the rule, pure, in src/core/flashing/
+- [ ] Stage 3: the contract's member, the composer's pass, areas and effects,
+  the whole frame as one place; after FEAT-10's stage 1b
+- [ ] Stage 4: reveals, and places on the screen
+- [ ] Stage 5: above the top speed, every output path, and the proof
+
+Tick a stage in the commit that lands it on main.
+
+## What stage 1 must settle
+
+The mechanism is chosen: a schedule prepared when the scene is built, not a
+guard on the frames shown. It takes every added feature's lit stretches and
+holds the strength across the gap before a fourth flash. It is built for 2×, the
+exported page's fastest. The contract settles the rest:
+
+- What is counted: events, not lit places. An event is one renewed rise of one
+  element's drawn strength: an area's opacity rising again after a fall, even
+  one that did not reach nothing; one ring's passage; a reveal's edge passing in
+  one stretch of the lead's travel. Backwards, a renewed fall. Proposed, and
+  for the contract to settle: fill, timed opacity and a separately drawn edge
+  each count if they rise.
+- An event passes any point once at most. Where the lead turns back or crosses
+  its own path within a reveal's reach, or the camera's travel reverses, the
+  stretch is split into a new event.
+- Places: a place on the screen counts every event whose whole swept footprint,
+  through the camera, touches it. That errs only toward softening. The whole
+  frame as one place is safe and harsh; a finer grid relaxes it.
+- When an event is charged: for the whole span in which its footprint could
+  cross the place, not at its beginning. Bridging is checked on the adjusted
+  drawing through the camera, since holding a moving shape's strength does not
+  by itself keep a place covered.
+- The still form: areas, effects and reveals are not drawn as usual, while the
+  route, the picture and the camera are. It is not `lessMotion`, under which the
+  camera gives its still view of the whole picture. Once entered it is held for
+  at least one real second.
+- One allowance at presentation: entering and leaving the still form, seeks
+  while paused, changes of direction (not every backward step) and the scheduled
+  exposures are charged to one rolling allowance, kept from the frames actually
+  painted. The preview schedules those apart from the transport's ticks. Where a
+  change cannot yet be admitted, the last safe picture is held, the camera too.
+- Changes without the playhead moving: a setting changed, undone or redone, a
+  rebuilt schedule, and a resume draw on the same allowance.
+- A suppressed reveal keeps the cover it had when the still form began.
+- Recovery: when scrubbing stops, one explicit redraw that the allowance admits
+  brings the true frame back. The preview then idles only if it is paused: a
+  scrub made while playing leaves it playing
+  (`src/editor/shell/timelineLogic.ts`, about lines 12 to 14). Nor is the true
+  frame promised at every release: a seek keeps the speed and goes on playing
+  (`src/player/transport/transport.ts`, about lines 218 to 221), so a drag let
+  go while 4× playback goes on cannot bring it back, since the protected picture
+  is still due there. When it comes back then is the contract's to say.
+- The brief's mandate: a flag chosen from what was shown before is a fourth
+  input beside the time, the project and the seed. Ordinary play in one
+  direction up to 2× keeps the three. No renderer keeps state.
+- Still open: where in the composer the pass belongs; whether the reveal's model
+  can see where the lead was; how pop, grow, pulse and the reveal's forms give
+  their stretches; the cost on a long scene.
+- Design questions Codex named when this plan landed (ad25ba1), none answered
+  here:
+  - Holding against redrawing: a changed setting must show at the next frame,
+    yet the last picture may be held. Recovery is given only after scrubbing, so
+    an edit, an undo or a redo refused while paused has no redraw promised (this
+    file, criteria and "What stage 1 must settle").
+  - The preview's held picture against `drawNow()`, which promises that a
+    pointer press never tests a frame older than the store
+    (`src/editor/shell/previewLogic.ts`, about lines 294 to 298).
+  - The fourth input as a flag: two earlier reveal covers may need different
+    kept masks at the same destination with the same flag (this file, "A
+    suppressed reveal" and "The brief's mandate").
+  - "Added features" are not drawn while the camera is kept, though the
+    catalogue lists the camera as an added feature (`src/features/catalogue.ts`,
+    about lines 78 to 85).
+  - The match up to 2× against the differences beside it. One is to come: a
+    shared page's viewer who asks for less motion, which FEAT-08's stage 2 still
+    owns; `src/exported/frame.ts` gives no `lessMotion` flag yet
+    (`project/decisions.md`, "One shared limit on flashing joins Phase 8 as
+    CORE-24"). Two exist, in the preview alone: the least width of an area's
+    edge (FEAT-02's "Stage 1 closes", 26 Dec), and the least widths of a line
+    and its glow (`src/features/line-glow/draw/lineGlow.ts`, about lines 44 to
+    60 and 75), which can also give different pictures at ordinary speed. The
+    owner's preview-only thin edge stands.
+  - The order of the proof against FEAT-10's stage 2 and FEAT-03's stage 2: both
+    bring forms the rule must count, and FEAT-03's test of the exported frame
+    itself waits for FEAT-08's stage 2, which waits for this item's stage 5
+    (this file, "Stages" and "Still open").
+  - CORE-24.A1's way back goes in a circle: it holds this item's last stage
+    until the author can be told, the telling needs FEAT-08's stage 3, and
+    FEAT-08's stage 2, before it, waits for this item's stage 5
+    (`project/items/FEAT-08.md`, "Stages" and "Now"). So that undo cannot be
+    used as written until stage 1 gives one that works.
+- Design questions Codex named at the next landing (af7e8a8), none answered here
+  either; its fourth, on the least widths, is in the question on the match
+  above:
+  - What is drawn during a drag, as against after it (this file, the criterion
+    on play above 2×, drags and jumps).
+  - Line glow in the still form: the catalogue lists it, too, as an added
+    feature (`src/features/catalogue.ts`; this file, "The still form").
+  - When ordinary play resumes, if the still form's one-second hold is still
+    running after a switch from fast play back to 1× (this file, "The still
+    form", and the criterion on the match up to 2×).
+- Design questions Codex named at the landing after that (b2e3a68), none
+  answered here either:
+  - The first frame: the first area is wholly visible at time zero where the
+    lead starts at once (`src/features/highlighted-areas/model/timing.ts`, about
+    lines 36 to 40). With a start delay of 500 ms and a fade of 100 ms it is not
+    visible then (`src/core/timing/timeline.ts`, about lines 77 and 119). Where
+    it is, does that count as a beginning, and did the recorded area counts
+    count it?
+  - Whether an area's fill and its edge are counted apart, as "What is counted"
+    proposes, and whether the recorded area counts did so.
+  - A drag's end: the editor sends seeks and no word that the thumb was let go,
+    so during playback a thumb held still and one let go look the same
+    (`src/editor/shell/timelineLogic.ts`, about lines 126 to 164).
+  - The permitted paths: the editor's timeline and transport files are outside
+    this item's list, should the answer on a drag's end need them.
+  - A jump made while paused, on its own: a redraw is promised after scrubbing
+    only, so the protected picture could stay until the next input (this file,
+    the criterion on play above 2×, drags and jumps, and "Recovery").
+  - Editing overlays in the match: the selection's rings stay during playback
+    (`src/editor/shell/previewLogic.ts`, about lines 314 to 328), while today's
+    comparison of frames leaves overlays out
+    (`src/exported/previewFrames.test.ts`, about line 112).
+- The abstraction plan's §16.1, all eleven questions. Areas, effects and reveals
+  are the consumers to compare.
+
+## Now
+
+Updated: 2026-12-28
+
+Next step: stage 1, the contract, on paper and by counterexample tests; then
+Codex's third round. FEAT-10's stage 1b, first of the code, is built (c00d4ac).
+
+Open question: sixteen design questions stand, seven from the first landing (the
+one on the match since widened), three from the next and six from the one after,
+listed under "What stage 1 must settle" with what is still open there; stage 1's
+contract answers them, and none is answered yet.
+
+## Context and sources
+
+- [The decisions](../decisions.md): PLAN-10 and CORE-24, 2026-12-28
+- [FEAT-02](./FEAT-02.md), [FEAT-03](./FEAT-03.md), [FEAT-10](./FEAT-10.md) and
+  [FEAT-08](./FEAT-08.md): what is limited, and what waits for it
+- `reviews/codebase-abstraction-and-auditability-plan-2026-09-22.md`: §16
+- `project/digests/wcag-2.2-aaa.md`: 2.3.2, three flashes
+
+## Notes
+
+- 2026-12-28 — Opened by PLAN-10 from wishes FEAT-02.2, FEAT-03.6 and FEAT-10.2.

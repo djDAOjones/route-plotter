@@ -16,7 +16,8 @@ export const LATER = 'Show later rows';
 export const OUTLINE_HELP =
   'Click a route or a point, or press Space or Enter on it, to choose it; do so again on a route to close it. The ' +
   'arrow on a row opens and closes it, as the Right and Left arrow keys do. Alt with the Up or Down arrow key ' +
-  'moves the route or the point.';
+  'moves the route or the point. F2 renames a stop. Ctrl or Command with a click, Space or Enter adds a point to ' +
+  'those chosen, or takes it away.';
 
 /**
  * The place in `rows` of the outline's one tab stop: the row `key` last had focus on, held by its key, so it stands
@@ -35,7 +36,7 @@ export function tabStop(rows: readonly OutlineRow[], key: string | null): number
 /** What of the outline last had focus: a row, or one of the buttons or fields under it, as it stands on the page. */
 export interface Held {
   readonly row: boolean;
-  readonly button: Pick<HTMLButtonElement | HTMLInputElement, 'isConnected' | 'disabled'> | null;
+  readonly button: { readonly isConnected: boolean; readonly disabled: boolean } | null;
 }
 
 /**
@@ -93,6 +94,8 @@ export type OutlineAct =
   | { readonly act: 'open'; readonly open: boolean }
   | { readonly act: 'enter' }
   | { readonly act: 'move'; readonly step: -1 | 1 }
+  | { readonly act: 'rename' }
+  | { readonly act: 'toggle' }
   | { readonly act: 'keep' }
   | null;
 
@@ -114,8 +117,18 @@ export function outlineKeyAct(
   if (press.alt && !press.shift && !press.command && (press.key === 'ArrowUp' || press.key === 'ArrowDown')) {
     return row.kind === 'scene' ? { act: 'keep' } : { act: 'move', step: press.key === 'ArrowUp' ? -1 : 1 };
   }
+  // CORE-07 stage 6: Cmd or Ctrl with Space or Enter adds a point's row to those chosen, or takes it away, as in the
+  // points list, so two points can be chosen and joined; on a route's row or the scene's it is not the outline's.
+  const acts = press.key === ' ' || press.key === 'Enter';
+  if (press.command && !press.alt && !press.shift && acts && row.pointId !== null) {
+    return { act: press.repeat ? 'keep' : 'toggle' };
+  }
   if (press.alt || press.shift || press.command) return null;
   switch (press.key) {
+    // CORE-07 stage 6: F2 renames the stop, as in the points list; a bend's row takes it too, to say it has no label.
+    case 'F2':
+      if (row.pointId === null) return null;
+      return { act: press.repeat ? 'keep' : 'rename' };
     case 'ArrowUp':
       return { act: 'focus', to: Math.max(0, at - 1) };
     case 'ArrowDown':
@@ -144,11 +157,11 @@ export function outlineKeyAct(
  *  list would choose it. Null for the scene, which is never chosen, and for a route that is all that is chosen. With
  *  points of the route chosen, its row lets go of them, where the route list's keeps them: the route is then what is
  *  chosen, and the next press closes it (`opensTo`, CORE-07.A22). */
-export function choiceOf(selection: Selection, row: OutlineRow): Selection | null {
+export function choiceOf(selection: Selection, row: OutlineRow, command = false): Selection | null {
   if (row.routeId === null) return null;
   if (row.pointId === null) return chosenAlone(selection, row.routeId) ? null : { route: row.routeId, points: [] };
   // The route's order matters to a run chosen with Shift alone, which the outline has not.
-  return clickSelect(selection, row.routeId, [], row.pointId, { shift: false, command: false });
+  return clickSelect(selection, row.routeId, [], row.pointId, { shift: false, command });
 }
 
 /** Whether route `id` is chosen, and none of its points. */

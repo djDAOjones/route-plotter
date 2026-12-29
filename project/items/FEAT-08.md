@@ -30,7 +30,7 @@ opens, plays, exports and undoes.
 - [ ] The contract gives an added module what the phase's features need and
   nothing more: its own settings on each point and line; the route's core
   settings, to read (the edge reads the line's, an arrival effect the
-  markers'); the picture's shape, width to height (the crowd's distances);
+  markers'); the picture's shape, height over width (the crowd's distances);
   whether the viewer asked for less motion, passed in and never read from the
   browser; for a scene module, the route it follows with its whole timeline, so
   it knows the main head's order of stops, when each is reached and when left;
@@ -46,8 +46,9 @@ opens, plays, exports and undoes.
 - [ ] A setting made by the editor for an added feature is scoped to that
   feature, one gesture one undo step, and is the same object at every draw, as
   the core's are.
-- [ ] The exported page plays a scene with an added feature the same as the
-  preview, and refuses one its player does not know in words.
+- [ ] In ordinary play up to double speed the exported page plays a scene with
+  an added feature the same as the preview; it refuses one its player does not
+  know in words.
 - [ ] It is proved with a feature made for the tests alone, never listed in the
   catalogues; `npm run measures` counts no file beyond the two catalogues that
   names an added feature (M1) and no feature importing another (M2).
@@ -71,12 +72,12 @@ opens, plays, exports and undoes.
   `project/a11y/coverage.json`, shared files where it may add beyond its own
   paths; and its merge, which publishes, leaves the published page working
   (PLAN-7's line, wish PLAN-7.2).
-- [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it
+- [ ] The item's gate is green in CI, Codex (gpt-6.3-astra) has reviewed it
   read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
 ## Stages
 
-- [ ] Stage 1: the shape: the declarations, the contract, the check, the fill
+- [x] Stage 1: the shape: the declarations, the contract, the check, the fill
   and the composer; every feature's builder starts from this commit
 - [ ] Stage 2: in and out: Save, Open, autosave, the exported page; the
   viewer's wish for less motion handed in by the preview and the exported page
@@ -87,12 +88,16 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-24
+Updated: 2026-12-28
 
-Next step: stage 1, the shape, on top of the branch core-08/stage-4 and not of
-main, since both write the save format, the page's data and the page's check.
-Its own commit, before it lands, is what the other features' builders start
-from.
+Next step: wait. Stage 2, in and out, does not start before CORE-24's last
+stage, stage 5, the shared limit on flashing over areas, effects and reveals,
+is on main. The owner, 27 Dec: "Yes, wait for both (Recommended)"; the other of
+the two, FEAT-10's stage 1b, the fast ripple's fix, landed on 28 Dec (c00d4ac).
+Then
+Save, Open, autosave and the exported page take the catalogue's declarations,
+the save format's version goes up once, and the check gains the 20,000 crowd
+dots in all (wish FEAT-08.4).
 
 Open question: None.
 
@@ -118,3 +123,37 @@ Open question: None.
   `src/adapters/storage/recovery.ts` (DEF-103) and `src/adapters/io/save.ts`
   (DEF-104). So it is built on CORE-08 stage 4's branch and lands after it; the
   others are merges, not needs.
+- 2026-12-24 — The owner's words for this item, as the orchestrator's start
+  message gives them, not seen by this session at first hand: "Start FEAT-08",
+  typed in answer to "Shall I start the FEAT-08 scoping session now, on Fable
+  at xhigh as your model policy says for scoping?", and later "Carry on".
+- 2026-12-24 — Stage 1's shape is settled on paper (the decisions) and not
+  built. For stage 2, still to ask the owner: whether
+  `src/editor/shell/goldens/` joins the paths, since its golden is the file
+  Save writes, version included; and what "a full scene always saves" covers
+  once features add values, since the limits in `src/adapters/io/limits.ts`
+  were set for the core alone. For stage 3: FEAT-08.2, and a part of the stop
+  panel for each line out (a crowd's weight) and one shown only on the route
+  a scene feature follows (a camera's zoom).
+- 2026-12-25 — Stage 1 built (the decision of that day). The owner, by card,
+  word for word: to FEAT-08.A1, "Beneath everything (Recommended)"; to A2,
+  "Stop at the frame edge (Recommended)"; to A3, "Accept (Recommended)"; to A4
+  to A7, "Accept all four (Recommended)"; to the ripple's wait, "Yes, with a
+  switch (Recommended)"; to the lead's heading, "Yes, move it (Recommended)"; to
+  criterion 5's wording, "Yes, change the wording (Recommended)"; to R9, the
+  tint under a reveal, "Yes, hide it too (Recommended)"; to R16, the crowd's
+  dots, "Yes, 20,000 in all (Recommended)". For stage 2, of the wish for less
+  motion in the owner's own editor (R7, asked of FEAT-06's camera): "No, viewers
+  only (Recommended)", its text "Your preview always shows the camera, so it
+  matches your video."
+- 2026-12-26 — The owner, by card, word for word: to the author's own preview
+  under reduced motion, "Record it as an exception (Recommended)", its text
+  "Reason: the preview has to show what the video will show, and it moves only
+  when you press Play or move along the timeline. Cost: authors who are
+  sensitive to motion have no still preview."; to a ripple played faster than
+  normal, "Yes, fix it first (Recommended)", its text "Cost: opening and sharing
+  projects with added features (FEAT-08 stage 2) waits for it."
+- 2026-12-27 — The owner, by card, word for word: to what stage 2 waits for,
+  "Yes, wait for both (Recommended)", its text "The shared limit still has to be
+  planned." Both are the fast ripple's fix and the shared limit on overlapping
+  areas, effects and reveals. Not chosen: "Only the ripple's fix".

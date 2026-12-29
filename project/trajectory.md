@@ -8,6 +8,12 @@
      items the canon record shipped before the migration, in v3's form;
      their why is in the frozen canon decision log (history.md). -->
 
+## Phase 8 — features as modules — the owner's word of 2026-12-24 (PLAN-10)
+
+- LAND-01 — the landing tool finishes its cleanup where GitHub had closed the pull request first, and still stops where it is open or cannot be read; `tools/land.mjs` now differs from pm-skills 5.1.8's, by a pull request the owner alone merges (2026-12-27) — see decisions
+- MODEL-01 — the rules file's "Second model" line names `gpt-6.3-astra` at max, as the model policy does, by a pull request the owner alone merges (2026-12-28) — see decisions
+- PROG-04 — the progress page's test knows a leaked check line by what it says was done, whatever model it names or none, and a scope line however it goes on; the page is unchanged, by pull request (2026-12-28) — see decisions
+
 ## pm-skills 5.1.8 — the owner's word of 2026-12-23
 
 - REFRESH-517 — the project runs pm-skills 5.1.8, canon's build fbc7483, from 5.1.4: the stamp, seven tools and four verbs replaced and canon's model policy added; a close records its run of the gate and the landing reads that record again before it publishes; the accessibility pack's four tools kept by decision; no settings file changed (2026-12-24) — see decisions
@@ -65,6 +71,9 @@
 - CORE-12 — a new route shows the core: the route and points lists, reordered by drag, keys and buttons, a point along its own run; Line and Lead for the route; Marker, Label and Pause for one or many stops, with "As route" and Reset to route; the scene's Background, Timing and Export; 15 controls on a new route; the preview first on narrow screens, by pull request (2026-12-17) — see decisions
 - GATE-07 — the full check takes six browser tests at once on the Mac, about 18 minutes where it took 73, with no test, limit or result changed; GitHub keeps one at a time, by pull request (2026-12-17) — see decisions
 - GATE-08 — GitHub's run of the gate takes four browser tests at once, about 20 minutes where it took 70, with no test or limit changed; one check now waits for a section to finish opening before it looks, by pull request (2026-12-17) — see decisions
+- CORE-19 — the settings say only what is drawn: Trail length ends at 80% and Tint at 60%, saved values past them lowered on opening, Marker turns waiting for drawn pictures; every slider shows its number; a stretch of line can be hidden, as with v3's "None", by pull request (2026-12-21) — see decisions
+- CORE-20 — an author starts from their own map: Choose image makes a PNG, JPEG or WebP the background as one undo step, autosaved and recovered, refused in words when it cannot be used, by pull request (2026-12-22) — see decisions
+- CORE-21 — a project or a browser session an earlier v4 preview saved opens in a later one, each field it lacks at its default; a newer file is refused in its own words, and any file opened can be saved, by pull request (2026-12-22) — see decisions
 
 ## The progress page's criteria — the owner's word of 2026-12-03
 

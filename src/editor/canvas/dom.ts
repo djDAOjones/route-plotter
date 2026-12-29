@@ -100,7 +100,8 @@
 //    never a step) and hands the page the point and the pointer's place on the page. A line's menu (brief 140, ruling
 //    ED; D271 (a), answered by the owner, 2026-11-27): with a `lineMenu` handed, a right-click on a line or its "+"
 //    cancels the browser's menu and hands the page the route, the line and the pointer's place, and changes no
-//    selection (lines cannot be selected); it has no keyboard way (nothing picks out a line from the keyboard yet). On
+//    selection (lines cannot be selected); its keyboard way is the outline's, which lists the chosen point's
+//    lines and runs the same items (CORE-07 stage 6, ../outline/OutlineLines.tsx). On
 //    empty picture, or on a point or line whose menu is not handed, nothing is done and the browser's menu is left
 //    alone. `openMenuByKey` is keydown.ts's
 //    for Shift+F10 and the ContextMenu key (`isMenuKey`) with focus in the preview: with a point selected it hands the

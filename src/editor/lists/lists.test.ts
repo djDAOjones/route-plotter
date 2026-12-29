@@ -12,6 +12,7 @@ import { moveRoute, renameStop, reorderPoint, withStopLabel } from './commands';
 import { saveProject } from '../../adapters/io/save';
 import { decodeHeader } from '../../adapters/io/fixtures';
 import {
+  inRename,
   anchorAfter,
   anchorFor,
   chooseRoute,
@@ -821,5 +822,25 @@ describe('the empty lists’ words (UI-06 J-06)', () => {
     }
     expect(text).not.toContain('No points yet');
     expect(text).not.toContain('No routes yet');
+  });
+});
+
+// CORE-07 stage 6: the rename is one piece of code with two users (Rename.tsx), each with its own ids, so a save that
+// enters one never takes focus that is in the other's field. That these are the ids drawn is rename.test.ts's.
+describe('a rename’s own ids', () => {
+  it('are its field’s, Cancel rename’s and New line’s, as the page’s journeys find the list’s', () => {
+    for (const id of ['stop-rename', 'stop-rename-cancel', 'stop-rename-line']) {
+      expect(inRename('stop-rename', id), id).toBe(true);
+    }
+    for (const id of ['outline-rename', 'outline-rename-cancel', 'outline-rename-line']) {
+      expect(inRename('outline-rename', id), id).toBe(true);
+      expect(inRename('stop-rename', id), id).toBe(false);
+    }
+  });
+
+  it('are no other element’s: one with no id, or one whose id only starts the same', () => {
+    for (const id of [undefined, '', 'stop-rename-other', 'stop-renamed', 'save-project', 'points-list']) {
+      expect(inRename('stop-rename', id), String(id)).toBe(false);
+    }
   });
 });

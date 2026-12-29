@@ -65,11 +65,16 @@
 /* Codex round 3, finding 3, kept within CORE-12's paths (round 4, finding 5): a refused label's words under the rename
    field are text, so 7:1. The theme's text-error, Carbon's red 60 #da1e28, is 1.05 / 0.2100 = 5.0:1 on white; here,
    for this field alone, Carbon's red 70 #a2191f (L 0.0848): 1.05 / 0.1348 = 7.8:1 on white, 0.9547 / 0.1348 = 7.1:1
-   on layer-01's #f4f4f4. The field's red edge and icon (support-error) stay Carbon's: a boundary needs 3:1 (5.0:1).
+   on layer-01's #f4f4f4. The field's red edge (support-error) stays Carbon's: a boundary needs 3:1 (5.0:1).
    The theme-wide colour is wish CORE-12.2. Carbon's rule is .cds--text-input__field-wrapper[data-invalid] ~
    .cds--form-requirement (_form.scss), so this one names the same and the list's class before it. */
 .rp-lists .cds--text-input__field-wrapper[data-invalid] ~ .cds--form-requirement,
 .rp-lists .cds--text-area__wrapper[data-invalid] ~ .cds--form-requirement { color: #a2191f; }
+/* CORE-07 stage 6 (2.4.12): Carbon draws its warning icon inside a refused text area's box, over the label's own words,
+   so the field with focus was partly hidden. Not drawn, as in the kit's number fields (../kit/settingFieldLook.css,
+   which says why the refusal is told without it). Both renames are one field (Rename.tsx), so the rule stands here. */
+.rp-lists .cds--text-area__invalid-icon,
+.rp-outline-rename .cds--text-area__invalid-icon { display: none; }
 .rp-list-grip { color: var(--cds-icon-secondary); cursor: grab; }
 .rp-list-count { margin-left: auto; color: var(--cds-text-secondary); }
 /* A line of help may quote a stop's label ("Stop 2, … cannot move down"), so it wraps anywhere as the row does: a label

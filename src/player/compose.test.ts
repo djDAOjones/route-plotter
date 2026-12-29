@@ -88,12 +88,13 @@ describe('compose', () => {
     // What it is asked with names no asker: a field added to the request fails to compile here.
     const asked: Record<keyof FrameRequest, true> = {
       scene: true, sceneMs: true, seed: true, size: true, image: true, surface: true, viewing: true, overlays: true,
-      images: true, pixelRatio: true, behind: true,
+      images: true, pixelRatio: true, behind: true, lessMotion: true,
     };
     // CORE-12 stage 3 (FINDING-272; Joe, "1, pass pixel ratio"): `pixelRatio`, canvas pixels to a CSS pixel, names no
     // asker either; only the editor's preview sets it, and the line module floors its width by it.
     // CORE-08 stage 3 (CORE-08.A20): `behind`, the colour behind a frame that can hold no transparency, names none.
-    expect(Object.keys(asked)).toHaveLength(11);
+    // FEAT-08: `lessMotion`, the viewer's wish, names none: the preview and the exported page alike hand it in.
+    expect(Object.keys(asked)).toHaveLength(12);
     // What it gives each module names none either, whether the frame has a further zoom and overlays or not.
     const given: string[][] = [];
     const catalogue = {

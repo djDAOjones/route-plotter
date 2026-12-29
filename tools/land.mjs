@@ -1257,7 +1257,18 @@ function land(id) {
     // Closed by no merge, and only after the branch's deletion, which Git makes at the head that landed or not at all:
     // a head another writer pushed meanwhile keeps its branch and its pull request, open.
     api('comment on the pull request', `repos/${slug}/issues/${pr.number}/comments`, { method: 'POST', fields: { body: `Landed on \`${base}\` as ${L} by squash of head ${H} (tools/land.mjs). The landing commit was built on the base the checks ran on and pushed as it was checked, so no merge shows here: the tool closes this pull request once its branch, still at that head, is gone.` } });
-    shut = () => api('close the pull request', `repos/${slug}/pulls/${pr.number}`, { method: 'PATCH', fields: { state: 'closed' } });
+    // GitHub may have closed it itself once its branch was gone, and then refuses to: its state is read after a
+    // refusal, and only one read as closed lets the cleanup go on. Any other answer stops here and names the refusal.
+    shut = () => {
+      const at = `repos/${slug}/pulls/${pr.number}`, fields = { state: 'closed' };
+      const refusal = api('close the pull request', at, { method: 'PATCH', fields, quiet: true })?.failed;
+      if (!refusal) return;
+      const now = api(`read the pull request it would not close (${refusal})`, at, { quiet: true });
+      if (now?.state !== 'closed') {
+        stop(5, `GitHub would not close the pull request: ${refusal}; nothing weaker is tried`);
+      }
+      say(`pull request ${pr.html_url} is closed already`);
+    };
   }
   return cleanup(L, `by ${method === 'merge' ? 'merge commit' : 'squash'}, built on the base it was checked on${github ? `; GitHub holds no required checks on ${base}, so the tool held them (node tools/land.mjs setup shows what GitHub would take)` : ''}`);
 }

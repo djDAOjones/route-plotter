@@ -204,6 +204,9 @@ function stopContentsOf(
   return <StopContents key={keyOf({ ...shown, heading: '' })} store={store} sections={sections} shown={shown} held={held} />;
 }
 
+/** The id of the panel's group, which takes focus from the outline's "Stop settings" button (CORE-07 stage 6). */
+export const STOP_SETTINGS_ID = 'stop-settings';
+
 /** The stop panel: the route's values for every stop, or the chosen stops' own. */
 export function StopPanel({ store, sections, announce }: StopPanelProps) {
   const subscribe = useCallback((listener: () => void) => store.subscribe(listener), [store]);
@@ -232,7 +235,14 @@ export function StopPanel({ store, sections, announce }: StopPanelProps) {
   }, [selection]);
   return (
     <FieldAnnouncer value={announce}>
-      <div ref={container} className="stop-panel" role="group" aria-label={STOP_SETTINGS} tabIndex={-1}>
+      <div
+        ref={container}
+        id={STOP_SETTINGS_ID}
+        className="stop-panel"
+        role="group"
+        aria-label={STOP_SETTINGS}
+        tabIndex={-1}
+      >
         {stopContentsOf(store, sections, shown, held)}
       </div>
     </FieldAnnouncer>

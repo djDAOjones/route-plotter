@@ -21,7 +21,8 @@ The owner chose "The core works end to end (Recommended)" as what makes v4 relea
   with its test and src/editor/recovery/.
 - [ ] Its held lines in the plan's §16 are passed or weighed, each named in the pull request.
 - [ ] Its pull request has a `## What to try` section for the owner; whatever screen or control it adds is covered in `tests/a11y/project.mjs` and `project/a11y/coverage.json`, shared files where it may add its own entries beyond its own paths; and its merge, which publishes, leaves the published page working (PLAN-7).
-- [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
+- [ ] The item's gate is green in CI, Codex (gpt-6.3-astra) has reviewed it
+  read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
 ## Stages
 
@@ -29,8 +30,9 @@ The owner chose "The core works end to end (Recommended)" as what makes v4 relea
 - [x] Stage 2: a frozen scene into frames, nothing on the page
 - [x] Stage 3: Export video on the page
 - [x] Stage 4: aspect presets and what to include; the preview turns white behind the route, as in the video, with Show image off and for a project with no picture
-- Stage 5: struck by the owner on 24 December 2026; CORE-07 built Save project
 - [ ] Stage 6: the close: one scripted run to export, held lines, records
+
+Stage 5 was struck by the owner on 24 December 2026; CORE-07 built Save project.
 
 Tick a stage in the commit that lands it on main.
 
@@ -532,3 +534,23 @@ drawn and encoded at 1920 by 1080.
   "Strike it (Recommended)"; to CORE-08.A30, "Hide everywhere (Recommended)"; to
   A31, "Accept as built (Recommended)"; to A29 and A32 to A35, "Accept all five
   (Recommended)". The decision of that day holds the whole.
+- 2026-12-27 — The struck stage 5 is a sentence under the Stages list, no longer
+  a bullet in it: the progress page counts every bullet there as a stage, so it
+  read "4 of 6 stages built" with one that will never be. It now counts five.
+  The owner asked by chat on 27 Dec 2026, of that page: "appears stuck for some
+  items, can you fix". No stage, criterion or scope changes.
+- 2026-12-28 — On this item's commit of pull request 312, 1225943c, whose
+  message cannot be changed. Its `Verify:` line says "0 failures" and leaves out
+  the checker's warnings; the lines that track them are GATE-01.2, CORE-07.3,
+  TST-18.2 and GATE-07.2. It names claude-opus-5-6 without its effort: the app's
+  record of that chat showed xhigh at 12:58 on 27 Dec 2026; whether it was so at
+  the commit is not shown.
+- 2026-12-28 — The same commit's `Checked:` line names no step, where
+  `project/model-policy.md` asks for `<step>: <reason>`. The right form:
+  "Checked: none — skipped — Record-only: one line of the item's file reworded;
+  the owner merges this one".
+- 2026-12-28 — The form just given is wrong in its last words, "the owner merges
+  this one": another chat merged pull request 312, on his typed instruction (the
+  decision "How pull requests 312 and 313 reached main"). The right form:
+  "Checked: none — skipped — Record-only: one line of the item's file reworded;
+  the owner ordered the merge".
