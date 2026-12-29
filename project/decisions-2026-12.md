@@ -8714,3 +8714,23 @@ Undo: his word.
 Standards: record-only; house conventions, 80 characters.
 **Supersedes:** none
 **Deferred:** none
+
+## 2026-12-28 — PLAN-10 — Whose the two usage limits are
+**Decision:** Of the two limits the waiting entry calls the owner's, stopping at
+85% of the week is his; that nothing new starts once Fable alone passes 60%
+began as the orchestrator's own addition, because the record of 25 Dec says so.
+**Rationale:** Codex named it at the sixth record slice's landing.
+- PLAN-10's entry of 25 Dec that holds "Carry on now", in
+  `project/decisions-2026-12.md`, quotes his card: "Restarts at once and stops
+  at 85% of the week." It lists the 60% rule among "The orchestrator's own
+  additions to his word, owner review pending".
+- His card of 27 Dec, by 17:44 (section 16 of the lane's
+  JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md; the session writing this
+  did not see it), then named the 60% rule among the limits that stay.
+- Of the entry superseded only that one attribution is replaced; the rest of it
+  stands. This entry says where each limit came from, not what either is today.
+Undo: none needed; a correction of fact.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** 2026-12-28 — PLAN-10 — The orchestrator waits inside the owner's
+turn
+**Deferred:** none
