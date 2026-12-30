@@ -8959,27 +8959,70 @@ const PROJECT = {
         // An Open leaves no route chosen, and then no points are listed.
         await page.locator(ROUTE_OPTION).first().click();
         await expect(page.locator(POINT_OPTION).first(), 'the label is not shown').toContainText(FIXTURE_LABEL);
+        // Both stand before Help is first opened, so that a copy or a download the opening itself starts is told.
+        const files = [];
+        page.on('download', (d) => files.push(d.suggestedFilename()));
+        const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
+        const markClipboard = () => page.evaluate(() => navigator.clipboard.writeText('untouched'));
+        const startsNothing = async (which) => {
+          expect(files, `the ${which} report downloaded a file as it opened`).toEqual([]);
+          expect(await clipboard(), `the ${which} report copied as it opened`).toBe('untouched');
+        };
+        await markClipboard();
         await helpButton(page).focus();
         await page.keyboard.press('Enter');
         await helpDialog(page).waitFor();
         const from = asked.length;
         // `asked` hears the editor's page alone; `everyPage` hears the links' new tabs too; `went` is where those went.
-        const everyPage = [], went = [];
-        context.on('request', (r) => { if (/^https?:/.test(r.url())) everyPage.push(r.url()); });
+        // `tied` is each link whose tab could reach the editor's page back.
+        const everyPage = [], went = [], tied = [];
+        context.on('request', (r) => {
+          if (/^https?:/.test(r.url()))
+            everyPage.push({ how: r.method(), where: r.url(), sent: r.postData(), heads: r.headers() });
+        });
         // Half a second is given for anything the last press began.
         const asksNothing = async (since, when) => {
           await page.waitForRequest(() => true, { timeout: 500 }).catch(() => null);
           expect(asked.slice(since), `the editor's page asked something of a site ${when}`).toEqual([]);
         };
+        // By the page's own clock, just before the press that opens the report.
+        const pageTime = () => page.evaluate(() => Date.now());
+        let pressed = 0;
         const openByKey = async () => {
           await reportButton(page).focus();
           expect(await focusRing(page), 'focus on "Report a bug" is not drawn').toBe('');
+          pressed = await pageTime();
           await page.keyboard.press('Enter');
           await reportDialog(page).waitFor();
           if (await helpDialog(page).count()) order.push('Help stayed open under the report');
           if (!(await reportDialog(page).evaluate((e) => e.contains(document.activeElement))))
             order.push('focus did not move into the report');
         };
+        const pageFacts = () => page.evaluate(() => ({
+          browser: navigator.userAgent, system: navigator.platform, ratio: Math.round(devicePixelRatio * 1000) / 1000,
+          viewport: { width: window.innerWidth, height: window.innerHeight },
+          can: {
+            webCodecs: 'VideoEncoder' in window, indexedDb: 'indexedDB' in window, webLocks: 'locks' in navigator,
+          },
+        }));
+        // The report due, whole, so that a field more or a value changed is told on either visit. Its time cannot be
+        // known beforehand: the one read stands if it is an ISO time as the page writes one, UTC to the millisecond,
+        // from the press to now; if not, words that no report holds stand in its place.
+        const reportDue = async ({ generatedAt }, version, commit) => {
+          const now = await pageTime(), facts = await pageFacts();
+          const at = typeof generatedAt === 'string' ? Date.parse(generatedAt) : NaN;
+          const timely = at >= pressed && at <= now && new Date(at).toISOString() === generatedAt;
+          return {
+            schemaVersion: 2, appVersion: version, builtFrom: commit,
+            generatedAt: timely ? generatedAt
+              : `one ISO time from ${new Date(pressed).toISOString()} to ${new Date(now).toISOString()}`,
+            environment: {
+              userAgent: facts.browser, platform: facts.system, viewport: facts.viewport, devicePixelRatio: facts.ratio,
+            },
+            capabilities: facts.can,
+          };
+        };
+        const commit = checkoutCommit();
         await openByKey();
         const shown = await page.locator(REPORT_TEXT).inputValue();
         const report = JSON.parse(shown);
@@ -8989,20 +9032,17 @@ const PROJECT = {
         expect(Object.keys(report.capabilities)).toEqual(REPORT_KEYS.capabilities);
         expect(report.builtFrom).toMatch(/^[0-9a-f]{40}$/);
         expect(shown.toLowerCase(), 'the report holds a label').not.toContain(FIXTURE_LABEL.toLowerCase());
-        const here = await page.evaluate(() => ({
-          browser: navigator.userAgent, system: navigator.platform, ratio: Math.round(devicePixelRatio * 1000) / 1000,
-          viewport: { width: window.innerWidth, height: window.innerHeight },
-          can: {
-            webCodecs: 'VideoEncoder' in window, indexedDb: 'indexedDB' in window, webLocks: 'locks' in navigator,
-          },
-        }));
+        const here = await pageFacts();
         expect(report.appVersion, 'a version with no version.json').toBe('unavailable');
         expect(report.environment.userAgent, 'the browser').toBe(here.browser);
         expect(report.environment.platform, 'the system').toBe(here.system);
         expect(report.environment.devicePixelRatio, "the screen's scale").toBe(here.ratio);
         expect(report.environment.viewport, "the window's size").toEqual(here.viewport);
         expect(report.capabilities, "the browser's three capabilities").toEqual(here.can);
+        expect(report, 'the first report, whole').toEqual(await reportDue(report, 'unavailable', commit));
         await expect(reportDialog(page)).toMatchAriaSnapshot(await reportTree(page));
+        await asksNothing(from, 'as the first report opened');
+        await startsNothing('first');
         expect(await readOut(page), 'answers read out before any press').toEqual([]);
 
         const stops = [REPORT_TEXT, REPORT_COPY, REPORT_DOWNLOAD,
@@ -9014,9 +9054,7 @@ const PROJECT = {
             || (at[n].left >= at[n - 1].right - 1 && at[n].bottom > at[n - 1].top)));
         }, stops);
         if (misplaced.length) order.push(`not drawn after the stop before it: ${misplaced.join(', ')}`);
-        const files = [], pages = context.pages().length;
-        page.on('download', (d) => files.push(d.suggestedFilename()));
-        await page.evaluate(() => navigator.clipboard.writeText('untouched'));
+        const pages = context.pages().length;
         await page.keyboard.press('Tab');
         if (await focusIs(page, HELP_REGION)) await page.keyboard.press('Tab');
         for (const [n, stop] of stops.entries()) {
@@ -9075,6 +9113,7 @@ const PROJECT = {
           else {
             await tab.waitForLoadState();
             went.push(tab.url());
+            if (await tab.evaluate(() => window.opener !== null)) tied.push(words);
             if (tab.url() !== address) change.push(`"${words}" opened ${tab.url()}`);
             await tab.close();
           }
@@ -9114,7 +9153,11 @@ const PROJECT = {
         }
         expect(files.length, 'files downloaded by one press of Download').toBe(1);
         await asksNothing(from, 'by the last closing of the report');
-        expect(everyPage, 'a page asked for more than the addresses the links opened').toEqual(went);
+        expect(everyPage.map(({ where }) => where), 'a page asked for more than the addresses the links opened')
+          .toEqual(went);
+        expect(everyPage.filter(({ how, sent, heads }) => how !== 'GET' || sent !== null || 'referer' in heads),
+          "a link's tab sent more than a plain GET: another method, a body or the page it came from").toEqual([]);
+        expect(tied, "a link's tab was given the editor's page as its opener").toEqual([]);
         expect(requestsAmiss(beforeProjects), 'what the requests carried').toEqual([]);
 
         // The second visit: a version.json that names this build. The browser may keep the first visit's project, so
@@ -9122,8 +9165,11 @@ const PROJECT = {
         // visit's, and those up to `beforeProjects` were sent before a project was open: this visit's are compared
         // with them too, beside being judged by address, by header name, by the project's label and by the values a
         // browser itself sends.
-        const number = '4.0.0-preview.10000', commit = checkoutCommit();
+        const number = '4.0.0-preview.10000';
         await page.route(VERSION_FILE, (route) => route.fulfill({ json: { version: number, source: commit } }));
+        // The first visit's file is counted above and its copy is read, so both start afresh for this one.
+        files.length = 0;
+        await markClipboard();
         await visit();
         await openHelp();
         await expect.poll(versionWords, { message: 'the version in Help before the second report', timeout: 5000 })
@@ -9133,7 +9179,9 @@ const PROJECT = {
         const known = JSON.parse(await page.locator(REPORT_TEXT).inputValue());
         expect(known.appVersion, 'the version in the report, with a version.json that names this build').toBe(number);
         expect(known.builtFrom, 'the commit in the report, with a version.json that names this build').toBe(commit);
+        expect(known, 'the second report, whole').toEqual(await reportDue(known, number, commit));
         await asksNothing(second, 'as the second report opened');
+        await startsNothing('second');
         expect(requestsAmiss(beforeProjects), "what the requests carried, the second visit's too").toEqual([]);
         record('2.1.1', !keys.length, keys.length ? keys.join('; ')
           : 'by the keyboard: the report opened from Help, its text copied and downloaded, each the very text shown, '
@@ -9160,16 +9208,26 @@ const PROJECT = {
         // What is wrong but is no row's goes in `beside`, said at the end in its own words, after the rows.
         const label = [], choice = [], status = [], beside = [];
         await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ORIGIN });
+        // Nothing is asked of any site, by this page or one it opens, from the report's first opening to the end, a
+        // refusal included; nothing outside the site is reached. A picture's `blob:` address is no site's.
+        const { visit } = await helpVisits({ page, open, expect });
+        const everyPage = [];
+        let from = null;
+        page.context().on('request', (r) => {
+          if (/^https?:/.test(r.url())) everyPage.push({ how: r.method(), where: r.url(), sent: r.postData() });
+        });
         const openReport = async () => {
           await helpButton(page).focus();
           await page.keyboard.press('Enter');
           await helpDialog(page).waitFor();
+          from ??= everyPage.length;
           await reportButton(page).focus();
           await page.keyboard.press('Enter');
           await reportDialog(page).waitFor();
           await animationsDone(page);
         };
-        await open('shell');
+        // The page's own request for version.json is met before Help opens, so it is not taken for the report's.
+        await visit();
         await openReport();
         // By a real mouse: text dragged out of the box and let go beyond the dialog leaves the report open and the text
         // selected; a press begun and ended out there closes it, focus back on "Help". It comes first, in a report just
@@ -9410,6 +9468,10 @@ const PROJECT = {
         }
         await page.setViewportSize(size);
         await animationsDone(page);
+        // Half a second is given for anything the last press began.
+        await page.waitForRequest(() => true, { timeout: 500 }).catch(() => null);
+        expect(everyPage.slice(from), 'a site was asked for something while the report said what a press came to')
+          .toEqual([]);
       },
     },
     {
