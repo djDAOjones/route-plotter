@@ -6,20 +6,53 @@ The owner chose "The core works end to end (Recommended)" as what makes v4 relea
 
 ## Acceptance criteria
 
-- [ ] MP4 and WebM through WebCodecs and mediabunny, the frame plan, aspect presets, what to include and path-only, rendered through `compose.ts` with no editor overlay.
-- [ ] Nothing done in the editor during an export changes it (DEF-58); no selection box is drawn into it (DEF-99.1); the first export after open matches every later one (REL-725.2).
-- [ ] A scripted run draws a route, plays it, saves and reopens it and exports it, as the build PUB-01 may publish on the owner's call.
-- [ ] The export panel fills the shell's export slot.
-- [ ] It changes only these paths: src/adapters/video/** and
-  src/editor/export/**, and (the lead's choice of 17 Dec 2026, standing unless
-  the owner objects) .dependency-cruiser.cjs, vite.config.mjs, package.json,
-  src/editor/App.tsx, src/editor/shell/ (session.ts and goldens/),
-  src/editor/panels/, src/features/export/editor/,
-  src/features/background/draw/, src/player/, src/core/config/settings.ts,
-  src/adapters/io/format.ts and project/wish-list.md, each with its tests, and,
-  for stage 5 if the owner places Save project here, src/editor/store/store.ts
-  with its test and src/editor/recovery/.
-- [ ] Its held lines in the plan's §16 are passed or weighed, each named in the pull request.
+- [x] MP4 and WebM through WebCodecs and mediabunny, the frame plan, aspect presets, what to include and path-only, rendered through `compose.ts` with no editor overlay.
+
+  Evidence: `framePlan.test.ts`, `encode.test.ts`, `codecs.test.ts` and
+  `mux.test.ts` (`src/adapters/video/`), `export.test.ts`
+  (`src/features/export/model/`), `exportJob.test.ts`, and the journeys
+  export-a-video and video-size-and-what-shows. Limit: no browser test makes an
+  MP4, as the run's Chromium has no H.264 encoder; one made by hand played to
+  its end in Chrome.
+- [x] Nothing done in the editor during an export changes it (DEF-58); no selection box is drawn into it (DEF-99.1); the first export after open matches every later one (REL-725.2).
+
+  Evidence: `exportJob.test.ts` "1. DEF-58", "2. DEF-99.1" and "3. REL-725.2",
+  and the journeys export-a-video and export-twice-same-frames. Limits: DEF-99.1
+  is held in Node only; two exports are compared, not every later one; in the
+  browser, a live read of the middle frames alone would pass (CORE-08.22); the
+  cure of a chance failure on Linux is not yet proved (CORE-08.25).
+- [x] A scripted run draws a route, plays it, saves and reopens it and exports it, as the build PUB-01 may publish on the owner's call.
+
+  Evidence: the journey draw-play-save-reopen-export, in Chromium, and in Node
+  `exportJob.test.ts`, "a project saved and opened again". Limits: it makes a
+  WebM, not an MP4; the size is typed and WebM picked by the keyboard; the
+  browser's own Save window is not walked; the last stop's marker is not told
+  from the line (CORE-08.40); what else it does not hold is CORE-08.41 to .43.
+- [x] The export panel fills the shell's export slot.
+
+  Evidence: `src/editor/App.tsx` fills `exportPanel`; `Frame.test.ts` holds its
+  place in the order.
+- [x] It changes only these paths, each with its tests: src/adapters/video/**,
+  src/editor/export/**, src/editor/panels/, src/player/,
+  src/features/export/ (editor/ and model/), src/features/background/draw/,
+  src/features/catalogue.editor.ts, src/features/labels/editor/LabelSection.tsx,
+  src/core/config/settings.ts, src/adapters/html/page.ts,
+  src/adapters/io/ (format.ts, older.ts and older/),
+  src/exported/ (frame.ts, words.ts, standins.ts and page.test.ts),
+  src/editor/App.tsx, src/editor/kit/ (announce.ts and controls.ts),
+  src/editor/lists/ (Lists.tsx, listLook.css and renameSaid.ts),
+  src/editor/recovery/ (offerLogic.ts and pageRecovery.ts),
+  src/editor/shell/ (session.ts, goldens/, keydown.ts, saveLogic.ts,
+  heardStandins.ts, settings.ts, previewLogic.ts, Preview.tsx, frameLook.css),
+  .dependency-cruiser.cjs, vite.config.mjs, package.json and
+  project/wish-list.md (widened on the owner's "Allow both now (Recommended)",
+  29 Dec 2026).
+- [x] Its held lines in the plan's §16 are passed or weighed, each named in the pull request.
+  Passed: DEF-58, DEF-99.1, REL-725.2 (criterion 2) and the port hazard, §15's
+  rule 2 (the closing entry says where version 3's assertions went). Weighed:
+  INTAKE.17, no golden draws a path-only export; `exportJob.test.ts` "5.
+  INTAKE.17" keeps every place at three sizes with Show image off. Limit: rule
+  2's search read version 3's tests by their names and checks, not every helper.
 - [ ] Its pull request has a `## What to try` section for the owner; whatever screen or control it adds is covered in `tests/a11y/project.mjs` and `project/a11y/coverage.json`, shared files where it may add its own entries beyond its own paths; and its merge, which publishes, leaves the published page working (PLAN-7).
 - [ ] The item's gate is green in CI, Codex (gpt-6.3-astra) has reviewed it
   read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
@@ -30,7 +63,7 @@ The owner chose "The core works end to end (Recommended)" as what makes v4 relea
 - [x] Stage 2: a frozen scene into frames, nothing on the page
 - [x] Stage 3: Export video on the page
 - [x] Stage 4: aspect presets and what to include; the preview turns white behind the route, as in the video, with Show image off and for a project with no picture
-- [ ] Stage 6: the close: one scripted run to export, held lines, records
+- [x] Stage 6: the close: one scripted run to export, held lines, records
 
 Stage 5 was struck by the owner on 24 December 2026; CORE-07 built Save project.
 
@@ -38,10 +71,9 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-24
+Updated: 2026-12-30
 
-Next step: stage 6, the close: one scripted run to export, held lines, records.
-Stage 5 is struck.
+Next step: None.
 
 Open question: None.
 
@@ -554,3 +586,12 @@ drawn and encoded at 1920 by 1080.
   decision "How pull requests 312 and 313 reached main"). The right form:
   "Checked: none — skipped — Record-only: one line of the item's file reworded;
   the owner ordered the merge".
+- 2026-12-30 — Stage 6, the close (the decision "Stage 6: the video export
+  closes"). Criteria 7 and 8 are ticked after the landing (wish CORE-08.35). The
+  owner's instructions still in force, verbatim: "The core works end to end
+  (Recommended)" (Q13); "once it's releasable" (Q7); of criterion 5's paths and
+  Label's line, by card, 29 December 2026, "Allow both now (Recommended)"; of
+  stage 5, Save project, 24 December 2026, "Strike it (Recommended)"; of
+  CORE-08.A30, the same day, "Hide everywhere (Recommended)"; of the sharing
+  words, 23 December 2026, "Yes, use these words (Recommended)"; of CORE-20.A6,
+  21 December 2026, "Accept, keep the wish (Recommended)".

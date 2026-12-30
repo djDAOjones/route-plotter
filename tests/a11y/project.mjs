@@ -1808,10 +1808,12 @@ const flow = (tokens, indent) => {
 const afterStop = (label, whose, asRoute = [words(AS_ROUTE)]) => (whose === 'as route' ? asRoute
   : whose === 'own' || whose === 'mixed' ? [lines(`- button "Reset to route (${label})"`)] : []);
 // A choice: its label, its select (Carbon's disabled "Mixed" item first and picked while the stops differ), then
-// afterStop. `whose` is 'route' for the route's own value (the no-stop view), else as stopSetting's whose().
-const stopChoice = (label, all, value, whose) => [words(label), lines(`- combobox "${label}":`,
+// afterStop. `whose` is 'route' for the route's own value (the no-stop view), else as stopSetting's whose(); `asRoute`
+// as afterStop's.
+const stopChoice = (label, all, value, whose, asRoute = undefined) => [words(label), lines(`- combobox "${label}":`,
   ...(whose === 'mixed' ? ['  - option "Mixed" [disabled] [selected]'] : []),
-  ...all.map((n) => `  - option "${n}"${n === value && whose !== 'mixed' ? ' [selected]' : ''}`)), ...afterStop(label, whose)];
+  ...all.map((n) => `  - option "${n}"${n === value && whose !== 'mixed' ? ' [selected]' : ''}`)),
+  ...afterStop(label, whose, asRoute)];
 // Marker colour: the swatches ("Line’s colour" first with no stop chosen), then the value line: "Mixed" while the stops
 // differ, "As route: <name> <HEX>" while they show the route's (that line alone, WALK-291 W-4), else the colour's own
 // words; Reset to route under it while they hold their own or a mix.
@@ -1834,17 +1836,20 @@ const stopTree = (heading = null, tokens = []) => (heading === null ? ['- group 
   '- group "Stop settings":', `  - region "${heading}":`, `    - heading "${heading}" [level=3]`, ...flow(tokens, '    ')]);
 // The views the states show. A stop of the journeys' project (the golden's: a new route's values, the stops holding
 // none of their own) shows the route's values "As route": Dot, Vermillion, Fade in; its pause 1.5 s.
-const everyStopTokens = (more = null) => [lines(`- paragraph: ${CHOOSE_A_STOP}`),
+// CORE-08.27: `off`, the words Label's help adds while the video's switch "Text labels" is off; none while it is on.
+const LABELS_OFF = 'Text labels is off under Video export, so no label shows.';
+const everyStopTokens = (more = null, off = []) => [lines(`- paragraph: ${CHOOSE_A_STOP}`),
   stopChoice('Marker', MARKER_STYLES, 'Dot', 'route'), stopColour('Vermillion', 'route'),
-  stopChoice('Label', LABEL_SHOWS, 'Fade in', 'route'), stopMore(more)];
+  stopChoice('Label', LABEL_SHOWS, 'Fade in', 'route'), ...off, stopMore(more)];
 // CORE-13.8 (D308): with one stop chosen, a switch for each way out of it, "Line to …", on while its lines show, after
 // the pause (src/features/line/editor/LineStopSection.tsx); the golden's Stop 1 has one, to Stop 2, Stop 2 none.
 const LINE_SHOWN_HELP = 'Off hides this stretch of line and the lead along it. The lead keeps its timing.';
 const lineSwitch = (name, on = true) => [lines(`- switch "${name}"${on ? ' [checked]' : ''}`), words(name),
   lines(`- paragraph: ${LINE_SHOWN_HELP}`)];
-// Each way a name, on; or [name, on].
-const newStopTokens = (more = null, ways = []) => [stopChoice('Marker', MARKER_STYLES, 'Dot', 'as route'),
-  stopColour('Vermillion', 'as route'), stopChoice('Label', LABEL_SHOWS, 'Fade in', 'as route'),
+// Each way a name, on; or [name, on]. `labelSays`: the words after Label, "As route" unless given.
+const newStopTokens = (more = null, ways = [], labelSays = undefined) => [
+  stopChoice('Marker', MARKER_STYLES, 'Dot', 'as route'),
+  stopColour('Vermillion', 'as route'), stopChoice('Label', LABEL_SHOWS, 'Fade in', 'as route', labelSays),
   stopField(PAUSE_LABEL, '1.5', 'own', false), ...ways.map((way) => lineSwitch(...[way].flat())), stopMore(more)];
 // Codex round 1 of CORE-19 (1.4.10, reflow): Stop 2 of the journeys' project named at length, so Stop 1's switch reads
 // "Line to Stop 2, Geography field trip meeting point", too long for the panel's line at 320 CSS px. Not Codex's own
@@ -2190,6 +2195,64 @@ const labelResetKept = async (page) => {
   if (wrong.length) throw new Error(wrong.join('; '));
   return true;
 };
+// Label's description as a screen reader is given it: the words its aria-describedby names, in turn.
+const labelSaid = (page) => page.locator('#stop-label-appearance').evaluate((e) =>
+  (e.getAttribute('aria-describedby') ?? '').split(/\s+/)
+    .map((id) => document.getElementById(id)?.textContent ?? '').join(' ').trim());
+// CORE-08.27: Label while the video's switch "Text labels" is off, over a stop at the route's value (`chosen`) or with
+// none chosen. Its description is the off line, after "As route" only over that stop; Label is not disabled; set to On
+// by its letter ("o" is Off, then On) it stays On while the switch goes on, the line gone, and off again, the line
+// back, the stop not chosen again (the case the wish was written for). It leaves the state as it found it: Label at
+// Fade in, by Reset to route over the stop, and the switch off. Throws naming each shortfall.
+const labelsOffKept = async (page, chosen) => {
+  const wrong = [], label = page.locator('#stop-label-appearance'), shows = page.locator('#export-text-labels');
+  const atFirst = chosen ? `${AS_ROUTE}. ${LABELS_OFF}` : LABELS_OFF;
+  const is = async (when, value, says, on) => {
+    const said = await labelSaid(page);
+    if (said !== says) wrong.push(`${when}, Label is described by "${said}", not "${says}"`);
+    if (await label.inputValue() !== value) wrong.push(`${when}, Label is ${await label.inputValue()}, not ${value}`);
+    if (await label.isDisabled()) wrong.push(`${when}, Label is disabled`);
+    if (await shows.getAttribute('aria-checked') !== String(on))
+      wrong.push(`${when}, "Text labels" is not ${on ? 'on' : 'off'}`);
+  };
+  const turn = async () => { await shows.focus(); await page.keyboard.press('Space'); await twoFrames(page); };
+  await is('at first', 'fade in', atFirst, false);
+  await label.focus();
+  for (let i = 0; i < 2 && await label.inputValue() !== 'on'; i++) {
+    await page.keyboard.press('o'); await twoFrames(page);
+  }
+  await is('with On picked', 'on', LABELS_OFF, false);
+  await turn();
+  await is('with the switch on', 'on', '', true);
+  await turn();
+  await is('with the switch off again', 'on', LABELS_OFF, false);
+  if (chosen) {
+    await page.locator('#stop-label-appearance-reset').focus(); await page.keyboard.press('Enter');
+    const focus = await stopFocusComes(page, 'stop-label-appearance');
+    if (focus !== 'stop-label-appearance') wrong.push(`after Label's Reset focus was on ${focus}, not Label`);
+  } else await label.selectOption('fade in');
+  await twoFrames(page);
+  await is('put back', 'fade in', atFirst, false);
+  if (!(await quiet(page))) wrong.push('the status region did not come back to empty');
+  if (wrong.length) throw new Error(wrong.join('; '));
+  return true;
+};
+// The two states' one interaction: "Text labels" on again by Space, after which the panel's nodes are `tokens`. The
+// switch stands outside the panel and the snapshot holds no plain words, so both are read here: it throws unless the
+// switch is on and Label no longer says that no label shows.
+const labelsOnAgain = (heading, tokens) => ({
+  name: 'turn "Text labels" on again by Space',
+  run: async ({ page }) => {
+    const wrong = [], shows = page.locator('#export-text-labels');
+    await shows.focus(); await page.keyboard.press('Space'); await twoFrames(page);
+    const checked = await shows.getAttribute('aria-checked'), said = await labelSaid(page);
+    if (checked !== 'true') wrong.push(`after Space "Text labels" says aria-checked ${checked}, not true`);
+    if (said.includes(LABELS_OFF))
+      wrong.push(`after Space Label is still described by "${said}", not without "${LABELS_OFF}"`);
+    if (wrong.length) throw new Error(wrong.join('; '));
+  },
+  snapshot: stopStated(stopTree(heading, tokens)).join('\n'),
+});
 // Label's part of More by its keys, More opened by Enter in the setup, on Stop 2 of a new route: Space on More's button
 // closes it and Enter opens it again, focus kept there; Tab from it meets Marker size and then Label's seven in
 // reading order, each described by "As route" (a colour's "As route: Near black #1A1A1A"); Label size's faint value at
@@ -4764,7 +4827,7 @@ const downloadBytes = async (download) => process.getBuiltinModule('node:fs').re
 // the first video's pixel at the frame's centre. With `last`, a place across and down as parts of the frame: each one's
 // pixel there in its last frame, or null where that frame did not come. Each frame is waited for until the browser has
 // said it is the one showing (frameAt); `late` says, in words, where one never came, and what is drawn then fails.
-const VIDEOS_READ = async ([all, mime, { compare = false, last = null, fps = 25 }]) => {
+const VIDEOS_READ = async ([all, mime, { compare = false, last = null, places = null, fps = 25 }]) => {
   const load = (b64) => new Promise((resolve) => {
     const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
     const v = document.createElement('video');
@@ -4797,14 +4860,27 @@ const VIDEOS_READ = async ([all, mime, { compare = false, last = null, fps = 25 
     return `the frame at ${t.toFixed(3)} s never came, and ${showing} was showing`;
   };
   const lengthOf = async (v) => { if (Number.isFinite(v.duration)) return v.duration; await seek(v, 1e7); const d = v.duration; await seek(v, 0); return d; };
-  const pixelOf = (v, x = 0, y = 0) => {
+  const drawn = (v) => {
     const g = new OffscreenCanvas(v.videoWidth, v.videoHeight).getContext('2d', { willReadFrequently: true });
     g.drawImage(v, 0, 0);
-    return [...g.getImageData(x, y, 1, 1).data];
+    return g;
   };
+  const pixelOf = (v, x = 0, y = 0) => [...drawn(v).getImageData(x, y, 1, 1).data];
   const lastOf = async (v, duration) => {
     if (await frameAt(v, Math.max(0, duration - 0.5 / fps))) return null; // what is showing is still an earlier frame
     return pixelOf(v, Math.floor(last[0] * v.videoWidth), Math.floor(last[1] * v.videoHeight));
+  };
+  // CORE-08 stage 6: with `places`, { at, spots }, each spot a share across and down: the nine pixels about each one
+  // (row by row, so the fifth is the spot itself) in the first frame, in the one at `at` seconds (well inside a frame,
+  // as frameAt asks) and in the last; null for a frame that never came.
+  const patchesOf = async (v, t) => {
+    if (await frameAt(v, t)) return places.spots.map(() => null);
+    const g = drawn(v);
+    return places.spots.map(([across, down]) => {
+      const x = Math.floor(across * v.videoWidth), y = Math.floor(down * v.videoHeight);
+      const { data } = g.getImageData(x - 1, y - 1, 3, 3);
+      return Array.from({ length: 9 }, (_, i) => [...data.slice(i * 4, i * 4 + 4)]);
+    });
   };
   const loaded = [];
   for (const b of all) loaded.push(await load(b));
@@ -4823,6 +4899,14 @@ const VIDEOS_READ = async ([all, mime, { compare = false, last = null, fps = 25 
   }
   if (last) {
     for (const [i, { v, ok }] of loaded.entries()) facts[i].last = ok ? await lastOf(v, facts[i].duration) : null;
+  }
+  if (places) {
+    for (const [i, { v, ok }] of loaded.entries()) {
+      if (!ok) continue;
+      const early = await patchesOf(v, 0), mid = await patchesOf(v, places.at);
+      const late = await patchesOf(v, Math.max(0, facts[i].duration - 0.5 / fps));
+      facts[i].places = places.spots.map((_, k) => ({ early: early[k], mid: mid[k], late: late[k] }));
+    }
   }
   const frames = [];
   if (compare && loaded.length === 2 && loaded.every((l) => l.ok)) {
@@ -6677,6 +6761,19 @@ const PROJECT = {
         name: 'Label by its keys: "As route", then Off, its Reset next in the Tab order, Enter on it gives back '
           + 'Fade in, focus handed to Label and "Label reset to route" said',
         run: ({ page }) => labelResetKept(page) }]),
+    // CORE-08.27: Label's help while the video's switch "Text labels" is off, over a stop and with none chosen.
+    stopPanelState('stop-panel-labels-off', 'Stop 2 of a new route while "Text labels" is off: Label says so after '
+      + '"As route"', stopOpened({ keys: [['#export-text-labels', 'Space']] }),
+      stopTree('Stop 2', newStopTokens(null, [], [words(`${AS_ROUTE}. ${LABELS_OFF}`)])), STOP_IDS,
+      labelsOnAgain('Stop 2', newStopTokens()), '#stop-marker-colour .rp-swatch:nth-child(1)', [{
+        name: 'Label says no label shows, after "As route"; set to On it stays On as "Text labels" goes on and off',
+        run: ({ page }) => labelsOffKept(page, true) }]),
+    stopPanelState('stop-panel-no-stop-labels-off', 'no stop chosen while "Text labels" is off: Label says so',
+      stopOpened({ points: [], keys: [['#export-text-labels', 'Space']] }),
+      stopTree(EVERY_STOP, everyStopTokens(null, [words(LABELS_OFF)])), EVERY_STOP_IDS,
+      labelsOnAgain(EVERY_STOP, everyStopTokens()), '#stop-marker-colour .rp-swatch:nth-child(1)', [{
+        name: 'Label says no label shows; set to On it stays On as "Text labels" goes on and off',
+        run: ({ page }) => labelsOffKept(page, false) }]),
     stopPanelState('stop-panel-label-more', 'More stop settings open by Enter: Label\'s seven, each "As route"',
       stopOpened({ keys: [['#stop-more', 'Enter']] }), stopTree('Stop 2', newStopTokens(NEW_STOP_MORE)),
       [...STOP_IDS, ...LABEL_MORE_IDS], {
@@ -9951,6 +10048,307 @@ const PROJECT = {
           }
         }
         record('3.3.6', !wrong.length, wrong.length ? wrong.join('; ') : `the route saved (${first.name}) and that file opened asked nothing ("${OPENED}" said, the routes ${JSON.stringify(drawnRows)} as drawn, a second save writing the same project.json); after one edit Open asked "Replace your route?" again, naming Save project, and Escape kept the edited route`);
+      },
+    },
+    {
+      // CORE-08 stage 6, criterion 3: "A scripted run draws a route, plays it, saves and reopens it and exports it".
+      // The journeys around it each hold one of these steps from a scene made for them; this one holds that they join:
+      // what is drawn is what is saved, what is saved is all that a page loaded again needs, and what is then exported
+      // is that route. By pointer, but for two things: the size is typed, and WebM is chosen by the keyboard, since a
+      // select's list is the browser's own. Where the stops must be in the video comes from the saved x and y, and
+      // those are first held to the two taps, so a route saved wrongly cannot supply its own expected answer. Both
+      // stops are read in the first frame and in the last: a video frozen on its last frame has the second stop's
+      // marker early, and another route of the same length from the same first stop leaves that place white late. One
+      // frame near the middle of the walk is read too, where the line is a quarter of the way along and not yet three
+      // quarters: a video of its first frame and then only its last fails there, and so does one with no line. What it
+      // does not show: an MP4 (the run's Chromium has no H.264 encoder), and the browser's own Save window
+      // (NO_SAVE_WINDOW makes each save a download). The messages are held to come, in turn, and not to be the only
+      // ones: the tab's own saved session may be offered after the reload, and a fast export takes its progress back.
+      name: 'draw-play-save-reopen-export',
+      method: 'j-forms',
+      rows: ['4.1.3'],
+      run: async ({ page, open, record }) => {
+        await open('shell');
+        await catchChoosers(page);
+        const wrong = [], { width, height } = EXPORT_SIZE;
+        const rows = async () => ((await page.locator(ROUTE_LIST).count()) ? (await routeRows(page)) : [])
+          .map((r) => r.replace(' [selected]', ''));
+        const sizeRead = async () => [
+          (await fieldReads(page, 'export-width'))?.value,
+          (await fieldReads(page, 'export-height'))?.value,
+        ].join(' by ');
+        const inTurn = (texts, want) => {
+          let from = 0;
+          return want.every((w) => { const at = texts.indexOf(w, from); from = at + 1; return at >= 0; });
+        };
+        const asked = `${width} by ${height}`;
+        const end = () => record('4.1.3', false, wrong.join('; '));
+        // 4.1.3's row asks that a message leave focus where it was. Save leaves it where the press put it. An export
+        // takes it to "Cancel" and gives it back as it ends, perhaps before the driver can ask, so only its return is
+        // read. Not so for Open, where the browser's file chooser stands between.
+        const focusHeldOn = (when, at, button) => {
+          if (at !== button.slice(1)) wrong.push(`${when} focus was on ${at}, not on ${button.slice(1)}`);
+        };
+
+        // Drawn. Each size is entered before the first tap: a tap that entered one would move the preview under itself.
+        let heard = await hear(page);
+        for (const [id, value] of [['export-width', width], ['export-height', height]]) {
+          await page.locator(`#${id}`).click();
+          await typeOver(page, id, String(value));
+          await page.keyboard.press('Enter');
+        }
+        if ((await sizeRead()) !== asked) {
+          wrong.push(`Width and Height read ${await sizeRead()}, not the ${asked} typed`);
+        }
+        if (!(await sizeSettled(page))) wrong.push('the preview did not take the size typed');
+        for (const tap of TAPS) {
+          await tapPreview(page, tap);
+          await twoFrames(page);
+        }
+        const drawnRows = await rows();
+        const box = await page.locator(PREVIEW).boundingBox();
+        if (!(await heardAt(heard, POINT_ADDED))) wrong.push(`two taps on the preview never said "${POINT_ADDED}"`);
+        await quiet(page);
+
+        // Played. The page keeps the account, from before the press: on a slow machine the whole play, under 5 s, can
+        // be over by the time the driver asks. Only a new value or new words are noted, so where the timeline stood
+        // before the press is never taken for a step of the play.
+        await page.evaluate(([t, p]) => {
+          const timeline = document.querySelector(t);
+          const value = () => Number(timeline.getAttribute('aria-valuenow') ?? timeline.value);
+          const words = () => timeline.getAttribute('aria-valuetext');
+          let last = value(), said = words();
+          window.__positions = [];
+          new MutationObserver(() => {
+            if (value() === last && words() === said) return;
+            last = value();
+            said = words();
+            window.__positions.push([last, document.querySelector(p)?.textContent?.trim(), said]);
+          }).observe(timeline, { attributes: true, attributeFilter: ['value', 'aria-valuetext'] });
+        }, [TIMELINE, PLAY]);
+        await page.locator(PLAY).click();
+        if (!(await heardAt(heard, PLAYING))) wrong.push(`Play never said "${PLAYING}"`);
+        if (!(await heardAt(heard, COMPLETE, 15000))) wrong.push(`the play never came to "${COMPLETE}"`);
+        const positions = await page.evaluate(() => window.__positions);
+        const told = positions.map(([now, word]) => `${now} with "${word}"`);
+        if (told.length > 8) told.splice(4, told.length - 8, '…');
+        if (!positions.some(([now, word]) => now > 0 && now < 1000 && word === 'Pause')) {
+          wrong.push('after Play the position did not go on: the timeline and the play button read '
+            + `${told.join(', ') || 'nothing new'}, never a value between 0 and 1000 with "Pause"`);
+        }
+        const back = positions.findIndex(([now], i) => i > 0 && now < positions[i - 1][0]);
+        if (back > 0) {
+          wrong.push(`after Play the position did not go on: it went back from ${positions[back - 1][0]} to `
+            + `${positions[back][0]}, not only forward (${told.join(', ')})`);
+        }
+        // The words apart from the value: they are what is spoken, and could stand still while the value goes on. They
+        // must go on below 1000: the value is rounded, so it reads 1000 a moment before the play ends.
+        const spoken = positions.filter(([, word, words], i) => i === 0 || words !== positions[i - 1][2]
+          || word !== positions[i - 1][1]).map(([now, word, words]) => ({ now, word, words, at: secondsIn(words) }));
+        const during = spoken.filter(({ now, word }) => now < 1000 && word === 'Pause');
+        if (!during.some(({ at }) => at > during[0].at)
+          || spoken.some(({ at }, i) => Number.isNaN(at) || (i > 0 && at < spoken[i - 1].at))) {
+          const noted = spoken.map(({ now, word, words }) => `"${words}" at ${now} with "${word}"`);
+          if (noted.length > 12) noted.splice(6, noted.length - 12, '…');
+          wrong.push('after Play the time the timeline says did not go on: its words were '
+            + `${noted.join(', ') || 'nothing new'}, not seconds that go forward with "Pause" below 1000 and `
+            + 'never back');
+        }
+        const playedTo = await atNow(page);
+        if (playedTo.now !== 1000) {
+          wrong.push(`when the play had ended the timeline stood at ${playedTo.now} of 1000 (${playedTo.text}), not `
+            + `its end`);
+        }
+
+        // Saved: what the file holds is held to the taps, in the square scene a project with no picture has.
+        const saves = countDownloads(page);
+        let pressed;
+        const saved = await saveDownload(page, () => {
+          pressed = page.locator(SAVE).click().then(() => stopFocus(page));
+          return pressed;
+        });
+        focusHeldOn('after the press of "Save project"', await pressed, SAVE);
+        if (!saved.buffer) {
+          wrong.push('a press on "Save project" downloaded no file');
+          return end();
+        }
+        if (!SAVE_NAME.test(saved.name)) wrong.push(`the project was saved as ${saved.name}`);
+        if (!(await heardAt(heard, SAVED))) wrong.push(`the save never said "${SAVED}"`);
+        else {
+          await twoFrames(page);
+          focusHeldOn(`once "${SAVED}" was said`, await stopFocus(page), SAVE);
+        }
+        const before = await heard(), wantBefore = [POINT_ADDED, PLAYING, COMPLETE, SAVED];
+        if (!inTurn(before, wantBefore)) {
+          wrong.push(`before the reload the status region said ${JSON.stringify(before)}, not `
+            + `${JSON.stringify(wantBefore)} in turn`);
+        }
+        const scene = JSON.parse((await savedProjectJson(saved.buffer)) ?? '{}').scene;
+        const route = scene?.routes?.[0], points = route?.points ?? [], sides = scene?.settings?.export;
+        if (scene?.routes?.length !== 1 || points.length !== 2 || route.lines?.length !== 1) {
+          wrong.push(`the saved file holds ${scene?.routes?.length} route(s), the first of ${points.length} `
+            + `point(s) and `
+            + `${route?.lines?.length ?? 'no list of'} line(s), not the one route of two points and one line drawn`);
+          return end();
+        }
+        const kinds = points.map((p) => p.kind), [line] = route.lines, [first, second] = points.map((p) => p.id);
+        if (kinds.some((kind) => kind !== 'stop')) {
+          wrong.push(`the saved points are of kind ${JSON.stringify(kinds)}, not both "stop"`);
+        }
+        if (line.from !== first || line.to !== second || line.direction !== 'one way') {
+          wrong.push(`the saved line runs from ${line.from} to ${line.to}, "${line.direction}", not from the first `
+            + `point, ${first}, to the second, ${second}, "one way"`);
+        }
+        if (route.leadStart !== first) {
+          wrong.push(`the saved route's lead starts at ${route.leadStart}, not at the first point, ${first}`);
+        }
+        if (sides?.width !== width || sides?.height !== height) {
+          wrong.push(`the saved size is ${sides?.width} by ${sides?.height}, not ${asked}`);
+        }
+        const left = (width - height) / 2, slack = 1.5 / box.height; // a tap lands on a whole pixel of the preview
+        TAPS.forEach(([fx, fy], i) => {
+          const x = (fx * width - left) / height, { x: sx, y: sy } = points[i];
+          if (!(Math.abs(sx - x) <= slack && Math.abs(sy - fy) <= slack)) {
+            wrong.push(`stop ${i + 1} was saved at ${sx}, ${sy}, not where it was tapped, ${x.toFixed(4)}, ${fy}`);
+          }
+        });
+
+        // Loaded again, so that nothing drawn is left in memory, and that same file opened.
+        await page.reload();
+        await settled({ page });
+        if ((await sizeRead()) === asked) wrong.push(`the page loaded again still read ${asked}`);
+        if (JSON.stringify(await rows()) === JSON.stringify(drawnRows)) {
+          wrong.push('the page loaded again still held the route');
+        }
+        heard = await hear(page);
+        if (!(await choose(page, { name: saved.name, mimeType: 'application/zip', buffer: saved.buffer }))) {
+          wrong.push('a press on "Open project" opened no file chooser');
+          return end();
+        }
+        if (!(await heardAt(heard, OPENED))) wrong.push(`the file just saved, opened, never said "${OPENED}"`);
+        if (await page.getByRole('dialog', { name: 'Replace your route?' }).count()) {
+          wrong.push('Open on the page loaded again asked "Replace your route?"');
+          return end();
+        }
+        await twoFrames(page);
+        const openedRows = await rows(), openedSize = await sizeRead();
+        if (JSON.stringify(openedRows) !== JSON.stringify(drawnRows)) {
+          wrong.push(`the opened file's routes read ${JSON.stringify(openedRows)}, not ${JSON.stringify(drawnRows)} `
+            + `as drawn`);
+        }
+        if (openedSize !== asked) wrong.push(`the opened file's Width and Height read ${openedSize}, not ${asked}`);
+
+        // Exported.
+        if (!(await pickWebm(page))) wrong.push('WebM could not be chosen');
+        // Counted here, the last moment before the video, which this list would take in too.
+        if (saves.length !== 1) wrong.push(`${saves.length} download(s) from one save of the project, not one`);
+        const downloads = countDownloads(page);
+        await page.locator(EXPORT_VIDEO).click();
+        const got = await downloadArrives(downloads, 20000);
+        if (!got) {
+          wrong.push('"Export video" downloaded no file within 20 s');
+          return end();
+        }
+        const name = got.suggestedFilename(), wantAfter = [OPENED, EXPORT_SAYS.started('WebM'), EXPORT_SAYS.done(name)];
+        if (!EXPORT_NAME.test(name)) wrong.push(`the video was saved as ${name}`);
+        if (!(await heardAt(heard, wantAfter[2]))) {
+          wrong.push(`the export's end was never said: ${JSON.stringify(wantAfter[2])}`);
+        } else {
+          await twoFrames(page);
+          focusHeldOn(`once "${wantAfter[2]}" was said`, await stopFocus(page), EXPORT_VIDEO);
+        }
+        const after = await heard();
+        if (!inTurn(after, wantAfter)) {
+          wrong.push(`after the reload the status region said ${JSON.stringify(after)}, not `
+            + `${JSON.stringify(wantAfter)} in turn`);
+        }
+
+        // Read. Its length is the walk at 0.2 of the scene's width a second, 1.5 s at the last stop and 2 s held at the
+        // end (the defaults in src/core/config/settings.ts), in whole frames of 40 ms, the last part of one counted as
+        // one (src/adapters/video/framePlan.ts). The line is straight, so the places a quarter and three quarters
+        // along it are read from the two stops. 0.66 s is half way into a frame, near the middle of a walk of about
+        // 1.34 s.
+        const at = 0.66, [from, to] = points;
+        const along = (f) => ({ x: from.x + (to.x - from.x) * f, y: from.y + (to.y - from.y) * f });
+        const spots = [from, to, along(0.25), along(0.75)].map(({ x, y }) => [(left + x * height) / width, y]);
+        const { facts: [video] } = await videosRead(page, [await downloadBytes(got)], { places: { at, spots } });
+        const wantMs = Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y) / 0.2 * 1000 + 3500;
+        // Within a thousandth of a frame of a whole one, the last digits of the sum decide which way it is rounded up:
+        // there both counts are right. The 5 ms are for the file's own rounding of its times.
+        const inFrames = wantMs * 25 / 1000;
+        const counts = [...new Set([-0.001, 0.001].map((by) => Math.max(2, Math.ceil(inFrames + by))))];
+        const white = [255, 255, 255], rgba = (p) => `rgba(${p.join(', ')})`;
+        const allWhite = (patch) => patch.every((p) => near(p, white));
+        const darkest = (patch) => rgba(patch.reduce((a, b) => (b[0] + b[1] + b[2] < a[0] + a[1] + a[2] ? b : a)));
+        if (!video.ok) wrong.push(`the video did not load in the page (${video.error || 'no loadeddata within 10 s'})`);
+        else {
+          if (video.width !== width || video.height !== height) {
+            wrong.push(`the video is ${video.width} by ${video.height}, not ${asked}`);
+          }
+          if (!counts.some((count) => Math.abs(video.duration * 1000 - count * 40) <= 5)) {
+            wrong.push(`the video lasts ${(video.duration * 1000).toFixed(0)} ms, not the `
+              + `${counts.map((count) => `${count * 40} ms of ${count} frames`).join(' or the ')} that the saved `
+              + `route's ${wantMs.toFixed(0)} ms make, within 5 ms`);
+          }
+          if (video.late) wrong.push(video.late);
+          else if (!near(video.corner, white)) {
+            wrong.push(`the first frame's corner is ${rgba(video.corner)}, not white`);
+          }
+          const [one, two, quarter, threeQuarters] = video.places;
+          for (const [when, patch] of [['first', one.early], ['last', one.late]]) {
+            if (!patch) wrong.push(`the ${when} frame could not be read at stop 1`);
+            else if (!patch.some((p) => near(p, ORANGE))) {
+              wrong.push(`stop 1 in the ${when} frame is ${rgba(patch[4])}, with no #d55e00 of its marker about it`);
+            }
+          }
+          if (!two.early || !two.late) wrong.push('the first or the last frame could not be read at stop 2');
+          else {
+            if (!allWhite(two.early)) {
+              wrong.push(`stop 2 in the first frame is ${darkest(two.early)} at its darkest, not all white: the `
+                + 'video does not start at the route\'s start');
+            }
+            if (near(two.late[4], white)) {
+              wrong.push(`stop 2 in the last frame is ${rgba(two.late[4])}, still white: the video does not end at the `
+                + 'stop saved');
+            }
+          }
+          if (!quarter.mid || !threeQuarters.mid) wrong.push(`the frame at ${at} s, mid-walk, could not be read`);
+          else {
+            if (allWhite(quarter.mid)) {
+              wrong.push(`a quarter of the way to stop 2 the frame at ${at} s is ${darkest(quarter.mid)} at its `
+                + 'darkest, all white: no line is drawn there by mid-walk');
+            }
+            if (!allWhite(threeQuarters.mid)) {
+              wrong.push(`three quarters of the way to stop 2 the frame at ${at} s is ${darkest(threeQuarters.mid)} `
+                + 'at its darkest, not all white: the line is there before the walk is');
+            }
+          }
+          for (const [where, patch] of [['a quarter', quarter.late], ['three quarters', threeQuarters.late]]) {
+            if (!patch) wrong.push(`the last frame could not be read ${where} of the way to stop 2`);
+            else if (allWhite(patch)) {
+              wrong.push(`${where} of the way to stop 2 the last frame is ${darkest(patch)} at its darkest, all `
+                + 'white: no line is drawn there at the end');
+            }
+          }
+        }
+        if (downloads.length !== 1) wrong.push(`${downloads.length} download(s) from one export, not one`);
+        if (wrong.length) return end();
+        const [one, two, quarter, threeQuarters] = video.places;
+        record('4.1.3', true, `at ${asked}, two taps drew ${JSON.stringify(drawnRows)}; Play went on to its end `
+          + `(${playedTo.text}, `
+          + `${playedTo.now} of 1000); `
+          + `${saved.name} held both stops where they were tapped; the page loaded again opened it with no `
+          + `question, the `
+          + `same rows and size; ${name} loaded in a <video>: ${video.width} by ${video.height}, `
+          + `${video.duration.toFixed(3)} s `
+          + `(the saved route's ${(wantMs / 1000).toFixed(3)} s), its corner ${rgba(video.corner)}, stop 1 `
+          + `${rgba(one.early[4])} in the first frame and ${rgba(one.late[4])} in the last, stop 2 `
+          + `${rgba(two.early[4])} `
+          + `and then ${rgba(two.late[4])}; at ${at} s the line, at its darkest, ${darkest(quarter.mid)} a quarter `
+          + `of the way `
+          + `and ${darkest(threeQuarters.mid)} three quarters, there ${darkest(threeQuarters.late)} in the last frame; `
+          + 'the status region said, in turn, '
+          + [...wantBefore, ...wantAfter].map((w) => JSON.stringify(w)).join(', '));
       },
     },
     {

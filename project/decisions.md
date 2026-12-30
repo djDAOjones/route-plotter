@@ -25,6 +25,104 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-30 — CORE-08 — Stage 6: the video export closes
+**Decision:** Video export is done: one browser test goes from drawing a route
+to an exported video read back, and Label says when the video's labels are off;
+the item leaves the backlog with criteria 7 and 8 open, as CORE-07 did, because
+CI and the landing's check run on its pull request, after this commit, and the
+published page can be seen only after the merge.
+**Rationale:** What was built. The journey `draw-play-save-reopen-export` draws
+two stops, plays them, saves, loads the page again, opens that file and exports
+a WebM, then reads it. It makes no MP4, as the run's Chromium has no H.264
+encoder, and does not walk the browser's own Save window; what else it does not
+hold is CORE-08.40 to .43. In Node, a project saved and opened again exports the
+same frames. While "Text labels" is off, Label's help in the stop panel says
+"Text labels is off under Video export, so no label shows." (CORE-08.27, a case
+the project's own reading found.) Digest rules applied: nielsen 1, visibility of
+system status; house conventions, Testing and persistence. Two criteria of WCAG
+2.2 itself, on which the project's digests hold no line, stand behind the new
+checks: 4.1.2, name, role, value (Label's value, and that it is enabled), and
+4.1.3, status messages (the scripted run). That Label's help reaches its
+description is `UI-STANDARDS.md`'s own rule, under Help and contextual guidance.
+
+Criterion 5's list of paths. It left out files the item had changed, and Label's
+line needed one more. The owner answered by card on 29 December 2026: "Allow
+both now (Recommended)". The card named its cost: "a small job, and a one-off
+exception to your policy on who prepares your questions"; the exception was for
+that question alone. The list now names every path, those he accepted as
+CORE-08.A34 among them. Of the entry superseded, only its list of paths changes.
+Among those files, 8e7536af mended what is heard of the saved sessions and of a
+stop's refused rename, on his "After the work in hand (Recommended)", and the
+look of the chosen row in the lists, on his order.
+
+The five held lines. Passed: DEF-58, DEF-99.1 (in Node only) and REL-725.2 (two
+exports compared), by `exportJob.test.ts` "1." to "3.", and the port hazard, the
+plan's §15, rule 2, by the next paragraph. Weighed: INTAKE.17, no golden draws a
+path-only export; `exportJob.test.ts` "5. INTAKE.17" keeps every place at three
+sizes with Show image off.
+
+Where version 3's export tests went (the plan's §15, rules 1 and 2). The item's
+Notes of 17, 18 and 24 December account for most of the five files the plan
+names. Of the rest, read at this close: `noRouteExport`'s refusals (:85, :117)
+are held by `exporterLogic.test.ts` "1." and the journey
+`export-refused-nothing-to-play`, but the button stays on where version 3 turned
+its items off (CORE-08.A11, A16). Its HTML tests (:194, :215) are left to
+CORE-10 and the crowd's items; its anchored waypoint (:248) is not ported, as
+version 4 anchors nothing. Its crowd with no route is CORE-08.36. Of
+`videoExportConcurrency`: Escape (:693) is held by `export-cancel`; the next
+export after a cancel or a refusal (:619, :713) by `exporterLogic.test.ts` "11."
+and "12."; the hidden background (:745) by `exportJob.test.ts` "5.". Two are
+held in part, by `exporterLogic.test.ts`: after a refused request (:656) the
+running export goes on with its state unchanged ("2."), but no picture is
+compared; and a listener that throws (:590) stops no other and its own export
+ends ("10."), but no next export is asked for. Pause and resume (:1197 to :1235)
+are MediaRecorder's, not ported (A21). Its repairs of the display and the
+transport (:676, :970, :1069 to :1145, :1275) are not ported: by reading, a
+video is drawn on a canvas of its own and changes neither. No test was found
+here of a second export after a failed encoder (:1146), of the next export after
+a clean-up that throws (:676, :1069), nor of a request made as an export ends
+(:1033). These gaps are CORE-08.38. The five files were searched by their tests'
+names and checks, not every helper: no pin of an open defect was found, so none
+was turned round.
+
+Codex (gpt-6.3-astra, max) read the stage twice and this record once, and found
+nothing that would stop a landing in any; what was not mended in the stage is
+CORE-08.39 to .44. This record was corrected after that reading.
+
+Departures in how the stage was made; none changed a test's strength or the app.
+(1) The scripted run's first writer measured once for two parts, stood at
+173,160 tokens, over the 164,000 and 170,000 set for it, and made four look-ups
+past its reading list; its draft was judged and mended by a second. (2) The
+second stopped at 165,455; a third committed the tree unchanged (c8e307bd) and
+read the close-out boot check only after its commit, as its brief named the
+wrong section. (3) The Label line's first writer also measured once for two
+parts and stood at 167,513; a second judged and committed its work (fe26c2c5).
+(4) That second went to 173,518 with a draft of the page states, which a third
+judged and committed (56a6c927). (5) fe26c2c5's message credits the owner with a
+case that is the wish's own; 56a6c927 corrects it. (6) 597ac359, fe26c2c5 and
+56a6c927 name no harness and no effort in `Verify:`. (7) The run's stricter
+checks took three writers: the first's sheet named a wrong attribute, put right
+before its commit (9b43d2e0); the second put in two points with one script,
+missed the measurement between them (155,752, then 159,729) and handed over; the
+third judged and committed that draft (fb96a0cf). (8) The close took six
+chats. The first stood at 140,777 after its reading, over its 140,000, and went
+on with half the work; told a wrong, higher limit, and corrected too late, it
+wrote the coverage file between 158,962 and 161,244, and stood at 162,837 before
+its status, past its brief's 157,000 and 160,000. The second judged that step
+again and reworded it; it too passed 140,000 after its reading (145,198),
+stopped, and went on when the orchestrator set one line for every writer,
+nothing new at 164,000 and a hand-over at 170,000. A third corrected and staged
+the close. None of the three had read the UI standards and digests, which the
+rules ask for first; so a fourth, which had, wrote both accessibility additions
+afresh from the committed file (Codex, batch 53); a fifth, which had too, put
+them in and staged the close, corrected it on Codex's reading of the
+orchestrator's decisions (batch 54), and passed 164,000 unmeasured, at 165,962;
+a sixth, which had read the same, mended it, staged and committed it.
+**Supersedes:** 2026-12-17 — CORE-08 — Stage 1, the frame plan and the encoder,
+is built ahead of CORE-12's close, on the owner's "Start both (Recommended)";
+criterion 5's paths widened by name
+**Deferred:** CORE-08
+
 ## 2026-12-29 — CORE-07 — Stage 7: the outline closes
 **Decision:** The scene outline is done: one browser test goes by keyboard alone
 from the page as it opens to an exported file read back, and the item leaves the
@@ -2501,52 +2599,3 @@ Standards: WCAG 2.2 (2.3.2, three flashes: one effect meets it at normal speed
 only, as before); record-only; house conventions, 80 characters.
 **Supersedes:** none
 **Deferred:** FEAT-10
-
-## 2026-12-28 — PLAN-10 — One shared limit on flashing joins Phase 8 as CORE-24
-**Decision:** The shared limit on flashing over areas, effects and reveals
-becomes the item CORE-24, first in Phase 8's queue and opening at Scoping,
-because FEAT-08's stage 2 waits for it by the owner's answer and no item held
-it; by the orchestrator, owner review pending.
-**Rationale:** Phase 8, since what it limits are that phase's features and what
-waits for it is that phase's stage. The findings it answers, each on record:
-- FEAT-02.2 — promoted to CORE-24 — nothing holds several areas to three flashes
-  a second (WCAG 2.3.2): five in the first second at normal speed, nine at 2×.
-- FEAT-03.6 — promoted to CORE-24 — nothing holds a reveal to it: four in a
-  second, seven at 2×.
-- FEAT-10.2 — promoted to CORE-24 — nothing bounds effects over one another.
-Their deadline moves with them: built before an area, an effect or a reveal can
-reach a viewer by any route.
-- The direction: a schedule prepared when the scene is built, not a guard that
-  compares the frames shown. The guard would keep state against the brief's
-  mandate, count a moving camera as flashing, and could only hold or skip.
-- How it was made, as the model policy's Scoping row asks. Two drafts written
-  unread of each other: the orchestrator's (Claude Fable 5.2) and Codex's, whose
-  foot says "GPT-6-based Codex", its effort "not exposed to me". The differences
-  were settled in writing. Codex reviewed that in two rounds, each foot saying
-  gpt-6-astra at max: 3 agree, 4 change, 1 disagree; then 5, 3 and 0. Every
-  change was taken. The files are in the lane folder, `*flash-limit*` and
-  `CODEX-DECISION-plan-flash-r1.md` and `-r2.md`; the item carries what a
-  builder needs of them.
-- The limit of the proof: counting events stands in for flashing. No validated
-  flash analyser is used, and WCAG 2.3.2 stays unverified beyond the evidence.
-- What stands: the author's preview moving under reduced motion (2.3.3), and a
-  shared page's viewer who asks for less motion being spared (FEAT-08, 26 Dec).
-- Deferred: the ripple's own repair, which needs nothing shared, to FEAT-10's
-  stage 1b, built first; the note to the author, CORE-24.1; the brief's
-  sentence, CORE-24.2.
-- The authority to plan and execute is the owner's instruction of 24 Dec, quoted
-  in "Phase 8, features as modules, opens beside Phase 7"
-  (`project/decisions-2026-12.md`).
-- This slice's brief was hand-written, and Codex read it first
-  (`CODEX-DECISION-decisions-b17-r1.md` in the lane folder, gpt-6.3-astra at
-  max): D1, "CHANGE", its corrections put into the brief.
-Undo: take the item out and file the three wishes again. Of the entry superseded
-only the list of items changes, by CORE-24 added; MODEL-01 has shipped since.
-Standards: WCAG 2.2 (2.3.2, three flashes: not met where several overlap, and
-not claimed); record-only; house conventions, 80 characters.
-**Supersedes:** 2026-12-27 — PLAN-10 — The second model's name joins Phase 8 as
-MODEL-01
-**Items:** CORE-24, FEAT-08, LAND-01, MODEL-01, CORE-11, FEAT-04, FEAT-09,
-FEAT-10, FEAT-03, FEAT-06, FEAT-02, STACK-10, FEAT-01, CORE-22, CORE-23,
-FEAT-05, FEAT-07
-**Deferred:** CORE-24, FEAT-10

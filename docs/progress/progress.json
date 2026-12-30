@@ -1,14 +1,14 @@
 {
- "asOf": "2026-12-29T20:47:10Z",
- "commit": "b8996272",
+ "asOf": "2026-12-29T23:33:28Z",
+ "commit": "6b08aeb1",
  "summary": {
   "v4Items": 64,
-  "v4Done": 40,
-  "v4InProgress": 11,
+  "v4Done": 41,
+  "v4InProgress": 10,
   "v4SignOff": 3,
   "v4ToDo": 10,
-  "shipped": 112,
-  "open": 28
+  "shipped": 113,
+  "open": 27
  },
  "phases": [
   {
@@ -1468,33 +1468,33 @@
     {
      "id": "CORE-07",
      "name": "The scene outline",
-     "status": "In progress",
-     "done": null,
-     "since": "2026-11-18",
+     "status": "Done",
+     "done": "2026-12-29",
+     "since": null,
      "criteria": {
-      "met": 0,
+      "met": 7,
       "total": 7,
       "shown": [
        {
         "text": "The outline lists the scene, its routes, each route's stops and, later, each added feature; its keys port v3's stable encoding.",
-        "met": false
+        "met": true
        },
        {
         "text": "Every core action (add a route, add and move a stop, set a label, marker or pause, play, save, export) can be done from the outline by keyboard alone, tested in Playwright.",
-        "met": false
+        "met": true
        },
        {
         "text": "It is mounted in the shell's outline slot.",
-        "met": false
+        "met": true
        }
       ],
       "process": {
-       "met": 0,
+       "met": 4,
        "total": 4
       }
      },
      "stages": {
-      "built": 6,
+      "built": 7,
       "total": 7,
       "list": [
        {
@@ -1523,7 +1523,7 @@
        },
        {
         "text": "Stage 7: the close: one keyboard journey to export, evidence, records",
-        "built": false
+        "built": true
        }
       ]
      }
@@ -1781,7 +1781,7 @@
         "met": false
        },
        {
-        "text": "Reveals, with places on the screen: the recorded case (a lead going by turns between two places 0.15 widths apart, 14 stops, no pauses, 1 width a second, a hard spotlight of the usual size, 60 frames a second on 1920 by 1080, counting each time it uncovers one of the two and leaves it: four in a second, seven at 2×) gives at most three; one pass of the lead draws as before; the camera's transform is in the count.",
+        "text": "Reveals, with places on the screen: the recorded case (a lead going by turns between two places 0.15 widths apart, 14 stops, no pauses, 1 width a second, a hard spotlight of the usual size, 60 frames a second on 1920 by 1080, counting completed uncoverings, each time it uncovers a place and leaves it, in the first second: four at the place it starts from, seven at 2×; three and six at the other; seven and thirteen together) gives at most three; one pass of the lead draws as before; the camera's transform is in the count.",
         "met": false
        },
        {
@@ -3217,6 +3217,11 @@
    "date": "2026-12-28",
    "open": 28,
    "shipped": 112
+  },
+  {
+   "date": "2026-12-29",
+   "open": 27,
+   "shipped": 113
   }
  ]
 }

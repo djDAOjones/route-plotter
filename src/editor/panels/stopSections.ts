@@ -69,9 +69,11 @@ export interface StopFitted {
   /**
    * One setting for each of the eight label fields (stage 5b): with no stop chosen the route's own, over stops theirs;
    * `firsts`, over stops only, where each slider rests while the stops differ (CORE-12.A69): the first stop's value.
+   * `textLabels`, in both views, is the video's switch "Text labels", read only: off, no label shows (CORE-08.27).
    */
   readonly labels: { readonly [K in keyof Labels]: StopOrRoute<Labels[K]> } & {
     readonly firsts: LabelFirsts | null;
+    readonly textLabels: Watched<boolean>;
   };
   /** The stops' pause in seconds; none with no stop chosen (a pause has no route value: design fact 1). */
   readonly pause: PauseSetting | null;
@@ -130,6 +132,14 @@ function picturesOf(store: Store): Watched<readonly string[]> {
       }
       return ids;
     },
+    subscribe: (listener) => store.subscribe(listener),
+  };
+}
+
+/** Whether the project's labels show at all: the switch "Text labels" under Video export, read live, never set here. */
+function textLabelsOf(store: Store): Watched<boolean> {
+  return {
+    read: () => store.getState().project.scene.settings.export.textLabels,
     subscribe: (listener) => store.subscribe(listener),
   };
 }
@@ -232,6 +242,7 @@ function routeView(store: Store, routeId: string): StopFitted {
       backgroundColour: fit('labels', 'backgroundColour'),
       backgroundOpacity: fit('labels', 'backgroundOpacity'),
       firsts: null,
+      textLabels: textLabelsOf(store),
     },
     pause: null,
     lines: null,
@@ -286,6 +297,7 @@ function stopsView(store: Store, routeId: string, stops: readonly string[]): Sto
           (route, point) => point.labelBackgroundOpacity ?? AS_ROUTE_OF.labelBackgroundOpacity(route),
         ),
       },
+      textLabels: route.labels.textLabels,
     },
     pause: opened(store, pauseSecondsSetting(store, routeId, stops)),
     lines: stops.length === 1 && stops[0] !== undefined ? linesOf(store, routeId, stops[0]) : null,
