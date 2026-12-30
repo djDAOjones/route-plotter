@@ -11,8 +11,10 @@ export interface HeldQuestion {
   readonly question: Question;
   /** Called as a window opens; gives back the call for its close. */
   readonly hold: () => () => void;
-  /** `open`, made to let an older question go, shown or waiting, as it begins. */
-  readonly lettingGo: <Args extends unknown[], Result>(open: (...args: Args) => Result) => (...args: Args) => Result;
+  /** `open`, made to let an older question go, shown or waiting, as it begins; `leave` as `holdQuestion` says. */
+  readonly lettingGo: <Args extends unknown[], Result>(
+    open: (...args: Args) => Result, leave: (answer: () => void) => void,
+  ) => (...args: Args) => Result;
 }
 
 /**
@@ -23,7 +25,9 @@ export interface HeldQuestion {
  *
  * `lettingGo` is for a newer Open: the opener has then set the older ask aside, so its question would be answered to no
  * effect. It is answered "keep" in the same call as `open` begins: the older ask goes on only in a later microtask,
- * finds itself superseded, and says nothing.
+ * finds itself superseded, and says nothing. Where the question was showing, focus was in its window, and a newer file
+ * that is refused asks nothing that would take it: so `leave` is given that answer to make, and moves focus once the
+ * window has gone. A question that only waited had no focus, and `leave` is not called.
  */
 export function holdQuestion(asked: Question): HeldQuestion {
   let holds = 0;
@@ -31,9 +35,10 @@ export function holdQuestion(asked: Question): HeldQuestion {
   const tell = () => {
     for (const listener of [...listeners]) listener();
   };
+  const read = () => (holds > 0 ? null : asked.read());
   return {
     question: {
-      read: () => (holds > 0 ? null : asked.read()),
+      read,
       answer: (replace) => {
         if (holds === 0) asked.answer(replace);
       },
@@ -59,8 +64,10 @@ export function holdQuestion(asked: Question): HeldQuestion {
         });
       };
     },
-    lettingGo: (open) => (...args) => {
-      asked.answer(false);
+    lettingGo: (open, leave) => (...args) => {
+      const keep = () => { asked.answer(false); };
+      if (read() === null) keep();
+      else leave(keep);
       return open(...args);
     },
   };

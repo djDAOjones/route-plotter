@@ -54,6 +54,7 @@
 // and a newer Open lets an older one's question go. Nor does the recovery offer take focus then (help/offerBehind.ts).
 import { Button } from '@carbon/react';
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { flushSync } from 'react-dom';
 import { EDITOR_SECTIONS } from '../features/catalogue.editor';
 import { ExportHtml } from './export/ExportHtml';
 import { ExportVideo } from './export/ExportVideo';
@@ -163,7 +164,10 @@ const recoveryOfPage = () =>
     }),
   );
 
-/** CORE-09 stage 3: where the offer puts focus once its last offer has gone: "Open project", found by its id. */
+/**
+ * CORE-09 stage 3: where the offer puts focus once its last offer has gone: "Open project", found by its id. CORE-11
+ * stage 3: and where focus goes when a newer Open takes away the question that was showing.
+ */
 const openProject: RefObject<HTMLElement | null> = {
   get current() {
     return document.getElementById('open-project');
@@ -180,7 +184,10 @@ export function App() {
   const [{ hold, opener }] = useState(() => {
     const page = pageSession().opener;
     const held = holdQuestion(page.question);
-    const openFile = held.lettingGo((file: Parameters<typeof page.openFile>[0]) => page.openFile(file));
+    const openFile = held.lettingGo((file: Parameters<typeof page.openFile>[0]) => page.openFile(file), (answer) => {
+      flushSync(answer);
+      openProject.current?.focus();
+    });
     return { hold: held.hold, opener: { ...page, openFile, question: held.question } };
   });
   // One value for both windows: going from Help to the report changes both at once, and the question's hold never ends.

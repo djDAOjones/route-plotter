@@ -98,6 +98,7 @@ describe('a question nobody asks any more', () => {
     const { asker, ...held } = stand();
     let asked = 0;
     const said: string[] = [];
+    const leave = vi.fn((answer: () => void) => { answer(); });
     const openFile = held.lettingGo(async (name: string, good: boolean): Promise<string> => {
       asked += 1;
       const mine = asked;
@@ -107,8 +108,8 @@ describe('a question nobody asks any more', () => {
       if (mine !== asked) return 'superseded';
       said.push(replace ? 'Project opened' : 'Open cancelled');
       return replace ? 'opened' : 'cancelled';
-    });
-    return { ...held, asker, openFile, said };
+    }, leave);
+    return { ...held, asker, openFile, said, leave };
   };
 
   it('goes from behind a window as a newer Open begins, and stays gone where that file is refused', async () => {
@@ -141,5 +142,36 @@ describe('a question nobody asks any more', () => {
     question.answer(true);
     expect([await first, await second]).toEqual(['superseded', 'opened']);
     expect(said).toEqual(['Project opened']);
+  });
+
+  it('asks for focus to be moved where it was showing, its going in hand, as the newer Open begins', async () => {
+    const { asker, question, openFile, leave } = standOpener();
+    const first = openFile('a.zip', true);
+    await Promise.resolve();
+    expect(leave, 'no question was showing').not.toHaveBeenCalled();
+    const seen: (string | undefined)[] = [];
+    leave.mockImplementationOnce((answer) => {
+      seen.push(question.read()?.name);
+      answer();
+      seen.push(question.read()?.name);
+    });
+    const second = openFile('b.zip', false);
+    expect(leave).toHaveBeenCalledTimes(1);
+    expect(seen).toEqual(['a.zip', undefined]);
+    expect(await second).toBe('refused');
+    expect(await first).toBe('superseded');
+    expect(asker.read()).toBeNull();
+    expect(leave).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks for no focus where it only waited behind a window', async () => {
+    const { asker, hold, openFile, leave } = standOpener();
+    hold();
+    const first = openFile('a.zip', true);
+    await Promise.resolve();
+    const second = openFile('b.zip', false);
+    expect(asker.read()).toBeNull();
+    expect([await first, await second]).toEqual(['superseded', 'refused']);
+    expect(leave).not.toHaveBeenCalled();
   });
 });
