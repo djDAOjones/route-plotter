@@ -16,9 +16,11 @@ type State = ReturnType<Drawn['read']>;
  * `behind` is called as a window opens and gives back the call for its close; `asked` is listened to for as long as the
  * page lives. The offer moves focus whenever `focus` is a new object, so a dropped one is read as the last let through,
  * then and after; and `read` gives the same object until something changes, as React asks of a store.
+ * `asked` is typed as the whole asker, though only two of its calls are used: the question `holdQuestion` gives has no
+ * `ask`, and reads null while it waits, so handing over that one by mistake does not compile.
  */
 export function offerBehind(
-  offer: Drawn, asked: Pick<ReplaceAsker, 'read' | 'subscribe'>,
+  offer: Drawn, asked: ReplaceAsker,
 ): { readonly offer: Drawn; readonly behind: () => () => void } {
   let windows = 0;
   let unanswered = asked.read() !== null;

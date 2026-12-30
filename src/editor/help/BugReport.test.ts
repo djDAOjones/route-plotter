@@ -8,7 +8,7 @@ import { reportOf, type TechnicalFacts } from '../../adapters/diagnostics/report
 import { RETIRED_WORDS } from '../../adapters/io/fixtures';
 import { holdForVisit } from '../shell/held';
 import { About } from './About';
-import { BugReport, isAwaited } from './BugReport';
+import { BugReport, isAwaited, isInSight } from './BugReport';
 import {
   answerLine, copyReport, downloadReport, REPORT_ANSWERS, REPORT_WORDS, reportName, type ReportParts,
 } from './reportLogic';
@@ -36,6 +36,19 @@ describe('an answer, and who waits for it', () => {
     expect(isAwaited(copy, null)).toBe(false);
     expect(isAwaited(null, null)).toBe(false);
   });
+
+  it('has its button in sight while any of it is within the scrolled content, and not once all of it has gone', () => {
+    const view = { top: 100, bottom: 200 };
+    expect(isInSight({ top: 120, bottom: 168 }, view)).toBe(true);
+    expect(isInSight({ top: 60, bottom: 108 }, view)).toBe(true);
+    expect(isInSight({ top: 192, bottom: 240 }, view)).toBe(true);
+    expect(isInSight({ top: 90, bottom: 210 }, view)).toBe(true);
+    // Edges that only touch show nothing of it.
+    expect(isInSight({ top: 52, bottom: 100 }, view)).toBe(false);
+    expect(isInSight({ top: 200, bottom: 248 }, view)).toBe(false);
+    expect(isInSight({ top: 0, bottom: 48 }, view)).toBe(false);
+    expect(isInSight({ top: 300, bottom: 348 }, view)).toBe(false);
+  });
 });
 
 describe('the report, as it draws', () => {
@@ -56,6 +69,16 @@ describe('the report, as it draws', () => {
     const html = draw(stand());
     expect(html).toContain('This page does not send your report.');
     expect(html).toContain('Reports on GitHub Issues are public.');
+    // Each whole, written out here: a sentence taken out of the words must fail, not go with them.
+    expect(html).toContain(
+      '<p>This page does not send your report. Copy or download the technical information below, open a report on ' +
+      'GitHub, and add it there with what you did, what you expected and what happened instead. GitHub may ask you ' +
+      'to sign in. Support is best effort, with no guaranteed response time.</p>',
+    );
+    expect(html).toContain(
+      '<p>Reports on GitHub Issues are public. Leave out confidential projects, personal details and passwords. If ' +
+      'you have found a security problem, report it privately instead.</p>',
+    );
     expect(html).toMatch(/<p[^>]*role="status"[^>]*><\/p>/);
   });
 

@@ -2,8 +2,9 @@
 // public, the whole of the technical information in a box that can be read, selected and scrolled but not changed, and
 // Copy and Download. What came of a press is one line under them, a status of the dialog's own: the page's one status
 // region is behind the dialog, where a screen reader may not go. Every answer it can give is drawn unseen in its place
-// from the start, so the longest one's room is kept at any width and font, and the links under it never move. The words
-// and the rules are reportLogic.ts's.
+// from the start, so the longest one's room is kept at any width and font, and the links under it never move. In a
+// short window that line is scrolled to, but never so far that the button pressed goes out of sight, and not at all for
+// a reader who has gone from that button, by focus or by scrolling. The words and the rules are reportLogic.ts's.
 import { Button, Link, TextArea } from '@carbon/react';
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { Dialog } from '../kit/Dialog';
@@ -13,6 +14,32 @@ import './helpLook.css';
 /** Whether the reader still waits where they asked: `asked` is the button last pressed, `focused` what has focus. */
 export function isAwaited(asked: object | null, focused: object | null): boolean {
   return asked !== null && asked === focused;
+}
+
+/** Where something starts and ends down the window, as `getBoundingClientRect` tells it. */
+interface Extent {
+  readonly top: number;
+  readonly bottom: number;
+}
+
+/**
+ * Whether any of `button` is within `view`, the scrolled content it is in: with none of it there, the reader has
+ * scrolled away. Part of it is enough, since a button half under the edge can still be pressed, and wants its answer.
+ */
+export function isInSight(button: Extent, view: Extent): boolean {
+  return button.bottom > view.top && button.top < view.bottom;
+}
+
+/**
+ * Brings `line`, the answer, into view, then `button` back to the nearest edge if that took it out (2.4.7, 2.4.11):
+ * where both do not fit, the button stays, and the answer is told by its status and is there to be scrolled to. Does
+ * nothing for a button already out of sight. Its place is read before anything moves.
+ */
+function bringUp(line: HTMLElement, button: HTMLElement): void {
+  const view = button.closest('.cds--modal-content');
+  if (view !== null && !isInSight(button.getBoundingClientRect(), view.getBoundingClientRect())) return;
+  line.scrollIntoView({ block: 'nearest' });
+  button.scrollIntoView({ block: 'nearest' });
 }
 
 /** The dialog's content, made anew at each opening, so its text is of that moment and nothing said before stays. */
@@ -25,11 +52,12 @@ function Content({ parts }: { readonly parts: ReportParts }) {
   const line = useRef<HTMLParagraphElement>(null);
   const asked = useRef<HTMLElement>(null);
   // In a short window the line is under the fold of the dialog's scrolled content: what came of a press is brought up,
-  // but only for who still waits on its button. A late answer never scrolls a reader back from where they have gone.
+  // as far as leaves its button in sight, and only for who still waits there: focus on the button, and the button in
+  // sight. A late answer never scrolls a reader back from where they have gone, by keyboard or by wheel.
   useLayoutEffect(() => {
-    if (outcome !== '' && isAwaited(asked.current, document.activeElement)) {
-      line.current?.scrollIntoView({ block: 'nearest' });
-    }
+    const button = asked.current;
+    if (outcome === '' || button === null || line.current === null) return;
+    if (isAwaited(button, document.activeElement)) bringUp(line.current, button);
   }, [outcome]);
   return (
     <div className="help-section help-report">

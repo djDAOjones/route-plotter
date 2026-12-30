@@ -37,6 +37,17 @@ const stand = () => {
 };
 
 describe('the recovery offer, behind an open window', () => {
+  it('is given the page’s own question: the held one, which reads null while it waits, does not compile', () => {
+    const { own, asker } = stand();
+    const held = holdQuestion(asker);
+    held.hold();
+    void asker.ask('map.zip');
+    expect(asker.read()).not.toBeNull();
+    expect(held.question.read()).toBeNull();
+    // @ts-expect-error -- the held question has no `ask`; were it taken, `npm run typecheck` would fail on this line.
+    offerBehind(own, held.question);
+  });
+
   it('is the offer’s own state while no window is open, its requests for focus with it', () => {
     const { offer, tell } = stand();
     const told = tell({ focus: { session: 'a' } });
