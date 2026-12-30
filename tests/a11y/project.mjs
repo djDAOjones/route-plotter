@@ -2516,7 +2516,8 @@ const POINT_MENU_OPEN = [
 // its background is the contrast checks' to find, not this one's. The list is what is read and what is named as a
 // limit; it is not shown to be every way a box can paint, and a source named nowhere here is not seen (brief 178's
 // list missed text decoration and ::details-content until brief 180). Returns the words judged and the lost.
-function helpWords() {
+// `closeAt` finds Help's own Close: returned too is whether that very element was among the buttons judged.
+function helpWords(closeAt) {
   // Every element's own style attribute (its text, so each inline value and its priority) and its inert attribute,
   // kept before the forcing and written back in `finally`, whatever happens.
   const kept = [...document.querySelectorAll('*')].filter((e) => e.style).map((e) => [e, e.getAttribute('style'), e.getAttribute('inert')]);
@@ -2637,6 +2638,7 @@ function helpWords() {
       return '';
     };
     const words = [], buttons = [], lost = [];
+    let ownClose = false;
     const walker = document.createTreeWalker(dlg, NodeFilter.SHOW_TEXT);
     const texts = [];
     for (let t = walker.nextNode(); t; t = walker.nextNode()) if (t.textContent.trim() && !t.parentElement.closest('.cds--visually-hidden, [role="tooltip"]')) texts.push(t);
@@ -2650,6 +2652,7 @@ function helpWords() {
     }
     for (const c of dlg.querySelectorAll('button[aria-label]')) {
       if (c.textContent.trim()) continue;
+      if (c === dlg.querySelector(closeAt)) ownClose = true;
       words.push(c.getAttribute('aria-label'));
       buttons.push(c.getAttribute('aria-label'));
       const why = reach(c, () => [c.getBoundingClientRect()].filter((r) => r.width > 0 && r.height > 0), false);
@@ -2662,7 +2665,7 @@ function helpWords() {
     if (backdrops.length) lost.unshift(`a backdrop paints over Help: ${[...new Set(backdrops)].map((e) => `${tag(e)}::backdrop`).join(', ')}`);
     const moved = pinned.filter(([e, t, l]) => e.scrollTop !== t || e.scrollLeft !== l).map(([e]) => tag(e));
     if (moved.length) lost.unshift(`a box a reader cannot scroll was scrolled: ${moved.join(', ')}`);
-    return { words, buttons, lost };
+    return { words, buttons, ownClose, lost };
   } finally {
     force.remove();
     for (const [e, style, inert] of kept) {
@@ -2680,13 +2683,17 @@ function helpWords() {
 // from the collected words too); a fixed per-row inventory would catch it, and there is none (a limit).
 // CORE-11 stage 2: and About's heading and its links' last word, Privacy's heading, and two words, the first and
 // the last, that are the shared-computer warning's own ("computer," and "kept."): Help says neither anywhere else, so
-// the notice cannot lose that sentence and pass (Codex on bb07c51e). And "these", which only the sentence under the
-// switch that says to close Help holds. That sentence says "Close" too, so the word here no longer proves the button:
-// CLOSE_NAME does, by the button's own name (Codex on ba1c10a5).
+// the notice cannot lose that sentence and pass (Codex on bb07c51e). "Close" here proves neither the button nor the
+// sentence under the switch, since both hold it: CLOSE_NAME proves the button, by its own name (Codex on ba1c10a5), and
+// HELP_SAYS the sentence.
 const HELP_HOLDS = ['Help', 'Playback', 'General', 'Editing', 'Single-key', 'shortcuts', 'working.', 'Close', 'About',
-  'tab)', 'Privacy', 'computer,', 'kept.', 'these'];
+  'tab)', 'Privacy', 'computer,', 'kept.'];
+// The instruction under the switch, whole, because its single words can stand in a sentence that says something else.
+// It starts at the end of the sentence before it, so that no words put in front can turn it round (CORE-11.54).
+const HELP_SAYS = 'working. Close Help to use these shortcuts.';
 // Help's Close button, by its accessible name, whatever Help's text says: one button of that name in the dialog, and
-// that name among the buttons helpWords judged for reach (it judges those with a label and no text of their own).
+// it is Help's own (HELP_CLOSE); and that same element among the buttons helpWords judged for reach. helpWords judges
+// those with a label and no text of their own, so a Close given text is not judged, and is told here (CORE-11.53).
 const CLOSE_NAME = 'Close';
 // Every finite animation on the page awaited (Carbon's dialog container transform and the switch's slide; Help's fade
 // is off, Dialog.tsx), so opacity and position are judged at rest. Awaited, not finished early: a finite animation
@@ -2714,12 +2721,18 @@ async function helpReachable(page, at, first) {
       if (state === 'off') await singleKeys(page).click();
       await animationsDone(page);
       if ((await singleKeys(page).getAttribute('aria-checked')) !== String(state === 'on')) lost.push(`${at}switch ${state}: the switch did not read ${state}`);
-      const closes = await helpDialog(page).getByRole('button', { name: CLOSE_NAME, exact: true }).count();
+      const named = helpDialog(page).getByRole('button', { name: CLOSE_NAME, exact: true });
+      const closes = await named.count();
       if (closes !== 1) lost.push(`${at}switch ${state}: ${closes} buttons named "${CLOSE_NAME}", not 1`);
-      const { words, buttons, lost: gone } = await page.evaluate(helpWords);
+      else if (!(await named.evaluateAll(([e], closeAt) => e === document.querySelector(closeAt), HELP_CLOSE))) {
+        lost.push(`${at}switch ${state}: the button named "${CLOSE_NAME}" is not Help's own`);
+      }
+      const { words, buttons, ownClose, lost: gone } = await page.evaluate(helpWords, HELP_CLOSE);
       if (!buttons.includes(CLOSE_NAME)) {
         lost.push(`${at}switch ${state}: no button labelled "${CLOSE_NAME}" was judged for reach`);
       }
+      if (!ownClose) lost.push(`${at}switch ${state}: Help's own ${CLOSE_NAME} was not judged for reach`);
+      if (!words.join(' ').includes(HELP_SAYS)) lost.push(`${at}switch ${state}: Help does not say "${HELP_SAYS}"`);
       const missing = HELP_HOLDS.filter((w) => !words.includes(w));
       if (missing.length) lost.push(`${at}switch ${state}: no ${missing.join(', ')} among ${words.length} words`);
       if (first[state] === undefined) first[state] = words.join(' ');
@@ -8496,7 +8509,8 @@ const PROJECT = {
         record('3.2.5', !change.length, change.length ? change.join('; ')
           : `${names} open a new tab on Enter alone, each saying so in its own words, never on focus; the editor's `
             + 'page, Help and focus stay as they were; no other link opens one');
-        // After the rows, so that each is given its own result before this can throw.
+        // The rows are recorded first, but journeys.spec.ts keeps them only when the whole run returns: when this
+        // throws, the run shows no row at all.
         expect([...new Set(amiss)], 'what the notice promises, the project saved or a request\'s headers were not as '
           + 'they should be (no WCAG row)').toEqual([]);
       },
