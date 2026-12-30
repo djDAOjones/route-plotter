@@ -8379,3 +8379,358 @@ Undo: nothing to undo; the rule is kept. The verb's file is not changed.
 Standards: record-only; house conventions, 80 characters.
 **Supersedes:** none
 **Deferred:** none
+
+## 2026-12-28 — PLAN-10 — A home-folder path reached the public record
+**Decision:** The path stays as it is until the owner allows a landed entry to
+be edited; from now `~/` stands for the home folder in every tracked file,
+commit message and pull request, and the whole staged tree is searched before
+every landing, because this repository is public; by the orchestrator, owner
+review pending.
+**Rationale:** Codex named it at the sixth record slice's landing.
+- What is exposed: the absolute path of a folder in the owner's home folder,
+  account name included, in his typed line of 28 Dec, 02:24, as the entry "The
+  orchestrator waits inside the owner's turn" quotes it. The orchestrator had
+  told that slice to quote the line word for word.
+- It reached main in 747e3430. It is the first path of that account in the
+  tracked files, and git's history keeps it, since history is not rewritten.
+- The project has written the home directory as `~/` since its decision of
+  2 Oct 2026, for the same reason.
+- Shortening it to `~/` at the head of main waits for his one-off exception to
+  the rule against editing old entries: PLAN-10.8.
+- The search is `git grep --cached -l -F '/Users/' --`, with no exclusions, new
+  matches told from old ones. The older matches: PLAN-10.9.
+- The owner's typed words are kept whole in the lane folder, and a shortened
+  copy says that it is shortened.
+
+Also from that landing's report, and on this slice:
+- "Record slices may run on a hand-written brief" says that Codex read the sixth
+  slice's brief first, and names no report. It is
+  `CODEX-DECISION-decisions-b15-r1.md` in the lane folder, 28 Dec 2026,
+  gpt-6.3-astra at max: D1, "CHANGE", every correction taken into
+  `BRIEF-plan-10-record-6.md` before the writer started.
+- This slice's brief was hand-written too, and Codex read it first:
+  `CODEX-DECISION-decisions-b16-r1.md`, the same day, model and effort.
+- The sixth slice's commit message gives the gate's end as 02:46:44 GMT; the
+  tool recorded it at 02:46:03, the later time being when the orchestrator's
+  runner finished, so writers are now given the tool's recorded time.
+Undo: for the rule, the owner's word.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-28 — PLAN-10 — How pull request 315 reached main; lines paid
+**Decision:** Pull request 315 stands on main as merged, outside the landing
+tool and with no second model's check before it, because its three dates are
+right and Codex, reading it afterwards, found nothing that would stop a landing;
+by the orchestrator, owner review pending.
+**Rationale:** Read in git and in the lane's files, times GMT.
+- Its three commits (25ab6261, 927f468d, 46019211) put right the done dates of
+  CORE-19, CORE-20 and CORE-21 to the day each landed. The owner's chat
+  "Progress page stuck items" merged it at 18:41 on 27 Dec 2026 (a4b8c0d3, a
+  merge commit), not through `tools/land.mjs`, which `verbs/close.md` asks for.
+- Whose word, as each commit quotes him: he asked "are the dates accurate?",
+  and to the three dates put to him, "Correct and publish". Neither the
+  orchestrator nor the session writing this saw that chat.
+- Codex read it after the merge (`CODEX-done-dates-a4b8c0d3.md` in the lane
+  folder): "Verdict: nothing that would stop a landing", three things to mend:
+  - the published page still showed the old dates: it was generated again as
+    4.0.0-preview.75 (fec87061) and shows the three;
+  - the check was skipped: this entry accounts for it. Each commit says
+    "Checked: none — skipped — record only, one date corrected; the owner
+    ordered the merge", with no `<step>:` as `project/model-policy.md` asks. The
+    right form is "Checked: none — skipped — Record-only: one date corrected;
+    the owner ordered the merge". A commit's message cannot be changed;
+  - the commits name claude-opus-5-6 without its effort. The app's record of
+    that chat showed xhigh when the orchestrator read it on 27 Dec; whether it
+    was so at each commit is not shown.
+
+Lines this slice pays, each in the item it names:
+LAND-01.4 — retired — paid: both criteria ticked, their evidence in a note.
+CORE-21.1 — retired — paid: the item says the report is not to be had.
+CORE-19.10 — retired — paid: a dated account under each of the four items.
+CORE-19.11 — retired — paid: the effort, as far as shown, in the same notes.
+CORE-19.12 — retired — paid: his acceptance of A18 to A20 is in the item.
+CORE-20.9 — retired — paid: his acceptance of A25 to A27 is in the item.
+CORE-21.2 — retired — paid: his acceptance of A1 to A5 is in the item.
+CORE-08.30 — retired — paid: the right form is in a note in the item.
+Undo: none needed; the dates are right.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-28 — MODEL-01 — A changed ground sends a grade A decision to Codex
+**Decision:** When a fact changes what a grade A decision rests on, the
+orchestrator stops and has Codex read that one decision before going on, because
+with MODEL-01 it did not; the orchestrator's own rule, owner review pending.
+**Rationale:** The lane's `DECISIONS-LOG.md`, grade A, 27 Dec 2026, 19:06.
+- Its grade A decisions are to be read by Codex before it acts. MODEL-01's
+  writer found the owner's card of 8 Dec, so keeping the change became a new
+  grade A decision. The orchestrator let the writer commit at 18:49 and took the
+  change to pull request 316 before Codex had read that decision. Codex read it
+  afterwards and agreed that the pull request should stand for his informed
+  merge. Nothing had merged.
+- The rule, in the log's words: "From now, when a fact changes what a grade A
+  decision rests on, I stop and have Codex read that one decision before going
+  on."
+Undo: for the departure, none needed; for the rule, the owner's word.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-28 — MODEL-01 — Open items' check lines name the new second model
+**Decision:** From 12f52d61 the check is by the model the rules file names, so
+the unticked check line of nineteen open items now names `gpt-6.3-astra`; stages
+landed before it were checked by the model the rules named then, and stand; by
+the orchestrator, at Codex's asking, owner review pending.
+**Rationale:** Codex named it at MODEL-01's landing: a check on the new model
+cannot meet a criterion that asks for the old one.
+- Changed, that one criterion alone, wrapped within 80 characters: A11Y-03,
+  CORE-07, CORE-08, CORE-10, CORE-11, CORE-22, CORE-23, EX-01, FEAT-01 to
+  FEAT-10 and PRESET-01. PROG-02 has shipped and keeps its line.
+- `node --test scripts/publish-progress.test.mjs`: 30 of 30 pass. That test
+  knows a leaked check line by the old model's name (MODEL-01.1, still open), so
+  the progress data was read as well, built from this slice's files by
+  `scripts/publish-progress.mjs` into a folder outside the repository: no item
+  shows the check line, and all nineteen have it among their hidden ones.
+Undo: put the old name back in the nineteen lines.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-28 — MODEL-01 — The owner's merge replaces his choice of 8 December
+**Decision:** The second model is `gpt-6.3-astra` in place of the `gpt-6-astra`
+the owner chose on 8 Dec, because he merged pull request 316 himself, told by
+card that it replaces that choice; the client, codex, and the effort, max, stand
+as he chose them.
+**Rationale:** His card of 27 Dec 2026, by 20:39, word for word as it was
+written down (the lane's JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md,
+section 17; the session writing this did not see it): "Yes, I'll merge it
+(Recommended)", its text "The rules then match the policy, and landings start
+again." (not chosen: "Keep my 8 December choice").
+- He merged it at 02:21 GMT on 28 Dec 2026 as 12f52d61, one squashed commit. Its
+  tree, 77556bea, is that of 13b475f8, which Codex had approved.
+- The merge commit's `Checked:` line says "not yet read", because the tool stops
+  for the owner before it writes the approval. The verdict: Codex gpt-6.3-astra
+  at max, round 1 of 7, on 13b475f8: "Verdict: approve", "Floor: yes".
+- "The second model's line follows the model policy", of 27 Dec, says that this
+  replaces the choice but names only PLAN-10 on its Supersedes line; this entry
+  gives the missing link. Of REFRESH-512's entry only the choice of model is
+  replaced.
+Undo: put the old name back by a pull request that he merges.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** 2026-12-08 — REFRESH-512 — Configured as canon asks: the second
+check pinned to Codex gpt-6-astra at max effort, the Next review held, the
+settings kept until canon's next patch
+**Deferred:** none
+
+## 2026-12-28 — PLAN-10 — Record slices may run on a hand-written brief
+**Decision:** This record slice and later ones may use a brief written by hand
+without asking the owner, as long as only records change and Codex checks the
+brief first, because he answered so by card.
+**Rationale:** His card of 27 Dec 2026, by 17:44, the label chosen, word for
+word as it was written down (the lane's
+JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md, section 16; the session
+writing this did not see the cards):
+"Accept both, and future ones (Recommended)", its text "Later record updates may
+also use a hand-written brief without coming back to you, as long as only
+records change and Codex checks the brief first. Cost: you see those in the log
+rather than being asked." (not chosen: "Accept both, this time only"; "Undo one
+or both"). The card said that he still merges MODEL-01 himself.
+- The two he accepts, both of 27 Dec: "A fifth record slice on a hand-written
+  brief", whose review was pending; and, in "The second model's line follows the
+  model policy", that MODEL-01's own check ran on `gpt-6.3-astra`. These are his
+  own reviews; no Reviewed line, since that field takes an assumption's id.
+- Of the entry superseded only one restriction is replaced, that the exception
+  covered that slice alone. Codex read this slice's brief before it started.
+- By card in the same round, "Yes, remove it (Recommended)": the folder
+  `route-plotter-wt-closes` on this Mac was removed at 17:45 that day.
+Undo: his word.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** 2026-12-27 — PLAN-10 — A fifth record slice on a hand-written
+brief
+**Deferred:** none
+
+## 2026-12-28 — PLAN-10 — The orchestrator's chat is carried on when it fills
+**Decision:** When the orchestrator's chat fills up it goes on in the same chat,
+its notes brought up to date and read again, and asks for a new chat only if it
+finds it has lost track, because the owner answered so by card.
+**Rationale:** His card of 27 Dec 2026, by 17:44, the label chosen, word for
+word (the same file and section as the entry above; the session writing this did
+not see the cards): "Carry on in the same chat (Recommended)", its text "It
+brings its notes up to date, lets the app shorten the chat, re-reads the notes
+and goes on. It asks for a new chat only if it finds it has lost track. Cost:
+each step in a fuller chat uses more, and some detail that isn't in the notes
+can be lost." (not chosen: "Keep asking for a new chat").
+- It departs, for this orchestrator, from `verbs/orchestrate.md`, rule 7, in one
+  thing: asking him to open a successor, at a phase's close, past 175k tokens
+  before a long wait and at the Session line.
+- Everything else stands: the notes and the verb read on every wake, before each
+  start and after a compaction; reports checked at source; and the whole of "A
+  record writer worked past its context line", of 27 Dec, which is about
+  writers.
+- The verb and the profile are not changed: PLAN-10.6.
+Undo: his word.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-28 — PLAN-10 — The orchestrator waits inside the owner's turn
+**Decision:** The orchestrator waits inside the owner's turn for a piece it
+expects to take under an hour, then starts the next itself, and ends its turn
+for longer ones, because the owner answered so by card; his limits on usage
+stand.
+**Rationale:** His card of 27 Dec 2026, by 17:44, the label chosen, word for
+word as it was written down (the lane's
+JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md, section 16; the session
+writing this did not see the cards):
+"Yes, for up to an hour (Recommended)", its text "It waits for pieces it expects
+to take under an hour, then starts the next one itself. For longer ones it ends
+its turn as now. Cost: about 1 point an hour while waiting, so Fable's 60% point
+comes sooner." (not chosen: "Yes, however long it takes"; "No, keep ending the
+turn").
+- Until then it ended its turn rather than wait. That rule lived in the lane's
+  log (grade A, 25 Dec 2026, 14:07) and in his standing prompt, not in a
+  decision here, so nothing is superseded.
+- His typed lines in the orchestrator's chat, from the lane's OWNER-WORDS files.
+  27 Dec 2026, 18:41: "Carry on in this chat; I am not opening a successor. My
+  latest answers are in section 16 of
+  JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md: wait inside this turn for
+  pieces you expect to take under an hour, then start the next one yourself;
+  when this chat fills up, update your notes, let the app shorten it, re-read
+  them and go on. Start with MODEL-01." 28 Dec, 02:24: "Pull request 316 is
+  merged and checked. My latest answers are in section 17 of
+  ~/Developer/route-plotter-lane/JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md.
+  Re-read your notes, then carry on: start the record slice, then CORE-11's
+  writer. Your last slices took under 20 minutes, so wait inside this turn for
+  each one and start the next yourself."
+- 28 Dec, about 02:26: "will you be able to develop through the night? you have
+  my permission and I am going to bed. act on your reccomendation when questions
+  arise, raise them, and I'll check / verify answers in the morning. crack on as
+  best you can". It changes no limit he set by card: building stops at 85% of
+  the week, and nothing new starts once Fable alone passes 60%.
+- Section 17 also holds three answers of his on flashing. They are in force from
+  his answer; the next record slice writes them with the plan they answer:
+  PLAN-10.7.
+Undo: his word.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-27 — MODEL-01 — The second model's line follows the model policy
+**Decision:** The rules file's "Second model" line names `gpt-6.3-astra` at max,
+because the model policy does; MODEL-01's own check before the merge runs on
+that model too, because the landing tool reads the line from the branch it
+lands, and every other check keeps `gpt-6-astra` until the owner merges; by the
+orchestrator, the owner's merge being his review of the line.
+**Rationale:** One line of `project/rules.md` changes, and nothing else there.
+- The ruling changed. PLAN-10's entry of 25 Dec, named below, has every check
+  run `gpt-6-astra` at max until the owner merges this change. This item's own
+  check cannot: `begin` in `tools/land.mjs`, which `check` and `land` both run,
+  reads `project/rules.md` in the checkout it runs from, and an answer from any
+  model but the one named there is not counted. Only that point is superseded;
+  the rest of that entry stands.
+- Whose word. That change of ruling is the orchestrator's, grade A in its log
+  (27 Dec 2026, 13:24), asked for by Codex. The owner accepted it by card the
+  same day: "Accept both, and future ones (Recommended)". The card said that he
+  still merges MODEL-01 himself.
+- What the line held was the owner's choice: by card on 8 Dec 2026, "codex
+  gpt-6-astra max" (REFRESH-512's entry of that date), before the policy came
+  with pm-skills 5.1.8 on 24 Dec. PLAN-10's entry of 27 Dec, "The second model's
+  name joins Phase 8 as MODEL-01", says he has said nothing of this line, and
+  the item's first note the same; both missed it. This change replaces that one
+  value of REFRESH-512's; nothing else in that entry changes.
+- The item's first criterion is reworded, its meaning unchanged: it no longer
+  spells out the old model's name. A test of the progress page,
+  `scripts/publish-progress.test.mjs`, takes that name in an open item's shown
+  criteria for a process line that leaked, so it had failed on main since
+  fa8f6114. With the new words, the item still open, 30 of its 30 tests pass,
+  where 29 did. The test is not touched; its mark is now the old name:
+  MODEL-01.1.
+- Left as they are: the profile's Handoff line (PLAN-10.5) and the policy's
+  By-task row (REFRESH-517.3).
+- The record checker's 13 warnings were on main before this change. Each has its
+  line: the rules file's Always section and the app opinion's digest, CORE-07.3;
+  `DEV-INFRASTRUCTURE.md`, GATE-01.2; the order of the trajectory's phases,
+  TST-18.2; nine paths missing from item files, GATE-07.2.
+Undo: close the pull request unmerged; after a merge, put the old name back by
+another that he merges.
+Standards: record-only; house conventions, 80 characters for Markdown.
+**Supersedes:** 2026-12-25 — PLAN-10 — How the orchestrator works on that word
+**Deferred:** none
+
+## 2026-12-27 — PLAN-10 — A fifth record slice on a hand-written brief
+**Decision:** The exception that lets a brief for PLAN-10 be written by hand
+covers this fifth record slice, and this one alone, because `tools/brief.mjs`
+still refuses PLAN-10, a closed item; by the orchestrator, owner review pending.
+**Rationale:** `verbs/orchestrate.md`, rule 3, makes a brief from that tool's
+output. The cause is that of the first four slices, of 25 and 26 Dec: rule 1's
+reading is kept, and no item is invented to satisfy the tool. The owner accepted
+the fourth's exception by card (the entry below on three rulings); this one he
+has not been asked about.
+- What the slice holds: this date's entries under PLAN-10, FEAT-08 and FEAT-03,
+  the item files and lines they name, and lines owed. No code and no test.
+- Grade A in the orchestrator's log (27 Dec 2026, 12:59), checked by Codex
+  before the start (`CODEX-DECISION-decisions-b11-r1.md` in the lane folder,
+  D5). Undo: do not land the slice.
+
+The record checker's warnings, each with the line that already tracks it, as
+contract rule 10 and TRIAL-01.7 ask. It gives 13 where version 4 has been built
+and 14 where it has not:
+- the rules file's Always section past its guideline, and the app opinion's
+  digest past its budget: CORE-07.3;
+- `DEV-INFRASTRUCTURE.md` past its budget: GATE-01.2;
+- the order of the trajectory's phases, Phase 7 below older ones: TST-18.2;
+- item files that name missing paths, nine: CORE-06 two, CORE-09 two, GATE-04
+  one, STACK-01 one, STACK-09 three; and a tenth, STACK-09's
+  `dist/player/player.js`, where nothing is built: GATE-07.2.
+None is left without a line, and none is mended here.
+TRIAL-01.7 — retired — paid: it asked the next close to link each warning.
+CORE-07.52 — retired — paid: it asked the same of PLAN-10's.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** 2026-12-26 — PLAN-10 — A fourth record slice on a hand-written
+brief
+**Deferred:** none
+
+## 2026-12-28 — PLAN-10 — A writer reads its own context after each part
+**Decision:** Every writer's brief tells it to read its own context with the
+app's usage tool after each part and to hand over at 170,000 tokens, because one
+went far past its line without seeing it; the orchestrator's rule, accepted by
+the owner by card.
+**Rationale:** On 27 Dec 2026 a writer of CORE-11's stage 2 was seen at 306,168
+tokens, past the 200,000 its brief gave it and the profile's Session line of
+300k. It had not noticed.
+- Its commit was unchanged afterwards. Whether the commit came before the line
+  was crossed is not shown.
+- The incident itself is recorded under CORE-11, at that stage's close.
+- The two writers since then read 173,996 (the sixth record slice) and 173,346
+  (CORE-11's mends).
+- His card of 28 Dec 2026, by 03:00, on two of the orchestrator's working rules,
+  this one among them, as it was written down (section 18 of the lane's
+  JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md; the session writing this
+  did not see it): "Accept both (Recommended)", its text "Fewer slips like these
+  two. Cost: an extra Codex read now and then, and more handovers between writer
+  chats." (not chosen: "Only the Codex re-read"; "Only the writer limit").
+Undo: his word.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-28 — PLAN-10 — Whose the two usage limits are
+**Decision:** Of the two limits the waiting entry calls the owner's, stopping at
+85% of the week is his; that nothing new starts once Fable alone passes 60%
+began as the orchestrator's own addition, because the record of 25 Dec says so.
+**Rationale:** Codex named it at the sixth record slice's landing.
+- PLAN-10's entry of 25 Dec that holds "Carry on now", in
+  `project/decisions-2026-12.md`, quotes his card: "Restarts at once and stops
+  at 85% of the week." It lists the 60% rule among "The orchestrator's own
+  additions to his word, owner review pending".
+- His card of 27 Dec, by 17:44 (section 16 of the lane's
+  JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md; the session writing this
+  did not see it), then named the 60% rule among the limits that stay.
+- Of the entry superseded only that one attribution is replaced; the rest of it
+  stands. This entry says where each limit came from, not what either is today.
+Undo: none needed; a correction of fact.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** 2026-12-28 — PLAN-10 — The orchestrator waits inside the owner's
+turn
+**Deferred:** none
