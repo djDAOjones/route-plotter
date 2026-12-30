@@ -3096,6 +3096,145 @@ const helpStatusExposed = async (page) => {
     await cdp.detach();
   }
 };
+// The commit the checkout is at, which the build under test must have been made from.
+const checkoutCommit = () => process.getBuiltinModule('node:child_process').execFileSync('git', ['rev-parse', 'HEAD'],
+  { cwd: process.env.A11Y_ROOT || process.cwd(), encoding: 'utf8' }).trim();
+// What Help's journeys share (CORE-11.18): from here on nothing outside the site is reached, and every request is kept.
+// Gives back what was `asked`, how a visit and an opening are made, what each journey says of the version, and
+// `requestsAmiss`, which each journey ends with, so that each judges its own requests.
+const helpVisits = async ({ page, open, expect }) => {
+  const context = page.context();
+  await context.route((url) => url.origin !== ORIGIN,
+    (route) => route.fulfill({ status: 200, contentType: 'text/html', body: STAND_IN }));
+  const asked = [];
+  page.on('request', (r) => {
+    if (/^https?:/.test(r.url())) {
+      asked.push({ how: r.method(), where: r.url(), sent: r.postData(), heads: r.headers() });
+    }
+  });
+  // Each visit asks for version.json once, as the page opens, whatever the answer is; Help never asks. So the
+  // request is met with Help still shut, and none is made when Help opens again after its answer, a missing or
+  // a refused one too: a retry made only then had passed (Codex on bb07c51e and d81f06b8).
+  let from = 0;
+  const askings = () => asked.slice(from).filter(({ where }) => where === `${ORIGIN}/version.json`).length;
+  const visit = async () => {
+    from = asked.length;
+    await open('shell');
+    await expect.poll(askings, { message: 'requests for version.json with Help not yet opened', timeout: 5000 })
+      .toBe(1);
+  };
+  const openHelp = async () => {
+    await helpButton(page).focus();
+    await page.keyboard.press('Enter');
+    await helpDialog(page).waitFor();
+  };
+  const showHelp = async () => { await visit(); await openHelp(); };
+  const words = () => page.locator(HELP_VERSION).textContent();
+  const neverAsksAgain = async (which) => {
+    const was = await words();
+    await page.keyboard.press('Escape');
+    expect(await backOnHelp(page), 'Help did not close back to its button').toBe(true);
+    await listens(page);
+    const more = page.waitForRequest(VERSION_FILE, { timeout: 1000 }).then(() => true, () => false);
+    await openHelp();
+    expect(await more, `${which}: Help's next opening asked for version.json`).toBe(false);
+    expect((await sayings(page)).said, `${which}: said at Help's next opening, its answer long in`).toEqual([]);
+    expect(await words(), `${which}: the version at Help's next opening`).toBe(was);
+    expect(askings(), `${which}: requests for version.json in one visit`).toBe(1);
+  };
+  // `beforeProjects` is how many requests had been made before any project was open. A journey that opens none has
+  // nothing after it to compare, so there only the check by written value judges what its headers hold.
+  const requestsAmiss = (beforeProjects = asked.length) => {
+    const amiss = [];
+    // Each address whole, one of the site's own: the page, a file of the build, or version.json, which publishing
+    // adds. A project's label would pass in any looser form, as in "/assets/<label>.js" (Codex on 3d7827ce).
+    const files = siteFiles();
+    expect(files, 'the build holds no page, so its files were not read').toContain('index.html');
+    const site = new Set(['', 'version.json', ...files].map((file) => `${ORIGIN}/${file}`));
+    // Its headers too: only the browser's own, and none with the project's words in it.
+    const told = (heads) => Object.entries(heads).some(([name, value]) =>
+      !BROWSER_HEADER.test(name) || value.toLowerCase().includes(FIXTURE_LABEL.toLowerCase()));
+    const out = asked.filter(({ how, where, sent, heads }) =>
+      how !== 'GET' || sent !== null || !site.has(where) || told(heads));
+    // And by value: what was sent before any project was open cannot hold a project's words, so it is the browser's
+    // own, and a pair first heard after that is told. A value sent from the first load on passes here, whoever set
+    // it, so the next check holds those a page can set.
+    const pairs = ({ heads }) => Object.entries(heads).map(([name, value]) => `${name}: ${value}`);
+    const own = new Set(asked.slice(0, beforeProjects).flatMap(pairs));
+    for (const late of asked.slice(beforeProjects)) for (const pair of pairs(late))
+      if (!own.has(pair)) amiss.push(`once a project was open, ${late.where} was sent a new header, "${pair}"`);
+    // Every request, the first load's too, against written values; the referring address is a file of the site, the
+    // page or its stylesheet. The limits: `accept-encoding`, `user-agent` and `sec-…` are held by the check above
+    // alone; and `r.headers()` is not the complete list, which `allHeaders()` gives, but only asynchronously.
+    const written = { ...BROWSER_SENDS, origin: [ORIGIN], referer: [...site] };
+    for (const { where, heads } of asked) for (const [name, value] of Object.entries(heads))
+      if (Object.hasOwn(written, name) && !written[name].includes(value))
+        amiss.push(`${where} was sent "${name}: ${value}", which is not a value the browser itself sends`);
+    expect(asked.length, 'no request was heard, so none was judged').toBeGreaterThan(0);
+    expect(out, 'a request did more than read a file of the page\'s own site').toEqual([]);
+    return amiss;
+  };
+  return { asked, askings, visit, openHelp, showHelp, words, neverAsksAgain, requestsAmiss };
+};
+// The fade at the foot of Help, for the two journeys that hold it: Help open with a number, as a published page shows
+// it, then opened or resized at each browser font size and window height. `rests` is what the fade did wrong at rest,
+// which is 2.2.2's; `ends` is where Help ends and its links' size, which no row here is about.
+const helpFade = async ({ page, open, expect }) => {
+  const { askings, visit, openHelp, words, requestsAmiss } = await helpVisits({ page, open, expect });
+  const { width } = page.viewportSize(), rests = [], ends = [];
+  const number = '4.0.0-preview.10000', commit = checkoutCommit();
+  await page.route(VERSION_FILE, (route) => route.fulfill({ json: { version: number, source: commit } }));
+  await visit();
+  await openHelp();
+  await expect.poll(words, { message: 'the version in Help before its fade is read', timeout: 5000 })
+    .toBe(`Version ${number}, build ${commit.slice(0, 7)}.`);
+  const wordsAt = (root) =>
+    page.evaluate((px) => { document.documentElement.style.fontSize = `${px}px`; }, root);
+  // Help is opened anew, since Carbon looks for a scroll as it draws.
+  const opensAt = async (root, height) => {
+    await page.keyboard.press('Escape');
+    expect(await backOnHelp(page), 'Help did not close back to its button').toBe(true);
+    await page.setViewportSize({ width, height });
+    await wordsAt(root);
+    await openHelp();
+    await animationsDone(page);
+    await twoFrames(page);
+  };
+  // The notice's last line, the warning about a shared computer, read with Help scrolled to its end: clear of the
+  // fade, `fade` px deep, or 0 in a short window, where Carbon draws none.
+  const holdsOpened = async (root, height, fade) => {
+    await opensAt(root, height);
+    const at = `${root} px words, ${height} px high`, rest = await page.evaluate(HELP_AT_REST, HELP_SECTION);
+    if (rest) rests.push(`${at}: ${rest}`);
+    const end = await page.evaluate(HELP_END, HELP_SECTION);
+    if (end.word !== 'kept.' || !end.scrolls || end.fade !== fade || end.below || end.room < fade)
+      ends.push(`${at}: ${JSON.stringify(end)}`);
+    // 2.5.5 and 1.4.8 at that size too: a target in rem alone fell to 33 px at 12 px words.
+    ends.push(...(await page.locator(HELP_DRAWN).evaluateAll(SECTION_SHAPE)).map((w) => `${at}: ${w}`));
+  };
+  // And with Help left open while the window is made shorter, then taller, through the heights between.
+  const holdsResized = async (root) => {
+    await wordsAt(root);
+    for (const height of [800, 760, 720, 680, 640, 600, 560, 520, 500, 480, 450, 420, 400, 360, 320, 450, 480, 500,
+      800]) {
+      await page.setViewportSize({ width, height });
+      const at = `${root} px words, resized to ${height} px high`;
+      const rest = await page.evaluate(HELP_AT_REST, HELP_SECTION);
+      if (rest) rests.push(`${at}: ${rest}`);
+      const end = await page.evaluate(HELP_END, HELP_SECTION);
+      if (end.word !== 'kept.' || !(end.room >= end.fade) || end.below) ends.push(`${at}: ${JSON.stringify(end)}`);
+    }
+  };
+  // The row first, then what belongs to no row, then this journey's own requests.
+  const judge = (record, held) => {
+    record('2.2.2', !rests.length, rests.length ? rests.join('; ') : `the fade at the foot of Help is at rest ${held}`);
+    expect(ends, 'Help at other browser font sizes: its end clear of the fade, its links full targets (no WCAG row)')
+      .toEqual([]);
+    expect(askings(), 'requests for version.json once Help had been read at each size').toBe(1);
+    expect(requestsAmiss(), 'a request\'s headers were not as they should be (no WCAG row)').toEqual([]);
+  };
+  return { opensAt, holdsOpened, holdsResized, judge };
+};
 const helpSections = () => [
   '- region "About":',
   '  - heading "About" [level=3]',
@@ -8178,44 +8317,8 @@ const PROJECT = {
       rows: ['2.1.1', '2.4.3', '3.2.5'],
       run: async ({ page, open, record, expect }) => {
         const context = page.context();
-        await context.route((url) => url.origin !== ORIGIN,
-          (route) => route.fulfill({ status: 200, contentType: 'text/html', body: STAND_IN }));
-        const asked = [];
-        page.on('request', (r) => {
-          if (/^https?:/.test(r.url())) {
-            asked.push({ how: r.method(), where: r.url(), sent: r.postData(), heads: r.headers() });
-          }
-        });
-        // Each visit asks for version.json once, as the page opens, whatever the answer is; Help never asks. So the
-        // request is met with Help still shut, and none is made when Help opens again after its answer, a missing or
-        // a refused one too: a retry made only then had passed (Codex on bb07c51e and d81f06b8).
-        let from = 0;
-        const askings = () => asked.slice(from).filter(({ where }) => where === `${ORIGIN}/version.json`).length;
-        const visit = async () => {
-          from = asked.length;
-          await open('shell');
-          await expect.poll(askings, { message: 'requests for version.json with Help not yet opened', timeout: 5000 })
-            .toBe(1);
-        };
-        const openHelp = async () => {
-          await helpButton(page).focus();
-          await page.keyboard.press('Enter');
-          await helpDialog(page).waitFor();
-        };
-        const showHelp = async () => { await visit(); await openHelp(); };
-        const words = () => page.locator(HELP_VERSION).textContent();
-        const neverAsksAgain = async (which) => {
-          const was = await words();
-          await page.keyboard.press('Escape');
-          expect(await backOnHelp(page), 'Help did not close back to its button').toBe(true);
-          await listens(page);
-          const more = page.waitForRequest(VERSION_FILE, { timeout: 1000 }).then(() => true, () => false);
-          await openHelp();
-          expect(await more, `${which}: Help's next opening asked for version.json`).toBe(false);
-          expect((await sayings(page)).said, `${which}: said at Help's next opening, its answer long in`).toEqual([]);
-          expect(await words(), `${which}: the version at Help's next opening`).toBe(was);
-          expect(askings(), `${which}: requests for version.json in one visit`).toBe(1);
-        };
+        const { asked, askings, visit, openHelp, showHelp, words, neverAsksAgain, requestsAmiss } =
+          await helpVisits({ page, open, expect });
         // What the links do and how Help's text is drawn, held with a number and without: the words differ in length,
         // so the links stand in other places, and each case has had a fault of its own (Codex on d81f06b8).
         const keys = [], order = [], change = [];
@@ -8292,8 +8395,7 @@ const PROJECT = {
         const alone = await words();
         // The build expected is the checkout's own commit, as vite.config.mjs reads it, never what the page says: a
         // build left from an earlier commit is refused (Codex on 3d7827ce).
-        const commit = process.getBuiltinModule('node:child_process').execFileSync('git', ['rev-parse', 'HEAD'],
-          { cwd: process.env.A11Y_ROOT || process.cwd(), encoding: 'utf8' }).trim();
+        const commit = checkoutCommit();
         const build = commit.slice(0, 7);
         expect(BUILD_ALONE.exec(alone)?.[1], 'the page open was not built from the checkout\'s commit').toBe(build);
         await linksAndLook('with no number');
@@ -8396,46 +8498,6 @@ const PROJECT = {
         await linksAndLook('with a number');
         expect(askings(), 'requests for version.json once the links had been met and opened with a number').toBe(1);
 
-        // The notice's last line, the warning about a shared computer, read with Help scrolled to its end: clear of
-        // the fade at a small, a smaller-than-usual and the usual browser font size, and in a short window, where
-        // Carbon draws none. Help is opened anew at each, since Carbon looks for a scroll as it draws.
-        const usual = page.viewportSize(), ends = [];
-        // The three between are heights at which the fade once came and went without end.
-        for (const [root, height, fade] of [[9, 800, 80], [12, 800, 80], [16, 800, 80], [9, 450, 80], [12, 480, 80],
-          [16, 500, 80], [9, 320, 0], [16, 320, 0]]) {
-          await page.keyboard.press('Escape');
-          expect(await backOnHelp(page), 'Help did not close back to its button').toBe(true);
-          await page.setViewportSize({ width: usual.width, height });
-          await page.evaluate((px) => { document.documentElement.style.fontSize = `${px}px`; }, root);
-          await openHelp();
-          await animationsDone(page);
-          await twoFrames(page);
-          const at = `${root} px words, ${height} px high`, rest = await page.evaluate(HELP_AT_REST, HELP_SECTION);
-          if (rest) ends.push(`${at}: ${rest}`);
-          const end = await page.evaluate(HELP_END, HELP_SECTION);
-          if (end.word !== 'kept.' || !end.scrolls || end.fade !== fade || end.below || end.room < fade)
-            ends.push(`${at}: ${JSON.stringify(end)}`);
-          // 2.5.5 and 1.4.8 at that size too: a target in rem alone fell to 33 px at 12 px words.
-          ends.push(...(await page.locator(HELP_DRAWN).evaluateAll(SECTION_SHAPE)).map((w) => `${at}: ${w}`));
-        }
-        expect(ends, 'Help at other browser font sizes: its end clear of the fade, its links full targets').toEqual([]);
-        // And with Help left open while the window is made shorter, then taller, through the heights between.
-        const heights = [800, 760, 720, 680, 640, 600, 560, 520, 500, 480, 450, 420, 400, 360, 320];
-        for (const root of [9, 12, 16]) {
-          await page.evaluate((px) => { document.documentElement.style.fontSize = `${px}px`; }, root);
-          for (const height of [...heights, 450, 480, 500, 800]) {
-            await page.setViewportSize({ width: usual.width, height });
-            const rest = await page.evaluate(HELP_AT_REST, HELP_SECTION);
-            const end = await page.evaluate(HELP_END, HELP_SECTION);
-            if (rest || end.word !== 'kept.' || !(end.room >= end.fade) || end.below)
-              ends.push(`${root} px words, resized to ${height} px high: ${rest || JSON.stringify(end)}`);
-          }
-        }
-        expect(ends, 'Help resized while open: its fade at rest, its end clear of it').toEqual([]);
-        await page.evaluate(() => { document.documentElement.style.removeProperty('font-size'); });
-        await page.setViewportSize(usual);
-        expect(askings(), 'requests for version.json once Help had been opened at each font size').toBe(1);
-
         const others = await page.locator('a[target]').count() - HELP_LINKS.length;
         if (others) change.push(`${others} other link(s) open a new tab: write the check for each`);
 
@@ -8475,32 +8537,7 @@ const PROJECT = {
           expect(askings(), `requests for version.json while a project ${which} was exported and saved`).toBe(1);
         }
         await page.unroute(VERSION_FILE);
-        // Each address whole, one of the site's own: the page, a file of the build, or version.json, which publishing
-        // adds. A project's label would pass in any looser form, as in "/assets/<label>.js" (Codex on 3d7827ce).
-        const files = siteFiles();
-        expect(files, 'the build holds no page, so its files were not read').toContain('index.html');
-        const site = new Set(['', 'version.json', ...files].map((file) => `${ORIGIN}/${file}`));
-        // Its headers too: only the browser's own, and none with the project's words in it.
-        const told = (heads) => Object.entries(heads).some(([name, value]) =>
-          !BROWSER_HEADER.test(name) || value.toLowerCase().includes(FIXTURE_LABEL.toLowerCase()));
-        const out = asked.filter(({ how, where, sent, heads }) =>
-          how !== 'GET' || sent !== null || !site.has(where) || told(heads));
-        // And by value: what was sent before any project was open cannot hold a project's words, so it is the browser's
-        // own, and a pair first heard after that is told. A value sent from the first load on passes here, whoever set
-        // it, so the next check holds those a page can set.
-        const pairs = ({ heads }) => Object.entries(heads).map(([name, value]) => `${name}: ${value}`);
-        const own = new Set(asked.slice(0, beforeProjects).flatMap(pairs));
-        for (const late of asked.slice(beforeProjects)) for (const pair of pairs(late))
-          if (!own.has(pair)) amiss.push(`once a project was open, ${late.where} was sent a new header, "${pair}"`);
-        // Every request, the first load's too, against written values; the referring address is a file of the site, the
-        // page or its stylesheet. The limits: `accept-encoding`, `user-agent` and `sec-…` are held by the check above
-        // alone; and `r.headers()` is not the complete list, which `allHeaders()` gives, but only asynchronously.
-        const written = { ...BROWSER_SENDS, origin: [ORIGIN], referer: [...site] };
-        for (const { where, heads } of asked) for (const [name, value] of Object.entries(heads))
-          if (Object.hasOwn(written, name) && !written[name].includes(value))
-            amiss.push(`${where} was sent "${name}: ${value}", which is not a value the browser itself sends`);
-        expect(asked.length, 'no request was heard, so none was judged').toBeGreaterThan(0);
-        expect(out, 'a request did more than read a file of the page\'s own site').toEqual([]);
+        amiss.push(...requestsAmiss(beforeProjects));
 
         const names = HELP_LINKS.map(([words]) => `"${words}"`).join(' and ');
         record('2.1.1', !keys.length, keys.length ? keys.join('; ') : `Enter on ${names} opens its own address`);
@@ -8513,6 +8550,33 @@ const PROJECT = {
         // throws, the run shows no row at all.
         expect([...new Set(amiss)], 'what the notice promises, the project saved or a request\'s headers were not as '
           + 'they should be (no WCAG row)').toEqual([]);
+      },
+    },
+    {
+      // Help's fade, in two journeys, since one for both could pass the minute on a slow machine (CORE-11.18): opened
+      // at a small, a smaller-than-usual and the usual browser font size, then resized at the small one.
+      name: 'help-fade-opened',
+      method: 'j-timing',
+      rows: ['2.2.2'],
+      run: async ({ page, open, record, expect }) => {
+        const { holdsOpened, holdsResized, judge } = await helpFade({ page, open, expect });
+        // The three between are heights at which the fade once came and went without end.
+        for (const [root, height, fade] of [[9, 800, 80], [12, 800, 80], [16, 800, 80], [9, 450, 80], [12, 480, 80],
+          [16, 500, 80], [9, 320, 0], [16, 320, 0]]) await holdsOpened(root, height, fade);
+        await holdsResized(9);
+        judge(record, 'as Help opens at eight sizes, and as it is resized with 9 px words');
+      },
+    },
+    {
+      // The other two font sizes, resized. Help is first opened as `help-fade-opened` leaves it before it resizes.
+      name: 'help-fade-resized',
+      method: 'j-timing',
+      rows: ['2.2.2'],
+      run: async ({ page, open, record, expect }) => {
+        const { opensAt, holdsResized, judge } = await helpFade({ page, open, expect });
+        await opensAt(16, 320);
+        for (const root of [12, 16]) await holdsResized(root);
+        judge(record, 'as Help is resized with 12 px and 16 px words');
       },
     },
     {
