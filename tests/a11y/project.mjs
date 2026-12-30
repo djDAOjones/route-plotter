@@ -1344,7 +1344,14 @@ const oneWindow = async (page, wrong) => {
   const focused = () => page.evaluate(() => document.activeElement?.textContent?.trim().slice(0, 60)
     || document.activeElement?.tagName || 'nothing');
   const once = (test, arg) => page.waitForFunction(test, arg, { timeout: 6000 }).then(() => true, () => false);
-  const says = (words) => once(([s, w]) => document.querySelector(s)?.textContent === w, [STATUS, words]);
+  // The page takes its words away after two seconds, which a slow machine can sleep through. So the page itself keeps
+  // what its status says (`hear`, begun again where the page was loaded afresh), and `listen`, called before an act,
+  // gives the check to make after it: whether the words were said since, still shown or not.
+  const listen = async () => {
+    if (!(await page.evaluate(() => Array.isArray(window.__heard)))) await hear(page);
+    const from = await page.evaluate(() => window.__heard.length);
+    return (words) => once(([n, w]) => window.__heard.slice(n).includes(w), [from, words]);
+  };
   const focusIn = (dialog) => dialog.evaluate((d) => d.contains(document.activeElement));
   const png = await canvasPng(page);
   const file = await projectFile(png);
@@ -1420,8 +1427,9 @@ const oneWindow = async (page, wrong) => {
   };
   // Escape on the question: it says so, no dialog is left, the canvas is as `drawn`, and focus is on "Open project".
   const escapeKeeps = async (what, drawn) => {
+    const said = await listen();
     await page.keyboard.press('Escape');
-    if (!(await says('Open cancelled'))) wrong.push('"Open cancelled" was not said after Escape on the question');
+    if (!(await said('Open cancelled'))) wrong.push('"Open cancelled" was not said after Escape on the question');
     await quiet(page);
     await twoFrames(page);
     if (await dialogs.count()) wrong.push(`Escape on the question that waited behind ${what} left a dialog open`);
@@ -1430,7 +1438,7 @@ const oneWindow = async (page, wrong) => {
       wrong.push(`after Escape on the question focus was on "${await focused()}", not "Open project"`);
     }
   };
-  return { file, dialogs, question, comes, focused, once, chosenBehind, waitsBehind, asksAfter, escapeKeeps };
+  return { file, dialogs, question, comes, focused, once, listen, chosenBehind, waitsBehind, asksAfter, escapeKeeps };
 };
 // CORE-20: presses "Choose image" (a real click, or `key` with focus on it) and chooses `file` in the chooser it opens,
 // as `choose` does for "Open project"; false when no chooser opened.
@@ -10972,10 +10980,11 @@ const PROJECT = {
           }
         }
         // (1e) The newer file is good and has another name: one question, about the newer. Focus is moved to "Replace"
-        // first, or the older question's own focus on "Keep my route" would pass for the newer's.
+        // first, or the older question's own focus on "Keep my route" would pass for the newer's. The newer file holds
+        // another route too (`upright`), so that (2) and (3) can tell by the canvas which of the two was opened.
+        const older = await projectFile();
+        const newer = { ...await projectFile(null, true), name: 'newer-route.zip' };
         {
-          const older = await projectFile();
-          const newer = { ...older, name: 'newer-route.zip' };
           const pickers = await twoPickers('before a newer file that is good, ');
           if (pickers) {
             await pickers[0].setFiles(older);
@@ -11005,26 +11014,70 @@ const PROJECT = {
           }
         }
         const kept = await heard();
-        // (2) Asked, replaced.
-        if (!(await choose(page, await projectFile()))) wrong.push('the press before "Replace" opened no file chooser');
-        if (!(await asked())) wrong.push('no dialog showed on the Open before "Replace" over the drawn route');
-        else {
-          await question.getByRole('button', { name: 'Replace', exact: true }).click();
-          if (!(await saysOpened(page))) wrong.push(`after "Replace" the status region never said "${OPENED}"`);
-          if (await question.count()) wrong.push('"Replace" left the dialog open');
+        // The canvas with the page at rest: the status quiet, and the pointer in the corner, where it marks nothing.
+        const atRest = async () => {
+          await page.mouse.move(4, 4);
           await quiet(page);
           await twoFrames(page);
-          if ((await pixels(page)).hash === drawn.hash) wrong.push('after "Replace" the canvas read as the drawn route: the project was not shown');
-          if (!(await focusOn(page, OPEN))) wrong.push(`after "Replace" focus was on "${await focused()}", not "Open project"`);
+          return (await pixels(page)).hash;
+        };
+        // (2) Asked, replaced. The newer file is chosen over the older one's question, so "Replace" has two routes it
+        // could open, and must open the one its question names; (3) shows which it was.
+        let byReplace = null;
+        const both = await twoPickers('before "Replace", ');
+        if (both) {
+          await both[0].setFiles(older);
+          if (!(await asked())) wrong.push('no dialog showed on the Open before "Replace" over the drawn route');
+          else {
+            await both[1].setFiles(newer);
+            const named = await question.filter({ hasText: newer.name }).waitFor({ state: 'visible', timeout: 6000 })
+              .then(() => true, () => false);
+            if (!named) {
+              wrong.push(`before "Replace" the question never named ${newer.name}, so it was not answered`);
+              await closeLeft('before "Replace"');
+            } else {
+              await question.getByRole('button', { name: 'Replace', exact: true }).click();
+              if (!(await saysOpened(page))) wrong.push(`after "Replace" the status region never said "${OPENED}"`);
+              if (await question.count()) wrong.push('"Replace" left the dialog open');
+              byReplace = await atRest();
+              if (byReplace === drawn.hash) {
+                wrong.push('after "Replace" the canvas read as the drawn route: the project was not shown');
+              }
+              if (!(await focusOn(page, OPEN))) {
+                wrong.push(`after "Replace" focus was on "${await focused()}", not "Open project"`);
+              }
+            }
+          }
         }
         const replaced = (await heard()).slice(kept.length);
         if (JSON.stringify(replaced) !== JSON.stringify([OPENED])) wrong.push(`after "Replace" the status region said ${JSON.stringify(replaced)}, not "${OPENED}" once`);
-        // (3) Nothing drawn since the Open: no question.
-        if (!(await choose(page, await projectFile()))) wrong.push('the third press on "Open project" opened no file chooser');
-        if (!(await saysOpened(page))) wrong.push(`with nothing drawn since, the status region never said "${OPENED}"`);
-        if (await page.getByRole('dialog').count()) wrong.push('with nothing drawn since the last Open a dialog showed');
-        await quiet(page);
-        record('3.3.6', !wrong.length, wrong.length ? wrong.join('; ') : 'Open over a drawn route is confirmed: "Replace your route?" asked, each way of keeping kept the route as before, only "Replace" opened the project');
+        // (3) Nothing drawn since the Open: no question, for the older file and then for the newer. Each one's canvas
+        // is read, and the one "Replace" left must be the newer's.
+        const opensUnasked = async (file, which) => {
+          if (!(await choose(page, file))) {
+            wrong.push(`with nothing drawn since, the press for the ${which} file opened no file chooser`);
+          }
+          if (!(await saysOpened(page))) {
+            wrong.push(`with nothing drawn since, the status region never said "${OPENED}" for the ${which} file`);
+          }
+          if (await page.getByRole('dialog').count()) {
+            wrong.push(`with nothing drawn since the last Open a dialog showed for the ${which} file`);
+          }
+          await closeLeft(`after the ${which} file was opened with nothing drawn since`);
+          return atRest();
+        };
+        const olderRoute = await opensUnasked(older, 'older');
+        const newerRoute = await opensUnasked(newer, 'newer');
+        if (newerRoute === olderRoute) {
+          wrong.push('the older file and the newer read alike on the canvas, so which "Replace" opened is not shown');
+        } else if (byReplace === olderRoute) {
+          wrong.push(`"Replace" on the question about ${newer.name} opened the older file's route`);
+        } else if (byReplace !== null && byReplace !== newerRoute) {
+          wrong.push(`"Replace" on the question about ${newer.name} left a canvas that is neither file's route`);
+        }
+        record('3.3.6', !wrong.length, wrong.length ? wrong.join('; ') : 'Open over a drawn route is confirmed: '
+          + '"Replace your route?" asked, each way of keeping kept the route as before, only "Replace" opened the '
+          + 'project, and with a newer file chosen over the question it opened the newer one\'s route');
         record('3.3.4', !wrong.length, wrong.length ? wrong.join('; ')
           : `over a drawn route Open asked "Replace your route?" in one dialog with focus on "Keep my route"; `
           + `one Escape, "Keep my route" by its button, the dialog's Close and a press outside each kept the `
@@ -11054,7 +11107,7 @@ const PROJECT = {
         await catchChoosers(page);
         const wrong = [];
         const steps = await oneWindow(page, wrong);
-        const { dialogs, question, focused, chosenBehind, waitsBehind, asksAfter, escapeKeeps } = steps;
+        const { dialogs, question, focused, listen, chosenBehind, waitsBehind, asksAfter, escapeKeeps } = steps;
         const drawn = await pixels(page);
         // (1) Behind Help, closed by Escape; the question answered by Escape.
         const openHelp = () => helpButton(page).click();
@@ -11072,8 +11125,9 @@ const PROJECT = {
         else if (await chosenBehind('the report', report, openReport) && await waitsBehind('the report', report)) {
           await report.getByRole('button', { name: 'Close', exact: true }).click();
           if (await asksAfter('the report', report)) {
+            const said = await listen();
             await question.getByRole('button', { name: 'Replace', exact: true }).click();
-            if (!(await saysOpened(page))) wrong.push(`"${OPENED}" was not said after "Replace"`);
+            if (!(await said(OPENED))) wrong.push(`"${OPENED}" was not said after "Replace"`);
             await quiet(page);
             await twoFrames(page);
             if (await dialogs.count()) wrong.push('"Replace" on the question that waited left a dialog open');
