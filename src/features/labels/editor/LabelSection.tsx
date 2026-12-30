@@ -11,6 +11,8 @@
 // - Over stops, every control says "As route" and is drawn faint while the stops show the route's value (a colour,
 //   "As route: Near black #1A1A1A"), and has Reset to route under it while they hold their own value or a mix (the
 //   kit's stopControls.tsx). With no stop chosen, the settings are the route's own: neither.
+// - While the video's switch "Text labels" is off no label shows, whatever Label says, so Label's help says so in both
+//   views, after "As route" where that stands (CORE-08.27). Label still works and keeps its value.
 // - The colours offer the route's own default first, named, then the Okabe-Ito eight, as the head colour does (its
 //   near black), so a new label's colours are named swatches and not bare hexes.
 // - A label size outside 16 to 48 pixels, or with a fraction, is refused in the design's words before the store is
@@ -18,7 +20,7 @@
 import { useCallback, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { LABEL_SETTINGS } from '../../../core/config/settings';
 import type { Swatch } from '../../../editor/kit/choices';
-import type { Scale } from '../../../editor/kit/controls';
+import type { Scale, Watched } from '../../../editor/kit/controls';
 import { SettingChoice } from '../../../editor/kit/SettingChoice';
 import { SettingColour } from '../../../editor/kit/SettingColour';
 import { SettingField } from '../../../editor/kit/SettingField';
@@ -30,6 +32,7 @@ import {
   useWhose,
   withinRange,
   type StopOrRoute,
+  type Whose,
 } from '../../../editor/kit/stopControls';
 import { OKABE_ITO } from '../../../editor/kit/swatches';
 
@@ -54,6 +57,8 @@ export interface LabelSectionProps {
     readonly firsts: {
       readonly [K in 'width' | 'offsetX' | 'offsetY' | 'backgroundOpacity']: () => number | undefined;
     } | null;
+    /** The switch "Text labels" under Video export, read only: while it is off, no label shows. */
+    readonly textLabels: Watched<boolean>;
   };
 }
 
@@ -157,10 +162,21 @@ function Owned({ children }: { readonly children: ReactNode }) {
 const APPEARANCE_ID = 'stop-label-appearance';
 const APPEARANCE = 'Label';
 
+/** Label's help while the video's switch is off, naming the switch and its heading as the page does (CORE-08.27). */
+const TEXT_LABELS_OFF = 'Text labels is off under Video export, so no label shows.';
+
+/** Label's look and help: "As route" while the stops show the route's value, then why no label shows, if none does. */
+function appearanceSays(whose: Whose | undefined, textLabels: boolean): ReturnType<typeof asRouteOf> {
+  const said = asRouteOf(whose);
+  if (textLabels) return said;
+  return { ...said, help: said.help === undefined ? TEXT_LABELS_OFF : `${said.help}. ${TEXT_LABELS_OFF}` };
+}
+
 /** The Label section's first view: Label, how the stops' labels show. */
 export function LabelSection({ settings }: LabelSectionProps) {
   const { appearance } = settings;
   const whose = useWhose(appearance);
+  const textLabels = useHeld(settings.textLabels);
   return (
     <Owned>
       <SettingChoice
@@ -168,7 +184,7 @@ export function LabelSection({ settings }: LabelSectionProps) {
         labelText={APPEARANCE}
         setting={appearance}
         choices={APPEARANCE_CHOICES}
-        {...asRouteOf(whose)}
+        {...appearanceSays(whose, textLabels)}
       />
       <StopReset controlId={APPEARANCE_ID} labelText={APPEARANCE} setting={appearance} />
     </Owned>

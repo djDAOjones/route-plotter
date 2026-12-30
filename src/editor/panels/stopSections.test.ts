@@ -29,7 +29,7 @@ import { createNumberField, editOfOne } from '../kit/controls';
 import type { Around } from '../kit/handFocus';
 import { pressReset } from '../kit/ResetToRoute';
 import { withinRange } from '../kit/stopControls';
-import { setPointSetting } from '../store/command';
+import { setPointSetting, setSceneSetting } from '../store/command';
 import { createStore, type Store } from '../store/store';
 import { stopFittedOf, waysFrom, type StopFitted, type StopSection } from './stopSections';
 
@@ -307,6 +307,50 @@ const LABEL_MORE = [
 
 /** What the Label section refuses a size outside its range with (DESIGN-289, section 1). */
 const LABEL_SIZE_RANGE = 'A label is 16 to 48 pixels.';
+
+describe('Label and the video’s switch "Text labels" (CORE-08.27)', () => {
+  const OFF = 'Text labels is off under Video export, so no label shows.';
+
+  it.each([
+    ['no stop chosen', 0],
+    ['one stop', 1],
+    ['several stops', 2],
+  ])('%s: the settings already handed out follow the switch, off and on again, telling who watches', (_, chosen) => {
+    const { store, route, ids } = routeOf();
+    const fitted = stopFittedOf(store, route, ids.slice(0, chosen));
+    const { textLabels } = fitted.labels;
+    const asRoute = chosen > 0;
+    let told = 0;
+    const stop = textLabels.subscribe(() => (told += 1));
+    expect(textLabels.read()).toBe(true);
+    expect(labelFirst(fitted)).not.toContain(OFF);
+    store.dispatch(setSceneSetting('export', 'textLabels', false));
+    expect(told).toBe(1);
+    expect(textLabels.read()).toBe(false);
+    expect(labelFirst(fitted)).toContain(`>${asRoute ? 'As route. ' : ''}${OFF}<`);
+    store.dispatch(setSceneSetting('export', 'textLabels', true));
+    expect(told).toBe(2);
+    expect(textLabels.read()).toBe(true);
+    expect(labelFirst(fitted)).not.toContain(OFF);
+    expect(labelFirst(fitted).includes('>As route<')).toBe(asRoute);
+    stop();
+  });
+
+  // The case the owner reported (CORE-08.27).
+  it('a stop’s Label set to On stays On with the switch off, and is still On when it goes on again', () => {
+    const { store, route, ids } = routeOf();
+    const fitted = stopFittedOf(store, route, [at(ids, 1)]);
+    const { appearance } = fitted.labels;
+    expect(editOfOne(appearance, 'on')).toEqual({ ok: true, changed: true });
+    for (const shows of [false, true]) {
+      store.dispatch(setSceneSetting('export', 'textLabels', shows));
+      expect(appearance.read()).toBe('on');
+      expect(routeIn(store).points.map((point) => point.labelAppearance)).toEqual([null, 'on']);
+      expect(labelFirst(fitted)).toContain('value="on" selected=""');
+      expect(labelFirst(fitted).includes(`>${OFF}<`)).toBe(!shows);
+    }
+  });
+});
 
 describe('the Label section, no stop chosen (the route’s own values)', () => {
   it('Label in the first view, its seven in More; no "As route", no Reset', () => {

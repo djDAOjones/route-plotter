@@ -2,8 +2,9 @@
 // 4), drawn to markup (no page, no jsdom): what a stop's empty label field draws, as the stop panel reads it, is the
 // route's own (src/player/labelsModule.test.ts proves the labels' model draws a stop with none as the route); the
 // first view's one control and More's seven in each view; "As route" and the colours' words; Reset to route only for
-// own and mixed; "Mixed" in each kit control, a slider resting at the first stop's value; the section's words. The
-// same section on the real store, through the panel's fitting, is src/editor/panels/stopSections.test.ts's.
+// own and mixed; "Mixed" in each kit control, a slider resting at the first stop's value; the section's words; what
+// Label's help says while the video's labels are off (CORE-08.27). The same section on the real store, through the
+// panel's fitting, is src/editor/panels/stopSections.test.ts's.
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -56,8 +57,11 @@ function held<V>(value: V | undefined, whose?: Whose): StopOrRoute<V> {
 /** Where each slider rests over stops that differ: the first stop's values. */
 const FIRSTS = { width: () => 20, offsetX: () => -10, offsetY: () => 30, backgroundOpacity: () => 0.4 };
 
-/** The section's props: the route's own (no `whose`), or the stops' (`whose`), at a new route's values. */
-function propsOf(whose?: Whose): LabelSectionProps {
+/**
+ * The section's props: the route's own (no `whose`), or the stops' (`whose`), at a new route's values, with the
+ * video's switch "Text labels" on unless `textLabels` says otherwise.
+ */
+function propsOf(whose?: Whose, textLabels = true): LabelSectionProps {
   return {
     settings: {
       appearance: held<'off' | 'on' | 'fade in' | 'fade in and out'>('fade in', whose),
@@ -69,6 +73,7 @@ function propsOf(whose?: Whose): LabelSectionProps {
       backgroundColour: held('#ffffff', whose),
       backgroundOpacity: held(0.85, whose),
       firsts: whose === undefined ? null : FIRSTS,
+      textLabels: { read: () => textLabels, subscribe: () => () => undefined },
     },
   };
 }
@@ -112,6 +117,42 @@ describe('what a stop’s empty label field draws, as the labels’ model reads 
     const { labels } = newRoute(counter('route')).settings;
     const white = { hex: '#ffffff', name: 'White' };
     expect(TEXT_SWATCHES).toEqual([{ hex: labels.textColour, name: 'Near black' }, white, ...OKABE_ITO]);
+  });
+});
+
+describe('Label’s help while the video’s switch "Text labels" is on, and off (CORE-08.27)', () => {
+  const OFF = 'Text labels is off under Video export, so no label shows.';
+  const select = (html: string) => /<select\b[^>]*\sid="stop-label-appearance"[^>]*>/.exec(html)?.[0] ?? '';
+  /** The words of the help the select is described by: the element its `aria-describedby` names, or none. */
+  const helpOf = (html: string) => {
+    const id = / aria-describedby="([^"]+)"/.exec(select(html))?.[1];
+    return id === undefined ? undefined : new RegExp(`<div id="${id}"[^>]*>([^<]*)</div>`).exec(html)?.[1];
+  };
+
+  it('on: "As route" over stops showing the route’s value, and otherwise nothing', () => {
+    expect(helpOf(first(propsOf('as route')))).toBe('As route');
+    for (const whose of [undefined, 'own', 'mixed'] as const) {
+      const html = first(propsOf(whose));
+      expect(select(html)).not.toBe('');
+      expect(helpOf(html)).toBeUndefined();
+      expect(html).not.toContain('Text labels');
+    }
+  });
+
+  it('off: the line after "As route", or alone, with no stop chosen too; the select is described by it', () => {
+    expect(helpOf(first(propsOf('as route', false)))).toBe(`As route. ${OFF}`);
+    for (const whose of [undefined, 'own', 'mixed'] as const) expect(helpOf(first(propsOf(whose, false)))).toBe(OFF);
+  });
+
+  it('off: Label works as before, its value, faint style and Reset kept, and only Label says it', () => {
+    for (const whose of [undefined, 'as route', 'own', 'mixed'] as const) {
+      const html = first(propsOf(whose, false));
+      expect(controls(html)).toEqual(controls(first(propsOf(whose))));
+      expect(html.includes('rp-as-route')).toBe(whose === 'as route');
+      expect(select(html)).not.toContain('disabled');
+      expect(html).toContain(whose === 'mixed' ? 'selected="">Mixed<' : 'value="fade in" selected=""');
+      expect(more(propsOf(whose, false))).toBe(more(propsOf(whose)));
+    }
   });
 });
 
