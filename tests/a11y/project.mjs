@@ -3569,7 +3569,7 @@ const helpVisits = async ({ page, open, expect }) => {
 // which is 2.2.2's; `ends` is where Help ends and its links' size, which no row here is about.
 const helpFade = async ({ page, open, expect }) => {
   const { askings, visit, openHelp, words, requestsAmiss } = await helpVisits({ page, open, expect });
-  const { width } = page.viewportSize(), rests = [], ends = [];
+  const usual = page.viewportSize(), { width } = usual, rests = [], ends = [];
   const number = '4.0.0-preview.10000', commit = checkoutCommit();
   await page.route(VERSION_FILE, (route) => route.fulfill({ json: { version: number, source: commit } }));
   await visit();
@@ -3613,13 +3613,21 @@ const helpFade = async ({ page, open, expect }) => {
       if (end.word !== 'kept.' || !(end.room >= end.fade) || end.below) ends.push(`${at}: ${JSON.stringify(end)}`);
     }
   };
-  // The row first, then what belongs to no row, then this journey's own requests. A throw loses the row, so what the
-  // fade did is told first in it.
-  const judge = (record, held) => {
+  // The font and the window are put back first, since a link or a request that comes with a size, or as one is taken
+  // off, is seen only after them all. Then the row, then what belongs to no row, then this journey's own links and
+  // requests. A throw loses the row, so what the fade did is told first in it.
+  const judge = async (record, held) => {
+    await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
+    await page.setViewportSize(usual);
+    await twoFrames(page);
+    const links = await page.locator('a[target]').evaluateAll((all) => all.map((a) => a.getAttribute('href')));
     record('2.2.2', !rests.length, rests.length ? rests.join('; ') : `the fade at the foot of Help is at rest ${held}`);
     expect(ends.length ? [...rests, ...ends] : ends, 'Help at other browser font sizes: its end clear of the fade, '
       + 'its links full targets (no WCAG row)').toEqual([]);
-    expect(askings(), 'requests for version.json once Help had been read at each size').toBe(1);
+    expect(links, 'the page\'s links to a new tab once Help had been read at each size, its font and window put back: '
+      + 'Help\'s own and no other (no WCAG row)').toEqual(HELP_LINKS.map(([, address]) => address));
+    expect(askings(), 'requests for version.json once Help had been read at each size, its font and window put back')
+      .toBe(1);
     expect(requestsAmiss(), 'a request\'s headers were not as they should be (no WCAG row)').toEqual([]);
   };
   return { opensAt, holdsOpened, holdsResized, judge };
@@ -9575,7 +9583,7 @@ const PROJECT = {
         for (const [root, height, fade] of [[9, 800, 80], [12, 800, 80], [16, 800, 80], [9, 450, 80], [12, 480, 80],
           [16, 500, 80], [9, 320, 0], [16, 320, 0]]) await holdsOpened(root, height, fade);
         await holdsResized(9);
-        judge(record, 'as Help opens at eight sizes, and as it is resized with 9 px words');
+        await judge(record, 'as Help opens at eight sizes, and as it is resized with 9 px words');
       },
     },
     {
@@ -9587,7 +9595,7 @@ const PROJECT = {
         const { opensAt, holdsResized, judge } = await helpFade({ page, open, expect });
         await opensAt(16, 320);
         for (const root of [12, 16]) await holdsResized(root);
-        judge(record, 'as Help is resized with 12 px and 16 px words');
+        await judge(record, 'as Help is resized with 12 px and 16 px words');
       },
     },
     {
@@ -10880,8 +10888,9 @@ const PROJECT = {
     {
       // CORE-11 stage 3: one window at a time with saved sessions offered (offerBehind.ts), in four cases. The offer's
       // own window, "Discard this saved session?", holds back a question from Open, as Help does; and a discard that
-      // ends while the report is open, under the question, or as Help closes with the question waiting, takes no focus
-      // from it. Focus is said in 3.3.4's result, as in the one above.
+      // ends while the report is open, under the question, or as Help closes with the question waiting (in the call
+      // that closes it, and a task later), takes no focus from it. Focus is said in 3.3.4's result, as in the one
+      // above.
       name: 'one-window-with-saved-sessions',
       method: 'j-forms',
       rows: ['3.3.4'],
@@ -10989,37 +10998,61 @@ const PROJECT = {
         };
         await afresh();
         await underQuestion();
-        // (4) A discard whose answer is let go in the very call that closes Help, a question waiting behind it.
-        const asHelpCloses = async () => {
-          const what = 'Help over a discard in hand';
+        // (4) A discard whose answer is let go as Help closes, a question waiting behind it: in the very call that
+        // closes Help, or, `later`, a task after it, the order in which focus once ended on the offer. Every focus from
+        // that call on is kept, since one that goes to the page behind and comes back is heard by a screen reader too.
+        const asHelpCloses = async (later) => {
+          const order = later ? 'a task after Help closed' : 'in the call that closed Help';
+          const what = `Help (a discard let go ${order})`;
           const help = dialogs.filter({ hasText: 'Report a bug' });
           const route = await pixels(page);
           await discardHeld();
           if (!(await chosenBehind(what, help, () => helpButton(page).click()))) return null;
           if (!(await waitsBehind(what, help))) return null;
           if ((await offerRows(page)) !== 2) return wrong.push('the discard had ended before Help was closed');
-          await help.getByRole('button', { name: 'Close', exact: true }).evaluate((close) => {
+          await help.getByRole('button', { name: 'Close', exact: true }).evaluate((close, [aTaskLater, own]) => {
+            window.__focusWent = [];
+            document.addEventListener('focusin', ({ target }) => window.__focusWent.push({
+              name: target.getAttribute('aria-label') || target.textContent.trim().slice(0, 60) || target.tagName,
+              behind: !target.closest('[role=dialog], .cds--modal') && !target.matches(own),
+            }), true);
+            const letGo = () => {
+              window.__a11yLate = 0;
+              window.__letAnswer();
+            };
             close.click();
-            window.__a11yLate = 0;
-            window.__letAnswer();
-          });
+            if (aTaskLater) setTimeout(letGo);
+            else letGo();
+          }, [later, HELP]);
           if (!(await asksAfter(what, help))) return null;
-          if (!(await rowsAre(1))) return wrong.push('the discarded session\'s row never went as Help closed');
+          if (!(await rowsAre(1))) return wrong.push(`the discarded session's row never went, let go ${order}`);
           await twoFrames(page);
           const at = await focused();
-          if (at !== 'Keep my route') wrong.push(`a discard ended as Help closed, and focus went to "${at}"`);
+          if (at !== 'Keep my route') wrong.push(`a discard was let go ${order}, and focus went to "${at}"`);
+          const went = await page.evaluate(() => window.__focusWent);
+          const behind = went.filter((one) => one.behind).map(({ name }) => `"${name}"`);
+          if (behind.length) {
+            wrong.push(`a discard was let go ${order}, and on its way to the question focus went to the page behind, `
+              + `on ${behind.join(', then ')}`);
+          }
+          if (!went.some(({ name }) => name === 'Keep my route')) {
+            wrong.push(`focus was not seen to come to "Keep my route", a discard let go ${order}: it was not followed`);
+          }
           await escapeKeeps(what, route);
           return null;
         };
-        await afresh();
-        await asHelpCloses();
+        for (const later of [false, true]) {
+          await afresh();
+          await asHelpCloses(later);
+        }
         record('3.3.4', !wrong.length, wrong.length ? wrong.join('; ') : 'a project read and unpacked while '
           + `${asked} stood open asked nothing over it: that window alone, with focus in it; after "Cancel", "Replace `
           + 'your route?" came up alone, naming the file, with focus on "Keep my route", and Escape kept the route and '
           + 'put focus on "Open project"; a discard that ended under the report took its row away and left focus on '
           + '"Copy", the report alone, and on "Help" once it was closed; one that ended under the question left focus '
           + 'on "Keep my route", and a second, the question refused, put it on "Open project"; '
-          + 'and one that ended as Help closed left the waiting question alone, with focus on "Keep my route"');
+          + 'and one that ended as Help closed, in the call that closed it or a task later, left the waiting question '
+          + 'alone, with focus on "Keep my route", which on its way there went to nothing behind but "Help"');
       },
     },
     {
