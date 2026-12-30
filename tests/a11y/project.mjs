@@ -2773,6 +2773,19 @@ const HELP_VERSION = '#help-version';
 const FIXTURE_LABEL = 'Harbour';
 const BROWSER_HEADER = new RegExp('^(accept(-encoding|-language)?|cache-control|origin|pragma|referer|' +
   'upgrade-insecure-requests|user-agent|sec-.+)$');
+// What Chromium itself sends in the headers a page's own `fetch` can set, so that a value the page put there is told
+// even when it is sent from the first load on (CORE-11.22); an empty list is a header it never sent. The long `accept`
+// is the one for the page itself, and names what that Chromium can open. When a new Chromium changes it, this fails on
+// `accept` alone, for the page's own address: read the new value in the failure, see that it lists media types and
+// nothing else, and write it here whole in place of the old one, never as a pattern.
+const BROWSER_SENDS = {
+  accept: ['*/*', 'text/css,*/*;q=0.1', 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,'
+    + 'image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7'],
+  'accept-language': ['en-US'],
+  'cache-control': [],
+  pragma: [],
+  'upgrade-insecure-requests': ['1'],
+};
 const BUILD_ALONE = /^This is build ([0-9a-f]{7})\. Its version number is not known: /;
 // How a section of Help is drawn. In the page, of its links and paragraphs: a target under 44 px, a link with no
 // underline, a line of over 80 characters, paragraphs closer than one and a half lines, or anything past the window's
@@ -8193,6 +8206,9 @@ const PROJECT = {
         // What the links do and how Help's text is drawn, held with a number and without: the words differ in length,
         // so the links stand in other places, and each case has had a fault of its own (Codex on d81f06b8).
         const keys = [], order = [], change = [];
+        // What goes wrong outside WCAG: a journey has no row for it, and under 3.2.5 it would read as a change of
+        // context. It is compared once, at the end.
+        const amiss = [];
         const linksAndLook = async (which) => {
           const start = page.url(), pages = () => context.pages().length;
           const before = pages();
@@ -8422,7 +8438,7 @@ const PROJECT = {
           await page.evaluate(() => window.__letVersionGo());
           const settled = await page.waitForFunction(() => window.__versionRead, null, { timeout: 10000 })
             .then(() => true, () => false);
-          if (!settled) change.push(`the version's answer was not read before the project ${which} was opened`);
+          if (!settled) amiss.push(`the version's answer was not read before the project ${which} was opened`);
           expect(await openForExport(page, fixture), `the project ${which} did not open`).toBe(true);
           // Help opened and closed over the project too: a request made only then would carry its words unheard.
           // Two frames drawn, so that one made just after it opens is made before it closes.
@@ -8432,7 +8448,7 @@ const PROJECT = {
             .allTextContents();
           const sentences = notice.flatMap((words) => words.split(/(?<=\.) /));
           for (const [promise, words] of PRIVACY_PROMISES) {
-            if (!sentences.includes(words)) change.push(`${which}: the notice does not say ${promise}`);
+            if (!sentences.includes(words)) amiss.push(`${which}: the notice does not say ${promise}`);
           }
           await page.keyboard.press('Escape');
           expect(await backOnHelp(page), `Help did not close back to its button ${which}`).toBe(true);
@@ -8442,7 +8458,7 @@ const PROJECT = {
           expect(saved.name, `no project was saved ${which}`).toBeTruthy();
           const { found, wanted } = await exportedAndSaved(made, fixture, saved);
           expect(found, `the page exported and the project saved ${which}`).toEqual(wanted);
-          for (const fault of await savedPictureFaults(saved.buffer, fixture.png)) change.push(`${which}: ${fault}`);
+          for (const fault of await savedPictureFaults(saved.buffer, fixture.png)) amiss.push(`${which}: ${fault}`);
           expect(askings(), `requests for version.json while a project ${which} was exported and saved`).toBe(1);
         }
         await page.unroute(VERSION_FILE);
@@ -8457,12 +8473,19 @@ const PROJECT = {
         const out = asked.filter(({ how, where, sent, heads }) =>
           how !== 'GET' || sent !== null || !site.has(where) || told(heads));
         // And by value: what was sent before any project was open cannot hold a project's words, so it is the browser's
-        // own, and a pair first heard after that is told. The limit: a value sent from the first load on is taken as
-        // the browser's own, whoever set it (CORE-11.22).
+        // own, and a pair first heard after that is told. A value sent from the first load on passes here, whoever set
+        // it, so the next check holds those a page can set.
         const pairs = ({ heads }) => Object.entries(heads).map(([name, value]) => `${name}: ${value}`);
         const own = new Set(asked.slice(0, beforeProjects).flatMap(pairs));
         for (const late of asked.slice(beforeProjects)) for (const pair of pairs(late))
-          if (!own.has(pair)) change.push(`once a project was open, ${late.where} was sent a new header, "${pair}"`);
+          if (!own.has(pair)) amiss.push(`once a project was open, ${late.where} was sent a new header, "${pair}"`);
+        // Every request, the first load's too, against written values; the referring address is a file of the site, the
+        // page or its stylesheet. The limits: `accept-encoding`, `user-agent` and `sec-…` are held by the check above
+        // alone; and `r.headers()` is not the complete list, which `allHeaders()` gives, but only asynchronously.
+        const written = { ...BROWSER_SENDS, origin: [ORIGIN], referer: [...site] };
+        for (const { where, heads } of asked) for (const [name, value] of Object.entries(heads))
+          if (Object.hasOwn(written, name) && !written[name].includes(value))
+            amiss.push(`${where} was sent "${name}: ${value}", which is not a value the browser itself sends`);
         expect(asked.length, 'no request was heard, so none was judged').toBeGreaterThan(0);
         expect(out, 'a request did more than read a file of the page\'s own site').toEqual([]);
 
@@ -8473,6 +8496,9 @@ const PROJECT = {
         record('3.2.5', !change.length, change.length ? change.join('; ')
           : `${names} open a new tab on Enter alone, each saying so in its own words, never on focus; the editor's `
             + 'page, Help and focus stay as they were; no other link opens one');
+        // After the rows, so that each is given its own result before this can throw.
+        expect([...new Set(amiss)], 'what the notice promises, the project saved or a request\'s headers were not as '
+          + 'they should be (no WCAG row)').toEqual([]);
       },
     },
     {
