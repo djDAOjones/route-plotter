@@ -10158,6 +10158,32 @@ const PROJECT = {
         });
         if (scrolled.length)
           status.push(`at a copy held up, focus in the box, the answer scrolled ${scrolled.join(', ')}`);
+        // Held up once more there, focus left on "Copy" and the wheel turned until the content is at its top and the
+        // button out of sight: the answer leaves the reader there too. The wheel turns over the content's own side
+        // padding, since over the box it would scroll the box.
+        const away = 'at a copy held up, scrolled away from "Copy"';
+        const copyStands = () => page.locator(REPORT_COPY).evaluate((e) => {
+          const view = e.closest('.cds--modal-content'), { top, bottom } = e.getBoundingClientRect();
+          const { left, top: from, bottom: to } = view.getBoundingClientRect();
+          return { scrolled: view.scrollTop, top, inSight: bottom > from && top < to,
+            side: [left + view.clientLeft + 4, (from + to) / 2] };
+        });
+        let leftAt;
+        await heldCopy(away, async () => {
+          await page.mouse.move(...(await copyStands()).side);
+          await page.mouse.wheel(0, -10000);
+          await page.waitForFunction((b) => document.querySelector(b).closest('.cds--modal-content').scrollTop === 0,
+            REPORT_COPY, { timeout: 2000 }).catch(() => null);
+          await twoFrames(page);
+          leftAt = await copyStands();
+          if (leftAt.inSight || leftAt.scrolled !== 0)
+            status.push(`${away}, the wheel did not take the button out of sight: the trial proves nothing`);
+        });
+        const endsAt = await copyStands();
+        if (endsAt.scrolled !== leftAt.scrolled || Math.abs(endsAt.top - leftAt.top) > 1)
+          status.push(`${away}, the answer scrolled the reader back: the content from ${leftAt.scrolled} to `
+            + `${endsAt.scrolled} px, the button's top from ${leftAt.top} to ${endsAt.top} px`);
+        await page.mouse.move(0, 0);
         await page.setViewportSize(usualSize);
         await animationsDone(page);
         await clearsClipboard();
@@ -10311,6 +10337,67 @@ const PROJECT = {
           expect(hidden, `${at}: the answer to "Copy" is not all in sight, px past each side`).toEqual([]);
           expect(scrolled, `${at}: the page did not scroll to bring the answer up`).toBeGreaterThan(before.scrolled);
         }
+        // With large text in a small window the answer and the button do not both fit: the button pressed stays, whole
+        // and with its ring, at "Copying…" and at every answer (2.4.7, 2.4.11). Each press starts from the box, and
+        // comes to its button by Tab, as a reader does. Smaller windows than these cannot hold the button's ring.
+        for (const [width, height] of [[400, 260], [640, 400]]) {
+          const at = `the report at a browser font of 32 px in a window of ${width} by ${height} px`;
+          await page.keyboard.press('Escape');
+          expect(await backOnHelp(page), `${at}: the report before it did not close back to "Help"`).toBe(true);
+          await page.setViewportSize({ width, height });
+          await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
+          await openReport();
+          await animationsDone(page);
+          await twoFrames(page);
+          const lost = [];
+          const tabTo = async (button, when) => {
+            await page.locator(REPORT_TEXT).focus();
+            const there = () => page.locator(button).evaluate((e) => e === document.activeElement);
+            for (let n = 0; n < 6 && !(await there()); n += 1) await page.keyboard.press('Tab');
+            expect(await there(), `${at}, ${when}: Tab from the box did not come to the button`).toBe(true);
+          };
+          const staysInSight = async (button, words, when) => {
+            if (!(await reportSays(page, words))) lost.push(`${when}, "${words}" never came`);
+            await twoFrames(page);
+            const pressed = page.locator(button), { sight, box } = await pressed.evaluate(placed);
+            const { focused, ring } = await pressed.evaluate((e) => {
+              const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(e);
+              return { focused: e === document.activeElement,
+                ring: outlineStyle === 'none' ? 0 : Math.max(0, parseFloat(outlineWidth) + parseFloat(outlineOffset)) };
+            });
+            if (!focused) lost.push(`${when}, at "${words}", focus is not on the button pressed`);
+            const past = { left: sight.left - box.left, right: box.right - sight.right,
+              top: sight.top - box.top, bottom: box.bottom - sight.bottom };
+            const cut = Object.entries(past).filter(([, px]) => !(px + ring <= 1))
+              .map(([side, px]) => `${side} ${px + ring} px`);
+            if (cut.length)
+              lost.push(`${when}, at "${words}", the button pressed, with its ring of ${ring} px, is cut: `
+                + `${cut.join(', ')}; it stood from ${box.top} to ${box.bottom} px, in sight ${sight.top} to `
+                + `${sight.bottom} px`);
+          };
+          await page.evaluate(() => {
+            const { clipboard } = navigator;
+            clipboard.writeText = (words) => new Promise((done, fail) => {
+              window.__makeCopy = () => Clipboard.prototype.writeText.call(clipboard, words).then(done, fail);
+            });
+          });
+          await tabTo(REPORT_COPY, 'at a copy');
+          await page.keyboard.press('Enter');
+          await staysInSight(REPORT_COPY, REPORT_SAYS.copying, 'at a copy');
+          await page.evaluate(() => window.__makeCopy?.());
+          await staysInSight(REPORT_COPY, REPORT_SAYS.copied, 'at a copy');
+          await refuse('copy');
+          await tabTo(REPORT_COPY, 'at a refused copy');
+          await page.keyboard.press('Enter');
+          await staysInSight(REPORT_COPY, REPORT_SAYS.notCopied, 'at a refused copy');
+          await refuse();
+          await tabTo(REPORT_DOWNLOAD, 'at a download');
+          const { name } = await saveDownload(page, () => page.keyboard.press('Enter'));
+          expect(name, `${at}: the file "Download" gives`).toMatch(REPORT_NAME);
+          await staysInSight(REPORT_DOWNLOAD, REPORT_SAYS.downloaded(name), 'at a download');
+          expect(lost, `${at}: the button pressed, once its answer comes`).toEqual([]);
+        }
+        await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
         await page.setViewportSize(size);
         await animationsDone(page);
         // Half a second is given for anything the last press began.
