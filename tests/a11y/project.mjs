@@ -1394,20 +1394,31 @@ const HELD_READING = () => {
   };
 };
 // CORE-11 stage 3: a route of two points drawn over the page by real clicks. The preview's box is read afresh for each,
-// since the first point may move the page under it.
+// since the first point may move the page under it. Where the list has routes already, one just added must be waiting
+// with no point, and the two points must be its own: a project's route has two of its own to pass for them.
 const drawRoute = async (page) => {
   const preview = page.locator(PREVIEW);
   await preview.scrollIntoViewIfNeeded();
+  const before = await page.locator(ROUTE_OPTION).allTextContents();
+  const added = before.findLastIndex((text) => text.includes('(0 points)'));
+  if (before.length && added < 0) {
+    throw new Error(`no new route waited for its points before the clicks: the list read ${JSON.stringify(before)}`);
+  }
   for (const [x, y] of TAPS) {
     const box = await preview.boundingBox();
     await page.mouse.click(box.x + box.width * x, box.y + box.height * y);
     await twoFrames(page);
   }
   const drawn = await page.waitForFunction(
-    (sel) => [...document.querySelectorAll(sel)].some((o) => o.textContent?.includes('2 points)')),
-    ROUTE_OPTION, { timeout: 5000 },
+    ([sel, own]) => [...document.querySelectorAll(sel)]
+      .some((o, i) => (own < 0 || i === own) && o.textContent?.includes('(2 points)')),
+    [ROUTE_OPTION, added], { timeout: 5000 },
   ).then(() => true, () => false);
-  if (!drawn) throw new Error('two clicks on the preview drew no route of 2 points within 5 s');
+  if (!drawn) {
+    const now = JSON.stringify(await page.locator(ROUTE_OPTION).allTextContents());
+    throw new Error(added < 0 ? 'two clicks on the preview drew no route of 2 points within 5 s'
+      : `two clicks on the preview left the new route without 2 points of its own within 5 s: the list reads ${now}`);
+  }
   await quiet(page);
 };
 // CORE-11 stage 3: what the two journeys on opening over a drawn route share. twoPickers: two pickers, both open before
@@ -1431,6 +1442,216 @@ const atRest = async (page) => {
   await quiet(page);
   await twoFrames(page);
   return (await pixels(page)).hash;
+};
+// CORE-11 stage 3: the one body of the two journeys on a newer file chosen over the older one's question. `first` is
+// what answers the page's first question, 'Replace' or 'Escape'; the other is tried after it, on the same page.
+const newerFile = async ({ page, open, record }, first) => {
+  await open('pen-drawn');
+  await catchChoosers(page);
+  const wrong = [];
+  // Which "Replace" a fault is about: both journeys try it, and could tell the same one.
+  const when = first === 'Replace' ? 'on the page\'s first question' : 'after an Escape on the same page';
+  const dialogs = page.getByRole('dialog');
+  const question = page.getByRole('dialog', { name: 'Replace your route?' });
+  const names = (file) => question.filter({ hasText: file.name }).waitFor({ state: 'visible', timeout: 6000 })
+    .then(() => true, () => false);
+  const older = await projectFile();
+  const newer = { ...await projectFile(null, true), name: 'newer-route.zip' };
+  const drawn = await atRest(page);
+  const heard = await hear(page);
+  // `atRest` gives 0 for a canvas with nothing on it: a reading like another, and a fault, never "not read".
+  if (drawn === 0) wrong.push(`with ${first} to come first, the route first drawn left the canvas blank`);
+  // One file opened with nothing drawn since the last, and its canvas; null, and null alone, where a dialog came
+  // (told here), since an open dialog keeps the next press from the page.
+  const canvasOf = async (file, which) => {
+    const openFault = await listenForOpen(page);
+    if (!(await choose(page, file))) {
+      wrong.push(`${when} and its "Replace", the press to open the ${which} file alone opened no file chooser`);
+    }
+    const fault = await openFault();
+    if (fault) wrong.push(`${when} and its "Replace", with the ${which} file opened alone, ${fault}`);
+    if (await dialogs.count()) {
+      wrong.push(`${when} and its "Replace", the ${which} file, opened alone with nothing drawn since, `
+        + 'brought a dialog');
+      return null;
+    }
+    const route = await atRest(page);
+    if (route === 0) {
+      wrong.push(`${when} and its "Replace", the ${which} file, opened alone, drew nothing: the canvas was left blank`);
+    }
+    return route;
+  };
+  // Cut to 60 characters: with focus on the page's body the text is the whole page's, and would drown the fault.
+  const focused = () => page.evaluate(() => (
+    document.activeElement?.textContent?.trim() || document.activeElement?.tagName || 'nothing').slice(0, 60));
+  const focusComesTo = (words) => page.waitForFunction(
+    (w) => document.activeElement?.textContent?.trim() === w, words, { timeout: 3000 },
+  ).then(() => true, () => false);
+  // What the status region has said since this was last asked, so that no words fall between two counts.
+  let counted = 0;
+  const newlyHeard = async () => {
+    const all = await heard();
+    const since = all.slice(counted);
+    counted = all.length;
+    return since;
+  };
+  // The newer file's question left by Escape, over the route `over` names: neither file may open. Focus is moved
+  // to "Replace" first, or the older question's own focus on "Keep my route" would pass for the newer's. True
+  // once every check was made; `opened` says which file's route a canvas is, where that is known.
+  const escapeOver = async (over, asDrawn, opened) => {
+    const pickers = await twoPickers(page, wrong, `${over}, `);
+    if (!pickers) return false;
+    await pickers[0].setFiles(older);
+    if (!(await names(older))) {
+      wrong.push(`${over}, no question named ${older.name}, the older file, chosen first`);
+      return false;
+    }
+    await page.keyboard.press('Tab');
+    const moved = await focused();
+    if (moved !== 'Replace') {
+      wrong.push(`${over}, Tab in the older file's question put focus on "${moved}", not "Replace"`);
+    }
+    await pickers[1].setFiles(newer);
+    const named = await names(newer);
+    const texts = await dialogs.allInnerTexts();
+    if (!named || texts.length !== 1 || texts[0].includes(older.name)) {
+      wrong.push(`${over}, with the newer file chosen the dialogs read `
+        + `${JSON.stringify(texts)}, not one naming ${newer.name} alone`);
+    }
+    if (!named) return false;
+    if (!(await focusComesTo('Keep my route'))) {
+      wrong.push(`${over}, the newer file's question had focus on "${await focused()}", not "Keep my route"`);
+    }
+    const said = await listenFrom(page);
+    await page.keyboard.press('Escape');
+    if (!(await said('Open cancelled'))) {
+      wrong.push(`${over}, Escape on the question about ${newer.name} never had "Open cancelled" said`);
+    }
+    const kept = await atRest(page);
+    if (kept !== asDrawn) {
+      const now = opened(kept) ?? 'left a canvas that is not the route as drawn';
+      wrong.push(`${over}, Escape on the question about ${newer.name} ${now}`);
+    }
+    const left = await dialogs.count();
+    if (left) wrong.push(`${over}, Escape on the question about ${newer.name} left ${left} dialog(s) open`);
+    if (!(await focusOn(page, OPEN))) {
+      wrong.push(`${over}, Escape on the question about ${newer.name} did not put focus on "Open project"`);
+    }
+    const since = await newlyHeard();
+    if (JSON.stringify(since) !== JSON.stringify(['Open cancelled'])) {
+      wrong.push(`${over}, by the end of Escape the status region had said `
+        + `${JSON.stringify(since)}, not "Open cancelled" once`);
+    }
+    return true;
+  };
+  // Set once Escape has been tried to its last check: a trial that stopped sooner, for any reason, is a fault.
+  let tried = false;
+  // The Escape that comes after "Replace", over a route drawn again. The words are counted from before the pickers,
+  // so that one said as the newer file took the question over is told.
+  const escaped = async (olderRoute, newerRoute) => {
+    // A route of its own first: a project is open by now, and two clicks alone would add to its route, so that
+    // none of 2 points came. "Add route" stands in the outline and again in the lists; the outline's is first.
+    const addRoute = page.getByRole('button', { name: 'Add route', exact: true }).first();
+    if (!(await addRoute.click({ timeout: 5000 }).then(() => true, () => false))) {
+      wrong.push('"Add route" could not be pressed over the opened project: Escape was not tried');
+      return;
+    }
+    await twoFrames(page);
+    await drawRoute(page);
+    const redrawn = await atRest(page);
+    if (redrawn === 0) wrong.push('the route drawn again left the canvas blank');
+    if (redrawn === olderRoute || redrawn === newerRoute) {
+      wrong.push('the route drawn again reads on the canvas as a file\'s own, so what Escape kept is not shown');
+      return;
+    }
+    await newlyHeard();
+    tried = await escapeOver('over the route drawn again', redrawn, (kept) => (
+      kept === newerRoute ? 'opened the newer file\'s route'
+        : kept === olderRoute ? 'opened the older file\'s route' : null));
+  };
+  // The trial, ended at the first step without which the next would mean nothing.
+  const trial = async () => {
+    // Escape first, over the route first drawn, with nothing opened yet. A dialog it left would hold the page. What
+    // follows is on this same page, never one loaded afresh, which would hide a choice the Escape had left behind.
+    if (first === 'Escape') {
+      tried = await escapeOver('over the route first drawn', drawn, () => null);
+      if (await dialogs.count()) return;
+    }
+    const pickers = await twoPickers(page, wrong, `${when}, over the drawn route, `);
+    if (!pickers) return;
+    await pickers[0].setFiles(older);
+    if (!(await names(older))) {
+      wrong.push(`${when}, no question named ${older.name}, the older file, chosen first`);
+      return;
+    }
+    await pickers[1].setFiles(newer);
+    const named = await names(newer);
+    const texts = await dialogs.allInnerTexts();
+    if (!named || texts.length !== 1 || texts[0].includes(older.name)) {
+      wrong.push(`${when}, with the newer file chosen the dialogs read ${JSON.stringify(texts)}, `
+        + `not one naming ${newer.name} alone`);
+    }
+    if (!named) return;
+    const said = await listenFrom(page);
+    await question.getByRole('button', { name: 'Replace', exact: true }).click();
+    if (!(await said(OPENED))) wrong.push(`${when}, "Replace" for ${newer.name} never had "${OPENED}" said`);
+    if (await dialogs.count()) {
+      wrong.push(`${when}, "Replace" for ${newer.name} left a dialog open`);
+      return;
+    }
+    const byReplace = await atRest(page);
+    if (byReplace === 0) wrong.push(`${when}, "Replace" for ${newer.name} left the canvas blank`);
+    if (byReplace === drawn) wrong.push(`${when}, "Replace" for ${newer.name} left the drawn route on the canvas`);
+    if (!(await focusOn(page, OPEN))) {
+      wrong.push(`${when}, "Replace" for ${newer.name} did not put focus on "Open project"`);
+    }
+    const texts2 = await newlyHeard();
+    if (JSON.stringify(texts2) !== JSON.stringify([OPENED])) {
+      wrong.push(`${when}, by the end of "Replace" for ${newer.name} the status region had said `
+        + `${JSON.stringify(texts2)}, not "${OPENED}" once`);
+    }
+    const olderRoute = await canvasOf(older, 'older');
+    if (olderRoute === null) return;
+    const newerRoute = await canvasOf(newer, 'newer');
+    if (newerRoute === null) return;
+    if (newerRoute === olderRoute) {
+      wrong.push(`${when}, the older file and the newer read alike on the canvas, so which "Replace" opened is not `
+        + 'shown');
+    } else if (byReplace === olderRoute) {
+      wrong.push(`${when}, "Replace" on the question about ${newer.name} opened the older file's route`);
+    } else if (byReplace !== newerRoute) {
+      wrong.push(`${when}, "Replace" on the question about ${newer.name} left a canvas that is neither file's route`);
+    }
+    if (first === 'Replace') await escaped(olderRoute, newerRoute);
+  };
+  await trial();
+  if (!tried) {
+    wrong.push(`over the route ${first === 'Replace' ? 'drawn again' : 'first drawn'}, Escape on the newer file's `
+      + 'question was never tried to its end');
+  }
+  const [confirmed, whole] = first === 'Replace' ? [
+    'with a newer file chosen over the question about an older one, the page\'s first, the route drawn went on '
+      + '"Replace", to the route of the file its question named, not the older one\'s; and Escape on that question, '
+      + 'over a route drawn after an Open, kept that route as drawn',
+    'on the page\'s first question, both files chosen over the route first drawn left one question, naming the newer '
+      + `alone, and "Replace" in it opened the newer one's route, not the older one's, said "${OPENED}" once and put `
+      + 'focus back on "Open project"; each file, opened alone with nothing drawn since, asked nothing and drew its '
+      + 'own route; and over a route drawn again, with focus moved by Tab to "Replace" in the older file\'s question, '
+      + 'the newer file chosen left one question, naming it alone, with focus on "Keep my route", and Escape on it '
+      + 'kept that route, said "Open cancelled" once and put focus back on "Open project"',
+  ] : [
+    'with a newer file chosen over the question about an older one, Escape kept the route first drawn; and on the '
+      + 'same page, both files chosen again, that route went on "Replace", to the route of the file its question '
+      + 'named, not the older one\'s',
+    'over the route first drawn, with focus moved by Tab to "Replace" in the older file\'s question, the newer file '
+      + 'chosen left one question, naming it alone, with focus on "Keep my route", and Escape on it kept that route, '
+      + 'said "Open cancelled" once and put focus back on "Open project"; after it, on the same page, both files '
+      + 'chosen again left one question, naming the newer alone, and "Replace" in it opened the newer one\'s route, '
+      + `not the older one's, said "${OPENED}" once and put focus back on "Open project"; and each file, opened alone `
+      + 'with nothing drawn since, asked nothing and drew its own route',
+  ];
+  record('3.3.6', !wrong.length, wrong.length ? wrong.join('; ') : confirmed);
+  record('3.3.4', !wrong.length, wrong.length ? wrong.join('; ') : whole);
 };
 // CORE-11 stage 3: what comes beside an open window, even for a moment. From now on the page keeps each dialog put into
 // it or shown beside `dialog`, and each place outside it that focus went to; `behindEnds` stops that and gives both.
@@ -11483,146 +11704,22 @@ const PROJECT = {
     {
       // CORE-11 stage 3: with a newer file chosen over the older one's question, "Replace" has two routes it could
       // open, and must open the one its question names. The two files hold different routes (`upright`), and each is
-      // then opened with nothing drawn, so that the canvas "Replace" left can be known for one or the other's.
+      // then opened with nothing drawn, so that the canvas "Replace" left can be known for one or the other's. Two
+      // journeys, since one page has one first question: here "Replace" answers it, as one that worked only once
+      // Escape had been pressed would pass in the other; Escape comes after, over a route drawn again.
       name: 'open-the-newer-file',
       method: 'j-forms',
-      rows: ['3.3.4'],
-      run: async ({ page, open, record }) => {
-        await open('pen-drawn');
-        await catchChoosers(page);
-        const wrong = [];
-        const dialogs = page.getByRole('dialog');
-        const question = page.getByRole('dialog', { name: 'Replace your route?' });
-        const names = (file) => question.filter({ hasText: file.name }).waitFor({ state: 'visible', timeout: 6000 })
-          .then(() => true, () => false);
-        const older = await projectFile();
-        const newer = { ...await projectFile(null, true), name: 'newer-route.zip' };
-        const drawn = await atRest(page);
-        const heard = await hear(page);
-        // One file opened with nothing drawn since the last, and its canvas; null where a dialog came, since an open
-        // dialog keeps the next press from the page.
-        const canvasOf = async (file, which) => {
-          const openFault = await listenForOpen(page);
-          if (!(await choose(page, file))) {
-            wrong.push(`the press to open the ${which} file alone opened no file chooser`);
-          }
-          const fault = await openFault();
-          if (fault) wrong.push(`with the ${which} file opened alone, ${fault}`);
-          if (await dialogs.count()) {
-            wrong.push(`the ${which} file, opened alone with nothing drawn since, brought a dialog`);
-            return null;
-          }
-          return atRest(page);
-        };
-        // The newer file's question again, over a route drawn again, now left by Escape: neither file may open. The
-        // words are counted from before the pickers, so that one said as the newer file took the question over is told.
-        const escaped = async (olderRoute, newerRoute) => {
-          // A route of its own first: a project is open by now, and two clicks alone would add to its route, so that
-          // none of 2 points came. "Add route" stands in the outline and again in the lists; the outline's is first.
-          const addRoute = page.getByRole('button', { name: 'Add route', exact: true }).first();
-          if (!(await addRoute.click({ timeout: 5000 }).then(() => true, () => false))) {
-            wrong.push('"Add route" could not be pressed over the opened project: Escape was not tried');
-            return;
-          }
-          await twoFrames(page);
-          await drawRoute(page);
-          const redrawn = await atRest(page);
-          if (redrawn === olderRoute || redrawn === newerRoute) {
-            wrong.push('the route drawn again reads on the canvas as a file\'s own, so what Escape kept is not shown');
-            return;
-          }
-          const before = (await heard()).length;
-          const pickers = await twoPickers(page, wrong, 'over the route drawn again, ');
-          if (!pickers) return;
-          await pickers[0].setFiles(older);
-          if (!(await names(older))) {
-            wrong.push(`over the route drawn again, no question named ${older.name}, the older file, chosen first`);
-            return;
-          }
-          await pickers[1].setFiles(newer);
-          const named = await names(newer);
-          const texts = await dialogs.allInnerTexts();
-          if (!named || texts.length !== 1 || texts[0].includes(older.name)) {
-            wrong.push(`over the route drawn again, with the newer file chosen the dialogs read `
-              + `${JSON.stringify(texts)}, not one naming ${newer.name} alone`);
-          }
-          if (!named) return;
-          const said = await listenFrom(page);
-          await page.keyboard.press('Escape');
-          if (!(await said('Open cancelled'))) {
-            wrong.push(`Escape on the question about ${newer.name} never had "Open cancelled" said`);
-          }
-          const kept = await atRest(page);
-          if (kept !== redrawn) {
-            const now = kept === newerRoute ? 'opened the newer file\'s route'
-              : kept === olderRoute ? 'opened the older file\'s route' : 'left a canvas that is not the route as drawn';
-            wrong.push(`Escape on the question about ${newer.name} ${now}`);
-          }
-          const left = await dialogs.count();
-          if (left) wrong.push(`Escape on the question about ${newer.name} left ${left} dialog(s) open`);
-          if (!(await focusOn(page, OPEN))) {
-            wrong.push(`Escape on the question about ${newer.name} did not put focus on "Open project"`);
-          }
-          const since = (await heard()).slice(before);
-          if (JSON.stringify(since) !== JSON.stringify(['Open cancelled'])) {
-            wrong.push(`from the route drawn again to the end of Escape the status region had said `
-              + `${JSON.stringify(since)}, not "Open cancelled" once`);
-          }
-        };
-        // The trial, ended at the first step without which the next would mean nothing.
-        const trial = async () => {
-          const pickers = await twoPickers(page, wrong, 'over the drawn route, ');
-          if (!pickers) return;
-          await pickers[0].setFiles(older);
-          if (!(await names(older))) {
-            wrong.push(`no question named ${older.name}, the older file, chosen first`);
-            return;
-          }
-          await pickers[1].setFiles(newer);
-          const named = await names(newer);
-          const texts = await dialogs.allInnerTexts();
-          if (!named || texts.length !== 1 || texts[0].includes(older.name)) {
-            wrong.push(`with the newer file chosen the dialogs read ${JSON.stringify(texts)}, `
-              + `not one naming ${newer.name} alone`);
-          }
-          if (!named) return;
-          const said = await listenFrom(page);
-          await question.getByRole('button', { name: 'Replace', exact: true }).click();
-          if (!(await said(OPENED))) wrong.push(`"Replace" for ${newer.name} never had "${OPENED}" said`);
-          if (await dialogs.count()) {
-            wrong.push(`"Replace" for ${newer.name} left a dialog open`);
-            return;
-          }
-          const byReplace = await atRest(page);
-          if (byReplace === drawn) wrong.push(`"Replace" for ${newer.name} left the drawn route on the canvas`);
-          if (!(await focusOn(page, OPEN))) {
-            wrong.push(`"Replace" for ${newer.name} did not put focus on "Open project"`);
-          }
-          const texts2 = await heard();
-          if (JSON.stringify(texts2) !== JSON.stringify([OPENED])) {
-            wrong.push(`by the end of "Replace" for ${newer.name} the status region had said `
-              + `${JSON.stringify(texts2)}, not "${OPENED}" once`);
-          }
-          const olderRoute = await canvasOf(older, 'older');
-          const newerRoute = olderRoute && await canvasOf(newer, 'newer');
-          if (!newerRoute) return;
-          if (newerRoute === olderRoute) {
-            wrong.push('the older file and the newer read alike on the canvas, so which "Replace" opened is not shown');
-          } else if (byReplace === olderRoute) {
-            wrong.push(`"Replace" on the question about ${newer.name} opened the older file's route`);
-          } else if (byReplace !== newerRoute) {
-            wrong.push(`"Replace" on the question about ${newer.name} left a canvas that is neither file's route`);
-          }
-          await escaped(olderRoute, newerRoute);
-        };
-        await trial();
-        record('3.3.4', !wrong.length, wrong.length ? wrong.join('; ')
-          : `with a newer file chosen over the question about an older one, one question named the newer alone, and `
-          + `"Replace" opened the newer one's route, not the older one's, said "${OPENED}" once and put focus back on `
-          + `"Open project"; each file, opened alone with nothing drawn since, asked nothing and drew its own route; `
-          + `and Escape on the newer one's question, over a route drawn again, kept that route, said "Open cancelled" `
-          + `once and put focus back on "Open project"`);
-      },
+      rows: ['3.3.4', '3.3.6'],
+      run: (t) => newerFile(t, 'Replace'),
+    },
+    {
+      // CORE-11 stage 3: the same in the other order, since a choice left behind by a cancelled question would not
+      // show above, nor on a page loaded afresh: Escape answers the page's first question, over the route first
+      // drawn, and "Replace" the next one on that page, which must open the newer file's route.
+      name: 'open-the-newer-file-after-escape',
+      method: 'j-forms',
+      rows: ['3.3.4', '3.3.6'],
+      run: (t) => newerFile(t, 'Escape'),
     },
     {
       // CORE-11 stage 3: one window at a time (heldQuestion.ts). A project chosen before Help or the report was opened
