@@ -336,7 +336,7 @@ describe('Label and the video’s switch "Text labels" (CORE-08.27)', () => {
     stop();
   });
 
-  // The case the owner reported (CORE-08.27).
+  // The case the wish was written for (CORE-08.27).
   it('a stop’s Label set to On stays On with the switch off, and is still On when it goes on again', () => {
     const { store, route, ids } = routeOf();
     const fitted = stopFittedOf(store, route, [at(ids, 1)]);

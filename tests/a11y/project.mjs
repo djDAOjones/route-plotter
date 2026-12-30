@@ -1808,10 +1808,12 @@ const flow = (tokens, indent) => {
 const afterStop = (label, whose, asRoute = [words(AS_ROUTE)]) => (whose === 'as route' ? asRoute
   : whose === 'own' || whose === 'mixed' ? [lines(`- button "Reset to route (${label})"`)] : []);
 // A choice: its label, its select (Carbon's disabled "Mixed" item first and picked while the stops differ), then
-// afterStop. `whose` is 'route' for the route's own value (the no-stop view), else as stopSetting's whose().
-const stopChoice = (label, all, value, whose) => [words(label), lines(`- combobox "${label}":`,
+// afterStop. `whose` is 'route' for the route's own value (the no-stop view), else as stopSetting's whose(); `asRoute`
+// as afterStop's.
+const stopChoice = (label, all, value, whose, asRoute = undefined) => [words(label), lines(`- combobox "${label}":`,
   ...(whose === 'mixed' ? ['  - option "Mixed" [disabled] [selected]'] : []),
-  ...all.map((n) => `  - option "${n}"${n === value && whose !== 'mixed' ? ' [selected]' : ''}`)), ...afterStop(label, whose)];
+  ...all.map((n) => `  - option "${n}"${n === value && whose !== 'mixed' ? ' [selected]' : ''}`)),
+...afterStop(label, whose, asRoute)];
 // Marker colour: the swatches ("Line’s colour" first with no stop chosen), then the value line: "Mixed" while the stops
 // differ, "As route: <name> <HEX>" while they show the route's (that line alone, WALK-291 W-4), else the colour's own
 // words; Reset to route under it while they hold their own or a mix.
@@ -1834,17 +1836,20 @@ const stopTree = (heading = null, tokens = []) => (heading === null ? ['- group 
   '- group "Stop settings":', `  - region "${heading}":`, `    - heading "${heading}" [level=3]`, ...flow(tokens, '    ')]);
 // The views the states show. A stop of the journeys' project (the golden's: a new route's values, the stops holding
 // none of their own) shows the route's values "As route": Dot, Vermillion, Fade in; its pause 1.5 s.
-const everyStopTokens = (more = null) => [lines(`- paragraph: ${CHOOSE_A_STOP}`),
+// CORE-08.27: `off`, the words Label's help adds while the video's switch "Text labels" is off; none while it is on.
+const LABELS_OFF = 'Text labels is off under Video export, so no label shows.';
+const everyStopTokens = (more = null, off = []) => [lines(`- paragraph: ${CHOOSE_A_STOP}`),
   stopChoice('Marker', MARKER_STYLES, 'Dot', 'route'), stopColour('Vermillion', 'route'),
-  stopChoice('Label', LABEL_SHOWS, 'Fade in', 'route'), stopMore(more)];
+  stopChoice('Label', LABEL_SHOWS, 'Fade in', 'route'), ...off, stopMore(more)];
 // CORE-13.8 (D308): with one stop chosen, a switch for each way out of it, "Line to …", on while its lines show, after
 // the pause (src/features/line/editor/LineStopSection.tsx); the golden's Stop 1 has one, to Stop 2, Stop 2 none.
 const LINE_SHOWN_HELP = 'Off hides this stretch of line and the lead along it. The lead keeps its timing.';
 const lineSwitch = (name, on = true) => [lines(`- switch "${name}"${on ? ' [checked]' : ''}`), words(name),
   lines(`- paragraph: ${LINE_SHOWN_HELP}`)];
-// Each way a name, on; or [name, on].
-const newStopTokens = (more = null, ways = []) => [stopChoice('Marker', MARKER_STYLES, 'Dot', 'as route'),
-  stopColour('Vermillion', 'as route'), stopChoice('Label', LABEL_SHOWS, 'Fade in', 'as route'),
+// Each way a name, on; or [name, on]. `labelSays`: the words after Label, "As route" unless given.
+const newStopTokens = (more = null, ways = [], labelSays = undefined) => [
+  stopChoice('Marker', MARKER_STYLES, 'Dot', 'as route'),
+  stopColour('Vermillion', 'as route'), stopChoice('Label', LABEL_SHOWS, 'Fade in', 'as route', labelSays),
   stopField(PAUSE_LABEL, '1.5', 'own', false), ...ways.map((way) => lineSwitch(...[way].flat())), stopMore(more)];
 // Codex round 1 of CORE-19 (1.4.10, reflow): Stop 2 of the journeys' project named at length, so Stop 1's switch reads
 // "Line to Stop 2, Geography field trip meeting point", too long for the panel's line at 320 CSS px. Not Codex's own
@@ -2190,6 +2195,50 @@ const labelResetKept = async (page) => {
   if (wrong.length) throw new Error(wrong.join('; '));
   return true;
 };
+// CORE-08.27: Label while the video's switch "Text labels" is off, over a stop at the route's value (`chosen`) or with
+// none chosen. Its description is the off line, after "As route" only over that stop; Label is not disabled; set to On
+// by its letter ("o" is Off, then On) it stays On while the switch goes on, the line gone, and off again, the line
+// back, the stop not chosen again (the case the wish was written for). It leaves the state as it found it: Label at
+// Fade in, by Reset to route over the stop, and the switch off. Throws naming each shortfall.
+const labelsOffKept = async (page, chosen) => {
+  const wrong = [], label = page.locator('#stop-label-appearance'), shows = page.locator('#export-text-labels');
+  const atFirst = chosen ? `${AS_ROUTE}. ${LABELS_OFF}` : LABELS_OFF;
+  const is = async (when, value, says, on) => {
+    const said = await label.evaluate((e) => (e.getAttribute('aria-describedby') ?? '').split(/\s+/)
+      .map((id) => document.getElementById(id)?.textContent ?? '').join(' ').trim());
+    if (said !== says) wrong.push(`${when}, Label is described by "${said}", not "${says}"`);
+    if (await label.inputValue() !== value) wrong.push(`${when}, Label is ${await label.inputValue()}, not ${value}`);
+    if (await label.isDisabled()) wrong.push(`${when}, Label is disabled`);
+    if (await shows.getAttribute('aria-checked') !== String(on))
+      wrong.push(`${when}, "Text labels" is not ${on ? 'on' : 'off'}`);
+  };
+  const turn = async () => { await shows.focus(); await page.keyboard.press('Space'); await twoFrames(page); };
+  await is('at first', 'fade in', atFirst, false);
+  await label.focus();
+  for (let i = 0; i < 2 && await label.inputValue() !== 'on'; i++) {
+    await page.keyboard.press('o'); await twoFrames(page);
+  }
+  await is('with On picked', 'on', LABELS_OFF, false);
+  await turn();
+  await is('with the switch on', 'on', '', true);
+  await turn();
+  await is('with the switch off again', 'on', LABELS_OFF, false);
+  if (chosen) {
+    await page.locator('#stop-label-appearance-reset').focus(); await page.keyboard.press('Enter');
+    await stopFocusComes(page, 'stop-label-appearance');
+  } else await label.selectOption('fade in');
+  await twoFrames(page);
+  await is('put back', 'fade in', atFirst, false);
+  if (!(await quiet(page))) wrong.push('the status region did not come back to empty');
+  if (wrong.length) throw new Error(wrong.join('; '));
+  return true;
+};
+// The two states' one interaction: "Text labels" on again by Space, after which the panel's nodes are `tokens`.
+const labelsOnAgain = (heading, tokens) => ({
+  name: 'turn "Text labels" on again by Space',
+  run: async ({ page }) => { await page.locator('#export-text-labels').focus(); await page.keyboard.press('Space'); },
+  snapshot: stopStated(stopTree(heading, tokens)).join('\n'),
+});
 // Label's part of More by its keys, More opened by Enter in the setup, on Stop 2 of a new route: Space on More's button
 // closes it and Enter opens it again, focus kept there; Tab from it meets Marker size and then Label's seven in
 // reading order, each described by "As route" (a colour's "As route: Near black #1A1A1A"); Label size's faint value at
@@ -6695,6 +6744,19 @@ const PROJECT = {
         name: 'Label by its keys: "As route", then Off, its Reset next in the Tab order, Enter on it gives back '
           + 'Fade in, focus handed to Label and "Label reset to route" said',
         run: ({ page }) => labelResetKept(page) }]),
+    // CORE-08.27: Label's help while the video's switch "Text labels" is off, over a stop and with none chosen.
+    stopPanelState('stop-panel-labels-off', 'Stop 2 of a new route while "Text labels" is off: Label says so after '
+      + '"As route"', stopOpened({ keys: [['#export-text-labels', 'Space']] }),
+    stopTree('Stop 2', newStopTokens(null, [], [words(`${AS_ROUTE}. ${LABELS_OFF}`)])), STOP_IDS,
+    labelsOnAgain('Stop 2', newStopTokens()), '#stop-marker-colour .rp-swatch:nth-child(1)', [{
+      name: 'Label says no label shows, after "As route"; set to On it stays On as "Text labels" goes on and off',
+      run: ({ page }) => labelsOffKept(page, true) }]),
+    stopPanelState('stop-panel-no-stop-labels-off', 'no stop chosen while "Text labels" is off: Label says so',
+      stopOpened({ points: [], keys: [['#export-text-labels', 'Space']] }),
+      stopTree(EVERY_STOP, everyStopTokens(null, [words(LABELS_OFF)])), EVERY_STOP_IDS,
+      labelsOnAgain(EVERY_STOP, everyStopTokens()), '#stop-marker-colour .rp-swatch:nth-child(1)', [{
+        name: 'Label says no label shows; set to On it stays On as "Text labels" goes on and off',
+        run: ({ page }) => labelsOffKept(page, false) }]),
     stopPanelState('stop-panel-label-more', 'More stop settings open by Enter: Label\'s seven, each "As route"',
       stopOpened({ keys: [['#stop-more', 'Enter']] }), stopTree('Stop 2', newStopTokens(NEW_STOP_MORE)),
       [...STOP_IDS, ...LABEL_MORE_IDS], {
