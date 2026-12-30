@@ -4374,6 +4374,19 @@ const VERSION_HELD = () => {
     return reading;
   };
 };
+// The status of the site's answer about version.json, in `__versionAnswered` once the page has had it and gone on: the
+// page reads no words of an answer that is not "ok", so VERSION_HELD never hears of one.
+const VERSION_ANSWERED = () => {
+  const ask = window.fetch;
+  window.__versionAnswered = 0;
+  window.fetch = (...given) => {
+    const asking = ask.apply(window, given);
+    asking.then(({ url, status }) => {
+      if (url.endsWith('/version.json')) setTimeout(() => { window.__versionAnswered = status; }, 0);
+    }, () => {});
+    return asking;
+  };
+};
 // The queue's clear, 2 s after it says something (HOLD_MS in kit/announce.ts), kept back from `__holdClear` until
 // `__letClearGo` runs it and tells how many were waiting. Only a timer of exactly that length is kept: one that clears
 // sooner still runs, and is heard. So a reader that comes late still meets the words (Codex on 3c44b471). One that the
@@ -4834,6 +4847,7 @@ const COPY_WAITS = [
 // The fade at the foot of Help, for the three journeys of it: Help open with a number, as a published page shows
 // it, then opened or resized at each browser font size and window height. `rests` is what the fade did wrong at rest,
 // which is 2.2.2's; `ends` is where Help ends and its links' size, which no row here is about.
+// Two journeys more, beside those three, read a size after Help has been through every height at the sizes before it.
 const helpFade = async ({ page, open, expect }) => {
   const { askings, visit, openHelp, words, requestsAmiss } = await helpVisits({ page, open, expect });
   const usual = page.viewportSize(), { width } = usual, rests = [], ends = [];
@@ -4870,10 +4884,18 @@ const helpFade = async ({ page, open, expect }) => {
   // And with Help left open while the window is made shorter, then taller, through the heights between, or through
   // `heights`; each leaves Help scrolled to its end.
   const holdsResized = async (root, heights = [800, 760, 720, 680, 640, 600, 560, 520, 500, 480, 450, 420, 400, 360,
-    320, 450, 480, 500, 800]) => {
+    320, 450, 480, 500, 800], measured = true) => {
     await wordsAt(root);
     for (const height of heights) {
       await page.setViewportSize({ width, height });
+      if (!measured) {
+        await twoFrames(page);
+        await page.evaluate((section) => {
+          const scroller = document.querySelector(section).closest('.cds--modal-content');
+          scroller.scrollTop = scroller.scrollHeight;
+        }, HELP_SECTION);
+        continue;
+      }
       const at = `${root} px words, resized to ${height} px high`;
       const rest = await page.evaluate(HELP_AT_REST, HELP_SECTION);
       if (rest) rests.push(`${at}: ${rest}`);
@@ -4881,6 +4903,9 @@ const helpFade = async ({ page, open, expect }) => {
       if (end.word !== 'kept.' || !(end.room >= end.fade) || end.below) ends.push(`${at}: ${JSON.stringify(end)}`);
     }
   };
+  // Through the same heights in the same order, settled for two frames and scrolled to its end at each, with nothing
+  // read: what a size read after it could be left with, at a cost of 2 frames a height and not 24.
+  const passesResized = (root) => holdsResized(root, undefined, false);
   // The font and the window are put back first, since a link or a request that comes with a size, or as one is taken
   // off, is seen only after them all. Then the row, then what belongs to no row, then this journey's own links and
   // requests. A throw loses the row, so what the fade did is told first in it.
@@ -4898,7 +4923,7 @@ const helpFade = async ({ page, open, expect }) => {
       .toBe(1);
     expect(requestsAmiss(), 'a request\'s headers were not as they should be (no WCAG row)').toEqual([]);
   };
-  return { opensAt, holdsOpened, holdsResized, judge };
+  return { opensAt, holdsOpened, holdsResized, judge, passesResized };
 };
 const helpSections = () => [
   '- region "About":',
@@ -10842,6 +10867,35 @@ const PROJECT = {
           }
         }
         await page.unroute(VERSION_FILE);
+        // And both on a site that has no version.json, its "not there" in before anything else is done. Above, the
+        // answer is a version or is never read, so a page that asks again once a project is opened, exported or saved,
+        // because it got no answer, was told by nobody (Codex's fifth round on stage 3).
+        await page.addInitScript(VERSION_ANSWERED);
+        await page.route(VERSION_FILE, (route) => route.fulfill({ status: 404 }));
+        for (const [which, fixture] of [
+          ['with a picture and labels and no version.json', full],
+          ['with no picture and no version.json', {}],
+        ]) {
+          await visit();
+          const answered = await page.waitForFunction(() => window.__versionAnswered === 404, null, { timeout: 10000 })
+            .then(() => true, () => false);
+          expect(answered, `the page had not read "not there" before the project ${which} was opened`).toBe(true);
+          expect(await openForHelp(page, fixture), `the project ${which} did not open`).toBe(true);
+          await openHelp();
+          await twoFrames(page);
+          expect(await words(), `the version in Help over the project ${which}`).toBe(alone);
+          await page.keyboard.press('Escape');
+          expect(await backOnHelp(page), `Help did not close back to its button ${which}`).toBe(true);
+          const made = await saveDownload(page, () => page.locator(EXPORT_HTML).click(), 15000);
+          expect(made.name, `no page was exported ${which}`).toBeTruthy();
+          const saved = await saveDownload(page, () => page.locator(SAVE).click());
+          expect(saved.name, `no project was saved ${which}`).toBeTruthy();
+          const { found, wanted } = await exportedAndSaved(made, fixture, saved);
+          expect(found, `the page exported and the project saved ${which}`).toEqual(wanted);
+          expect(askings(), `requests for version.json while a project ${which} was opened, exported and saved`)
+            .toBe(1);
+        }
+        await page.unroute(VERSION_FILE);
         amiss.push(...requestsAmiss(beforeProjects));
 
         const names = HELP_LINKS.map(([words]) => `"${words}"`).join(' and ');
@@ -11010,6 +11064,38 @@ const PROJECT = {
         await holdsResized(12, [500, 800]);
         await holdsResized(16);
         await judge(record, 'as its words go from 12 px to 16 px, and as it is resized with 16 px words');
+      },
+    },
+    {
+      // The font size between, resized once more, on one open Help that has been through every height with 9 px words:
+      // the one journey these were took it so, and a measurement of Help kept from a small height, gone stale, showed
+      // only at a later size (Codex's fifth round on stage 3). The two above bring Help to where that size left it by
+      // one height or two, and so never through the small ones with its words. Help is opened as `help-fade-opened`
+      // opens it last.
+      name: 'help-fade-resized-after-one',
+      method: 'j-timing',
+      rows: ['2.2.2'],
+      run: async ({ page, open, record, expect }) => {
+        const { opensAt, passesResized, holdsResized, judge } = await helpFade({ page, open, expect });
+        await opensAt(16, 320);
+        await passesResized(9);
+        await holdsResized(12);
+        await judge(record, 'as it is resized with 12 px words, once it has been through every height with 9 px words');
+      },
+    },
+    {
+      // And the usual font size, on one open Help that has been through every height with 9 px and then 12 px words.
+      // Apart from the one above for the minute's sake, as the two they stand beside are.
+      name: 'help-fade-resized-after-two',
+      method: 'j-timing',
+      rows: ['2.2.2'],
+      run: async ({ page, open, record, expect }) => {
+        const { opensAt, passesResized, holdsResized, judge } = await helpFade({ page, open, expect });
+        await opensAt(16, 320);
+        for (const root of [9, 12]) await passesResized(root);
+        await holdsResized(16);
+        await judge(record, 'as it is resized with 16 px words, once it has been through every height with 9 px and '
+          + 'then 12 px words');
       },
     },
     {
