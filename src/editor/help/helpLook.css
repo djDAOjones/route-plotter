@@ -16,9 +16,9 @@
   display: flex; align-items: center; inline-size: fit-content; min-block-size: max(44px, 2.75rem);
   text-decoration: underline;
 }
-/* 2.4.12: a link brought into view by focus keeps half a rem between it and the edge of Help's scrolled content: 8
+/* 2.4.12: a link or button brought into view by focus keeps half a rem from the edge of Help's scrolled content: 8
    px at the usual font size, 4.5 px at a 9 px one. */
-.help-section a { scroll-margin-block: 0.5rem; }
+.help-section :is(a, button) { scroll-margin-block: 0.5rem; }
 /* And the last 80 px of that content, which Carbon fades out while there is more below, count as out of view, with
    the same half a rem for the ring: a margin alone moves nothing that the browser takes to be in view already. Not
    in a short window, where Carbon draws no fade (--no-fade) and the strip would take a third of what is left or
@@ -35,3 +35,23 @@
 }
 /* 2.4.13: and its focus ring, drawn 5 px outside it, keeps clear of the words above the first link. */
 .help-section p + a { margin-block-start: 0.5rem; }
+/* 2.5.5: a button keeps the links' floor, since Carbon's own height is in rem and shrinks with a small browser font. */
+.help-section .cds--btn { min-block-size: max(44px, 3rem); }
+.help-section > .cds--btn { margin-block-start: 1rem; }
+/* CORE-11 stage 3: the report. Its buttons wrap in a narrow window; its text keeps its lines, the long ones wrapped. */
+.help-report { margin-block-start: 0; }
+.help-report__buttons { display: flex; flex-wrap: wrap; gap: 1rem; margin-block: 1rem; }
+.help-report p:has(+ .cds--form-item) { margin-block-end: 1.5rem; }
+/* Every answer lies in one cell, which is as high as the longest: the links below stay where they are when one is said.
+   Its digits are of one width, so a file's name wraps as the one that keeps its room does. */
+.help-report__outcome { display: grid; font-variant-numeric: tabular-nums; }
+.help-report .help-report__outcome p { grid-area: 1 / 1; align-self: start; margin-block: 0; }
+.help-report__room { visibility: hidden; }
+.help-report__outcome + a { margin-block-start: 0.5rem; }
+/* 1.4.8: the box's help, which Carbon draws in a div, keeps to the paragraphs' measure. */
+.help-report .cds--form__helper-text { max-inline-size: 45ch; line-height: 1.5; overflow-wrap: anywhere; }
+/* 1.4.11: Carbon draws a box that is only read with its faintest line, under 3:1 on a dialog. */
+.help-report .cds--text-area__wrapper--readonly .cds--text-area {
+  border: 1px solid var(--cds-border-inverse, #161616);
+  overflow-wrap: anywhere;
+}
