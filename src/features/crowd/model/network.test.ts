@@ -46,8 +46,8 @@ describe('where dots start and where journeys end', () => {
     expect(startsAndEnds(routeOf('a>b b>a b>c', { leadStart: 'c' }))).toEqual(['a', 'c']);
   });
 
-  it('marks add a start or an end; an end marked leaves a two-way line’s far point one to turn back at', () => {
-    expect(startsAndEnds(routeOf('a>b b>c c>d', { starts: ['c'], ends: ['b'] }))).toEqual(['a c', 'b d']);
+  it('a marked start stands alone; a marked end adds one, and dots turn back at a two-way line’s far point', () => {
+    expect(startsAndEnds(routeOf('a>b b>c c>d', { starts: ['c'], ends: ['b'] }))).toEqual(['c', 'b d']);
     expect(startsAndEnds(routeOf('a-b b-c', { starts: ['c'], ends: ['b'] }))).toEqual(['c', 'b']);
   });
 
@@ -56,7 +56,32 @@ describe('where dots start and where journeys end', () => {
     const apart = { ...route, points: [...route.points, newPoint(() => 'apart', { x: 0, y: 0, kind: 'stop' })] };
     expect(startsAndEnds(apart)).toEqual(['a', 'a b']);
     const marked = { ...apart, marks: [{ point: 'apart', end: 'start' as const }] };
-    expect(startsAndEnds(marked)).toEqual(['a apart', 'a b']);
+    expect(startsAndEnds(marked)).toEqual(['apart', 'a b']);
+  });
+
+  it('with any start marked, dots set off from the marked ones alone, in the order of the route’s points', () => {
+    expect(startsAndEnds(routeOf('a>b b>c x>b', { starts: ['b'] }))).toEqual(['b', 'a c x']);
+    const three = routeOf('S1>J S2>J S3>J J>E', { starts: ['S3', 'S1'] });
+    expect(startsAndEnds(three)).toEqual(['S1 S3', 'E S1 S2 S3']);
+  });
+
+  it('a start marked where no line leads on is the only start', () => {
+    expect(startsAndEnds(routeOf('a>b b>c', { starts: ['c'] }))).toEqual(['c', 'a c']);
+  });
+
+  it('a start marked on a ring or on two-way lines is the only start, wherever the lead starts', () => {
+    expect(startsAndEnds(routeOf('a>b b>c c>a', { starts: ['b'], leadStart: 'c' }))).toEqual(['b', '']);
+    expect(startsAndEnds(routeOf('a-b b-c', { starts: ['b'], leadStart: 'a' }))).toEqual(['b', 'a c']);
+  });
+
+  it('journeys end at the same points, whatever starts are marked', () => {
+    for (const specs of ['a>b b>c c>d', 'a-b b-c', 'a>b b>c c>a', 'a>c b>c c-d']) {
+      const ends = (starts: string[], marked: string[]) =>
+        [...read(routeOf(specs, { starts, ends: marked })).ends].sort();
+      for (const marked of [[], ['b']]) {
+        for (const starts of [['a'], ['b'], ['c'], ['a', 'c']]) expect(ends(starts, marked)).toEqual(ends([], marked));
+      }
+    }
   });
 
   it('a route with no lines lets nobody out, marked or not', () => {
@@ -123,12 +148,21 @@ describe('sharesOn', () => {
 describe('startShares', () => {
   it('gives each start its share by weight, one with no way on included (v3 counted it too)', () => {
     const starts = new Map(Object.entries({ a: 1, b: 2, c: 3, z: 4 }));
-    const network = read(routeOf('a>z b>z c>z', { starts: ['z'] }), { ...EVEN, starts });
+    const network = read(routeOf('a>z b>z c>z', { starts: ['c', 'z', 'b', 'a'] }), { ...EVEN, starts });
     expect(startShares(network).map(({ pointId, percent }) => [pointId, percent])).toEqual([
       ['a', 10],
       ['z', 40],
       ['b', 20],
       ['c', 30],
+    ]);
+  });
+
+  it('shares the dots among marked starts alone, whatever weight another point has', () => {
+    const starts = new Map(Object.entries({ a: 4, b: 1, c: 3 }));
+    const network = read(routeOf('a>z b>z c>z', { starts: ['b', 'c'] }), { ...EVEN, starts });
+    expect(startShares(network).map(({ pointId, percent }) => [pointId, percent])).toEqual([
+      ['b', 25],
+      ['c', 75],
     ]);
   });
 });

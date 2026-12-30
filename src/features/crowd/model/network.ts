@@ -57,15 +57,19 @@ const marked = ({ marks }: Shape, end: 'start' | 'end') =>
   new Set(marks.filter((mark) => mark.end === end).map((mark) => mark.point));
 
 /**
- * Where dots set off: each point the author marks as a start, and each point with a way on that no line enters. Where
- * lines that run both ways or go round leave neither, the lead's start, or failing a way on from there, the first point
- * that has one. v3, which had no lead's start on a network, let dots out at every point (SwarmEngine.js:1212).
+ * Where dots set off: with any point marked as a start, the marked ones alone, one no line leaves included, as in v3
+ * (the owner's card of 24 December 2026: "Marking a start gives you full control"). With none, each point with a way on
+ * that no line enters. Where lines that run both ways or go round leave no such point, the lead's start, or failing a
+ * way on from there, the first point that has one. v3, which had no lead's start on a network, let dots out at every
+ * point with a way on (SwarmEngine.js:1212).
  */
 function startsOf(shape: Shape, ways: readonly Way[], on: ReadonlyMap<string, WaysOn>): string[] {
   const marks = marked(shape, 'start');
-  const entered = new Set(ways.map((way) => way.to));
   const ids = shape.points.map((point) => point.id);
-  const starts = ids.filter((id) => marks.has(id) || (on.has(id) && !entered.has(id)));
+  const chosen = ids.filter((id) => marks.has(id));
+  if (chosen.length > 0) return chosen;
+  const entered = new Set(ways.map((way) => way.to));
+  const starts = ids.filter((id) => on.has(id) && !entered.has(id));
   if (starts.length > 0) return starts;
   const { leadStart } = shape;
   const only = leadStart !== null && on.has(leadStart) ? leadStart : ids.find((id) => on.has(id));

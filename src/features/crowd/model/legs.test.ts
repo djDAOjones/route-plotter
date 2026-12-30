@@ -60,7 +60,7 @@ describe('the ways dots take', () => {
 
   it('never run against a one-way line, and turn back where there is no other way on', () => {
     // A dot that sets off where the line only comes in has nowhere to go: its journey is over there.
-    const oneWay = mapOf(routeOf('b>a', { starts: ['a'] }));
+    const oneWay = mapOf(routeOf('b>a', { starts: ['a', 'b'] }));
     const ways = new Set(Array.from({ length: 40 }, (_, dot) => passed(oneWay, dot).join(' ')));
     expect([...ways].sort()).toEqual(['a', 'b a']);
     const turning = mapOf(routeOf('a-b b-c', { starts: ['b'], ends: ['a'] }));
