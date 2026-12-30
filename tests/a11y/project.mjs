@@ -2795,7 +2795,10 @@ const REPORT_LINKS = [
 ];
 const REPORT_SAYS = {
   copied: 'Copied. Nothing has been sent.',
+  notCopied: 'Could not copy. Select the text in the box and copy it, or choose Download.',
   downloaded: (name) => `Download started: ${name}. If no file appears, choose Copy. Nothing has been sent.`,
+  notDownloaded:
+    'Could not download the technical information. Choose Copy, or select the text in the box and copy it.',
 };
 const REPORT_NAME = /^route-plotter-diagnostics-\d{4}-\d{2}-\d{2}-\d{6}\.json$/;
 const reportSays = (page, words) => page.waitForFunction(([o, w]) => document.querySelector(o)?.textContent === w,
@@ -8951,8 +8954,9 @@ const PROJECT = {
         if (await focusIs(page, HELP_REGION)) await page.keyboard.press('Tab');
         for (const [n, stop] of stops.entries()) {
           if (n) await page.keyboard.press('Tab');
+          // The ring is the stop's only where Tab met it: elsewhere it would be judged on another control.
           if (!(await focusIs(page, stop))) order.push(`Tab ${n + 1} in the report did not meet ${stop}`);
-          expect(await focusRing(page), `focus on ${stop} is not drawn`).toBe('');
+          else expect(await focusRing(page), `focus on ${stop} is not drawn`).toBe('');
         }
 
         await page.keyboard.press('Tab');
@@ -8991,6 +8995,7 @@ const PROJECT = {
         expect(asked.slice(from), 'the report asked something of a site').toEqual([]);
 
         const start = page.url(), before = context.pages().length;
+        let gone = false;
         for (const [words, address] of REPORT_LINKS) {
           const link = reportDialog(page).getByRole('link', { name: words, exact: true });
           await link.focus();
@@ -9007,8 +9012,21 @@ const PROJECT = {
             await tab.close();
           }
           await page.bringToFront();
-          if (page.url() !== start || !(await link.evaluate((e) => e === document.activeElement)))
-            change.push(`after "${words}" the editor's page or focus was not as it was`);
+          gone = page.url() !== start;
+          if (gone) {
+            change.push(`"${words}" took the editor's own page to ${page.url()}`);
+            break;
+          }
+          if (!(await link.evaluate((e) => e === document.activeElement)))
+            change.push(`after "${words}" focus was not as it was`);
+        }
+        // All that is left needs the editor's page. With it gone, only what was found is recorded: a pass for the other
+        // two rows would speak of closings and of a second visit that were never tried.
+        if (gone) {
+          if (keys.length) record('2.1.1', false, keys.join('; '));
+          if (order.length) record('2.4.3', false, order.join('; '));
+          record('3.2.5', false, change.join('; '));
+          return;
         }
 
         const closings = [[REPORT_COPY, 'Escape'], [REPORT_TEXT, 'Escape'], [HELP_CLOSE, 'Enter']];
@@ -9021,8 +9039,11 @@ const PROJECT = {
           }
           await page.locator(at).focus();
           await page.keyboard.press(key);
-          if (!(await backOnHelp(page)) || (await reportDialog(page).count()))
-            order.push(`one ${key} on ${at} did not close the report with focus back on "Help"`);
+          const back = await backOnHelp(page), still = await reportDialog(page).count();
+          if (!back || still) order.push(`one ${key} on ${at} did not close the report with focus back on "Help"`);
+          // The next opening starts from "Help", so focus is put there; a report still open lets none out.
+          if (still) break;
+          if (!back) await helpButton(page).focus();
         }
         expect(files.length, 'files downloaded by one press of Download').toBe(1);
         await asksNothing(from, 'by the last closing of the report');
@@ -9055,6 +9076,165 @@ const PROJECT = {
         record('3.2.5', !change.length, change.length ? change.join('; ')
           : 'each link opens a new tab on Enter alone, its own words saying so, and the report and focus stay as '
             + 'they were');
+      },
+    },
+    {
+      // CORE-11 stage 3. 3.3.2: the report's one field, a box that is read and not typed in, has its visible label,
+      // tied to it, and its help. 3.3.3 and 4.1.3: what a press comes to is said in the report's own status, which
+      // stands empty until then, with focus kept on the button: "Copy" done; "Copy" refused by the browser, which says
+      // what to do instead, twice over; and "Download", done and refused. What each refusal offers can then be done.
+      // Beside the rows: nothing in the report moves at an answer; text dragged out of it by the mouse stays selected,
+      // the report still open; and a press begun and ended outside closes it (kit/Dialog.tsx).
+      name: 'report-a-bug-said',
+      method: 'j-forms',
+      rows: ['3.3.2', '3.3.3', '4.1.3'],
+      run: async ({ page, open, record, expect }) => {
+        // What is wrong but is no row's goes in `beside`, said at the end in its own words, after the rows.
+        const label = [], choice = [], status = [], beside = [];
+        await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ORIGIN });
+        const openReport = async () => {
+          await helpButton(page).focus();
+          await page.keyboard.press('Enter');
+          await helpDialog(page).waitFor();
+          await reportButton(page).focus();
+          await page.keyboard.press('Enter');
+          await reportDialog(page).waitFor();
+          await animationsDone(page);
+        };
+        await open('shell');
+        await openReport();
+        // By a real mouse: text dragged out of the box and let go beyond the dialog leaves the report open and the text
+        // selected; a press begun and ended out there closes it, focus back on "Help". It comes first, in a report just
+        // opened, because after a Select all by the keyboard Chromium's next drag in a box that is only read selects
+        // nothing, in a plain page's too: that would be the browser's failing, not the report's.
+        const box = await centreOf(page.locator(REPORT_TEXT)), BEYOND = { x: 5, y: 5 };
+        await page.mouse.move(box.x, box.y);
+        await page.mouse.down();
+        await page.mouse.move(BEYOND.x, BEYOND.y, { steps: 8 });
+        await page.mouse.up();
+        await twoFrames(page);
+        if (!(await reportDialog(page).count())) beside.push('text dragged out of the report closed it');
+        else {
+          const kept = await page.locator(REPORT_TEXT).evaluate((e) => e.selectionEnd - e.selectionStart);
+          if (!(kept > 0)) beside.push('text dragged out of the report was not kept selected');
+          await page.mouse.click(BEYOND.x, BEYOND.y);
+          const back = await backOnHelp(page);
+          if (await reportDialog(page).count()) {
+            beside.push('a press begun and ended outside did not close the report');
+            await page.keyboard.press('Escape');
+            await reportDialog(page).waitFor({ state: 'detached' });
+          } else if (!back) beside.push('a press outside closed the report without focus back on "Help"');
+        }
+        await openReport();
+        const field = await page.locator(REPORT_TEXT).evaluate((e) => {
+          const seen = (x) => { const r = x?.getBoundingClientRect(); return r && r.width > 1 && r.height > 1
+            && x.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ? x.textContent.trim() : ''; };
+          const by = (e.getAttribute('aria-describedby') ?? '').split(/\s+/).map((i) => document.getElementById(i));
+          return { label: seen(e.labels?.[0]), help: by.map(seen).join(' '), fixed: e.readOnly };
+        });
+        if (field.label !== 'Technical information') label.push(`the box is labelled ${JSON.stringify(field.label)}`);
+        if (!/^About your browser.*before you share it\.$/.test(field.help))
+          label.push(`its help reads ${JSON.stringify(field.help)}`);
+        if (!field.fixed) label.push('the box can be typed in');
+        const others = await reportDialog(page).locator(FIELDS).count() - 1;
+        if (others) label.push(`${others} other field(s) in the report: write the check for each`);
+
+        const outcome = page.locator(REPORT_OUTCOME);
+        if ((await outcome.getAttribute('role')) !== 'status' || (await outcome.textContent()) !== '')
+          status.push('the report\'s status is not there, empty, before a press');
+        // What Help's opening said is let go first, as the queue empties its region; then the presses are heard.
+        await page.waitForFunction(() => [...document.querySelectorAll('[role=status], [aria-live]')]
+          .every((e) => !e.textContent), null, { timeout: 5000 }).catch(() => null);
+        await listens(page);
+        // Every answer is drawn in the report unseen, to keep its room: only the one that stands may be read out.
+        const reads = async (words, when) => {
+          const read = await readOut(page);
+          if (JSON.stringify(read) !== JSON.stringify(words))
+            status.push(`${when}, ${JSON.stringify(read)} is read out`);
+        };
+        await reads([], 'before a press');
+        // Nothing moves at an answer. An answer is scrolled into view, so each place is taken with every scroll above
+        // it added back: it changes only where the thing itself, or the dialog round it, moved or changed size.
+        const places = () => reportDialog(page).locator(`${REPORT_TEXT}, ${REPORT_COPY}, ${REPORT_DOWNLOAD}, a[href]`)
+          .evaluateAll((all) => all.map((e) => {
+            const { x, y, width, height } = e.getBoundingClientRect(), at = [x, y, width, height];
+            for (let up = e.parentElement; up; up = up.parentElement) { at[0] += up.scrollLeft; at[1] += up.scrollTop; }
+            return { name: e.id || e.textContent.trim(), at };
+          }));
+        const first = await places();
+        expect(first.length, 'the report\'s box, two buttons and two links').toBe(5);
+        const stays = async (when) => {
+          const now = await places();
+          for (const [n, { name, at }] of first.entries())
+            if (!now[n] || at.some((v, i) => Math.abs(v - now[n].at[i]) > 0.5))
+              beside.push(`${when}, "${name}" moved: x, y, width, height ${at} became ${now[n]?.at}`);
+        };
+        // Presses the button by the keyboard and holds what is said to the one answer, the line emptied first where one
+        // stood; half a second is given for anything more. A download's answer names its file, given back.
+        const press = async (button, answer, when, comes = false) => {
+          await page.locator(button).focus();
+          await focusFromNow(page);
+          const from = (await sayings(page)).said.length, stood = await outcome.textContent();
+          const act = () => page.keyboard.press('Enter');
+          const file = button === REPORT_DOWNLOAD ? await saveDownload(page, act, comes ? 6000 : 1000) : await act();
+          if (file && !!file.name !== comes) status.push(`${when}, ${comes ? 'no file came' : `${file.name} came`}`);
+          const words = typeof answer === 'function' ? answer(file.name) : answer;
+          await page.waitForFunction(([n, w]) => window.__sayings().said.slice(n).at(-1)?.[1] === w, [from, words],
+            { timeout: 5000 }).catch(() => null);
+          await page.waitForTimeout(500);
+          const { said, sameFocus, moves } = await sayings(page);
+          const heard = said.slice(from).map((e) => (e.length > 2 ? e.join(' ') : e[1]));
+          if (JSON.stringify(heard) !== JSON.stringify(stood ? ['', words] : [words]))
+            status.push(`${when}, ${JSON.stringify(heard)} was said, not "${words}" once`);
+          if ((await outcome.textContent()) !== words)
+            status.push(`${when}, the report's line does not hold "${words}"`);
+          if (!sameFocus || moves.length) status.push(`${when}, focus left the button: ${moves.join(', ')}`);
+          await reads([words], when);
+          await stays(when);
+          return file;
+        };
+        await press(REPORT_COPY, REPORT_SAYS.copied, 'at a copy');
+        await press(REPORT_DOWNLOAD, REPORT_SAYS.downloaded, 'at a download', true);
+        // The browser refuses one of the two at a time, the other put back first: a download, by the file's address it
+        // needs, or a copy, by the clipboard's promise. What the refusal offers instead is then done.
+        const refuse = (what) => page.evaluate((w) => {
+          window.__createObjectURL ??= URL.createObjectURL;
+          const refused = () => new DOMException('refused', 'NotAllowedError');
+          URL.createObjectURL = w === 'download' ? () => { throw refused(); } : window.__createObjectURL;
+          delete navigator.clipboard.writeText;
+          if (w === 'copy') navigator.clipboard.writeText = () => Promise.reject(refused());
+        }, what);
+        const text = (await page.locator(REPORT_TEXT).inputValue()).trim();
+        // The first copy left the text on the clipboard: other words take its place, so that only a new copy passes.
+        await page.evaluate(() => navigator.clipboard.writeText('not the report'));
+        await refuse('download');
+        await press(REPORT_DOWNLOAD, REPORT_SAYS.notDownloaded, 'at a refused download');
+        await press(REPORT_COPY, REPORT_SAYS.copied, 'at a copy after a refused download');
+        if ((await page.evaluate(() => navigator.clipboard.readText())).trim() !== text)
+          choice.push('after a refused download, "Copy" did not put the text on the clipboard');
+        await refuse('copy');
+        await press(REPORT_COPY, REPORT_SAYS.notCopied, 'at a refused copy');
+        await press(REPORT_COPY, REPORT_SAYS.notCopied, 'at a second refused copy');
+        await page.locator(REPORT_TEXT).focus();
+        await page.keyboard.press('ControlOrMeta+a');
+        const whole = await page.locator(REPORT_TEXT).evaluate((e) =>
+          e.selectionStart === 0 && e.selectionEnd === e.value.length && e.value.length > 0);
+        if (!whole) choice.push('the text could not be selected in the box by the keyboard after a refused copy');
+        if (!(await outcome.textContent()).includes('Select the text in the box'))
+          choice.push('the refusal names no way on');
+        const instead = await press(REPORT_DOWNLOAD, REPORT_SAYS.downloaded, 'at a download after a refused copy',
+          true);
+        if (!REPORT_NAME.test(instead.name ?? '') || instead.buffer?.toString('utf8').trim() !== text)
+          choice.push('after a refused copy, "Download" did not give the file with the text');
+        record('3.3.2', !label.length, label.length ? label.join('; ')
+          : 'the report\'s one field is labelled "Technical information", seen and tied to it, with its help');
+        record('3.3.3', !choice.length, choice.length ? choice.join('; ')
+          : 'what each refusal offers can be done: after a refused copy, Select all in the box takes all of the text '
+            + 'and "Download" gives the file; after a refused download, "Copy" puts the text on the clipboard');
+        record('4.1.3', !status.length, status.length ? status.join('; ')
+          : 'each press in the report is answered once, whole, in its status, empty at first: a copy, a download by '
+            + 'its file\'s name, and each refused, the same answer twice over too, focus kept on the button');
+        expect(beside, 'what the report does wrong beside the rows').toEqual([]);
       },
     },
     {
