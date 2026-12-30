@@ -2929,7 +2929,10 @@ const SECTION_SHAPE = (all) => all.flatMap((e) => {
   // 1.4.8: lines a line and a half apart, reckoned from the size of the words, and paragraphs from the lines.
   if (!(parseFloat(style.lineHeight) >= 1.5 * parseFloat(style.fontSize) - 0.01))
     found.push(`${what}: lines ${style.lineHeight} apart for words of ${style.fontSize}`);
-  // The gap is read from the letters, since a margin tells nothing of a next paragraph pulled up: from the top of the
+  // Paragraphs one and a half times that, held twice. By the style, exactly: the margin under a paragraph.
+  if (e.nextElementSibling?.tagName === 'P' && parseFloat(style.marginBottom) < 1.5 * parseFloat(style.lineHeight))
+    found.push(`${what}: a margin of ${style.marginBottom} before the next, for lines ${style.lineHeight} apart`);
+  // And by the letters, since a margin tells nothing of a next paragraph pulled up: from the top of the
   // last line to the top of the next paragraph's first, less one line, whose height is the lines' own distance apart,
   // or the style's where there is one line alone. A paragraph with no letter drawn is passed over.
   let next = e.nextElementSibling;
@@ -9050,10 +9053,11 @@ const PROJECT = {
         expect(everyPage, 'a page asked for more than the addresses the links opened').toEqual(went);
         expect(requestsAmiss(beforeProjects), 'what the requests carried').toEqual([]);
 
-        // The second visit: a version.json that names this build. `beforeProjects` belongs to the first visit, and the
-        // browser may keep that visit's project, so this one has no requests known to come before any project. Its
-        // requests are judged with all the others by address, by header name, by the project's label and by the values
-        // a browser itself sends, and not by the comparison with what was sent before a project was open.
+        // The second visit: a version.json that names this build. The browser may keep the first visit's project, so
+        // this visit has no requests of its own known to come before any project. But `asked` still holds the first
+        // visit's, and those up to `beforeProjects` were sent before a project was open: this visit's are compared
+        // with them too, beside being judged by address, by header name, by the project's label and by the values a
+        // browser itself sends.
         const number = '4.0.0-preview.10000', commit = checkoutCommit();
         await page.route(VERSION_FILE, (route) => route.fulfill({ json: { version: number, source: commit } }));
         await visit();
@@ -9066,7 +9070,7 @@ const PROJECT = {
         expect(known.appVersion, 'the version in the report, with a version.json that names this build').toBe(number);
         expect(known.builtFrom, 'the commit in the report, with a version.json that names this build').toBe(commit);
         await asksNothing(second, 'as the second report opened');
-        expect(requestsAmiss(), "what the requests carried, the second visit's too").toEqual([]);
+        expect(requestsAmiss(beforeProjects), "what the requests carried, the second visit's too").toEqual([]);
         record('2.1.1', !keys.length, keys.length ? keys.join('; ')
           : 'by the keyboard: the report opened from Help, its text copied and downloaded, each the very text shown, '
             + 'nothing asked of any site, and its two links opened');
@@ -9235,6 +9239,57 @@ const PROJECT = {
           : 'each press in the report is answered once, whole, in its status, empty at first: a copy, a download by '
             + 'its file\'s name, and each refused, the same answer twice over too, focus kept on the button');
         expect(beside, 'what the report does wrong beside the rows').toEqual([]);
+        // How the report is drawn, held here as Help's own drawing is in its journey, since no state scans it open:
+        // words at 7:1, the box's line at 3:1 on each side, and the shape SECTION_SHAPE asks of text, links and
+        // buttons. The answers that only keep their room are not drawn, so they are left out; the one a download gave
+        // is read.
+        const drawn = [['paragraph', '.help-report > p'], ['answer', '#report-outcome'], ['link', '.help-report a'],
+          ['button', '.help-report button'], ['help under the box', '.help-report .cds--form__helper-text']];
+        const size = page.viewportSize();
+        for (const width of [size.width, 320]) {
+          await page.setViewportSize({ width, height: size.height });
+          await animationsDone(page);
+          const at = `the report at ${width} px`;
+          const ink = await eachInk(page, [...drawn, ['label', '.help-report label'],
+            ['text of the box', REPORT_TEXT]]);
+          expect(ink, `${at}: words under 7:1`).toEqual([]);
+          const sides = ['top', 'right', 'bottom', 'left'].map((side) =>
+            [`the box's ${side} border`, page.locator(REPORT_TEXT), `border-${side}`, 3]);
+          expect((await inkChecks(sides)).short, `${at}: the box's border under 3:1`).toEqual([]);
+          const shape = await page.locator(drawn.map(([, selector]) => selector).join(', ')).evaluateAll(SECTION_SHAPE);
+          expect(shape, `${at}: how its text, links and buttons are laid out`).toEqual([]);
+          // The box's words are no text of the page's own, which SECTION_SHAPE reads: a long line that does not wrap is
+          // seen by what the box would have to scroll sideways.
+          const past = await page.locator(REPORT_TEXT).evaluate((e) => e.scrollWidth - e.clientWidth);
+          expect(past, `${at}: px of the box's text past its right edge`).toBe(0);
+        }
+        await page.setViewportSize(size);
+        await animationsDone(page);
+        // The browser's own font, small and large: Carbon's sizes are in rem, so a small one shrinks the targets, and a
+        // large one widens the words. Each part drawn is read by its box and by its words, which can run out of it.
+        for (const px of [9, 32]) {
+          await page.evaluate((root) => { document.documentElement.style.fontSize = `${root}px`; }, px);
+          await animationsDone(page);
+          const at = `the report at a browser font of ${px} px`;
+          const targets = await page.locator('.help-report :is(button, a)').evaluateAll((all) => all.map((e) => {
+            const { width, height } = e.getBoundingClientRect();
+            return { what: e.textContent.trim(), width, height };
+          }));
+          expect(targets.length, `${at}: its two buttons and two links`).toBe(4);
+          const small = targets.filter(({ width, height }) => !(width >= 44 && height >= 44))
+            .map(({ what, width, height }) => `"${what}": ${width} by ${height} px`);
+          expect(small, `${at}: targets under 44 by 44 px`).toEqual([]);
+          const out = await page.locator('.help-report, .help-report *').evaluateAll((all) => all.filter((e) => {
+            if (!e.checkVisibility({ visibilityProperty: true })) return false;
+            const words = document.createRange();
+            words.selectNodeContents(e);
+            return [e, words].map((part) => part.getBoundingClientRect())
+              .some(({ left, right }) => left < 0 || right > window.innerWidth + 1);
+          }).map((e) => `${e.tagName.toLowerCase()} "${e.textContent.trim().slice(0, 40)}"`));
+          expect(out, `${at}: past the window's side`).toEqual([]);
+        }
+        await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
+        await animationsDone(page);
       },
     },
     {
