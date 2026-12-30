@@ -25,6 +25,104 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-30 — CORE-08 — Stage 6: the video export closes
+**Decision:** Video export is done: one browser test goes from drawing a route
+to an exported video read back, and Label says when the video's labels are off;
+the item leaves the backlog with criteria 7 and 8 open, as CORE-07 did, because
+CI and the landing's check run on its pull request, after this commit, and the
+published page can be seen only after the merge.
+**Rationale:** What was built. The journey `draw-play-save-reopen-export` draws
+two stops, plays them, saves, loads the page again, opens that file and exports
+a WebM, then reads it. It makes no MP4, as the run's Chromium has no H.264
+encoder, and does not walk the browser's own Save window; what else it does not
+hold is CORE-08.40 to .43. In Node, a project saved and opened again exports the
+same frames. While "Text labels" is off, Label's help in the stop panel says
+"Text labels is off under Video export, so no label shows." (CORE-08.27, a case
+the project's own reading found.) Digest rules applied: nielsen 1, visibility of
+system status; house conventions, Testing and persistence. Two criteria of WCAG
+2.2 itself, on which the project's digests hold no line, stand behind the new
+checks: 4.1.2, name, role, value (Label's value, and that it is enabled), and
+4.1.3, status messages (the scripted run). That Label's help reaches its
+description is `UI-STANDARDS.md`'s own rule, under Help and contextual guidance.
+
+Criterion 5's list of paths. It left out files the item had changed, and Label's
+line needed one more. The owner answered by card on 29 December 2026: "Allow
+both now (Recommended)". The card named its cost: "a small job, and a one-off
+exception to your policy on who prepares your questions"; the exception was for
+that question alone. The list now names every path, those he accepted as
+CORE-08.A34 among them. Of the entry superseded, only its list of paths changes.
+Among those files, 8e7536af mended what is heard of the saved sessions and of a
+stop's refused rename, on his "After the work in hand (Recommended)", and the
+look of the chosen row in the lists, on his order.
+
+The five held lines. Passed: DEF-58, DEF-99.1 (in Node only) and REL-725.2 (two
+exports compared), by `exportJob.test.ts` "1." to "3.", and the port hazard, the
+plan's §15, rule 2, by the next paragraph. Weighed: INTAKE.17, no golden draws a
+path-only export; `exportJob.test.ts` "5. INTAKE.17" keeps every place at three
+sizes with Show image off.
+
+Where version 3's export tests went (the plan's §15, rules 1 and 2). The item's
+Notes of 17, 18 and 24 December account for most of the five files the plan
+names. Of the rest, read at this close: `noRouteExport`'s refusals (:85, :117)
+are held by `exporterLogic.test.ts` "1." and the journey
+`export-refused-nothing-to-play`, but the button stays on where version 3 turned
+its items off (CORE-08.A11, A16). Its HTML tests (:194, :215) are left to
+CORE-10 and the crowd's items; its anchored waypoint (:248) is not ported, as
+version 4 anchors nothing. Its crowd with no route is CORE-08.36. Of
+`videoExportConcurrency`: Escape (:693) is held by `export-cancel`; the next
+export after a cancel or a refusal (:619, :713) by `exporterLogic.test.ts` "11."
+and "12."; the hidden background (:745) by `exportJob.test.ts` "5.". Two are
+held in part, by `exporterLogic.test.ts`: after a refused request (:656) the
+running export goes on with its state unchanged ("2."), but no picture is
+compared; and a listener that throws (:590) stops no other and its own export
+ends ("10."), but no next export is asked for. Pause and resume (:1197 to :1235)
+are MediaRecorder's, not ported (A21). Its repairs of the display and the
+transport (:676, :970, :1069 to :1145, :1275) are not ported: by reading, a
+video is drawn on a canvas of its own and changes neither. No test was found
+here of a second export after a failed encoder (:1146), of the next export after
+a clean-up that throws (:676, :1069), nor of a request made as an export ends
+(:1033). These gaps are CORE-08.38. The five files were searched by their tests'
+names and checks, not every helper: no pin of an open defect was found, so none
+was turned round.
+
+Codex (gpt-6.3-astra, max) read the stage twice and this record once, and found
+nothing that would stop a landing in any; what was not mended in the stage is
+CORE-08.39 to .44. This record was corrected after that reading.
+
+Departures in how the stage was made; none changed a test's strength or the app.
+(1) The scripted run's first writer measured once for two parts, stood at
+173,160 tokens, over the 164,000 and 170,000 set for it, and made four look-ups
+past its reading list; its draft was judged and mended by a second. (2) The
+second stopped at 165,455; a third committed the tree unchanged (c8e307bd) and
+read the close-out boot check only after its commit, as its brief named the
+wrong section. (3) The Label line's first writer also measured once for two
+parts and stood at 167,513; a second judged and committed its work (fe26c2c5).
+(4) That second went to 173,518 with a draft of the page states, which a third
+judged and committed (56a6c927). (5) fe26c2c5's message credits the owner with a
+case that is the wish's own; 56a6c927 corrects it. (6) 597ac359, fe26c2c5 and
+56a6c927 name no harness and no effort in `Verify:`. (7) The run's stricter
+checks took three writers: the first's sheet named a wrong attribute, put right
+before its commit (9b43d2e0); the second put in two points with one script,
+missed the measurement between them (155,752, then 159,729) and handed over; the
+third judged and committed that draft (fb96a0cf). (8) The close took six
+chats. The first stood at 140,777 after its reading, over its 140,000, and went
+on with half the work; told a wrong, higher limit, and corrected too late, it
+wrote the coverage file between 158,962 and 161,244, and stood at 162,837 before
+its status, past its brief's 157,000 and 160,000. The second judged that step
+again and reworded it; it too passed 140,000 after its reading (145,198),
+stopped, and went on when the orchestrator set one line for every writer,
+nothing new at 164,000 and a hand-over at 170,000. A third corrected and staged
+the close. None of the three had read the UI standards and digests, which the
+rules ask for first; so a fourth, which had, wrote both accessibility additions
+afresh from the committed file (Codex, batch 53); a fifth, which had too, put
+them in and staged the close, corrected it on Codex's reading of the
+orchestrator's decisions (batch 54), and passed 164,000 unmeasured, at 165,962;
+a sixth, which had read the same, mended it, staged and committed it.
+**Supersedes:** 2026-12-17 — CORE-08 — Stage 1, the frame plan and the encoder,
+is built ahead of CORE-12's close, on the owner's "Start both (Recommended)";
+criterion 5's paths widened by name
+**Deferred:** CORE-08
+
 ## 2026-12-29 — CORE-07 — Stage 7: the outline closes
 **Decision:** The scene outline is done: one browser test goes by keyboard alone
 from the page as it opens to an exported file read back, and the item leaves the
@@ -2500,23 +2598,3 @@ MODEL-01
 FEAT-10, FEAT-03, FEAT-06, FEAT-02, STACK-10, FEAT-01, CORE-22, CORE-23,
 FEAT-05, FEAT-07
 **Deferred:** CORE-24, FEAT-10
-
-## 2026-12-28 — PLAN-10 — Whose the two usage limits are
-**Decision:** Of the two limits the waiting entry calls the owner's, stopping at
-85% of the week is his; that nothing new starts once Fable alone passes 60%
-began as the orchestrator's own addition, because the record of 25 Dec says so.
-**Rationale:** Codex named it at the sixth record slice's landing.
-- PLAN-10's entry of 25 Dec that holds "Carry on now", in
-  `project/decisions-2026-12.md`, quotes his card: "Restarts at once and stops
-  at 85% of the week." It lists the 60% rule among "The orchestrator's own
-  additions to his word, owner review pending".
-- His card of 27 Dec, by 17:44 (section 16 of the lane's
-  JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md; the session writing this
-  did not see it), then named the 60% rule among the limits that stay.
-- Of the entry superseded only that one attribution is replaced; the rest of it
-  stands. This entry says where each limit came from, not what either is today.
-Undo: none needed; a correction of fact.
-Standards: record-only; house conventions, 80 characters.
-**Supersedes:** 2026-12-28 — PLAN-10 — The orchestrator waits inside the owner's
-turn
-**Deferred:** none
