@@ -813,7 +813,8 @@ const savedProjectJson = async (buffer) => {
   const zip = await JSZip.loadAsync(buffer);
   return (await zip.file('project.json')?.async('string')) ?? null;
 };
-// Every other entry of a saved file: its name, with its bytes in base64.
+// Every other entry of a saved file that JSZip gives: its name, with its bytes in base64. JSZip gives entries by name,
+// so two of one name read as one, and a second is not seen here.
 const savedOtherEntries = async (buffer) => {
   const root = process.env.A11Y_ROOT || process.cwd();
   const JSZip = process.getBuiltinModule('node:module').createRequire(`${root}/package.json`)('jszip');
@@ -2793,10 +2794,21 @@ const REPORT_LINKS = [
   ['Report a bug on GitHub Issues (opens in a new tab)', `${GITHUB}/issues/new`],
   ['Report a security problem privately on GitHub (opens in a new tab)', `${GITHUB}/security/advisories/new`],
 ];
+// The report's words, each written out here and never read from reportLogic.ts, so that a change of meaning is caught.
+const REPORT_HOW = 'This page does not send your report. Copy or download the technical information below, open a '
+  + 'report on GitHub, and add it there with what you did, what you expected and what happened instead. GitHub may ask '
+  + 'you to sign in. Support is best effort, with no guaranteed response time.';
+const REPORT_HELP = 'The report lists what your browser says about itself and your system, the window size, pixel '
+  + 'ratio and browser features for video export and autosave. It gives the time, report format '
+  + 'number and, when known, Route Plotter’s version and build. It takes nothing from your project. '
+  + 'Read it through before you share it.';
 const REPORT_SAYS = {
-  copied: 'Copied. Nothing has been sent.',
+  // Stands in the line while a copy has not answered for 1 second.
+  copying: 'Copying…',
+  copied: 'Copied. This does not send it.',
   notCopied: 'Could not copy. Select the text in the box and copy it, or choose Download.',
-  downloaded: (name) => `Download started: ${name}. If no file appears, choose Copy. Nothing has been sent.`,
+  downloaded: (name) => `Your browser was asked to save ${name}. If no file appears, choose Copy. `
+    + 'This does not send it.',
   notDownloaded:
     'Could not download the technical information. Choose Copy, or select the text in the box and copy it.',
 };
@@ -2812,10 +2824,10 @@ const REPORT_KEYS = {
 const reportTree = async (page) => {
   const long = (await page.locator(HELP_REGION).count()) > 0;
   const content = [
-    '- paragraph: /Nothing is sent from here/',
+    `- paragraph: ${REPORT_HOW}`,
     '- paragraph: /Reports on GitHub Issues are public/',
     '- textbox "Technical information": /schemaVersion/',
-    '- text: /About your browser.*It holds nothing from your project/',
+    `- text: /${REPORT_HELP.replaceAll('.', '\\.')}/`,
     '- button "Copy"',
     '- button "Download"',
     '- status',
@@ -2832,7 +2844,7 @@ const reportTree = async (page) => {
 // The answers read out in the report, each as often as it is: every one it can give is also drawn there unseen, to
 // keep its room, and must be read out only once it is said.
 const readOut = async (page) => (await reportDialog(page).ariaSnapshot())
-  .match(/(Copied\.|Could not |Download started:).*?(?=["']?$)/gm) ?? [];
+  .match(/(Copying…|Copied\.|Could not |Your browser was asked to save ).*?(?=["']?$)/gm) ?? [];
 const VERSION_FILE = '**/version.json';
 const HELP_VERSION = '#help-version';
 // The words on the stops of the project that Help's journey exports and saves, and the headers a browser writes for
@@ -2864,7 +2876,7 @@ const PRIVACY_PROMISES = [
   ['that a picture\'s stored details are kept', 'A saved project holds your routes, labels, timings and project ' +
     'settings, including anything you have hidden, and each of its pictures whole, with any details stored inside ' +
     'it, such as where a photo was taken and on which camera.'],
-  ['that file names are left out', 'Route Plotter does not add your pictures’ file names.'],
+  ['that Route Plotter does not add file names', 'Route Plotter does not add your pictures’ file names.'],
 ];
 const HELP_STATUS = `${HELP_SECTION} [role=status]`; // where a late version answer is said (heard.ts)
 const HELP_DRAWN = `${HELP_SECTION} :is(h3, a, p, button)`;
@@ -5025,7 +5037,8 @@ const exportedAndSaved = async (page, o, saved) => {
   };
 };
 // What is wrong with the pictures in a project saved from one given to `openForExport`, in words: `png` is the picture
-// it was given, if any. A picture's record can be right with its bytes lost or changed (CORE-11.13).
+// it was given, if any. A picture's record can be right with its bytes lost or changed (CORE-11.13). Entries are told
+// apart by name alone (savedOtherEntries), so a second one of the picture's own name is not told.
 const savedPictureFaults = async (buffer, png) => {
   const held = buffer && await savedOtherEntries(buffer).catch(() => null);
   if (!held) return ['the saved project could not be read for its pictures'];
@@ -7365,7 +7378,8 @@ const PROJECT = {
           + `control(s) in order, top to bottom (${order.join(', ')}); the outline's "Scene" opens its rows right `
           + 'under it with focus kept, Down meets the first of them, Tab goes on to "Add route" under them and then '
           + 'to the route list, and it closes again; "Help" opens its dialog with focus inside, Tab and Shift+Tab '
-          + 'keep it there, going round between its last link, "Close" and what follows it both ways, '
+          + 'keep it there, going round both ways between its last stop, the button "Report a bug" after its two '
+          + 'links, "Close" and what follows "Close", '
           + 'and it returns to "Help" on one Escape, from where focus lands, from the switch and from '
           + '"Close" (D206)');
       },
@@ -7388,9 +7402,10 @@ const PROJECT = {
     {
       // 2.5.2: each button, link and switch does nothing on the down-event, a press moved off it before release does
       // nothing, and a whole press acts, on the up-event: "Help" (its dialog opens) and,
-      // inside Help, the switch (it turns) and its two links (CORE-11.16: one new tab each, at the link's address, Help
-      // and the editor left as they were). A press on any of the three is moved off to a point inside the dialog, as a
-      // press outside Help closes it. The play bar: each skip says its words on a whole press and nothing before; Play,
+      // inside Help, the switch (it turns), its two links (CORE-11.16: one new tab each, at the link's address, Help
+      // and the editor left as they were) and the button "Report a bug" (Help closes and the report opens in its
+      // place). A press on any of these four is moved off to a point inside the dialog, as a press outside Help closes
+      // it. The play bar: each skip says its words on a whole press and nothing before; Play,
       // disabled with nothing to play, does nothing on any press. The timeline, a slider, does move on the down-event, as
       // a provisional scrub: Escape before the release aborts it (the position back where the press found it, focus
       // kept, and the moves and release after it change nothing), and the release completes it with no undo step.
@@ -8723,19 +8738,33 @@ const PROJECT = {
         const png = await plainPng(page, 200, 100, '#3366cc');
         const full = { width: 1920, height: 1080, png, label: FIXTURE_LABEL };
         const beforeProjects = asked.length;
-        for (const [which, fixture] of [['with a picture and labels', full], ['with no picture', {}]]) {
+        // Each of the two once with the version known, its answer let go and read before the project is opened, and
+        // once with it not known, its answer held throughout: a request made only once the version is settled would
+        // never be made while it is held (CORE-11.12), and a fault only where it is not known would never show once it
+        // is.
+        for (const [which, fixture, held] of [
+          ['with a picture and labels', full, false],
+          ['with no picture', {}, false],
+          ['with a picture and labels and the version not known', full, true],
+          ['with no picture and the version not known', {}, true],
+        ]) {
           await visit();
-          // The version's answer let go and read before the project is opened: a request made only once the version is
-          // settled would never be made while it is held (CORE-11.12).
-          await page.evaluate(() => window.__letVersionGo());
-          const settled = await page.waitForFunction(() => window.__versionRead, null, { timeout: 10000 })
-            .then(() => true, () => false);
-          if (!settled) amiss.push(`the version's answer was not read before the project ${which} was opened`);
+          if (!held) {
+            await page.evaluate(() => window.__letVersionGo());
+            const settled = await page.waitForFunction(() => window.__versionRead, null, { timeout: 10000 })
+              .then(() => true, () => false);
+            if (!settled) amiss.push(`the version's answer was not read before the project ${which} was opened`);
+          }
           expect(await openForExport(page, fixture), `the project ${which} did not open`).toBe(true);
           // Help opened and closed over the project too: a request made only then would carry its words unheard.
           // Two frames drawn, so that one made just after it opens is made before it closes.
           await openHelp();
           await twoFrames(page);
+          const told = await words();
+          if (held !== (told === `This is build ${build}.`)) {
+            amiss.push(`${which}: the version should ${held ? 'not ' : ''}be known, and Help says `
+              + JSON.stringify(told));
+          }
           const notice = await page.locator(`${HELP_SECTION}[aria-labelledby="help-privacy"] p:visible`)
             .allTextContents();
           const sentences = notice.flatMap((words) => words.split(/(?<=\.) /));
@@ -8752,6 +8781,9 @@ const PROJECT = {
           expect(found, `the page exported and the project saved ${which}`).toEqual(wanted);
           for (const fault of await savedPictureFaults(saved.buffer, fixture.png)) amiss.push(`${which}: ${fault}`);
           expect(askings(), `requests for version.json while a project ${which} was exported and saved`).toBe(1);
+          if (held && await page.evaluate(() => window.__versionRead)) {
+            amiss.push(`${which}: the version's answer was read, not held until the project was saved`);
+          }
         }
         await page.unroute(VERSION_FILE);
         amiss.push(...requestsAmiss(beforeProjects));
@@ -8797,7 +8829,7 @@ const PROJECT = {
         // The words are read once, the moment the page has done with the answer. This build's own answer has changed
         // them to its number by then, so another build's, were it wrongly taken, would have too: the first is the proof
         // that the second is not read too early. `source` null is a request held with no answer at all, then refused,
-        // which the page never comes to read as an answer. Gives back false when Help said nothing of the answer.
+        // which the page never comes to read as an answer. Gives back true only when the answer was heard to its end.
         const lateAnswer = async (which, source, shows) => {
           let refuse;
           const refused = new Promise((resolve) => { refuse = resolve; });
@@ -8834,7 +8866,10 @@ const PROJECT = {
           hold(wrong, `${which}: what is said while the late answer stands`, await sayings(page), once);
           hold(wrong, `${which}: Help's status region while the late answer stands`, await helpStatusExposed(page),
             full);
-          if (!stood) return false;
+          if (!stood) {
+            wrong.push(`${which}: not heard to its end: 5 s went by before its words had stood for 2.1 s`);
+            return false;
+          }
           // The queue's 2 s over, the region is empty again, and nothing more is said in the 2.1 s after that, Help
           // still open (CORE-11.25): closing it would take the region away, and a second saying with it.
           const clears = await page.evaluate(() => {
@@ -8853,12 +8888,19 @@ const PROJECT = {
           hold(amiss, `${which}: requests for version.json in one visit`, times, 1);
           return true;
         };
-        // The first answer that Help says nothing of ends the journey: each silence costs its whole wait.
-        for (const [which, source, shows] of [
+        // The first answer not heard to its end ends the journey: each silence costs its whole wait. The row speaks of
+        // all three, so it passes only where each was heard to its end, whatever ended the loop.
+        const answers = [
           ['with this build\'s number', commit, `Version ${version}, build ${build}.`],
           ['with another build\'s number', '0'.repeat(40), alone],
           ['with a late failure', null, alone],
-        ]) if (!(await lateAnswer(which, source, shows))) break;
+        ];
+        let heard = 0;
+        for (const [which, source, shows] of answers) {
+          if (!(await lateAnswer(which, source, shows))) break;
+          heard += 1;
+        }
+        if (heard !== answers.length) wrong.push(`${heard} of the ${answers.length} late answers heard to their end`);
         record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ')
           : 'an answer about the version that comes with Help open, this build\'s, another\'s or a failure, is said '
             + 'whole and once in Help\'s own polite status region, empty before it and after, and focus stays');
@@ -9159,7 +9201,7 @@ const PROJECT = {
           return { label: seen(e.labels?.[0]), help: by.map(seen).join(' '), fixed: e.readOnly };
         });
         if (field.label !== 'Technical information') label.push(`the box is labelled ${JSON.stringify(field.label)}`);
-        if (!/^About your browser.*before you share it\.$/.test(field.help))
+        if (field.help !== REPORT_HELP)
           label.push(`its help reads ${JSON.stringify(field.help)}`);
         if (!field.fixed) label.push('the box can be typed in');
         const others = await reportDialog(page).locator(FIELDS).count() - 1;
