@@ -1251,6 +1251,128 @@ const allowClipboard = async (page) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ORIGIN });
 };
 const saysOpened = (page) => page.waitForFunction(([s, w]) => document.querySelector(s)?.textContent === w, [STATUS, OPENED], { timeout: 6000 }).then(() => true, () => false);
+// CORE-11 stage 3: what the two journeys on one window at a time share. HELD_READING, an init script, holds the
+// reading of a chosen file while `__holdReading` is set, and counts the bitmaps closed; oneWindow gives the steps of a
+// question that waits behind a window, each telling `wrong` what it found amiss.
+const HELD_READING = () => {
+  window.__holdReading = false;
+  window.__heldReadings = [];
+  window.__bitmapsClosed = 0;
+  const read = Blob.prototype.arrayBuffer;
+  File.prototype.arrayBuffer = async function arrayBuffer() {
+    if (window.__holdReading) await new Promise((go) => { window.__heldReadings.push(go); });
+    return read.call(this);
+  };
+  const close = ImageBitmap.prototype.close;
+  ImageBitmap.prototype.close = function closeSeen() {
+    window.__bitmapsClosed += 1;
+    close.call(this);
+  };
+};
+// CORE-11 stage 3: a route of two points drawn over the page by real clicks. The preview's box is read afresh for each,
+// since the first point may move the page under it.
+const drawRoute = async (page) => {
+  const preview = page.locator(PREVIEW);
+  await preview.scrollIntoViewIfNeeded();
+  for (const [x, y] of TAPS) {
+    const box = await preview.boundingBox();
+    await page.mouse.click(box.x + box.width * x, box.y + box.height * y);
+    await twoFrames(page);
+  }
+  const drawn = await page.waitForFunction(
+    (sel) => [...document.querySelectorAll(sel)].some((o) => o.textContent?.includes('2 points)')),
+    ROUTE_OPTION, { timeout: 5000 },
+  ).then(() => true, () => false);
+  if (!drawn) throw new Error('two clicks on the preview drew no route of 2 points within 5 s');
+  await quiet(page);
+};
+const oneWindow = async (page, wrong) => {
+  const dialogs = page.getByRole('dialog');
+  const question = page.getByRole('dialog', { name: 'Replace your route?' });
+  // The question by its words, hidden from the accessibility tree or not.
+  const itsWords = page.locator('[role=dialog]').filter({ hasText: 'What you have drawn is not saved' });
+  const comes = (it) => it.waitFor({ state: 'visible', timeout: 6000 }).then(() => true, () => false);
+  const focused = () => page.evaluate(() => document.activeElement?.textContent?.trim().slice(0, 60)
+    || document.activeElement?.tagName || 'nothing');
+  const once = (test, arg) => page.waitForFunction(test, arg, { timeout: 6000 }).then(() => true, () => false);
+  const says = (words) => once(([s, w]) => document.querySelector(s)?.textContent === w, [STATUS, words]);
+  const focusIn = (dialog) => dialog.evaluate((d) => d.contains(document.activeElement));
+  const png = await canvasPng(page);
+  const file = await projectFile(png);
+  // The project chosen and its reading held; then `openIt` opens the window that the question is to wait behind.
+  const chosenBehind = async (what, dialog, openIt) => {
+    await page.evaluate(() => { window.__holdReading = true; });
+    if (!(await choose(page, file))) wrong.push(`before ${what} "Open project" opened no file chooser`);
+    else if (!(await once(() => window.__heldReadings.length === 1))) {
+      wrong.push(`before ${what} the page never began to read the chosen file`);
+    } else {
+      await openIt();
+      if (!(await comes(dialog))) wrong.push(`${what} did not open while the file was being read`);
+      else if (!(await once((d) => d.contains(document.activeElement), await dialog.elementHandle()))) {
+        wrong.push(`${what} opened with focus on "${await focused()}", outside it`);
+      } else return true;
+    }
+    return false;
+  };
+  // The reading let go: the file read and unpacked, and still that window alone, with focus in it.
+  const waitsBehind = async (what, dialog) => {
+    await page.evaluate(() => {
+      window.__bitmapsClosed = 0;
+      window.__holdReading = false;
+      for (const go of window.__heldReadings.splice(0)) go();
+    });
+    if (!(await once(() => window.__bitmapsClosed > 0))) {
+      wrong.push(
+        `the project's picture was never decoded behind ${what}: nothing shows that the question was due`,
+      );
+      return false;
+    }
+    await twoFrames(page);
+    const before = wrong.length;
+    const shown = await dialogs.count();
+    if (shown !== 1) wrong.push(`with the file read behind ${what}, ${shown} dialogs showed, not one`);
+    if (await itsWords.count()) wrong.push(`"Replace your route?" was there while ${what} was open`);
+    if (!(await dialog.count())) wrong.push(`${what} had gone once the file was read behind it`);
+    else if (!(await focusIn(dialog))) {
+      wrong.push(`with the file read behind ${what}, focus left it for "${await focused()}"`);
+    }
+    return wrong.length === before;
+  };
+  // That window closed: the question alone, naming the file, with focus on "Keep my route" and staying there.
+  const asksAfter = async (what, dialog) => {
+    if (!(await comes(question))) {
+      wrong.push(`"Replace your route?" never came up after ${what} closed`);
+      return false;
+    }
+    await once(() => document.activeElement?.textContent?.trim() === 'Keep my route');
+    await twoFrames(page);
+    if (await dialog.count()) wrong.push(`${what} was still there with the question up`);
+    const shown = await dialogs.count();
+    if (shown !== 1) wrong.push(`after ${what} closed, ${shown} dialogs showed, not the question alone`);
+    const text = await question.innerText();
+    if (!text.includes(file.name)) {
+      wrong.push(`after ${what} the question read "${text}", not naming ${file.name}`);
+    }
+    const at = await focused();
+    if (at !== 'Keep my route') {
+      wrong.push(`after ${what} the question had focus on "${at}", not "Keep my route"`);
+    }
+    return true;
+  };
+  // Escape on the question: it says so, no dialog is left, the canvas is as `drawn`, and focus is on "Open project".
+  const escapeKeeps = async (what, drawn) => {
+    await page.keyboard.press('Escape');
+    if (!(await says('Open cancelled'))) wrong.push('"Open cancelled" was not said after Escape on the question');
+    await quiet(page);
+    await twoFrames(page);
+    if (await dialogs.count()) wrong.push(`Escape on the question that waited behind ${what} left a dialog open`);
+    if ((await pixels(page)).hash !== drawn.hash) wrong.push('Escape on the question did not keep the drawn route');
+    if (!(await focusOn(page, OPEN))) {
+      wrong.push(`after Escape on the question focus was on "${await focused()}", not "Open project"`);
+    }
+  };
+  return { file, dialogs, question, comes, focused, once, chosenBehind, waitsBehind, asksAfter, escapeKeeps };
+};
 // CORE-20: presses "Choose image" (a real click, or `key` with focus on it) and chooses `file` in the chooser it opens,
 // as `choose` does for "Open project"; false when no chooser opened.
 const chooseImage = async (page, file, key) => {
@@ -4073,7 +4195,7 @@ const offerRows = (page) => page.locator(`${OFFER} li`).count();
 // asleep until asked: the listing refused (the `sessions` store's getAllKeys throws, once, at the first load after
 // sessionStorage's `a11y-listing-refused` is set), and every `get` and `getAllKeys` answered `window.__a11yLate` ms late
 // while that is set, so an answer (a Restore's read, a Discard's sweep of its pictures) stays in hand long enough to
-// read the offer meanwhile.
+// read the offer meanwhile. CORE-11 stage 3: where `__a11yLate` is a promise, the answer waits for it instead.
 const STORAGE_FAULTS = () => {
   if (window.__a11yStorageFaults) return;
   window.__a11yStorageFaults = true;
@@ -4084,7 +4206,11 @@ const STORAGE_FAULTS = () => {
     if (!late) return request;
     let heard = null;
     Object.defineProperty(request, 'onsuccess', { configurable: true, get: () => heard, set: (f) => { heard = f; } });
-    request.addEventListener('success', (e) => { setTimeout(() => heard?.call(request, e), late); });
+    request.addEventListener('success', (e) => {
+      const answer = () => heard?.call(request, e);
+      if (late instanceof Promise) late.then(answer);
+      else setTimeout(answer, late);
+    });
     return request;
   };
   const keys = IDBObjectStore.prototype.getAllKeys;
@@ -10234,116 +10360,18 @@ const PROJECT = {
       method: 'j-forms',
       rows: ['3.3.4'],
       run: async ({ page, open, record }) => {
-        await page.addInitScript(() => {
-          window.__holdReading = false;
-          window.__heldReadings = [];
-          window.__bitmapsClosed = 0;
-          const read = Blob.prototype.arrayBuffer;
-          File.prototype.arrayBuffer = async function arrayBuffer() {
-            if (window.__holdReading) await new Promise((go) => { window.__heldReadings.push(go); });
-            return read.call(this);
-          };
-          const close = ImageBitmap.prototype.close;
-          ImageBitmap.prototype.close = function closeSeen() {
-            window.__bitmapsClosed += 1;
-            close.call(this);
-          };
-        });
+        await page.addInitScript(HELD_READING);
         await open('pen-drawn');
         await catchChoosers(page);
         const wrong = [];
-        const dialogs = page.getByRole('dialog');
-        const question = page.getByRole('dialog', { name: 'Replace your route?' });
-        // The question by its words, hidden from the accessibility tree or not.
-        const itsWords = page.locator('[role=dialog]').filter({ hasText: 'What you have drawn is not saved' });
-        const comes = (it) => it.waitFor({ state: 'visible', timeout: 6000 }).then(() => true, () => false);
-        const focused = () => page.evaluate(() => document.activeElement?.textContent?.trim().slice(0, 60)
-          || document.activeElement?.tagName || 'nothing');
-        const once = (test, arg) => page.waitForFunction(test, arg, { timeout: 6000 }).then(() => true, () => false);
-        const says = (words) => once(([s, w]) => document.querySelector(s)?.textContent === w, [STATUS, words]);
-        const focusIn = (dialog) => dialog.evaluate((d) => d.contains(document.activeElement));
-        const png = await canvasPng(page);
-        const file = await projectFile(png);
+        const steps = await oneWindow(page, wrong);
+        const { dialogs, question, focused, chosenBehind, waitsBehind, asksAfter, escapeKeeps } = steps;
         const drawn = await pixels(page);
-        // The project chosen and its reading held; then `openIt` opens the window that the question is to wait behind.
-        const chosenBehind = async (what, dialog, openIt) => {
-          await page.evaluate(() => { window.__holdReading = true; });
-          if (!(await choose(page, file))) wrong.push(`before ${what} "Open project" opened no file chooser`);
-          else if (!(await once(() => window.__heldReadings.length === 1))) {
-            wrong.push(`before ${what} the page never began to read the chosen file`);
-          } else {
-            await openIt();
-            if (!(await comes(dialog))) wrong.push(`${what} did not open while the file was being read`);
-            else if (!(await once((d) => d.contains(document.activeElement), await dialog.elementHandle()))) {
-              wrong.push(`${what} opened with focus on "${await focused()}", outside it`);
-            } else return true;
-          }
-          return false;
-        };
-        // The reading let go: the file read and unpacked, and still that window alone, with focus in it.
-        const waitsBehind = async (what, dialog) => {
-          await page.evaluate(() => {
-            window.__bitmapsClosed = 0;
-            window.__holdReading = false;
-            for (const go of window.__heldReadings.splice(0)) go();
-          });
-          if (!(await once(() => window.__bitmapsClosed > 0))) {
-            wrong.push(
-              `the project's picture was never decoded behind ${what}: nothing shows that the question was due`,
-            );
-            return false;
-          }
-          await twoFrames(page);
-          const before = wrong.length;
-          const shown = await dialogs.count();
-          if (shown !== 1) wrong.push(`with the file read behind ${what}, ${shown} dialogs showed, not one`);
-          if (await itsWords.count()) wrong.push(`"Replace your route?" was there while ${what} was open`);
-          if (!(await dialog.count())) wrong.push(`${what} had gone once the file was read behind it`);
-          else if (!(await focusIn(dialog))) {
-            wrong.push(`with the file read behind ${what}, focus left it for "${await focused()}"`);
-          }
-          return wrong.length === before;
-        };
-        // That window closed: the question alone, naming the file, with focus on "Keep my route" and staying there.
-        const asksAfter = async (what, dialog) => {
-          if (!(await comes(question))) {
-            wrong.push(`"Replace your route?" never came up after ${what} closed`);
-            return false;
-          }
-          await once(() => document.activeElement?.textContent?.trim() === 'Keep my route');
-          await twoFrames(page);
-          if (await dialog.count()) wrong.push(`${what} was still there with the question up`);
-          const shown = await dialogs.count();
-          if (shown !== 1) wrong.push(`after ${what} closed, ${shown} dialogs showed, not the question alone`);
-          const text = await question.innerText();
-          if (!text.includes(file.name)) {
-            wrong.push(`after ${what} the question read "${text}", not naming ${file.name}`);
-          }
-          const at = await focused();
-          if (at !== 'Keep my route') {
-            wrong.push(`after ${what} the question had focus on "${at}", not "Keep my route"`);
-          }
-          return true;
-        };
         // (1) Behind Help, closed by Escape; the question answered by Escape.
         const openHelp = () => helpButton(page).click();
         if (await chosenBehind('Help', helpDialog(page), openHelp) && await waitsBehind('Help', helpDialog(page))) {
           await page.keyboard.press('Escape');
-          if (await asksAfter('Help', helpDialog(page))) {
-            await page.keyboard.press('Escape');
-            if (!(await says('Open cancelled'))) {
-              wrong.push('"Open cancelled" was not said after Escape on the question');
-            }
-            await quiet(page);
-            await twoFrames(page);
-            if (await dialogs.count()) wrong.push('Escape on the question that waited behind Help left a dialog open');
-            if ((await pixels(page)).hash !== drawn.hash) {
-              wrong.push('Escape on the question did not keep the drawn route');
-            }
-            if (!(await focusOn(page, OPEN))) {
-              wrong.push(`after Escape on the question focus was on "${await focused()}", not "Open project"`);
-            }
-          }
+          if (await asksAfter('Help', helpDialog(page))) await escapeKeeps('Help', drawn);
         }
         // (2) Behind the report, opened from Help and closed by its "Close"; the question answered by "Replace".
         const openReport = async () => {
@@ -10372,6 +10400,151 @@ const PROJECT = {
           + 'before) and put focus on "Open project"; the same behind the report, closed by its "Close", and "Replace" '
           + 'then opened '
           + `the project, said "${OPENED}" and put focus on "Open project"`);
+      },
+    },
+    {
+      // CORE-11 stage 3: one window at a time with saved sessions offered (offerBehind.ts), in four cases. The offer's
+      // own window, "Discard this saved session?", holds back a question from Open, as Help does; and a discard that
+      // ends while the report is open, under the question, or as Help closes with the question waiting, takes no focus
+      // from it. Focus is said in 3.3.4's result, as in the one above.
+      name: 'one-window-with-saved-sessions',
+      method: 'j-forms',
+      rows: ['3.3.4'],
+      run: async ({ page, open, record }) => {
+        await page.addInitScript(HELD_READING);
+        await open('recovery-offered');
+        await drawRoute(page);
+        await catchChoosers(page);
+        const wrong = [];
+        const steps = await oneWindow(page, wrong);
+        const { file, dialogs, question, comes, focused, once } = steps;
+        const { chosenBehind, waitsBehind, asksAfter, escapeKeeps } = steps;
+        const drawn = await pixels(page);
+        const discard = page.locator(OFFER_QUESTION);
+        const openDiscard = () => page.locator(offerButton(1, OFFER_SAYS.discard)).click();
+        // (1) The question waits behind "Discard this saved session?", closed by "Cancel", and is answered by Escape.
+        const asked = `"${OFFER_SAYS.discardTitle}"`;
+        if (await chosenBehind(asked, discard, openDiscard) && await waitsBehind(asked, discard)) {
+          await discard.getByRole('button', { name: OFFER_SAYS.cancel, exact: true }).click();
+          if (await asksAfter(asked, discard)) await escapeKeeps(asked, drawn);
+          const rows = await offerRows(page);
+          if (rows !== 2) wrong.push(`after "Cancel" the offer showed ${rows} saved session(s), not the two`);
+        }
+        // (2) A discard whose answer is held until the report is open with focus on "Copy".
+        const report = reportDialog(page);
+        const copy = report.getByRole('button', { name: 'Copy', exact: true });
+        const onCopy = () => copy.evaluate((b) => b === document.activeElement);
+        const rowsAre = (n) => once(([sel, want]) => document.querySelectorAll(sel).length === want,
+          [`${OFFER} li`, n]);
+        const confirmDiscard = async () => {
+          await openDiscard();
+          await discard.getByRole('button', { name: OFFER_SAYS.discard, exact: true }).click();
+        };
+        const discardHeld = async () => {
+          await page.evaluate(() => { window.__a11yLate = new Promise((go) => { window.__letAnswer = go; }); });
+          await confirmDiscard();
+        };
+        const letAnswer = () => page.evaluate(() => { window.__a11yLate = 0; window.__letAnswer(); });
+        const underReport = async () => {
+          await discardHeld();
+          await helpButton(page).click();
+          await reportButton(page).click();
+          if (!(await comes(report))) return wrong.push('the report did not open while a discard was in hand');
+          await once((d) => d.contains(document.activeElement), await report.elementHandle());
+          await twoFrames(page);
+          await copy.focus();
+          if (!(await onCopy())) return wrong.push(`"Copy" did not take focus: it was on "${await focused()}"`);
+          if ((await offerRows(page)) !== 2) return wrong.push('the discard had ended before its answer was let go');
+          await letAnswer();
+          if (!(await rowsAre(1))) return wrong.push('the discarded session\'s row never went under the report');
+          await quiet(page);
+          await twoFrames(page);
+          const shown = await dialogs.count();
+          if (shown !== 1) wrong.push(`with the discard ended, ${shown} dialogs showed, not the report alone`);
+          if (!(await onCopy())) wrong.push(`the discard's end took focus from "Copy" to "${await focused()}"`);
+          await report.getByRole('button', { name: 'Close', exact: true }).click();
+          await backOnHelp(page);
+          await twoFrames(page);
+          if (await dialogs.count()) wrong.push('a dialog was still open once the report was closed');
+          if (!(await focusOn(page, HELP))) {
+            wrong.push(`with the report closed after the discard, focus was on "${await focused()}", not "Help"`);
+          }
+          return null;
+        };
+        if (await dialogs.count()) wrong.push('the discard under the report was not tried: a dialog was still open');
+        else await underReport();
+        // Both sessions offered afresh, and a route drawn again; the page is new, so its choosers are caught again.
+        const afresh = async () => {
+          await open('recovery-offered');
+          await drawRoute(page);
+          await catchChoosers(page);
+        };
+        // (3) A discard whose answer is held until the question is up; then, the question refused, a second discard.
+        const underQuestion = async () => {
+          await discardHeld();
+          if (!(await choose(page, file))) return wrong.push('no file chooser opened with a discard in hand');
+          if (!(await comes(question))) return wrong.push('the question never came up with a discard in hand');
+          const onKeep = () => once(() => document.activeElement?.textContent?.trim() === 'Keep my route');
+          if (!(await onKeep())) return wrong.push(`the question came up with focus on "${await focused()}"`);
+          if ((await offerRows(page)) !== 2) return wrong.push('the discard had ended before the question came up');
+          await letAnswer();
+          if (!(await rowsAre(1))) return wrong.push('the discarded session\'s row never went under the question');
+          await quiet(page);
+          await twoFrames(page);
+          const shown = await dialogs.count();
+          if (shown !== 1) wrong.push(`with the discard ended, ${shown} dialogs showed, not the question alone`);
+          const at = await focused();
+          if (at !== 'Keep my route') wrong.push(`the discard's end took focus from "Keep my route" to "${at}"`);
+          await page.keyboard.press('Escape');
+          await question.waitFor({ state: 'hidden', timeout: 6000 }).catch(() => {});
+          await quiet(page);
+          await twoFrames(page);
+          if (await dialogs.count()) return wrong.push('Escape left the question open after the discard under it');
+          if (!(await focusOn(page, OPEN))) {
+            wrong.push(`the question refused after the discard, focus was on "${await focused()}", not "Open project"`);
+          }
+          await confirmDiscard();
+          if (!(await rowsAre(0))) return wrong.push('the second discard never took the last row away');
+          await quiet(page);
+          await twoFrames(page);
+          if (!(await focusOn(page, OPEN))) {
+            wrong.push(`after the second discard focus was on "${await focused()}", not "Open project"`);
+          }
+          return null;
+        };
+        await afresh();
+        await underQuestion();
+        // (4) A discard whose answer is let go in the very call that closes Help, a question waiting behind it.
+        const asHelpCloses = async () => {
+          const what = 'Help over a discard in hand';
+          const help = dialogs.filter({ hasText: 'Report a bug' });
+          const route = await pixels(page);
+          await discardHeld();
+          if (!(await chosenBehind(what, help, () => helpButton(page).click()))) return null;
+          if (!(await waitsBehind(what, help))) return null;
+          if ((await offerRows(page)) !== 2) return wrong.push('the discard had ended before Help was closed');
+          await help.getByRole('button', { name: 'Close', exact: true }).evaluate((close) => {
+            close.click();
+            window.__a11yLate = 0;
+            window.__letAnswer();
+          });
+          if (!(await asksAfter(what, help))) return null;
+          if (!(await rowsAre(1))) return wrong.push('the discarded session\'s row never went as Help closed');
+          await twoFrames(page);
+          const at = await focused();
+          if (at !== 'Keep my route') wrong.push(`a discard ended as Help closed, and focus went to "${at}"`);
+          await escapeKeeps(what, route);
+          return null;
+        };
+        await afresh();
+        await asHelpCloses();
+        record('3.3.4', !wrong.length, wrong.length ? wrong.join('; ') : 'a project read and unpacked while '
+          + `${asked} stood open asked nothing over it: that window alone, with focus in it; after "Cancel", "Replace `
+          + 'your route?" came up alone, naming the file, with focus on "Keep my route", and Escape kept the route and '
+          + 'put focus on "Open project"; a discard that ended under the report took its row away and left focus on '
+          + '"Copy", the report alone, and on "Help" once it was closed; one that ended under the question left focus '
+          + 'on "Keep my route", and a second, the question refused, put it on "Open project"; '
+          + 'and one that ended as Help closed left the waiting question alone, with focus on "Keep my route"');
       },
     },
     {
