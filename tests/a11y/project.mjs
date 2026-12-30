@@ -1290,6 +1290,51 @@ const drawRoute = async (page) => {
   if (!drawn) throw new Error('two clicks on the preview drew no route of 2 points within 5 s');
   await quiet(page);
 };
+// CORE-11 stage 3: what comes beside an open window, even for a moment. From now on the page keeps each dialog put into
+// it or shown beside `dialog`, and each place outside it that focus went to; `behindEnds` stops that and gives both.
+// A dialog added and taken out in one task is still in the observer's list. Focus that ends nowhere sends no focusin,
+// so focusout is heard too; when the browser's own window loses focus, the active element stays, and nothing is kept.
+const watchBehind = (dialog) => dialog.evaluate((open) => {
+  const DIALOGS = '[role=dialog], [role=alertdialog], dialog';
+  const beside = new Map();
+  const outside = new Set();
+  const words = (e) => e.textContent?.trim().slice(0, 60) || e.tagName;
+  const meet = (d) => {
+    if (d === open || beside.has(d)) return;
+    beside.set(d, d.getAttribute('aria-label') || words(d.querySelector('h1, h2, h3') ?? d));
+  };
+  const went = (to) => {
+    if (!to || to === document.body) outside.add('nothing');
+    else if (!open.contains(to)) outside.add(words(to));
+  };
+  const look = (records) => {
+    for (const { addedNodes } of records) {
+      for (const node of addedNodes) {
+        if (!(node instanceof Element)) continue;
+        if (node.matches(DIALOGS)) meet(node);
+        node.querySelectorAll(DIALOGS).forEach(meet);
+      }
+    }
+    for (const d of document.querySelectorAll(DIALOGS)) if (d.checkVisibility({ visibilityProperty: true })) meet(d);
+    went(document.activeElement);
+  };
+  const into = ({ target }) => went(target);
+  const out = ({ target, relatedTarget }) => {
+    if (!relatedTarget && document.activeElement !== target) went(null);
+  };
+  const observer = new MutationObserver(look);
+  observer.observe(document, { childList: true, subtree: true, attributes: true });
+  window.addEventListener('focusin', into, true);
+  window.addEventListener('focusout', out, true);
+  window.__behindEnds = () => {
+    look(observer.takeRecords());
+    observer.disconnect();
+    window.removeEventListener('focusin', into, true);
+    window.removeEventListener('focusout', out, true);
+    return { beside: [...beside.values()], outside: [...outside] };
+  };
+});
+const behindEnds = (page) => page.evaluate(() => window.__behindEnds());
 const oneWindow = async (page, wrong) => {
   const dialogs = page.getByRole('dialog');
   const question = page.getByRole('dialog', { name: 'Replace your route?' });
@@ -1318,21 +1363,31 @@ const oneWindow = async (page, wrong) => {
     }
     return false;
   };
-  // The reading let go: the file read and unpacked, and still that window alone, with focus in it.
+  // The reading let go: the file read and unpacked, and still that window alone, with focus in it, at every moment from
+  // before the reading goes on until two frames after the file is unpacked, and as they end.
   const waitsBehind = async (what, dialog) => {
+    const before = wrong.length;
+    await watchBehind(dialog);
     await page.evaluate(() => {
       window.__bitmapsClosed = 0;
       window.__holdReading = false;
       for (const go of window.__heldReadings.splice(0)) go();
     });
-    if (!(await once(() => window.__bitmapsClosed > 0))) {
+    const due = await once(() => window.__bitmapsClosed > 0);
+    if (due) await twoFrames(page);
+    const { beside, outside } = await behindEnds(page);
+    for (const name of beside) {
+      wrong.push(`while ${what} was open the dialog "${name}" came beside it, if only for a moment`);
+    }
+    for (const place of outside) {
+      wrong.push(`while ${what} was open focus went outside it to "${place}", if only for a moment`);
+    }
+    if (!due) {
       wrong.push(
         `the project's picture was never decoded behind ${what}: nothing shows that the question was due`,
       );
       return false;
     }
-    await twoFrames(page);
-    const before = wrong.length;
     const shown = await dialogs.count();
     if (shown !== 1) wrong.push(`with the file read behind ${what}, ${shown} dialogs showed, not one`);
     if (await itsWords.count()) wrong.push(`"Replace your route?" was there while ${what} was open`);
