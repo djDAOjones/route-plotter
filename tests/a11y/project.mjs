@@ -1328,6 +1328,40 @@ const listenFrom = async (page) => {
     return said;
   };
 };
+// An Open is proved only by words said once its file is chosen: a press may say them and the file then be ignored. So
+// `listenForOpen`, called before the press, with `hear` begun, keeps two places in the list of texts: where it stood
+// then, and where it stood as the file input's `change` came. That second one is marked in the page, at the window on
+// the way down, since React hears `change` lower, at its root. The check it gives, made after the choice, tells what
+// was wrong, or null. It judges after its wait, since at the `change` a text may still wait to be judged itself; and it
+// goes by the list, so that words come and gone while the machine slept still count. A later call takes the place of
+// this one, whose listener then does nothing.
+const listenForOpen = async (page) => {
+  await page.evaluate(() => {
+    const open = { from: window.__heardCount() };
+    window.__heardOpen = open;
+    window.addEventListener('change', ({ target }) => {
+      if (window.__heardOpen !== open || open.chosen !== undefined) return;
+      if (target.type === 'file' && target.files.length) open.chosen = window.__heardCount();
+    }, { capture: true });
+  });
+  return async () => {
+    await page.waitForFunction((w) => {
+      const { chosen } = window.__heardOpen;
+      return window.__heardLost || (chosen !== undefined && window.__heard.slice(chosen).includes(w));
+    }, OPENED, { timeout: 6000 }).catch(() => null);
+    const texts = (await heardSoFar(page)) ?? [];
+    const { from, chosen } = (await page.evaluate(() => window.__heardOpen)) ?? {};
+    const faults = [];
+    if (texts.slice(from, chosen).some((text) => text === OPENED || text === OPENED + GONE)) {
+      faults.push(`the status region said "${OPENED}" before any file was chosen`);
+    }
+    if (chosen === undefined) faults.push('no file came to the page\'s file input after the press');
+    else if (!texts.slice(chosen).includes(OPENED)) {
+      faults.push(`the status region never said "${OPENED}" once the file was chosen`);
+    }
+    return faults.join(', and ') || null;
+  };
+};
 // The clipboard's two permissions, for the report's journeys. Firefox knows neither name and WebKit only one, so in any
 // browser but Chromium the journey fails at once, in words, rather than at an error that explains nothing.
 const allowClipboard = async (page) => {
@@ -5575,14 +5609,18 @@ const savedPictureFaults = async (buffer, png) => {
   return faults;
 };
 const openForExport = async (page, o) => (await choose(page, await exportProject(o))) && (await saysOpened(page)) && (await quiet(page));
-// `openForExport` for Help's and the report's journeys: what is said is kept from before the file is chosen, since the
-// words stand two seconds, which a slow machine can sleep through. It begins `hear` itself, so call it once a load.
+// `openForExport` for Help's and the report's journeys: what is said is kept, since the words stand two seconds, which
+// a slow machine can sleep through, and only what is said once the file is chosen proves the Open; else it throws, in
+// words. It begins `hear` itself, so call it once a load.
 const openForHelp = async (page, o) => {
   await page.locator(STATUS).first().waitFor({ state: 'attached' });
   await hear(page);
   const file = await exportProject(o);
-  const said = await listenFrom(page);
-  return (await choose(page, file)) && (await said(OPENED)) && (await quiet(page));
+  const openFault = await listenForOpen(page);
+  if (!(await choose(page, file))) return false;
+  const fault = await openFault();
+  if (fault) throw new Error(`the project this journey begins with did not open: ${fault}`);
+  return quiet(page);
 };
 // Whether the Format choice holds `value` ('mp4' or 'webm').
 const formatPicked = (page, value) => page.locator(FORMAT).evaluate((e, v) => e.value === v, value);
@@ -11416,13 +11454,12 @@ const PROJECT = {
         if (JSON.stringify(replaced) !== JSON.stringify([OPENED])) wrong.push(`after "Replace" the status region said ${JSON.stringify(replaced)}, not "${OPENED}" once`);
         // (3) Nothing drawn since the Open: the file just accepted, chosen again at once, is opened with no question.
         {
-          const said = await listen();
+          const openFault = await listenForOpen(page);
           if (!(await choose(page, older))) {
             wrong.push('with nothing drawn since, the press for the same file opened no file chooser');
           }
-          if (!(await said(OPENED))) {
-            wrong.push(`with nothing drawn since, the status region never said "${OPENED}" for the same file`);
-          }
+          const fault = await openFault();
+          if (fault) wrong.push(`with nothing drawn since, for the same file, ${fault}`);
           if (await page.getByRole('dialog').count()) {
             wrong.push('with nothing drawn since the last Open a dialog showed for the same file');
           }
@@ -11465,11 +11502,12 @@ const PROJECT = {
         // One file opened with nothing drawn since the last, and its canvas; null where a dialog came, since an open
         // dialog keeps the next press from the page.
         const canvasOf = async (file, which) => {
-          const said = await listenFrom(page);
+          const openFault = await listenForOpen(page);
           if (!(await choose(page, file))) {
             wrong.push(`the press to open the ${which} file alone opened no file chooser`);
           }
-          if (!(await said(OPENED))) wrong.push(`the ${which} file, opened alone, never had "${OPENED}" said`);
+          const fault = await openFault();
+          if (fault) wrong.push(`with the ${which} file opened alone, ${fault}`);
           if (await dialogs.count()) {
             wrong.push(`the ${which} file, opened alone with nothing drawn since, brought a dialog`);
             return null;
