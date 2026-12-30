@@ -3,7 +3,7 @@
 // report-a-bug-said, tests/a11y/project.mjs).
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reportOf, type TechnicalFacts } from '../../adapters/diagnostics/report';
 import { RETIRED_WORDS } from '../../adapters/io/fixtures';
 import { holdForVisit } from '../shell/held';
@@ -202,6 +202,76 @@ describe('the line that answers a press', () => {
     const work = vi.fn(() => 'done');
     void line().press(work);
     expect(work).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a copy the browser holds up', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  const COPIED = 'Copied. This does not send it.';
+  const timed = () => {
+    const shown: string[] = [];
+    const press = answerLine((words) => shown.push(words), (call, ms) => { setTimeout(call, ms); });
+    return { shown, press, pass: (ms: number) => vi.advanceTimersByTimeAsync(ms) };
+  };
+  /** A copy that waits until it is let go or refused. */
+  const held = () => {
+    let settle: { readonly go: () => void; readonly refuse: () => void } = { go: nothing, refuse: nothing };
+    const copy = () => new Promise<void>((go, no) => {
+      settle = { go, refuse: () => { no(new Error('NotAllowedError')); } };
+    });
+    return { work: () => copyReport({ copy }, TEXT), go: () => { settle.go(); }, refuse: () => { settle.refuse(); } };
+  };
+
+  it('is said after one second, and not before, until its answer stands alone', async () => {
+    for (const end of ['go', 'refuse'] as const) {
+      const [{ shown, press, pass }, copy] = [timed(), held()];
+      void press(copy.work);
+      await pass(999);
+      expect(shown, 'the line spoke within the first second').toEqual(['']);
+      await pass(1);
+      expect(shown, 'a copy held for a second is not said').toEqual(['', 'Copying…']);
+      await pass(60_000);
+      expect(shown, 'the line changed while the copy still waited').toEqual(['', 'Copying…']);
+      copy[end]();
+      await pass(5000);
+      expect(shown, 'the answer does not stand alone after “Copying…”')
+        .toEqual(['', 'Copying…', end === 'go' ? COPIED : REPORT_WORDS.notCopied]);
+    }
+  });
+
+  it('is never said of a copy answered sooner, even one whose answer shows after the second', async () => {
+    for (const ms of [0, 500, 950, 999]) {
+      const [{ shown, press, pass }, copy] = [timed(), held()];
+      void press(copy.work);
+      await pass(ms);
+      copy.go();
+      await pass(5000);
+      expect(shown, `a copy answered after ${String(ms)} ms was said to wait`).toEqual(['', COPIED]);
+    }
+  });
+
+  it('never writes over a later press: not its answer, and not its own first second', async () => {
+    const [{ shown, press, pass }, first, second] = [timed(), held(), held()];
+    void press(first.work);
+    await pass(500);
+    void press(() => 'downloaded');
+    await pass(5000);
+    expect(shown, 'an earlier copy’s “Copying…” wrote over a later answer').toEqual(['', '', 'downloaded']);
+    void press(first.work);
+    await pass(500);
+    void press(second.work);
+    await pass(999);
+    expect(shown.slice(3), 'an earlier copy spoke in a later one’s first second').toEqual(['', '']);
+    await pass(1);
+    expect(shown.slice(3), 'the later copy is not said to wait').toEqual(['', '', 'Copying…']);
+  });
+
+  it('needs no room of its own: its words are shorter than any answer’s, whose room is kept', () => {
+    expect(REPORT_WORDS.copying).toBe('Copying…');
+    for (const words of REPORT_ANSWERS)
+      expect(REPORT_WORDS.copying.length, `“Copying…” is no shorter than “${words}”`).toBeLessThan(words.length);
   });
 });
 

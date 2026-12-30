@@ -10,9 +10,6 @@ import { Dialog } from '../kit/Dialog';
 import { answerLine, copyReport, downloadReport, REPORT_ANSWERS, REPORT_WORDS, type ReportParts } from './reportLogic';
 import './helpLook.css';
 
-/** How long the line stands empty between two answers. */
-const EMPTY_MS = 100;
-
 /** Whether the reader still waits where they asked: `asked` is the button last pressed, `focused` what has focus. */
 export function isAwaited(asked: object | null, focused: object | null): boolean {
   return asked !== null && asked === focused;
@@ -22,8 +19,8 @@ export function isAwaited(asked: object | null, focused: object | null): boolean
 function Content({ parts }: { readonly parts: ReportParts }) {
   const [text] = useState(parts.make);
   const [outcome, setOutcome] = useState('');
-  const [answer] = useState(() => answerLine(setOutcome, (call) => {
-    setTimeout(call, EMPTY_MS);
+  const [answer] = useState(() => answerLine(setOutcome, (call, ms) => {
+    setTimeout(call, ms);
   }));
   const line = useRef<HTMLParagraphElement>(null);
   const asked = useRef<HTMLElement>(null);

@@ -10,6 +10,8 @@
 //    the page, so its words say only that the browser was asked to save it, and what to do if no file comes.
 // 4. Each press is answered anew: the line empties first, so the same words twice are two changes, and only the latest
 //    press's answer is shown.
+// 5. A copy the browser holds up, while it asks the author's leave for instance, is said to be under way after a
+//    second, until it is answered: a line left empty would look as if nothing had been pressed.
 import { REPOSITORY } from './words';
 
 /** The report's words, kept in one place so that the tests read the promises an author reads before sharing. */
@@ -29,6 +31,7 @@ export const REPORT_WORDS = Object.freeze({
     'features for video export and autosave. It gives the time, report format number and, when known, Route ' +
     'Plotter’s version and build. It takes nothing from your project. Read it through before you share it.',
   copy: 'Copy',
+  copying: 'Copying…',
   copied: 'Copied. This does not send it.',
   notCopied: 'Could not copy. Select the text in the box and copy it, or choose Download.',
   download: 'Download',
@@ -62,7 +65,10 @@ export const reportName = (at: Date): string =>
   `route-plotter-diagnostics-${String(at.getFullYear())}-${two(at.getMonth() + 1)}-${two(at.getDate())}-` +
   `${two(at.getHours())}${two(at.getMinutes())}${two(at.getSeconds())}.json`;
 
-/** Every answer a press can have, so that the window keeps the longest one's room before any is said. */
+/**
+ * Every answer a press can have, so that the window keeps the longest one's room before any is said. “Copying…” is
+ * shorter than each of them, so it stands in their room and is not listed.
+ */
 export const REPORT_ANSWERS: readonly string[] = [
   REPORT_WORDS.copied,
   REPORT_WORDS.notCopied,
@@ -91,22 +97,37 @@ export function downloadReport(parts: Pick<ReportParts, 'download' | 'now'>, tex
   }
 }
 
+/** How long the line stands empty before an answer: long enough for a screen reader to have met it empty. */
+const EMPTY_MS = 100;
+
+/** How long a press may go unanswered before the line says that it is under way. */
+const UNANSWERED_MS = 1000;
+
 /**
- * One line that answers presses (point 4). `show` writes the line; `later` waits long enough for a screen reader to
- * have met it empty. The work itself starts at once, inside the press, since a browser allows a copy only there.
+ * One line that answers presses (points 4 and 5). `show` writes the line; `later` makes a call after so many
+ * milliseconds. The work itself starts at once, inside the press, since a browser allows a copy only there. Only a
+ * copy can go unanswered, since a download is handed over inside the press, so the words for waiting are a copy's.
  */
 export function answerLine(
   show: (words: string) => void,
-  later: (call: () => void) => void,
+  later: (call: () => void, ms: number) => void,
 ): (work: () => string | Promise<string>) => Promise<void> {
   let latest = 0;
   return async (work) => {
     latest += 1;
     const mine = latest;
+    let answered = false;
     show('');
-    const words = await work();
     later(() => {
-      if (mine === latest) show(words);
-    });
+      if (mine === latest && !answered) show(REPORT_WORDS.copying);
+    }, UNANSWERED_MS);
+    try {
+      const words = await work();
+      later(() => {
+        if (mine === latest) show(words);
+      }, EMPTY_MS);
+    } finally {
+      answered = true;
+    }
   };
 }
