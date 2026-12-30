@@ -1560,13 +1560,13 @@ const readAtRest = async (page) => {
 const atRest = async (page) => (await readAtRest(page)).hash;
 // CORE-11 stage 3: the one body of the three journeys on a newer file chosen over the older one's question. `first` is
 // what answers the page's first question, 'Replace' or 'Escape'; the other is tried after it, on the same page.
-// `untouched`, with 'Replace' first: that Escape is tried with focus left where the older file's question put it, on "Keep
+// `left`, with 'Replace' first: that Escape is tried with focus left where the older file's question put it, on "Keep
 // my route", as an author does who presses nothing between the two files.
-const newerFile = async ({ page, open, record }, first, untouched = false) => {
+const newerFile = async ({ page, open, record }, first, left = false) => {
   await open('pen-drawn');
   await catchChoosers(page);
   const wrong = [];
-  // Which "Replace" a fault is about: all three try it, and could tell the same one (`untouched` is told below).
+  // Which "Replace" a fault is about: all three try it, and could tell the same one (`left` is told below).
   const when = first === 'Replace' ? 'on the page\'s first question' : 'after an Escape on the same page';
   const dialogs = page.getByRole('dialog');
   const question = page.getByRole('dialog', { name: 'Replace your route?' });
@@ -1614,7 +1614,7 @@ const newerFile = async ({ page, open, record }, first, untouched = false) => {
   };
   // The newer file's question left by Escape, over the route `over` names: neither file may open. Focus is moved
   // to "Replace" first, or the older question's own focus on "Keep my route" would pass for the newer's. True
-  // once every check was made; `opened` says which file's route a canvas is, where that is known. With `untouched` focus
+  // once every check was made; `opened` says which file's route a canvas is, where that is known. With `left` focus
   // is not moved, and is held to be on "Keep my route" just before the newer file is chosen.
   const escapeOver = async (over, asDrawn, opened) => {
     const pickers = await twoPickers(page, wrong, `${over}, `);
@@ -1624,12 +1624,12 @@ const newerFile = async ({ page, open, record }, first, untouched = false) => {
       wrong.push(`${over}, no question named ${older.name}, the older file, chosen first`);
       return false;
     }
-    if (!untouched) await page.keyboard.press('Tab');
+    if (!left) await page.keyboard.press('Tab');
     const moved = await focused();
-    if (!untouched && moved !== 'Replace') {
+    if (!left && moved !== 'Replace') {
       wrong.push(`${over}, Tab in the older file's question put focus on "${moved}", not "Replace"`);
     }
-    if (untouched && !(await focusComesTo('Keep my route'))) {
+    if (left && !(await focusComesTo('Keep my route'))) {
       wrong.push(`${over}, the older file's question had focus on "${await focused()}", not "Keep my route", `
         + 'as the newer file was chosen');
     }
@@ -1654,8 +1654,8 @@ const newerFile = async ({ page, open, record }, first, untouched = false) => {
       const now = opened(kept) ?? 'left a canvas that is not the route as drawn';
       wrong.push(`${over}, Escape on the question about ${newer.name} ${now}`);
     }
-    const left = await dialogs.count();
-    if (left) wrong.push(`${over}, Escape on the question about ${newer.name} left ${left} dialog(s) open`);
+    const stillOpen = await dialogs.count();
+    if (stillOpen) wrong.push(`${over}, Escape on the question about ${newer.name} left ${stillOpen} dialog(s) open`);
     if (!(await focusOn(page, OPEN))) {
       wrong.push(`${over}, Escape on the question about ${newer.name} did not put focus on "Open project"`);
     }
@@ -1752,8 +1752,8 @@ const newerFile = async ({ page, open, record }, first, untouched = false) => {
       + 'question was never tried to its end');
   }
   // Said once, before the faults: without it they would read as those of the journey that presses Tab.
-  if (untouched && wrong.length) wrong[0] = `in the trial with focus left on "Keep my route", ${wrong[0]}`;
-  const [confirmed, whole] = untouched ? [
+  if (left && wrong.length) wrong[0] = `in the trial with focus left on "Keep my route", ${wrong[0]}`;
+  const [confirmed, whole] = left ? [
     'with two files of different routes chosen one after the other over a route drawn again, and focus left on "Keep '
       + 'my route" in the older one\'s question, Escape on the newer one\'s kept that route as drawn',
     'over a route drawn again, with focus left on "Keep my route" in the older file\'s question, the newer file '
@@ -2231,7 +2231,9 @@ const oneWindow = async (page, wrong, given = null) => {
 // The FIRST question that waited behind the report answered by "Replace", after one behind Help was cancelled: a fault
 // of that first answer alone is passed where "Keep my route" comes before it. `from` is the report's button that has
 // focus as the file is read or, with none, focus is left where the report put it and each file is let go at once.
-const replacedFirst = async ({ page, open, record }, from = null) => {
+// With `settled` too, each file is let go two frames after its window opened: a fault set only once the report has
+// settled, and shown only at that first "Replace", is passed by a file let go at once.
+const replacedFirst = async ({ page, open, record }, from = null, settled = false) => {
   await page.addInitScript(HELD_READING);
   await open('pen-drawn');
   await catchChoosers(page);
@@ -2246,13 +2248,13 @@ const replacedFirst = async ({ page, open, record }, from = null) => {
     await openHelp();
     await reportButton(page).click();
   };
-  if (await chosenBehind('Help', help, openHelp) && await waitsBehind('Help', help, null, !from)) {
+  if (await chosenBehind('Help', help, openHelp) && await waitsBehind('Help', help, null, !from && !settled)) {
     await page.keyboard.press('Escape');
     if (await asksAfter('Help', help)) await escapeKeeps('Help', drawn);
   }
   if (await dialogs.count()) wrong.push('the report was not tried: a dialog was still open after Help\'s turn');
   else if (await chosenBehind('the report', report, openReport)
-    && await waitsBehind('the report', report, from, !from)) {
+    && await waitsBehind('the report', report, from, !from && !settled)) {
     await report.getByRole('button', { name: 'Close', exact: true }).click();
     if (await asksAfter('the report', report)) {
       if (from && !(await focusMoves(page)).length) {
@@ -2261,7 +2263,9 @@ const replacedFirst = async ({ page, open, record }, from = null) => {
       await buttonReplaces('the report', drawn);
     }
   }
-  const start = from ? `from "${from}"` : 'with focus where the report put it, the file let go at once';
+  const start = from ? `from "${from}"` : settled
+    ? 'with focus where the report put it, the file let go two frames after it opened'
+    : 'with focus where the report put it, the file let go at once';
   if (wrong.length) wrong[0] = `in the trial of "Replace" as the first answer after the report, ${start}: ${wrong[0]}`;
   record('3.3.4', !wrong.length, wrong.length ? wrong.join('; ') : 'a project read behind Help asked once Help closed, '
     + `and Escape kept the route; the next, read behind the report ${start}, asked once the report closed, and its `
@@ -4857,6 +4861,12 @@ const COPY_WAITS = [
     { when: 'at a copy made at once in a report closed and opened again', atOnce: true, again: 'report' }],
   ['visited-again', { when: 'at a first copy made at once', atOnce: true },
     { when: 'at a copy made at once in a report on the page opened again', atOnce: true, again: 'page' }],
+  // A page that keeps "copies are slow here", in the browser's storage say, and so says "Copying…" at once on the next
+  // visit is passed where the copy before that visit was made at once. Two are held up here, as an older form had it;
+  // the first goes in steps of 100 ms, for the minute's sake: 1,844 calls in all.
+  ['visited-again-after-held', { when: 'at a second copy held up in a row', over: true, step: 100 },
+    { when: 'at a copy made at once in a report on the page opened again after two copies held up', atOnce: true,
+      again: 'page' }],
 ];
 // The fade at the foot of Help, for the three journeys of it: Help open with a number, as a published page shows
 // it, then opened or resized at each browser font size and window height. `rests` is what the fade did wrong at rest,
@@ -12707,6 +12717,13 @@ const PROJECT = {
       method: 'j-forms',
       rows: ['3.3.4'],
       run: (t) => replacedFirst(t, 'Copy'),
+    },
+    {
+      // The first of the two, each file let go only once its window has stood two frames, as an older form of it did.
+      name: 'one-window-replace-first-settled',
+      method: 'j-forms',
+      rows: ['3.3.4'],
+      run: (t) => replacedFirst(t, null, true),
     },
     {
       name: 'one-window-newer-file',
