@@ -8774,14 +8774,22 @@ const PROJECT = {
                   else {
                     const whole = async () => { await begin(); await pointer.up(); };
                     const shown = await page.locator(REPORT_TEXT).inputValue();
-                    let own = shown ? '' : 'the report showed no text to copy or save';
+                    let own = shown ? '' : 'the report showed no text to copy or save', unsaid = '';
+                    // The answer due comes, and still stands a quarter of a second later.
+                    const answers = async (due) => {
+                      await reportSays(page, due);
+                      await page.waitForTimeout(250);
+                      const says = await answer();
+                      if (says !== due)
+                        unsaid = `after a whole press its status said ${JSON.stringify(says)}, not "${due}"`;
+                    };
                     if (its === 'copy') {
                       await whole();
-                      await reportSays(page, REPORT_SAYS.copied);
-                      await page.waitForTimeout(250);
+                      await answers(REPORT_SAYS.copied);
                     } else if (its === 'file') {
                       const { name: file, buffer } = await saveDownload(page, whole);
-                      await page.waitForTimeout(250);
+                      if (file) await answers(REPORT_SAYS.downloaded(file));
+                      else await page.waitForTimeout(250);
                       if (files.length !== 1) own = `${files.length} file(s) came after a whole press, not one`;
                       else if (buffer?.toString('utf8') !== shown)
                         own = `a whole press gave "${file}" without the report's text`;
@@ -8800,7 +8808,7 @@ const PROJECT = {
                     const held = its === 'copy' ? await clip() : shown;
                     if (held !== shown)
                       own = `a whole press left ${JSON.stringify(held.slice(0, 60))} on the clipboard, not the report`;
-                    fault = [own, also && `${also} after a whole press`].filter(Boolean).join('; ');
+                    fault = [own, unsaid, also && `${also} after a whole press`].filter(Boolean).join('; ');
                   }
                   if (fault) problems.push(`${label}: ${fault}`);
                   else done.push(label);
@@ -10402,6 +10410,11 @@ const PROJECT = {
         await clearsClipboard();
         await refuse('download');
         await press(REPORT_DOWNLOAD, REPORT_SAYS.notDownloaded, 'at a refused download');
+        // Still the other words, or what the next "Copy" is given credit for was put there by the refusal itself
+        // (Codex's third round on stage 3).
+        const beforeNextCopy = await page.evaluate(() => navigator.clipboard.readText());
+        if (beforeNextCopy !== otherWords)
+          choice.push('a refused download changed the clipboard, before the "Copy" that follows it');
         await press(REPORT_COPY, REPORT_SAYS.copied, 'at a copy after a refused download');
         if ((await page.evaluate(() => navigator.clipboard.readText())) !== text)
           choice.push('after a refused download, "Copy" did not put the text on the clipboard');
@@ -10474,7 +10487,8 @@ const PROJECT = {
           if (stood !== REPORT_SAYS.copying)
             status.push(`${when}, the line held ${JSON.stringify(stood)} before the browser made the copy`);
           const { said, sameFocus, moves } = await sayings(page);
-          // Another region's emptying is the queue's own; the report's line is emptied by the press, where it held words.
+          // Another region's emptying is the queue's own; the report's line is emptied by the press, where it held
+          // words.
           const heard = spoken(said.slice(from)).filter(([who, words]) => who === 'report' || words !== '');
           const right = [...(before ? [''] : []), REPORT_SAYS.copying, REPORT_SAYS.copied].map((e) => ['report', e]);
           if (JSON.stringify(heard) !== JSON.stringify(right))
@@ -10728,6 +10742,9 @@ const PROJECT = {
           });
           expect(content - room, `${at}: its content, ${content} px wide, scrolls sideways in the ${room} px it has`)
             .toBeLessThanOrEqual(1);
+          // Nor does the box, whose own sideways scroll the report's does not show.
+          const boxPast = await page.locator(REPORT_TEXT).evaluate((e) => e.scrollWidth - e.clientWidth);
+          expect(boxPast, `${at}: px of the box's own text past its right edge`).toBe(0);
           const lost = [];
           const tabTo = async (button, when) => {
             await page.locator(REPORT_TEXT).focus();
@@ -10739,12 +10756,14 @@ const PROJECT = {
             if (!(await reportSays(page, words))) lost.push(`${when}, "${words}" never came`);
             await twoFrames(page);
             const pressed = page.locator(button), { sight, box } = await pressed.evaluate(placed);
-            const { focused, ring } = await pressed.evaluate((e) => {
+            const { focused, drawn, ring } = await pressed.evaluate((e) => {
               const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(e);
               return { focused: e === document.activeElement,
+                drawn: outlineStyle !== 'none' && parseFloat(outlineWidth) >= 2,
                 ring: outlineStyle === 'none' ? 0 : Math.max(0, parseFloat(outlineWidth) + parseFloat(outlineOffset)) };
             });
             if (!focused) lost.push(`${when}, at "${words}", focus is not on the button pressed`);
+            if (!drawn) lost.push(`${when}, at "${words}", the button pressed has no ring of 2 px or more`);
             const past = { left: sight.left - box.left, right: box.right - sight.right,
               top: sight.top - box.top, bottom: box.bottom - sight.bottom };
             const cut = Object.entries(past).filter(([, px]) => !(px + ring <= 1))
@@ -10753,6 +10772,13 @@ const PROJECT = {
               lost.push(`${when}, at "${words}", the button pressed, with its ring of ${ring} px, is cut: `
                 + `${cut.join(', ')}; it stood from ${box.top} to ${box.bottom} px, in sight ${sight.top} to `
                 + `${sight.bottom} px`);
+            // Seen as painted too, where it is whole in sight; not at "Copying…", since the look takes focus off and
+            // gives it back, and the answer is to find it never moved.
+            const fits = Object.values(past).every((px) => px + ring <= 0);
+            if (focused && drawn && fits && words !== REPORT_SAYS.copying) {
+              const unseen = await focusRing(page);
+              if (unseen) lost.push(`${when}, at "${words}", the ring of the button pressed is not seen: ${unseen}`);
+            }
           };
           await page.evaluate(() => {
             const { clipboard } = navigator;
@@ -10774,6 +10800,11 @@ const PROJECT = {
           const { name } = await saveDownload(page, () => page.keyboard.press('Enter'));
           expect(name, `${at}: the file "Download" gives`).toMatch(REPORT_NAME);
           await staysInSight(REPORT_DOWNLOAD, REPORT_SAYS.downloaded(name), 'at a download');
+          await refuse('download');
+          await tabTo(REPORT_DOWNLOAD, 'at a refused download');
+          await page.keyboard.press('Enter');
+          await staysInSight(REPORT_DOWNLOAD, REPORT_SAYS.notDownloaded, 'at a refused download');
+          await refuse();
           expect(lost, `${at}: the button pressed, once its answer comes`).toEqual([]);
         }
         await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
