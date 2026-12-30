@@ -3568,28 +3568,51 @@ const listens = (page) => page.evaluate(([helps, reports]) => {
   const regions = '[role=status], [aria-live]', last = new WeakMap(), said = [], moves = [];
   const stop = new AbortController();
   let focus = document.activeElement, own = null;
-  const regionOf = (node) => (own?.contains(node) ? own
-    : (node.closest ? node : node.parentElement)?.closest(regions));
   const whose = (region) => (region.matches(reports) ? 'report'
     : region === own || region.matches(helps) ? 'Help' : 'page');
   const look = (records = []) => {
     own ??= document.querySelector(helps);
-    for (const [at, { target, type, addedNodes, attributeName: name, oldValue: was }] of records.entries()) {
+    // The changes of one task come together, when all are made. They are gone through from the last, each undone in
+    // these maps once it is read, so that each is told by the words it left, and not by those that stand at the end.
+    const kids = new Map(), data = new Map(), over = new Map(), told = [];
+    const kidsOf = (node) => kids.get(node) ?? [...node.childNodes];
+    const wordsOf = (node) => (node.nodeType === Node.TEXT_NODE ? data.get(node) ?? node.data
+      : node.nodeType === Node.ELEMENT_NODE ? kidsOf(node).map(wordsOf).join('') : '');
+    const regionOf = (node) => {
+      const round = [];
+      for (let e = node; e; e = over.has(e) ? over.get(e) : e.parentNode) round.push(e);
+      return round.includes(own) ? own : round.find((e) => e.matches?.(regions));
+    };
+    const undo = ({ target, type, addedNodes, removedNodes, previousSibling, oldValue }) => {
+      if (type === 'characterData') data.set(target, oldValue);
+      if (type !== 'childList') return;
+      const before = kidsOf(target).filter((e) => ![...addedNodes].includes(e));
+      before.splice(before.indexOf(previousSibling) + 1, 0, ...removedNodes);
+      kids.set(target, before);
+      for (const e of addedNodes) over.set(e, null);
+      for (const e of removedNodes) over.set(e, target);
+    };
+    const tell = ({ target, type, addedNodes, attributeName: name, oldValue: was }, at) => {
       const region = regionOf(target);
-      if (!region) continue;
+      if (!region) return;
       if (type === 'attributes') {
-        if (whose(region) === 'page') continue;
+        if (whose(region) === 'page') return;
         // What it became: what the next change of it in the same batch found, or, after the last, what stands.
         const next = records.slice(at + 1).find((e) => e.target === target && e.attributeName === name);
         const now = next ? next.oldValue : target.getAttribute(name);
-        if (now !== was) said.push([whose(region), name, was, now]);
-        continue;
+        if (now !== was) told.unshift([whose(region), name, was, now]);
+        return;
       }
       last.set(region, region.textContent);
-      said.push([whose(region), type === 'childList' && target === region
-        ? [...addedNodes].map((e) => e.textContent).join('') : region.textContent]);
+      told.unshift([whose(region), type === 'childList' && target === region
+        ? [...addedNodes].map(wordsOf).join('') : wordsOf(region)]);
       if (whose(region) !== 'page') window.__saidAt ??= performance.now();
+    };
+    for (let at = records.length - 1; at >= 0; at -= 1) {
+      tell(records[at], at);
+      undo(records[at]);
     }
+    said.push(...told);
     for (const e of document.querySelectorAll(regions)) {
       if (e.textContent === (last.get(e) ?? '')) continue;
       last.set(e, e.textContent);
@@ -3599,8 +3622,8 @@ const listens = (page) => page.evaluate(([helps, reports]) => {
   look();
   window.__saidAt = undefined;
   const observer = new MutationObserver(look);
-  observer.observe(document.body,
-    { childList: true, characterData: true, subtree: true, attributes: true, attributeOldValue: true });
+  observer.observe(document.body, { childList: true, characterData: true, characterDataOldValue: true, subtree: true,
+    attributes: true, attributeOldValue: true });
   stop.signal.addEventListener('abort', () => observer.disconnect());
   for (const how of ['focusin', 'focusout']) {
     window.addEventListener(how, ({ target }) => moves.push(`${how} ${target.id || target.nodeName}`),
@@ -10316,8 +10339,9 @@ const PROJECT = {
         };
         // Presses the button by the keyboard and holds what is said to the one answer, the line emptied first where one
         // stood; half a second is given for anything more. A download's answer names its file, given back. A copy the
-        // browser makes itself may take it over a second, so "Copying…" may come before that answer, once.
-        const press = async (button, answer, when, comes = false) => {
+        // browser makes itself may take it over a second, so "Copying…" may come before that answer, once; not before
+        // or after that of a copy made `atOnce`, which is listened to until the second it may take is well over.
+        const press = async (button, answer, when, { comes = false, atOnce = false } = {}) => {
           await page.locator(button).focus();
           await focusFromNow(page);
           const from = (await sayings(page)).said.length, stood = await outcome.textContent();
@@ -10327,11 +10351,11 @@ const PROJECT = {
           const words = typeof answer === 'function' ? answer(file.name) : answer;
           await page.waitForFunction(([n, w]) => window.__sayings().said.slice(n).at(-1)?.[1] === w, [from, words],
             { timeout: 5000 }).catch(() => null);
-          await page.waitForTimeout(500);
+          await page.waitForTimeout(atOnce ? 1500 : 500);
           const { said, sameFocus, moves } = await sayings(page);
           const heard = spoken(said.slice(from)), own = (all) => all.map((e) => ['report', e]);
           const emptied = stood ? [''] : [], right = [own([...emptied, words])];
-          const mayWait = button === REPORT_COPY && words === REPORT_SAYS.copied;
+          const mayWait = !atOnce && button === REPORT_COPY && words === REPORT_SAYS.copied;
           if (mayWait) right.push(own([...emptied, REPORT_SAYS.copying, words]));
           if (!right.some((r) => JSON.stringify(r) === JSON.stringify(heard)))
             status.push(`${when}, ${JSON.stringify(heard)} was said, not "${words}" once by the report's own status`
@@ -10346,7 +10370,21 @@ const PROJECT = {
           return file;
         };
         await press(REPORT_COPY, REPORT_SAYS.copied, 'at a copy');
-        await press(REPORT_DOWNLOAD, REPORT_SAYS.downloaded, 'at a download', true);
+        // The same, made at once by the journey in the browser's place, so that no slow clipboard can excuse the wait.
+        await page.evaluate(() => {
+          navigator.clipboard.writeText = (words) => {
+            window.__madeAtOnce = words;
+            return Promise.resolve();
+          };
+        });
+        await press(REPORT_COPY, REPORT_SAYS.copied, 'at a copy made at once', { atOnce: true });
+        const madeAtOnce = await page.evaluate(() => {
+          delete navigator.clipboard.writeText;
+          return window.__madeAtOnce;
+        });
+        if (madeAtOnce !== await page.locator(REPORT_TEXT).inputValue())
+          choice.push('at a copy made at once, "Copy" did not hand the browser the text in the box');
+        await press(REPORT_DOWNLOAD, REPORT_SAYS.downloaded, 'at a download', { comes: true });
         // The browser refuses one of the two at a time, the other put back first: a download, by the file's address it
         // needs, or a copy, by the clipboard's promise. What the refusal offers instead is then done.
         const refuse = (what) => page.evaluate((w) => {
@@ -10369,18 +10407,34 @@ const PROJECT = {
           choice.push('after a refused download, "Copy" did not put the text on the clipboard');
         // A copy the browser holds up until `meanwhile` is over, then makes: nothing is said half a second after the
         // press, an earlier answer taken away; then "Copying…", which stands until the copy is made; then the one
-        // answer. The page itself times it, from the key. How late "Copying…" may come is not asked here, since a busy
-        // machine holds a page's timers back: `BugReport.test.ts` holds its second, with a clock of its own.
+        // answer. The page itself times it, from the key. How late "Copying…" came is not asked, since a busy machine
+        // holds a page's timers back, but the wait the page asked for is: that of the last timer to run before the
+        // words came, with the waits of those it was asked from, all from the press.
         const heldCopy = async (when, meanwhile = async () => {}) => {
           await page.evaluate(([o, copying]) => {
             const line = () => document.querySelector(o)?.textContent, { clipboard } = navigator;
-            const held = window.__heldCopy = { line };
+            const held = window.__heldCopy = { line }, set = window.setTimeout;
+            let since = 0, ran;
+            const asks = (call, ms = 0, ...rest) => {
+              const due = since + ms;
+              return set(() => {
+                ran = since = due;
+                try {
+                  call(...rest);
+                } finally {
+                  since = 0;
+                }
+              }, ms);
+            };
             window.addEventListener('keydown', () => {
               held.pressed = performance.now();
-              setTimeout(() => { held.half = line(); }, 500);
+              set(() => { held.half = line(); }, 500);
+              window.setTimeout = asks;
             }, { capture: true, once: true });
             const watch = new MutationObserver(() => {
-              if (line() === copying) held.copying ??= performance.now() - held.pressed;
+              if (line() !== copying || held.copying !== undefined) return;
+              held.copying = performance.now() - held.pressed;
+              held.asked = ran;
             });
             watch.observe(document.body, { childList: true, characterData: true, subtree: true });
             clipboard.writeText = (words) => new Promise((done, fail) => {
@@ -10388,22 +10442,25 @@ const PROJECT = {
             });
             held.end = () => {
               watch.disconnect();
+              window.setTimeout = set;
               delete clipboard.writeText;
             };
           }, [REPORT_OUTCOME, REPORT_SAYS.copying]);
           await page.locator(REPORT_COPY).focus();
           await focusFromNow(page);
-          const from = (await sayings(page)).said.length;
+          const from = (await sayings(page)).said.length, before = await outcome.textContent();
           await page.keyboard.press('Enter');
           await reportSays(page, REPORT_SAYS.copying);
           await meanwhile();
           await page.waitForTimeout(300);
           await roomUnseen(`${when}, before the browser made the copy`);
-          const { half, copying, stood } = await page.evaluate(async () => {
-            const { half, copying, line, letGo, end } = window.__heldCopy, stood = line();
+          await reads([REPORT_SAYS.copying], `${when}, before the browser made the copy`);
+          await keepsStatus(`${when}, before the browser made the copy`);
+          const { half, copying, asked, stood } = await page.evaluate(async () => {
+            const { half, copying, asked, line, letGo, end } = window.__heldCopy, stood = line();
             await letGo?.();
             end();
-            return { half, copying, stood };
+            return { half, copying, asked, stood };
           });
           await reportSays(page, REPORT_SAYS.copied);
           await page.waitForTimeout(500);
@@ -10411,11 +10468,15 @@ const PROJECT = {
           if (copying === undefined) status.push(`${when}, "${REPORT_SAYS.copying}" never came`);
           else if (copying < 900)
             status.push(`${when}, "${REPORT_SAYS.copying}" came ${Math.round(copying)} ms after the press, too soon`);
+          if (copying !== undefined && asked !== 1000)
+            status.push(`${when}, the page asked its timer for ${asked ?? 'no'} ms from the press before `
+              + `"${REPORT_SAYS.copying}", not 1000`);
           if (stood !== REPORT_SAYS.copying)
             status.push(`${when}, the line held ${JSON.stringify(stood)} before the browser made the copy`);
           const { said, sameFocus, moves } = await sayings(page);
-          const heard = spoken(said.slice(from)).filter(([, words]) => words !== '');
-          const right = [['report', REPORT_SAYS.copying], ['report', REPORT_SAYS.copied]];
+          // Another region's emptying is the queue's own; the report's line is emptied by the press, where it held words.
+          const heard = spoken(said.slice(from)).filter(([who, words]) => who === 'report' || words !== '');
+          const right = [...(before ? [''] : []), REPORT_SAYS.copying, REPORT_SAYS.copied].map((e) => ['report', e]);
           if (JSON.stringify(heard) !== JSON.stringify(right))
             status.push(`${when}, ${JSON.stringify(heard)} was said, not that it copies, then that it has, `
               + 'both by the report\'s own status');
@@ -10522,7 +10583,7 @@ const PROJECT = {
         if (!(await outcome.textContent()).includes('Select the text in the box'))
           choice.push('the refusal names no way on');
         const instead = await press(REPORT_DOWNLOAD, REPORT_SAYS.downloaded, 'at a download after a refused copy',
-          true);
+          { comes: true });
         if (!REPORT_NAME.test(instead.name ?? '') || instead.buffer?.toString('utf8') !== text)
           choice.push('after a refused copy, "Download" did not give the file with the text');
         record('3.3.2', !label.length, label.length ? label.join('; ')
