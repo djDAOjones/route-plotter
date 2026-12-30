@@ -3485,6 +3485,23 @@ const REPORT_SAYS = {
 const REPORT_NAME = /^route-plotter-diagnostics-\d{4}-\d{2}-\d{2}-\d{6}\.json$/;
 const reportSays = (page, words) => page.waitForFunction(([o, w]) => document.querySelector(o)?.textContent === w,
   [REPORT_OUTCOME, words], { timeout: 5000 }).then(() => true, () => false);
+// Holds what a copy asks the clipboard to write, until `letsWrite` has the clipboard itself write it and waits for it,
+// so that a slow clipboard is not told as a wrong answer (Codex's fourth round on stage 3). What went amiss, or ''.
+const holdsWrite = (page) => page.evaluateHandle(() => {
+  const asked = [], { clipboard } = navigator;
+  clipboard.writeText = (words) => new Promise((done, fail) => {
+    asked.push(() => Clipboard.prototype.writeText.call(clipboard, words).then(done, fail));
+  });
+  return asked;
+});
+const letsWrite = (held) => held.evaluate(async (asked) => {
+  const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+  for (let n = 0; n < 100 && !asked.length; n += 1) await wait(50);
+  delete navigator.clipboard.writeText;
+  if (!asked.length) return 'no write to the clipboard was asked for within 5 seconds';
+  return Promise.race([Promise.all(asked.map((makes) => makes())).then(() => ''),
+    wait(15000).then(() => 'the clipboard had not made its write within 15 seconds, so its answer was not read')]);
+}).catch((error) => `the clipboard's write could not be let go: ${error.message}`);
 // Holds the report's status, from now on, as the element it is: `reportStatus` then gives whether that one still
 // stands there, and what came to it since it was last asked, for however short a time: that it was taken out, or that
 // an attribute that can hush it changed, on it or on what it stands in. The role is watched on it alone, since Carbon
@@ -4109,7 +4126,7 @@ const helpVisits = async ({ page, open, expect }) => {
   };
   return { asked, askings, visit, openHelp, showHelp, words, opensAgain, neverAsksAgain, requestsAmiss };
 };
-// The fade at the foot of Help, for the two journeys that hold it: Help open with a number, as a published page shows
+// The fade at the foot of Help, for the three journeys of it: Help open with a number, as a published page shows
 // it, then opened or resized at each browser font size and window height. `rests` is what the fade did wrong at rest,
 // which is 2.2.2's; `ends` is where Help ends and its links' size, which no row here is about.
 const helpFade = async ({ page, open, expect }) => {
@@ -9152,15 +9169,19 @@ const PROJECT = {
                     let own = shown ? '' : 'the report showed no text to copy or save', unsaid = '';
                     // The answer due comes, and still stands a quarter of a second later.
                     const answers = async (due) => {
-                      await reportSays(page, due);
+                      const came = await reportSays(page, due);
                       await page.waitForTimeout(250);
                       const says = await answer();
                       if (says !== due)
-                        unsaid = `after a whole press its status said ${JSON.stringify(says)}, not "${due}"`;
+                        unsaid = `after a whole press its status said ${JSON.stringify(says)}, not "${due}"`
+                          + (came ? '' : ', and the wait of 5 seconds for that ran out');
                     };
                     if (its === 'copy') {
+                      const write = await holdsWrite(page);
                       await whole();
-                      await answers(REPORT_SAYS.copied);
+                      const amiss = await letsWrite(write);
+                      if (amiss) unsaid = `after a whole press ${amiss}`;
+                      else await answers(REPORT_SAYS.copied);
                     } else if (its === 'file') {
                       const { name: file, buffer } = await saveDownload(page, whole);
                       if (file) await answers(REPORT_SAYS.downloaded(file));
@@ -10241,7 +10262,7 @@ const PROJECT = {
       },
     },
     {
-      // Help's fade, in two journeys, since one for both could pass the minute on a slow machine (CORE-11.18): opened
+      // Help's fade, in three journeys, since one for all could pass the minute on a slow machine (CORE-11.18): opened
       // at a small, a smaller-than-usual and the usual browser font size, then resized at the small one.
       name: 'help-fade-opened',
       method: 'j-timing',
@@ -10256,7 +10277,7 @@ const PROJECT = {
       },
     },
     {
-      // The other two font sizes, resized. Help is opened as `help-fade-opened` opens it last, and brought to where
+      // The font size between, resized. Help is opened as `help-fade-opened` opens it last, and brought to where
       // that one leaves it: 9 px words, 800 px high, scrolled to its end. 12 px words then come on that same open Help,
       // as they did in the one journey these two were (Codex on 2e545c0c).
       name: 'help-fade-resized',
@@ -10266,8 +10287,24 @@ const PROJECT = {
         const { opensAt, holdsResized, judge } = await helpFade({ page, open, expect });
         await opensAt(16, 320);
         for (const root of [12, 9]) await holdsResized(root, [800]);
-        for (const root of [12, 16]) await holdsResized(root);
-        await judge(record, 'as its words go from 9 px to 12 px, and as it is resized with 12 px and 16 px words');
+        await holdsResized(12);
+        await judge(record, 'as its words go from 9 px to 12 px, and as it is resized with 12 px words');
+      },
+    },
+    {
+      // The usual font size, resized, apart from the journey above: the two together read Help at 40 sizes, 24 frames
+      // each, which at 16 frames a second is the whole minute (Codex's fourth round on stage 3). Help is left as
+      // `help-fade-opened` leaves its last opening, scrolled to its end, then brought to where the journey above ends:
+      // 12 px words, 500 then 800 px high, scrolled to its end. 16 px words then come on that same open Help.
+      name: 'help-fade-resized-usual',
+      method: 'j-timing',
+      rows: ['2.2.2'],
+      run: async ({ page, open, record, expect }) => {
+        const { holdsOpened, holdsResized, judge } = await helpFade({ page, open, expect });
+        await holdsOpened(16, 320, 0);
+        await holdsResized(12, [500, 800]);
+        await holdsResized(16);
+        await judge(record, 'as its words go from 12 px to 16 px, and as it is resized with 16 px words');
       },
     },
     {
@@ -10579,9 +10616,23 @@ const PROJECT = {
         const wrong = [], { copying, copied } = REPORT_SAYS;
         const { visit } = await helpVisits({ page, open, expect });
         await page.clock.install(); // before the page opens; until it is held it runs as it would
-        // The clock moved on by `ms`, then a moment of real time, for the page to draw what that brought.
+        // The clock moved on by `ms`, then a moment of real time, for the page to draw what that brought. It moves in
+        // small steps, the page given a turn of its own after each: moved in one go, the page draws only the last of
+        // what its timers brought, so a "Copying…" that came at 50 ms and its answer at 100 were read as the answer
+        // alone (Codex's fourth round on stage 3). A message's turn, since the page's timers and frames are held.
         const drawn = () => page.waitForTimeout(100);
-        const pass = async (ms) => { await page.clock.runFor(ms); await drawn(); };
+        const pass = async (ms) => {
+          const step = ms > 1000 ? 100 : 10;
+          for (let left = ms; left > 0; left -= step) {
+            await page.clock.runFor(Math.min(step, left));
+            await page.evaluate(() => new Promise((resolve) => {
+              const { port1, port2 } = new MessageChannel();
+              port1.onmessage = () => { port1.close(); resolve(); };
+              port2.postMessage('');
+            }));
+          }
+          await drawn();
+        };
         // A page of its own each time, so that the report's line has never held a word. What the page itself still had
         // to say or take away is let by before anything is listened to.
         const openReport = async () => {
