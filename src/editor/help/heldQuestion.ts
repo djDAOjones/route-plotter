@@ -1,7 +1,8 @@
-// CORE-11 stage 3: one window at a time. A project chosen before Help or the report was opened may finish reading while
-// it is open, and "Replace your route?" then came up over it: two dialogs, each keeping focus to itself. So App hands
-// "Open project" the opener's question through this: while a window holds it, it reads as not asked, and it comes up
-// once the last hold is over. The asker itself is untouched: the question, its answers and what follows are its own.
+// CORE-11 stage 3: one window at a time. A project chosen before Help, the report or the recovery offer's "Discard this
+// saved session?" was opened may finish reading while it is open, and "Replace your route?" then came up over it: two
+// dialogs, each keeping focus to itself. So App hands "Open project" the opener's question through this: while a window
+// holds it, it reads as not asked, and it comes up once the last hold is over. The asker itself is untouched: the
+// question, its answers and what follows are its own.
 import type { ReplaceAsker } from '../shell/ReplaceQuestion';
 
 type Question = Pick<ReplaceAsker, 'read' | 'answer' | 'subscribe'>;

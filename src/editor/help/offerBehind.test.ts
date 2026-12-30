@@ -1,10 +1,11 @@
 // CORE-11 stage 3: a request for focus the offer makes behind an open window, or while Open has a question to ask, is
-// dropped. Proved here on what the offer reads, with no page: where focus then is, is the browser's to show.
+// dropped; and while the offer's own window asks, that question waits. Proved here on what the offer and the question
+// read, with no page: where focus then is, is the browser's to show.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RecoveryOfferProps } from '../recovery/Offer';
 import { createReplaceAsker } from '../shell/ReplaceQuestion';
 import { holdQuestion } from './heldQuestion';
-import { offerBehind } from './offerBehind';
+import { holdWhileAsking, offerBehind } from './offerBehind';
 
 type Drawn = RecoveryOfferProps['offer'];
 type State = ReturnType<Drawn['read']>;
@@ -12,21 +13,27 @@ type State = ReturnType<Drawn['read']>;
 const stand = () => {
   let state: State = { looking: false, failed: null, sessions: [], busy: null, asking: null, focus: null };
   const nothing = vi.fn();
+  const listeners = new Set<() => void>();
   const asker = createReplaceAsker();
-  const { offer, behind } = offerBehind({
+  const own: Drawn = {
     read: () => state,
-    subscribe: () => nothing,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    },
     look: nothing,
     restore: nothing,
     keep: nothing,
     askDiscard: nothing,
     answerDiscard: nothing,
-  }, asker);
+  };
+  const { offer, behind } = offerBehind(own, asker);
   const tell = (part: Partial<State>) => {
     state = { ...state, ...part };
+    for (const listener of [...listeners]) listener();
     return state;
   };
-  return { offer, behind, tell, asker };
+  return { own, offer, behind, tell, asker };
 };
 
 describe('the recovery offer, behind an open window', () => {
@@ -131,5 +138,88 @@ describe('the recovery offer, while Open has a question to ask', () => {
     tell({ focus: { session: 'b' } });
     asker.answer(true);
     expect(offer.read().focus).toBe(early);
+  });
+});
+
+describe('a question from Open, while the offer asks about a discard', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  const asking = () => {
+    const { own, offer, tell, asker } = stand();
+    const held = holdQuestion(asker);
+    const hold = vi.fn(held.hold);
+    return { own, offer, tell, asker, question: held.question, hold };
+  };
+
+  it('waits while the offer asks, and comes up in a task after the answer, never inside it', () => {
+    const { own, tell, asker, question, hold } = asking();
+    holdWhileAsking(own, hold);
+    tell({ asking: 'a' });
+    void asker.ask('a.zip');
+    vi.runAllTimers();
+    expect(question.read()).toBeNull();
+    tell({ asking: null });
+    expect(question.read()).toBeNull();
+    vi.runAllTimers();
+    expect(question.read()?.name).toBe('a.zip');
+  });
+
+  it('waits where the offer was asking already, and each time it asks again', () => {
+    const { own, tell, asker, question, hold } = asking();
+    tell({ asking: 'a' });
+    holdWhileAsking(own, hold);
+    void asker.ask('a.zip');
+    expect(question.read()).toBeNull();
+    tell({ asking: null });
+    tell({ asking: 'b' });
+    vi.runAllTimers();
+    expect(question.read()).toBeNull();
+    tell({ asking: null });
+    vi.runAllTimers();
+    expect(question.read()?.name).toBe('a.zip');
+  });
+
+  it('is held once, whatever else the offer tells meanwhile', () => {
+    const { own, tell, asker, question, hold } = asking();
+    holdWhileAsking(own, hold);
+    tell({ looking: true });
+    expect(hold).not.toHaveBeenCalled();
+    tell({ asking: 'a' });
+    tell({ looking: false });
+    tell({ failed: 'No list.' });
+    expect(hold).toHaveBeenCalledTimes(1);
+    void asker.ask('a.zip');
+    tell({ asking: null });
+    tell({ looking: true });
+    vi.runAllTimers();
+    expect(hold).toHaveBeenCalledTimes(1);
+    expect(question.read()?.name).toBe('a.zip');
+  });
+
+  it.each(['the offer', 'Help'])('waits until both are closed where Help is open as well, %s first', (first) => {
+    const { own, tell, asker, question, hold } = asking();
+    holdWhileAsking(own, hold);
+    tell({ asking: 'a' });
+    const closeHelp = hold();
+    void asker.ask('a.zip');
+    const closes = [() => { tell({ asking: null }); }, closeHelp];
+    if (first === 'Help') closes.reverse();
+    closes[0]?.();
+    vi.runAllTimers();
+    expect(question.read()).toBeNull();
+    closes[1]?.();
+    vi.runAllTimers();
+    expect(question.read()?.name).toBe('a.zip');
+  });
+
+  it('leaves the offer its own requests for focus, with no question from Open', () => {
+    const { own, offer, tell, hold } = asking();
+    holdWhileAsking(own, hold);
+    tell({ asking: 'a' });
+    const told = tell({ focus: { session: 'b' } });
+    expect(offer.read()).toBe(told);
+    const answered = tell({ asking: null, focus: { session: null } });
+    expect(offer.read()).toBe(answered);
   });
 });

@@ -50,9 +50,9 @@
 // CORE-11 stage 2: Help is handed the page's version (help/siteRecord.ts), asked for as App first draws, not as Help
 // opens: a version published in between is not this page's.
 // CORE-11 stage 3: Report a bug (BugReport), opened from Help's About in Help's place, over the browser's own part of
-// it (help/pageReport.ts). While Help or the report is open, "Replace your route?" waits (help/heldQuestion.ts);
-// and a newer Open lets an older one's question go. Nor does the recovery offer take focus then, or while that question
-// waits or is shown (help/offerBehind.ts).
+// it (help/pageReport.ts). While Help, the report or the recovery offer's "Discard this saved session?" is open,
+// "Replace your route?" waits (help/heldQuestion.ts); and a newer Open lets an older one's question go. Nor does the
+// offer take focus behind Help or the report, or while that question waits or is shown (help/offerBehind.ts).
 import { Button } from '@carbon/react';
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
@@ -62,7 +62,7 @@ import { ExportVideo } from './export/ExportVideo';
 import { About, Privacy } from './help/About';
 import { BugReport } from './help/BugReport';
 import { holdQuestion } from './help/heldQuestion';
-import { offerBehind } from './help/offerBehind';
+import { holdWhileAsking, offerBehind } from './help/offerBehind';
 import { pageReport } from './help/pageReport';
 import { pageVersion } from './help/siteRecord';
 import { enterDraft } from './kit/draft';
@@ -185,6 +185,7 @@ export function App() {
   const [{ hold, opener }] = useState(() => {
     const page = pageSession().opener;
     const held = holdQuestion(page.question);
+    holdWhileAsking(recoveryOfPage().offer, held.hold);
     const openFile = held.lettingGo((file: Parameters<typeof page.openFile>[0]) => page.openFile(file), (answer) => {
       flushSync(answer);
       openProject.current?.focus();
