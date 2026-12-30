@@ -1886,9 +1886,15 @@ const oneWindow = async (page, wrong, given = null) => {
   // The reading let go: the file read and unpacked, and still that window alone, with focus in it, at every moment from
   // before the reading goes on until two frames after the file is unpacked, and as they end. Focus is left where the
   // window put it as it opened or, with `from`, a button of that window by its name, put on that first; and it may not
-  // move from there, inside the window or out.
-  const waitsBehind = async (what, dialog, from = null) => {
+  // move from there, inside the window or out. Without `from`, focus is on the window's own first place at the very
+  // moment the reading goes on: a move before the following began is told by that alone. With `atOnce` too, the file is
+  // let go with no frame waited, since a wait hides a move that only a file read at once would make; the following
+  // then begins before the watch, so that nothing stands between the watch and the letting go. A window's own first
+  // place is what carries `data-modal-primary-focus`, or its button named `first`, where the app itself moves focus on.
+  const waitsBehind = async (what, dialog, from = null, atOnce = false, first = null) => {
     const before = wrong.length;
+    const opened = atOnce ? await focused() : null;
+    if (atOnce) await followFocus(page);
     await watchBehind(dialog);
     if (from) {
       const button = dialog.getByRole('button', { name: from, exact: true });
@@ -1898,16 +1904,25 @@ const oneWindow = async (page, wrong, given = null) => {
         wrong.push(`"${from}" in ${what} did not take focus before the file was read: it was on "${await focused()}"`);
       }
       await followFocus(page);
-    } else {
+    } else if (!atOnce) {
       await twoFrames(page);
       await followFocus(page);
     }
-    const start = from ?? await focused();
-    await page.evaluate(() => {
+    const start = from ?? opened ?? await focused();
+    const letGo = await page.evaluate((named) => {
+      const at = document.activeElement;
+      const place = at?.getAttribute('aria-label') || at?.textContent?.trim().slice(0, 60) || at?.tagName;
+      const first = named ? at?.tagName === 'BUTTON' && place === named
+        : Boolean(at?.matches('[data-modal-primary-focus]'));
       window.__bitmapsClosed = 0;
       window.__holdReading = false;
       for (const go of window.__heldReadings.splice(0)) go();
-    });
+      return { first, place };
+    }, first);
+    if (!from && !letGo.first) {
+      wrong.push(`as the file was let go behind ${what}, ${atOnce ? 'at once' : 'two frames after it opened'}, `
+        + `focus was on "${letGo.place}", not on the window's own first place`);
+    }
     const due = await once(() => window.__bitmapsClosed > 0);
     if (due) await twoFrames(page);
     const { beside, outside } = await behindEnds(page);
@@ -1931,7 +1946,8 @@ const oneWindow = async (page, wrong, given = null) => {
       wrong.push(`with the file read behind ${what}, focus left it for "${await focused()}"`);
     }
     await neverMoved(page, wrong, start, `while the file was read behind ${what}, `
-      + (from ? `begun from "${from}"` : 'begun where focus was put as it opened'));
+      + (from ? `begun from "${from}"` : 'begun where focus was put as it opened')
+      + (atOnce ? ', the file let go at once' : ''));
     return wrong.length === before;
   };
   // That window closed: the question alone, naming the file, with focus on "Keep my route" and staying there.
@@ -1989,7 +2005,7 @@ const oneWindow = async (page, wrong, given = null) => {
 };
 // The FIRST question that waited behind the report answered by "Replace", after one behind Help was cancelled: a fault
 // of that first answer alone is passed where "Keep my route" comes before it. `from` is the report's button that has
-// focus as the file is read or, with none, focus is left where the report put it.
+// focus as the file is read or, with none, focus is left where the report put it and each file is let go at once.
 const replacedFirst = async ({ page, open, record }, from = null) => {
   await page.addInitScript(HELD_READING);
   await open('pen-drawn');
@@ -2005,12 +2021,13 @@ const replacedFirst = async ({ page, open, record }, from = null) => {
     await openHelp();
     await reportButton(page).click();
   };
-  if (await chosenBehind('Help', help, openHelp) && await waitsBehind('Help', help)) {
+  if (await chosenBehind('Help', help, openHelp) && await waitsBehind('Help', help, null, !from)) {
     await page.keyboard.press('Escape');
     if (await asksAfter('Help', help)) await escapeKeeps('Help', drawn);
   }
   if (await dialogs.count()) wrong.push('the report was not tried: a dialog was still open after Help\'s turn');
-  else if (await chosenBehind('the report', report, openReport) && await waitsBehind('the report', report, from)) {
+  else if (await chosenBehind('the report', report, openReport)
+    && await waitsBehind('the report', report, from, !from)) {
     await report.getByRole('button', { name: 'Close', exact: true }).click();
     if (await asksAfter('the report', report)) {
       if (from && !(await focusMoves(page)).length) {
@@ -2019,7 +2036,7 @@ const replacedFirst = async ({ page, open, record }, from = null) => {
       await buttonReplaces('the report', drawn);
     }
   }
-  const start = from ? `from "${from}"` : 'with focus where the report put it';
+  const start = from ? `from "${from}"` : 'with focus where the report put it, the file let go at once';
   if (wrong.length) wrong[0] = `in the trial of "Replace" as the first answer after the report, ${start}: ${wrong[0]}`;
   record('3.3.4', !wrong.length, wrong.length ? wrong.join('; ') : 'a project read behind Help asked once Help closed, '
     + `and Escape kept the route; the next, read behind the report ${start}, asked once the report closed, and its `
@@ -12234,7 +12251,8 @@ const PROJECT = {
         const openDiscard = () => page.locator(offerButton(1, OFFER_SAYS.discard)).click();
         // (1) The question waits behind "Discard this saved session?", closed by "Cancel", and is answered by Escape.
         const asked = `"${OFFER_SAYS.discardTitle}"`;
-        if (await chosenBehind(asked, discard, openDiscard) && await waitsBehind(asked, discard)) {
+        if (await chosenBehind(asked, discard, openDiscard)
+          && await waitsBehind(asked, discard, null, false, OFFER_SAYS.cancel)) {
           await discard.getByRole('button', { name: OFFER_SAYS.cancel, exact: true }).click();
           if (await asksAfter(asked, discard)) await escapeKeeps(asked, drawn);
           const rows = await offerRows(page);
