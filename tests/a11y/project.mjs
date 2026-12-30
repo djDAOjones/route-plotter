@@ -301,8 +301,10 @@ const centreOf = async (locator) => { const b = await locator.boundingBox(); ret
 // place is read: a place read earlier is stale once this scrolls.
 const intoWindow = (locator) => locator.evaluate((e) => e.scrollIntoView({ block: 'nearest' }));
 // Codex round 4, finding 5: the contrasts the round-3 moments measured through helpers.ts are measured here, in the
-// journeys that reach them, so CORE-12 changes no shared helper. In the page, an element's colours as drawn: its text
-// colour (its alpha times every ancestor's opacity) composited over the background it stands on, that background the
+// journeys that reach them, so CORE-12 changes no shared helper. In the page, an element's colours as drawn: the colour
+// its letters are filled with (`-webkit-text-fill-color`, whose computed value is `color`'s own where nobody sets it;
+// but `color` where colours are forced, as Chromium then paints letters in it and still computes the author's fill;
+// its alpha times every ancestor's opacity) composited over the background it stands on, that background the
 // ancestors' background colours walked up from it and composited, the nearest opaque one last (white past the root);
 // with `edge` ('outline' or 'border-top'), that line's colour against its own background and against its parent's
 // (each the walked-up background), the lower of the two. WCAG's ratio, (L1 + 0.05) / (L2 + 0.05). Returns
@@ -321,10 +323,12 @@ const INK = (e, edge) => {
   const rgb = (c) => `rgb(${c.slice(0, 3).map(Math.round).join(', ')})`;
   const s = getComputedStyle(e);
   if (!edge) {
-    const ink = parse(s.color), bg = backdrop(e);
-    if (!ink) return { ratio: NaN, words: `no colour read (${s.color})` };
+    const fill = matchMedia('(forced-colors: active)').matches ? s.color : s.webkitTextFillColor;
+    const ink = parse(fill), bg = backdrop(e);
+    if (!ink) return { ratio: NaN, words: `no colour read (${fill})` };
     const drawn = over([ink[0], ink[1], ink[2], ink[3] * fade(e)], bg);
-    return { ratio: ratio(drawn, bg), words: `${rgb(drawn)} on ${rgb(bg)}` };
+    const filled = fill === s.color ? '' : `, its letters filled with ${fill}, not ${s.color}`;
+    return { ratio: ratio(drawn, bg), words: `${rgb(drawn)} on ${rgb(bg)}${filled}` };
   }
   const style = s.getPropertyValue(`${edge}-style`), width = parseFloat(s.getPropertyValue(`${edge}-width`)), line = parse(s.getPropertyValue(`${edge}-color`));
   if (style === 'none' || !(width >= 1) || !line || line[3] < 1) return { ratio: NaN, words: `no ${edge} drawn (${style} ${width} px ${s.getPropertyValue(`${edge}-color`)})` };
@@ -3038,7 +3042,13 @@ const holdsReportStatus = (page) => page.evaluate((o) => {
     return told;
   };
 }, REPORT_OUTCOME);
-// The report's status as the browser hands it to assistive technology, not as its markup has it, and whether it, or
+// The words that reach the tree from inside the element `objectId` names: those hidden from a reader are not among
+// them.
+const wordsGiven = async (cdp, objectId) => (await cdp.send('Accessibility.queryAXTree', { objectId })).nodes
+  .filter(({ ignored, role }) => !ignored && role?.value === 'StaticText')
+  .map(({ name }) => name?.value ?? '').join('');
+// The report's status as the browser hands it to assistive technology, not as its markup has it, the words given from
+// inside it (`heard`), so that the same words in an element beside it are not taken for its own, and whether it, or
 // what it stands in, is marked busy; null where nothing stands there.
 const reportStatusExposed = async (page) => {
   const cdp = await page.context().newCDPSession(page);
@@ -3050,7 +3060,8 @@ const reportStatusExposed = async (page) => {
       { objectId: result.objectId, fetchRelatives: false });
     const live = node.properties?.find(({ name }) => name === 'live')?.value.value ?? null;
     const busy = await page.locator(REPORT_OUTCOME).evaluate((e) => e.closest('[aria-busy=true]') !== null);
-    return { role: node.role?.value ?? null, live, hidden: node.ignored, busy };
+    const heard = await wordsGiven(cdp, result.objectId);
+    return { role: node.role?.value ?? null, live, hidden: node.ignored, busy, heard };
   } finally {
     await cdp.detach();
   }
@@ -3147,6 +3158,8 @@ const SECTION_SHAPE = (all) => all.flatMap((e) => {
     return read;
   };
   const lines = linesOf(e);
+  // Words with no line are not seen, a heading's, a link's or a button's either; white space alone is no words.
+  if (!lines.length && text.trim()) found.push(`${what}: no line of it is drawn`);
   // Every letter in sight once its line is scrolled to: the element's own box tells nothing of what the scroller cuts
   // off (CORE-11.61). In sight is inside the scroller, short of its scrollbar and of the foot Carbon fades out, and
   // inside the window. Each line is brought to the middle of that, never sideways, so a short window has room for it;
@@ -3175,7 +3188,6 @@ const SECTION_SHAPE = (all) => all.flatMap((e) => {
     if (e.tagName === 'A' && style.textDecorationLine !== 'underline') found.push(`${what}: no underline`);
     return found;
   }
-  if (!lines.length) found.push(`${what}: no line of it is drawn`);
   const most = Math.max(...lines.map(({ letters }) => letters.length));
   if (most > 80) found.push(`${what}: a line of ${most} characters`);
   // 1.4.8: lines a line and a half apart, reckoned from the size of the words, and paragraphs from the lines.
@@ -3397,38 +3409,40 @@ const CLEAR_HELD = () => {
 };
 // What the page's status regions say from now on, the shell's and Help's own: each text that comes to stand in one, as
 // it comes, since the queue takes it out again after 2 s; a region that arrives with words in it counts. Every write
-// counts, the same words written again too, since a reader may say them again. In Help's own a changed attribute is
-// told as well, as its name, what it was and what it became, since a region made busy or not live for a moment may go
-// unheard; the queue writes the same `aria-live` at each showing, which changes nothing and is not told. The listening
-// may begin before Help opens: its region is then the first to stand there (CORE-11.39). Beside it, where focus was
-// and each move it makes, from the start or from `focusFromNow`, since opening Help moves it. `sayings` gives what has
-// been said, whether Help's own region is still that first one, whether focus is where it was, and its moves, so that
-// one away and back is told.
-const listens = (page) => page.evaluate((helps) => {
+// counts, the same words written again too, since a reader may say them again. Each entry begins with who said it:
+// 'report' is the report's own status alone, 'Help' any other of Help's, 'page' the rest. In the first two a changed
+// attribute is told as well, as its name, what it was and what it became, since a region made busy or not live for a
+// moment may go unheard; the queue writes the same `aria-live` at each showing, which changes nothing and is not told.
+// The listening may begin before Help opens: its region is then the first to stand there (CORE-11.39). Beside it, where
+// focus was and each move it makes, from the start or from `focusFromNow`, since opening Help moves it. `sayings` gives
+// what has been said, whether Help's own region is still that first one, whether focus is where it was, and its moves,
+// so that one away and back is told.
+const listens = (page) => page.evaluate(([helps, reports]) => {
   window.__listening?.abort();
   const regions = '[role=status], [aria-live]', last = new WeakMap(), said = [], moves = [];
   const stop = new AbortController();
   let focus = document.activeElement, own = null;
   const regionOf = (node) => (own?.contains(node) ? own
     : (node.closest ? node : node.parentElement)?.closest(regions));
-  const whose = (region) => (region === own || region.matches(helps) ? 'Help' : 'page');
+  const whose = (region) => (region.matches(reports) ? 'report'
+    : region === own || region.matches(helps) ? 'Help' : 'page');
   const look = (records = []) => {
     own ??= document.querySelector(helps);
     for (const [at, { target, type, addedNodes, attributeName: name, oldValue: was }] of records.entries()) {
       const region = regionOf(target);
       if (!region) continue;
       if (type === 'attributes') {
-        if (whose(region) !== 'Help') continue;
+        if (whose(region) === 'page') continue;
         // What it became: what the next change of it in the same batch found, or, after the last, what stands.
         const next = records.slice(at + 1).find((e) => e.target === target && e.attributeName === name);
         const now = next ? next.oldValue : target.getAttribute(name);
-        if (now !== was) said.push(['Help', name, was, now]);
+        if (now !== was) said.push([whose(region), name, was, now]);
         continue;
       }
       last.set(region, region.textContent);
       said.push([whose(region), type === 'childList' && target === region
         ? [...addedNodes].map((e) => e.textContent).join('') : region.textContent]);
-      if (whose(region) === 'Help') window.__saidAt ??= performance.now();
+      if (whose(region) !== 'page') window.__saidAt ??= performance.now();
     }
     for (const e of document.querySelectorAll(regions)) {
       if (e.textContent === (last.get(e) ?? '')) continue;
@@ -3453,8 +3467,10 @@ const listens = (page) => page.evaluate((helps) => {
   };
   window.__sayings = () => ({ said, sameRegion: document.querySelector(helps) === own,
     sameFocus: document.activeElement === focus, moves });
-}, HELP_STATUS);
+}, [HELP_STATUS, REPORT_OUTCOME]);
 const sayings = (page) => page.evaluate(() => window.__sayings());
+// Entries of that history as [who, words], a changed attribute's as its name, what it was and what it became.
+const spoken = (said) => said.map(([who, ...words]) => [who, words.join(' ')]);
 const focusFromNow = (page) => page.evaluate(() => window.__focusFromNow());
 // Help's own status region as the browser hands it to assistive technology, not as its markup has it: its role, how it
 // is live, whether it is hidden, its words, and those of them that reach the tree. It is found by where it stands,
@@ -3469,9 +3485,7 @@ const helpStatusExposed = async (page) => {
       { objectId: result.objectId, fetchRelatives: false });
     const live = node.properties?.find(({ name }) => name === 'live')?.value.value ?? null;
     const words = await page.locator(HELP_VERSION).evaluate((e) => e.previousElementSibling.textContent);
-    const { nodes: within } = await cdp.send('Accessibility.queryAXTree', { objectId: result.objectId });
-    const heard = within.filter(({ ignored, role }) => !ignored && role?.value === 'StaticText')
-      .map(({ name }) => name?.value ?? '').join('');
+    const heard = await wordsGiven(cdp, result.objectId);
     return { role: node.role?.value ?? null, live, hidden: node.ignored, words, heard };
   } finally {
     await cdp.detach();
@@ -8544,29 +8558,27 @@ const PROJECT = {
       },
     },
     {
-      // 1.4.13: the page's two pieces of content shown on hover or focus, both Carbon's tooltips: Help's "Close" (its
-      // close button's) and the timeline's thumb (the value words, "0:00 of 0:02"). Each is shown both ways, by focus
-      // and by the pointer resting on it. Shown is measured on the tooltip's content as drawn (a box, shown, its exact
-      // words); hidden on the content's box alone (not drawn, whatever its words); the opposite state measured first.
-      // Dismissible: one Escape hides it with the pointer unmoved, focus where it was and nothing else changed (the
-      // timeline where it was); one case apart, Close, where one Escape closes Help, label and all: shown by hover with
-      // focus elsewhere in Help, Carbon's Modal and Tooltip both hear Escape on the document (ruled with D195), and shown
+      // 1.4.13: the page's two pieces of content shown on hover or focus, both Carbon's tooltips: the "Close" of Help's
+      // close button and that of the report's. The timeline is tried only to show nothing (`quietly`, below). Each
+      // tooltip is shown both ways, by focus and by the pointer resting on it. Shown is measured on the tooltip's
+      // content as drawn (a box, shown, its exact words); hidden on the content's box alone (not drawn, whatever its
+      // words); the opposite state measured first.
+      // Dismissible, for each: one Escape closes the dialog, Help or the report, label and all: shown by hover with
+      // focus elsewhere in it, Carbon's Modal and Tooltip both hear Escape on the document (ruled with D195), and shown
       // by focus the kit's dialog takes Escape first (D206, superseding D186's first Escape hiding the label alone).
-      // That tooltip is held to 1.4.13's exception, content that obscures nothing, measured shown by hover and shown by
+      // Each is held to 1.4.13's exception, content that obscures nothing, measured shown by hover and shown by
       // focus (the pointer away), each at the run's width and at 320 px: its box and caret meet no words outside it and
       // no control or image but Close, and do not overlap Close itself (its icon, its box: clearOfTrigger), where they show, judged
       // by what is painted (two pictures of each overlap with the tooltip unpainted, with and without the words' parent
       // or the control; equal pictures, nothing of it shows there; obscures() below says how it checks itself). What
-      // Escape does there is pinned (Help closed, focus on "Help"), so that a change in Carbon's listeners fails here and
-      // the case is ruled again. Hoverable: shown by hover, the pointer moves in steps from the trigger onto the
-      // content; shown by focus, the pointer, away, comes onto the content in steps from the side away from the trigger;
-      // either way it rests there 1 s, past Carbon's leave delay (300 ms), the pointer's own last position on the
-      // content, the content still shown (and, by focus, focus unmoved). Not claimed: the pointer leaving the content
-      // again while focus stays. Persistent: held by focus or hover and nothing pressed, it is still shown after a rest
-      // past every Carbon delay, and it goes when the focus or the pointer goes. The thumb's tooltip covers part of the
-      // label "Timeline" while the thumb has focus: 1.4.13 allows that because one Escape hides it, which this journey
-      // proves. Nothing is pressed; hovering has no touch form. A further piece of content shown on hover or focus
-      // needs its own check here.
+      // Escape does there is pinned (the dialog closed, focus on "Help"), so that a change in Carbon's listeners fails
+      // here and the case is ruled again. Hoverable: shown by hover, the pointer moves in steps from the trigger onto
+      // the content; shown by focus, the pointer, away, comes onto the content in steps from the side away from the
+      // trigger; either way it rests there 1 s, past Carbon's leave delay (300 ms), the pointer's own last position on
+      // the content, the content still shown (and, by focus, focus unmoved). Not claimed: the pointer leaving the
+      // content again while focus stays. Persistent: held by focus or hover and nothing pressed, it is still shown
+      // after a rest past every Carbon delay, and it goes when the focus or the pointer goes. Nothing is pressed;
+      // hovering has no touch form. A further piece of content shown on hover or focus needs its own check here.
       name: 'content-on-hover-or-focus',
       method: 'j-hover',
       rows: ['1.4.13'],
@@ -10027,8 +10039,14 @@ const PROJECT = {
           if (given?.role !== 'status' || given.live !== 'polite' || given.hidden || given.busy)
             status.push(`${when}, the browser gives the report's status as ${JSON.stringify(given)}, not as a polite `
               + 'status, neither hidden nor busy');
+          const holds = await outcome.textContent();
+          if (given && given.heard !== holds)
+            status.push(`${when}, a reader is given ${JSON.stringify(given.heard)} from inside the report's status, `
+              + `whose line holds ${JSON.stringify(holds)}`);
         };
         await keepsStatus('before a press');
+        // Shown only while the line is empty, they would be gone at every look after an answer.
+        await roomUnseen('before a press');
         // Nothing moves at an answer. An answer is scrolled into view, so each place is taken with every scroll above
         // it added back: it changes only where the thing itself, or the dialog round it, moved or changed size.
         const places = () => reportDialog(page).locator(`${REPORT_TEXT}, ${REPORT_COPY}, ${REPORT_DOWNLOAD}, a[href]`)
@@ -10060,12 +10078,12 @@ const PROJECT = {
             { timeout: 5000 }).catch(() => null);
           await page.waitForTimeout(500);
           const { said, sameFocus, moves } = await sayings(page);
-          const heard = said.slice(from).map((e) => (e.length > 2 ? e.join(' ') : e[1]));
-          const emptied = stood ? [''] : [], right = [[...emptied, words]];
+          const heard = spoken(said.slice(from)), own = (all) => all.map((e) => ['report', e]);
+          const emptied = stood ? [''] : [], right = [own([...emptied, words])];
           const mayWait = button === REPORT_COPY && words === REPORT_SAYS.copied;
-          if (mayWait) right.push([...emptied, REPORT_SAYS.copying, words]);
+          if (mayWait) right.push(own([...emptied, REPORT_SAYS.copying, words]));
           if (!right.some((r) => JSON.stringify(r) === JSON.stringify(heard)))
-            status.push(`${when}, ${JSON.stringify(heard)} was said, not "${words}" once`
+            status.push(`${when}, ${JSON.stringify(heard)} was said, not "${words}" once by the report's own status`
               + (mayWait ? `, with "${REPORT_SAYS.copying}" once at most before it` : ''));
           if ((await outcome.textContent()) !== words)
             status.push(`${when}, the report's line does not hold "${words}"`);
@@ -10145,9 +10163,11 @@ const PROJECT = {
           if (stood !== REPORT_SAYS.copying)
             status.push(`${when}, the line held ${JSON.stringify(stood)} before the browser made the copy`);
           const { said, sameFocus, moves } = await sayings(page);
-          const heard = said.slice(from).map((e) => (e.length > 2 ? e.join(' ') : e[1])).filter((e) => e !== '');
-          if (JSON.stringify(heard) !== JSON.stringify([REPORT_SAYS.copying, REPORT_SAYS.copied]))
-            status.push(`${when}, ${JSON.stringify(heard)} was said, not that it copies, then that it has`);
+          const heard = spoken(said.slice(from)).filter(([, words]) => words !== '');
+          const right = [['report', REPORT_SAYS.copying], ['report', REPORT_SAYS.copied]];
+          if (JSON.stringify(heard) !== JSON.stringify(right))
+            status.push(`${when}, ${JSON.stringify(heard)} was said, not that it copies, then that it has, `
+              + 'both by the report\'s own status');
           if ((await outcome.textContent()) !== REPORT_SAYS.copied)
             status.push(`${when}, the report's line does not end as "${REPORT_SAYS.copied}"`);
           if (!sameFocus || moves.length) status.push(`${when}, the answer moved focus: ${moves.join(', ')}`);
