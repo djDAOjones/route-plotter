@@ -10101,6 +10101,155 @@ const PROJECT = {
       },
     },
     {
+      // CORE-11 stage 3: one window at a time (heldQuestion.ts). A project chosen before Help or the report was opened
+      // may finish reading while that window is open; "Replace your route?" then waits for its close. The reading is
+      // held here, so that the window is surely open first: File's own `arrayBuffer`, put in before the page's code,
+      // waits while the journey says so. The project holds a picture, because its decoding is the last step before the
+      // question and closes the bitmap it made (decode.ts): that close, and two frames more, prove that the question
+      // was due while the window stood open. Without it, "no question" would hold of a file still being read. The
+      // runner refuses 2.4.3 for a j-forms journey, so focus is read as part of 3.3.4's result only.
+      name: 'one-window-at-a-time',
+      method: 'j-forms',
+      rows: ['3.3.4'],
+      run: async ({ page, open, record }) => {
+        await page.addInitScript(() => {
+          window.__holdReading = false;
+          window.__heldReadings = [];
+          window.__bitmapsClosed = 0;
+          const read = Blob.prototype.arrayBuffer;
+          File.prototype.arrayBuffer = async function arrayBuffer() {
+            if (window.__holdReading) await new Promise((go) => { window.__heldReadings.push(go); });
+            return read.call(this);
+          };
+          const close = ImageBitmap.prototype.close;
+          ImageBitmap.prototype.close = function closeSeen() {
+            window.__bitmapsClosed += 1;
+            close.call(this);
+          };
+        });
+        await open('pen-drawn');
+        await catchChoosers(page);
+        const wrong = [];
+        const dialogs = page.getByRole('dialog');
+        const question = page.getByRole('dialog', { name: 'Replace your route?' });
+        // The question by its words, hidden from the accessibility tree or not.
+        const itsWords = page.locator('[role=dialog]').filter({ hasText: 'What you have drawn is not saved' });
+        const comes = (it) => it.waitFor({ state: 'visible', timeout: 6000 }).then(() => true, () => false);
+        const focused = () => page.evaluate(() => document.activeElement?.textContent?.trim().slice(0, 60)
+          || document.activeElement?.tagName || 'nothing');
+        const once = (test, arg) => page.waitForFunction(test, arg, { timeout: 6000 }).then(() => true, () => false);
+        const says = (words) => once(([s, w]) => document.querySelector(s)?.textContent === w, [STATUS, words]);
+        const focusIn = (dialog) => dialog.evaluate((d) => d.contains(document.activeElement));
+        const png = Buffer.from(await page.evaluate(() => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 64;
+          canvas.height = 36;
+          const ink = canvas.getContext('2d');
+          ink.fillStyle = '#0072b2';
+          ink.fillRect(0, 0, 64, 36);
+          return canvas.toDataURL('image/png').split(',')[1];
+        }), 'base64');
+        const file = await projectFile(png);
+        const drawn = await pixels(page);
+        // The project chosen and its reading held; then `openIt` opens the window that the question is to wait behind.
+        const chosenBehind = async (what, dialog, openIt) => {
+          await page.evaluate(() => { window.__holdReading = true; });
+          if (!(await choose(page, file))) wrong.push(`before ${what} "Open project" opened no file chooser`);
+          else if (!(await once(() => window.__heldReadings.length === 1))) {
+            wrong.push(`before ${what} the page never began to read the chosen file`);
+          } else {
+            await openIt();
+            if (!(await comes(dialog))) wrong.push(`${what} did not open while the file was being read`);
+            else if (!(await once((d) => d.contains(document.activeElement), await dialog.elementHandle()))) {
+              wrong.push(`${what} opened with focus on "${await focused()}", outside it`);
+            } else return true;
+          }
+          return false;
+        };
+        // The reading let go: the file read and unpacked, and still that window alone, with focus in it.
+        const waitsBehind = async (what, dialog) => {
+          await page.evaluate(() => {
+            window.__bitmapsClosed = 0;
+            window.__holdReading = false;
+            for (const go of window.__heldReadings.splice(0)) go();
+          });
+          if (!(await once(() => window.__bitmapsClosed > 0))) {
+            wrong.push(`the project's picture was never decoded behind ${what}: nothing shows that the question was due`);
+            return false;
+          }
+          await twoFrames(page);
+          const before = wrong.length;
+          const shown = await dialogs.count();
+          if (shown !== 1) wrong.push(`with the file read behind ${what}, ${shown} dialogs showed, not one`);
+          if (await itsWords.count()) wrong.push(`"Replace your route?" was there while ${what} was open`);
+          if (!(await dialog.count())) wrong.push(`${what} had gone once the file was read behind it`);
+          else if (!(await focusIn(dialog))) {
+            wrong.push(`with the file read behind ${what}, focus left it for "${await focused()}"`);
+          }
+          return wrong.length === before;
+        };
+        // That window closed: the question alone, naming the file, with focus on "Keep my route" and staying there.
+        const asksAfter = async (what, dialog) => {
+          if (!(await comes(question))) {
+            wrong.push(`"Replace your route?" never came up after ${what} closed`);
+            return false;
+          }
+          await once(() => document.activeElement?.textContent?.trim() === 'Keep my route');
+          await twoFrames(page);
+          if (await dialog.count()) wrong.push(`${what} was still there with the question up`);
+          const shown = await dialogs.count();
+          if (shown !== 1) wrong.push(`after ${what} closed, ${shown} dialogs showed, not the question alone`);
+          const text = await question.innerText();
+          if (!text.includes(file.name)) wrong.push(`after ${what} the question read "${text}", not naming ${file.name}`);
+          const at = await focused();
+          if (at !== 'Keep my route') wrong.push(`after ${what} the question had focus on "${at}", not "Keep my route"`);
+          return true;
+        };
+        // (1) Behind Help, closed by Escape; the question answered by Escape.
+        const openHelp = () => helpButton(page).click();
+        if (await chosenBehind('Help', helpDialog(page), openHelp) && await waitsBehind('Help', helpDialog(page))) {
+          await page.keyboard.press('Escape');
+          if (await asksAfter('Help', helpDialog(page))) {
+            await page.keyboard.press('Escape');
+            if (!(await says('Open cancelled'))) wrong.push('"Open cancelled" was not said after Escape on the question');
+            await quiet(page);
+            await twoFrames(page);
+            if (await dialogs.count()) wrong.push('Escape on the question that waited behind Help left a dialog open');
+            if ((await pixels(page)).hash !== drawn.hash) wrong.push('Escape on the question did not keep the drawn route');
+            if (!(await focusOn(page, OPEN))) {
+              wrong.push(`after Escape on the question focus was on "${await focused()}", not "Open project"`);
+            }
+          }
+        }
+        // (2) Behind the report, opened from Help and closed by its "Close"; the question answered by "Replace".
+        const openReport = async () => {
+          await openHelp();
+          await reportButton(page).click();
+        };
+        const report = reportDialog(page);
+        if (await dialogs.count()) wrong.push('the report was not tried: a dialog was still open after Help\'s turn');
+        else if (await chosenBehind('the report', report, openReport) && await waitsBehind('the report', report)) {
+          await report.getByRole('button', { name: 'Close', exact: true }).click();
+          if (await asksAfter('the report', report)) {
+            await question.getByRole('button', { name: 'Replace', exact: true }).click();
+            if (!(await saysOpened(page))) wrong.push(`"${OPENED}" was not said after "Replace"`);
+            await quiet(page);
+            await twoFrames(page);
+            if (await dialogs.count()) wrong.push('"Replace" on the question that waited left a dialog open');
+            if ((await pixels(page)).hash === drawn.hash) wrong.push('"Replace" left the drawn route on the canvas');
+            if (!(await focusOn(page, OPEN))) {
+              wrong.push(`after "Replace" focus was on "${await focused()}", not "Open project"`);
+            }
+          }
+        }
+        record('3.3.4', !wrong.length, wrong.length ? wrong.join('; ') : 'a project read and unpacked while Help stood '
+          + 'open asked nothing over it: Help alone, with focus in it; Help closed by Escape, "Replace your route?" came '
+          + 'up alone, naming the file, with focus on "Keep my route", and Escape kept the route (the canvas as before) '
+          + 'and put focus on "Open project"; the same behind the report, closed by its "Close", and "Replace" then opened '
+          + `the project, said "${OPENED}" and put focus on "Open project"`);
+      },
+    },
+    {
       // CORE-07 stage 2, 2.1.1: Save project by the keyboard alone, in pen-drawn (two points drawn). Cmd or Ctrl+S with
       // focus on the timeline, an ordinary control, and again in a text field (the scene panel's Width, its value
       // untouched), as Open's chord is taken everywhere: each downloads one file named
