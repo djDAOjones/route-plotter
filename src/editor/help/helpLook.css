@@ -37,8 +37,10 @@
 }
 /* 2.4.13: and its focus ring, drawn 5 px outside it, keeps clear of the words above the first link. */
 .help-section p + a { margin-block-start: 0.5rem; }
-/* 2.5.5: a button keeps the links' floor, since Carbon's own height is in rem and shrinks with a small browser font. */
-.help-section .cds--btn { min-block-size: max(44px, 3rem); }
+/* 2.5.5: a button keeps the links' floor, since Carbon's own height is in rem and shrinks with a small browser font.
+   1.4.10: Carbon lets it be 20rem wide, which with large text is more than a narrow window has: never wider than its
+   column, its words wrap. */
+.help-section .cds--btn { min-block-size: max(44px, 3rem); max-inline-size: min(20rem, 100%); }
 .help-section > .cds--btn { margin-block-start: 1rem; }
 /* CORE-11 stage 3: the report. Its buttons wrap in a narrow window; its text keeps its lines, the long ones wrapped. */
 .help-report { margin-block-start: 0; }
@@ -54,8 +56,11 @@
    greatest width of its own onto that div, in its style attribute, so ours must outrank it; the wrapping of a long
    word is Carbon's, written there too. */
 .help-report .cds--form__helper-text { max-inline-size: 45ch !important; line-height: 1.5; }
-/* 1.4.11: Carbon draws a box that is only read with its faintest line, under 3:1 on a dialog. */
+/* 1.4.11: Carbon draws a box that is only read with its faintest line, under 3:1 on a dialog.
+   1.4.10: and never narrower than 10rem, which with large text is wider than a narrow window's column, so the report
+   scrolled sideways. */
 .help-report .cds--text-area__wrapper--readonly .cds--text-area {
   border: 1px solid var(--cds-border-inverse, #161616);
+  min-inline-size: 0;
   overflow-wrap: anywhere;
 }
