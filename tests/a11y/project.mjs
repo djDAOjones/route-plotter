@@ -9241,7 +9241,8 @@ const PROJECT = {
       // CORE-11 stage 3. 3.3.2: the report's one field, a box that is read and not typed in, has its visible label,
       // tied to it, and its help. 3.3.3 and 4.1.3: what a press comes to is said in the report's own status, which
       // stands empty until then, with focus kept on the button: "Copy" done; "Copy" refused by the browser, which says
-      // what to do instead, twice over; and "Download", done and refused. What each refusal offers can then be done.
+      // what to do instead, twice over; "Copy" held up, which says so after a second; and "Download", done and refused.
+      // What each refusal offers can then be done, the browser's own Copy too, each text compared whole.
       // Beside the rows: nothing in the report moves at an answer; text dragged out of it by the mouse stays selected,
       // the report still open; and a press begun and ended outside closes it (kit/Dialog.tsx).
       name: 'report-a-bug-said',
@@ -9387,14 +9388,109 @@ const PROJECT = {
           delete navigator.clipboard.writeText;
           if (w === 'copy') navigator.clipboard.writeText = () => Promise.reject(refused());
         }, what);
-        const text = (await page.locator(REPORT_TEXT).inputValue()).trim();
-        // The first copy left the text on the clipboard: other words take its place, so that only a new copy passes.
-        await page.evaluate(() => navigator.clipboard.writeText('not the report'));
+        // Compared whole, to its last new line, with what the clipboard and the file come to hold.
+        const text = await page.locator(REPORT_TEXT).inputValue();
+        // An earlier copy left the text on the clipboard: other words take its place, so that only a new copy passes.
+        const otherWords = 'not the report';
+        const clearsClipboard = () => page.evaluate((w) => navigator.clipboard.writeText(w), otherWords);
+        await clearsClipboard();
         await refuse('download');
         await press(REPORT_DOWNLOAD, REPORT_SAYS.notDownloaded, 'at a refused download');
         await press(REPORT_COPY, REPORT_SAYS.copied, 'at a copy after a refused download');
-        if ((await page.evaluate(() => navigator.clipboard.readText())).trim() !== text)
+        if ((await page.evaluate(() => navigator.clipboard.readText())) !== text)
           choice.push('after a refused download, "Copy" did not put the text on the clipboard');
+        // A copy the browser holds up until `meanwhile` is over, then makes: nothing is said for the first second, an
+        // earlier answer taken away; then "Copying…", which stands until the copy is made; then the one answer. The
+        // page itself times it, from the key, so that a slow run of this journey is not taken for a slow line.
+        const heldCopy = async (when, meanwhile = async () => {}) => {
+          await page.evaluate(([o, copying]) => {
+            const line = () => document.querySelector(o)?.textContent, { clipboard } = navigator;
+            const held = window.__heldCopy = { line };
+            window.addEventListener('keydown', () => {
+              held.pressed = performance.now();
+              setTimeout(() => { held.half = line(); }, 500);
+            }, { capture: true, once: true });
+            const watch = new MutationObserver(() => {
+              if (line() === copying) held.copying ??= performance.now() - held.pressed;
+            });
+            watch.observe(document.body, { childList: true, characterData: true, subtree: true });
+            clipboard.writeText = (words) => new Promise((done, fail) => {
+              held.letGo = () => Clipboard.prototype.writeText.call(clipboard, words).then(done, fail);
+            });
+            held.end = () => {
+              watch.disconnect();
+              delete clipboard.writeText;
+            };
+          }, [REPORT_OUTCOME, REPORT_SAYS.copying]);
+          await page.locator(REPORT_COPY).focus();
+          await focusFromNow(page);
+          const from = (await sayings(page)).said.length;
+          await page.keyboard.press('Enter');
+          await reportSays(page, REPORT_SAYS.copying);
+          await meanwhile();
+          await page.waitForTimeout(300);
+          const { half, copying, stood } = await page.evaluate(async () => {
+            const { half, copying, line, letGo, end } = window.__heldCopy, stood = line();
+            await letGo?.();
+            end();
+            return { half, copying, stood };
+          });
+          await reportSays(page, REPORT_SAYS.copied);
+          await page.waitForTimeout(500);
+          if (half !== '') status.push(`${when}, the line held ${JSON.stringify(half)} half a second after the press`);
+          if (copying === undefined) status.push(`${when}, "${REPORT_SAYS.copying}" never came`);
+          else if (copying < 900 || copying > 2000)
+            status.push(`${when}, "${REPORT_SAYS.copying}" came ${Math.round(copying)} ms after the press, not at 1 s`);
+          if (stood !== REPORT_SAYS.copying)
+            status.push(`${when}, the line held ${JSON.stringify(stood)} before the browser made the copy`);
+          const { said, sameFocus, moves } = await sayings(page);
+          const heard = said.slice(from).map((e) => (e.length > 2 ? e.join(' ') : e[1])).filter((e) => e !== '');
+          if (JSON.stringify(heard) !== JSON.stringify([REPORT_SAYS.copying, REPORT_SAYS.copied]))
+            status.push(`${when}, ${JSON.stringify(heard)} was said, not that it copies, then that it has`);
+          if ((await outcome.textContent()) !== REPORT_SAYS.copied)
+            status.push(`${when}, the report's line does not end as "${REPORT_SAYS.copied}"`);
+          if (!sameFocus || moves.length) status.push(`${when}, the answer moved focus: ${moves.join(', ')}`);
+          await reads([REPORT_SAYS.copied], when);
+          await keepsStatus(when);
+        };
+        await heldCopy('at a copy held up');
+        await stays('at a copy held up');
+        // Held up again in a window 320 px high, focus gone to the box and the line scrolled out of view meanwhile: the
+        // answer then scrolls nothing, since it would take the reader from what they went on to.
+        const usualSize = page.viewportSize();
+        await page.setViewportSize({ width: usualSize.width, height: 320 });
+        await animationsDone(page);
+        await heldCopy('at a copy held up, focus in the box', async () => {
+          await page.locator(REPORT_TEXT).focus();
+          const inView = await page.evaluate(async (o) => {
+            const line = document.querySelector(o);
+            for (let up = line.parentElement; up; up = up.parentElement) up.scrollTo({ top: 0, behavior: 'instant' });
+            for (let n = 0; n < 2; n += 1) await new Promise((done) => { requestAnimationFrame(done); });
+            window.__scrolled = [];
+            window.__scrolls = new AbortController();
+            window.addEventListener('scroll', ({ target: { id, nodeName, className } }) =>
+              window.__scrolled.push(id || `${nodeName} ${className ?? ''}`.trim()),
+            { capture: true, signal: window.__scrolls.signal });
+            return new Promise((done) => {
+              new IntersectionObserver(([{ isIntersecting }], observer) => {
+                observer.disconnect();
+                done(isIntersecting);
+              }).observe(line);
+            });
+          }, REPORT_OUTCOME);
+          if (inView)
+            status.push('at a copy held up, focus in the box, the line was in view: the trial proves nothing');
+          await focusFromNow(page);
+        });
+        const scrolled = await page.evaluate(() => {
+          window.__scrolls.abort();
+          return [...new Set(window.__scrolled)];
+        });
+        if (scrolled.length)
+          status.push(`at a copy held up, focus in the box, the answer scrolled ${scrolled.join(', ')}`);
+        await page.setViewportSize(usualSize);
+        await animationsDone(page);
+        await clearsClipboard();
         await refuse('copy');
         await press(REPORT_COPY, REPORT_SAYS.notCopied, 'at a refused copy');
         await press(REPORT_COPY, REPORT_SAYS.notCopied, 'at a second refused copy');
@@ -9403,21 +9499,40 @@ const PROJECT = {
         const whole = await page.locator(REPORT_TEXT).evaluate((e) =>
           e.selectionStart === 0 && e.selectionEnd === e.value.length && e.value.length > 0);
         if (!whole) choice.push('the text could not be selected in the box by the keyboard after a refused copy');
+        // The browser's own Copy, by its keys, asks nothing of the page's refused one; it is given 2 seconds.
+        await page.keyboard.press('ControlOrMeta+c');
+        const ownCopy = await page.evaluate(async (was) => {
+          const until = performance.now() + 2000;
+          let now = await navigator.clipboard.readText();
+          while (now === was && performance.now() < until) {
+            await new Promise((done) => { setTimeout(done, 50); });
+            now = await navigator.clipboard.readText();
+          }
+          return now;
+        }, otherWords);
+        if (ownCopy === otherWords)
+          choice.push('after a refused copy, the browser\'s own Copy in the box put nothing on the clipboard');
+        else if (ownCopy !== text)
+          choice.push(`after a refused copy, the browser's own Copy in the box put ${ownCopy.length} characters on the `
+            + `clipboard, not the whole text's ${text.length} as they stand`);
         if (!(await outcome.textContent()).includes('Select the text in the box'))
           choice.push('the refusal names no way on');
         const instead = await press(REPORT_DOWNLOAD, REPORT_SAYS.downloaded, 'at a download after a refused copy',
           true);
-        if (!REPORT_NAME.test(instead.name ?? '') || instead.buffer?.toString('utf8').trim() !== text)
+        if (!REPORT_NAME.test(instead.name ?? '') || instead.buffer?.toString('utf8') !== text)
           choice.push('after a refused copy, "Download" did not give the file with the text');
         record('3.3.2', !label.length, label.length ? label.join('; ')
           : 'the report\'s one field is labelled "Technical information", seen and tied to it, with its help');
         record('3.3.3', !choice.length, choice.length ? choice.join('; ')
-          : 'what each refusal offers can be done: after a refused copy, Select all in the box takes all of the text '
-            + 'and "Download" gives the file; after a refused download, "Copy" puts the text on the clipboard');
+          : 'what each refusal offers can be done: after a refused copy, Select all in the box and the browser\'s own '
+            + 'Copy put the whole text on the clipboard, and "Download" gives the file with it; after a refused '
+            + 'download, "Copy" puts it on the clipboard, each to its last new line');
         record('4.1.3', !status.length, status.length ? status.join('; ')
           : 'each press in the report is answered once, whole, in its status, empty at first: a copy, a download by '
             + 'its file\'s name, and each refused, the same answer twice over too, focus kept on the button; the '
-            + 'status is one and the same throughout, polite, neither hidden nor busy');
+            + 'status is one and the same throughout, polite, neither hidden nor busy; a copy the browser holds up '
+            + 'says nothing for the first second, then "Copying…", then its one answer, which scrolls nothing in a '
+            + 'window 320 px high where focus has gone to the box meanwhile');
         expect(beside, 'what the report does wrong beside the rows').toEqual([]);
         // How the report is drawn, held here as Help's own drawing is in its journey, since no state scans it open:
         // words at 7:1, the box's line at 3:1 on each side, and the shape SECTION_SHAPE asks of text, links and
