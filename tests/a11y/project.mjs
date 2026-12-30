@@ -9422,9 +9422,12 @@ const PROJECT = {
           await openHelp();
           await twoFrames(page);
           const told = await words();
-          if (held !== (told === `This is build ${build}.`)) {
+          // Held to the site's own number where it is known, since Help's advice for one it could not find is not the
+          // shorter sentence either (Codex's second round on stage 3).
+          const due = held ? `This is build ${build}.` : `Version ${published}, build ${build}.`;
+          if (told !== due) {
             amiss.push(`${which}: the version should ${held ? 'not ' : ''}be known, and Help says `
-              + JSON.stringify(told));
+              + `${JSON.stringify(told)}, not ${JSON.stringify(due)}`);
           }
           const notice = await page.locator(`${HELP_SECTION}[aria-labelledby="help-privacy"] p:visible`)
             .allTextContents();
@@ -9683,6 +9686,9 @@ const PROJECT = {
             capabilities: facts.can,
           };
         };
+        // As the app writes it, two spaces deep with one new line at its end: a parse loses a field written twice, a
+        // gap and that last line, so the box's own text is compared too (Codex's second round on stage 3).
+        const asWritten = (due) => `${JSON.stringify(due, null, 2)}\n`;
         const commit = checkoutCommit();
         await openByKey();
         const shown = await page.locator(REPORT_TEXT).inputValue();
@@ -9700,7 +9706,9 @@ const PROJECT = {
         expect(report.environment.devicePixelRatio, "the screen's scale").toBe(here.ratio);
         expect(report.environment.viewport, "the window's size").toEqual(here.viewport);
         expect(report.capabilities, "the browser's three capabilities").toEqual(here.can);
-        expect(report, 'the first report, whole').toEqual(await reportDue(report, 'unavailable', commit));
+        const due = await reportDue(report, 'unavailable', commit);
+        expect(report, 'the first report, whole').toEqual(due);
+        expect(shown, "the first report's text, as it stands in the box").toBe(asWritten(due));
         await expect(reportDialog(page)).toMatchAriaSnapshot(await reportTree(page));
         await asksNothing(from, 'as the first report opened');
         await startsNothing('first');
@@ -9800,9 +9808,15 @@ const PROJECT = {
         for (const [n, [at, key]] of closings.entries()) {
           if (n) {
             await listens(page);
+            // Marked afresh, so that a copy made only as the report is opened again is told (Codex's second round on
+            // stage 3).
+            await markClipboard();
             await page.keyboard.press('Enter');
             await helpDialog(page).waitFor();
             await openByKey();
+            await asksNothing(from, `at the report's opening number ${n + 1} in the row of closings`);
+            expect(await clipboard(), `the report copied at its opening number ${n + 1} in the row of closings`)
+              .toBe('untouched');
           }
           await page.locator(at).focus();
           await page.keyboard.press(key);
@@ -9836,12 +9850,24 @@ const PROJECT = {
         await expect.poll(versionWords, { message: 'the version in Help before the second report', timeout: 5000 })
           .toBe(`Version ${number}, build ${commit.slice(0, 7)}.`);
         const second = asked.length;
+        // Heard from every page, as the links' tabs were: a tab or a request made only by this opening is told, which
+        // the editor's page alone would not show (Codex's second round on stage 3).
+        const heardBefore = everyPage.length, tabs = [];
+        context.on('page', (tab) => tabs.push(tab));
         await openByKey();
-        const known = JSON.parse(await page.locator(REPORT_TEXT).inputValue());
+        const shownAgain = await page.locator(REPORT_TEXT).inputValue();
+        const known = JSON.parse(shownAgain);
         expect(known.appVersion, 'the version in the report, with a version.json that names this build').toBe(number);
         expect(known.builtFrom, 'the commit in the report, with a version.json that names this build').toBe(commit);
-        expect(known, 'the second report, whole').toEqual(await reportDue(known, number, commit));
+        const dueAgain = await reportDue(known, number, commit);
+        expect(known, 'the second report, whole').toEqual(dueAgain);
+        expect(shownAgain, "the second report's text, as it stands in the box").toBe(asWritten(dueAgain));
         await asksNothing(second, 'as the second report opened');
+        // Half a second whole, which only a tab opened cuts short.
+        await context.waitForEvent('page', { timeout: 500 }).catch(() => null);
+        expect(tabs.map((tab) => tab.url()), 'tabs opened as the second report opened').toEqual([]);
+        expect(everyPage.slice(heardBefore).map(({ where }) => where),
+          'what any page asked for as the second report opened').toEqual([]);
         await startsNothing('second');
         expect(requestsAmiss(beforeProjects), "what the requests carried, the second visit's too").toEqual([]);
         record('2.1.1', !keys.length, keys.length ? keys.join('; ')
@@ -10201,6 +10227,11 @@ const PROJECT = {
         const whole = await page.locator(REPORT_TEXT).evaluate((e) =>
           e.selectionStart === 0 && e.selectionEnd === e.value.length && e.value.length > 0);
         if (!whole) choice.push('the text could not be selected in the box by the keyboard after a refused copy');
+        // Still the other words, or what the browser's own Copy is given credit for was there before it (Codex's
+        // second round on stage 3).
+        const beforeCopy = await page.evaluate(() => navigator.clipboard.readText());
+        if (beforeCopy !== otherWords)
+          choice.push('after a refused copy, the clipboard had changed by "Select all", before the browser\'s Copy');
         // The browser's own Copy, by its keys, asks nothing of the page's refused one; it is given 2 seconds.
         await page.keyboard.press('ControlOrMeta+c');
         const ownCopy = await page.evaluate(async (was) => {
