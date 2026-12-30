@@ -3,19 +3,25 @@
 // it (siteRecord.ts), read as the page opens, so that a version published while the page is open is never taken for it.
 // If the answer comes while Help is open, the change is heard too (heard.ts), in an empty region that is there first.
 // Each link stands on a line of its own, a full target, and says that it opens a new tab, so that no work is left.
-import { Link } from '@carbon/react';
+import { Button, Link } from '@carbon/react';
 import { useCallback, useSyncExternalStore } from 'react';
 import { tellLateVersion } from './heard';
+import { REPORT_WORDS } from './reportLogic';
 import { ABOUT_WORDS, PRIVACY_WORDS, versionWords } from './words';
 import type { KeptVersion } from './version';
 import './helpLook.css';
 
 interface AboutProps {
   readonly version: KeptVersion;
+  /** Asked to open the report in Help's place: the page holds both, and one dialog is open at a time. */
+  readonly onReport: () => void;
 }
 
-/** Which version is open, its licence and where it comes from, so that an author can name what they are using. */
-export function About({ version }: AboutProps) {
+/**
+ * Which version is open, its licence and where it comes from, so that an author can name what they are using, and the
+ * way to report a bug in it.
+ */
+export function About({ version, onReport }: AboutProps) {
   const open = useSyncExternalStore(version.subscribe, version.read, version.read);
   const region = useCallback((element: HTMLDivElement | null) => {
     if (element === null) return undefined;
@@ -32,6 +38,9 @@ export function About({ version }: AboutProps) {
           {words}
         </Link>
       ))}
+      <Button id="report-a-bug" kind="secondary" onClick={onReport}>
+        {REPORT_WORDS.open}
+      </Button>
     </section>
   );
 }

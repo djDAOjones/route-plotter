@@ -31,7 +31,7 @@ const RECORD = { version: '4.0.0-preview.67', source: OPEN };
 const nothing = (): void => undefined;
 const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const about = (version: PageVersion) =>
-  renderToStaticMarkup(createElement(About, { version: holdForVisit(version) }));
+  renderToStaticMarkup(createElement(About, { version: holdForVisit(version), onReport: nothing }));
 
 /** The paragraph about the browser's own copy. */
 const copyWords = () => PRIVACY_WORDS.paragraphs.find((words) => words.includes(OFFER_WORDS.title)) ?? '';

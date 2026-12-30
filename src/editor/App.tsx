@@ -49,12 +49,16 @@
 // CORE-10 stage 4: Export HTML (ExportHtml) after it, a section of its own, drawn from the session's one HTML exporter.
 // CORE-11 stage 2: Help is handed the page's version (help/siteRecord.ts), asked for as App first draws, not as Help
 // opens: a version published in between is not this page's.
+// CORE-11 stage 3: Report a bug (BugReport), opened from Help's About in Help's place, over the browser's own part of
+// it (help/pageReport.ts).
 import { Button } from '@carbon/react';
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { EDITOR_SECTIONS } from '../features/catalogue.editor';
 import { ExportHtml } from './export/ExportHtml';
 import { ExportVideo } from './export/ExportVideo';
 import { About, Privacy } from './help/About';
+import { BugReport } from './help/BugReport';
+import { pageReport } from './help/pageReport';
 import { pageVersion } from './help/siteRecord';
 import { enterDraft } from './kit/draft';
 import { Lists } from './lists/Lists';
@@ -166,6 +170,7 @@ const openProject: RefObject<HTMLElement | null> = {
 /** The editor's page, mounted once by main.tsx: the frame and its controls, around the page's one session. */
 export function App() {
   const [helpOpen, setHelpOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const helpButton = useRef<HTMLButtonElement>(null);
   const { autosave, offer } = recoveryOfPage();
   const version = pageVersion();
@@ -269,9 +274,23 @@ export function App() {
         mac={MAC}
         singleKeys={pageSession().singleKeys}
       >
-        <About version={version} />
+        <About
+          version={version}
+          onReport={() => {
+            setHelpOpen(false);
+            setReportOpen(true);
+          }}
+        />
         <Privacy />
       </Help>
+      <BugReport
+        opener={helpButton}
+        open={reportOpen}
+        onClose={() => {
+          setReportOpen(false);
+        }}
+        parts={pageReport}
+      />
     </Frame>
   );
 }

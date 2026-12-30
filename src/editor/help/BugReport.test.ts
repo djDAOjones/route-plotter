@@ -5,6 +5,8 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { RETIRED_WORDS } from '../../adapters/io/fixtures';
+import { holdForVisit } from '../shell/held';
+import { About } from './About';
 import { BugReport } from './BugReport';
 import {
   answerLine, copyReport, downloadReport, REPORT_ANSWERS, REPORT_WORDS, reportName, type ReportParts,
@@ -150,7 +152,13 @@ describe('the line that answers a press', () => {
   });
 });
 
-describe('the words', () => {
+describe('the way in, and the words', () => {
+  it('is a button in About', () => {
+    const version = holdForVisit({ version: null, commit: null });
+    expect(renderToStaticMarkup(createElement(About, { version, onReport: nothing })))
+      .toMatch(/<button[^>]*id="report-a-bug"[^>]*>Report a bug<\/button>/);
+  });
+
   it('uses none of the retired words', () => {
     const { links, downloaded, ...rest } = REPORT_WORDS;
     for (const words of [...Object.values(rest), downloaded(NAME), ...links.map((link) => link.words)])
