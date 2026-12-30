@@ -1,7 +1,9 @@
-// CORE-11 stage 3: a request for focus the offer makes behind an open window is dropped. Proved here on what the offer
-// reads, with no page: where focus then is, is the browser's to show.
-import { describe, expect, it, vi } from 'vitest';
+// CORE-11 stage 3: a request for focus the offer makes behind an open window, or while Open has a question to ask, is
+// dropped. Proved here on what the offer reads, with no page: where focus then is, is the browser's to show.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RecoveryOfferProps } from '../recovery/Offer';
+import { createReplaceAsker } from '../shell/ReplaceQuestion';
+import { holdQuestion } from './heldQuestion';
 import { offerBehind } from './offerBehind';
 
 type Drawn = RecoveryOfferProps['offer'];
@@ -10,6 +12,7 @@ type State = ReturnType<Drawn['read']>;
 const stand = () => {
   let state: State = { looking: false, failed: null, sessions: [], busy: null, asking: null, focus: null };
   const nothing = vi.fn();
+  const asker = createReplaceAsker();
   const { offer, behind } = offerBehind({
     read: () => state,
     subscribe: () => nothing,
@@ -18,12 +21,12 @@ const stand = () => {
     keep: nothing,
     askDiscard: nothing,
     answerDiscard: nothing,
-  });
+  }, asker);
   const tell = (part: Partial<State>) => {
     state = { ...state, ...part };
     return state;
   };
-  return { offer, behind, tell };
+  return { offer, behind, tell, asker };
 };
 
 describe('the recovery offer, behind an open window', () => {
@@ -85,5 +88,48 @@ describe('the recovery offer, behind an open window', () => {
     first();
     tell({ focus: { session: 'a' } });
     expect(offer.read().focus).toBeNull();
+  });
+});
+
+describe('the recovery offer, while Open has a question to ask', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('drops a request made while the question is shown, and lets the next through once it is answered', () => {
+    const { offer, tell, asker } = stand();
+    const before = tell({ focus: { session: 'a' } }).focus;
+    void asker.ask('a.zip');
+    tell({ focus: { session: null } });
+    expect(offer.read().focus).toBe(before);
+    asker.answer(false);
+    expect(offer.read().focus).toBe(before);
+    const later = tell({ focus: { session: 'b' } });
+    expect(offer.read()).toBe(later);
+  });
+
+  it('drops one made between a window’s close and the question it kept waiting', () => {
+    const { offer, behind, tell, asker } = stand();
+    const { question, hold } = holdQuestion(asker);
+    const release = hold();
+    const close = behind();
+    void asker.ask('a.zip');
+    release();
+    close();
+    tell({ focus: { session: null } });
+    expect(question.read()).toBeNull();
+    expect(offer.read().focus).toBeNull();
+    vi.runAllTimers();
+    expect(question.read()?.name).toBe('a.zip');
+    expect(offer.read().focus).toBeNull();
+  });
+
+  it('counts a request by when it was made, though nobody read the offer until later', () => {
+    const { offer, tell, asker } = stand();
+    const early = tell({ focus: { session: 'a' } }).focus;
+    void asker.ask('a.zip');
+    expect(offer.read().focus).toBe(early);
+    tell({ focus: { session: 'b' } });
+    asker.answer(true);
+    expect(offer.read().focus).toBe(early);
   });
 });

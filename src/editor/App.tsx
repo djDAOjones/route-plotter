@@ -51,7 +51,8 @@
 // opens: a version published in between is not this page's.
 // CORE-11 stage 3: Report a bug (BugReport), opened from Help's About in Help's place, over the browser's own part of
 // it (help/pageReport.ts). While Help or the report is open, "Replace your route?" waits (help/heldQuestion.ts);
-// and a newer Open lets an older one's question go. Nor does the recovery offer take focus then (help/offerBehind.ts).
+// and a newer Open lets an older one's question go. Nor does the recovery offer take focus then, or while that question
+// waits or is shown (help/offerBehind.ts).
 import { Button } from '@carbon/react';
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
@@ -193,7 +194,7 @@ export function App() {
   // One value for both windows: going from Help to the report changes both at once, and the question's hold never ends.
   const windowOpen = helpOpen || reportOpen;
   useLayoutEffect(() => (windowOpen ? hold() : undefined), [windowOpen, hold]);
-  const [{ offer, behind }] = useState(() => offerBehind(recoveryOfPage().offer));
+  const [{ offer, behind }] = useState(() => offerBehind(recoveryOfPage().offer, pageSession().opener.question));
   useLayoutEffect(() => (windowOpen ? behind() : undefined), [windowOpen, behind]);
   useLayoutEffect(
     () =>
