@@ -66,8 +66,10 @@ describe('the report, as it draws', () => {
     expect(said.map(shape)).toEqual(REPORT_ANSWERS.map(shape));
   });
 
-  it('says in plain words that the text tells what the browser can do', () => {
-    expect(draw(stand())).toContain('whether it can export video and autosave');
+  it('says in plain words that the text tells which features the browser has, not that they work', () => {
+    const html = draw(stand());
+    expect(html).toContain('About your browser, which features it has for video export and autosave, your device’s');
+    expect(html).not.toContain('whether it can');
   });
 
   it('makes no report while it is closed', () => {

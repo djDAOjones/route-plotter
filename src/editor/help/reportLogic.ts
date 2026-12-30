@@ -24,9 +24,9 @@ export const REPORT_WORDS = Object.freeze({
     'have found a security problem, report it privately instead.',
   label: 'Technical information',
   help:
-    'About your browser, whether it can export video and autosave, your device’s system and screen, this window’s ' +
-    'size, this version of Route Plotter and the time. It holds nothing from your project. Read it through before ' +
-    'you share it.',
+    'About your browser, which features it has for video export and autosave, your device’s system and screen, this ' +
+    'window’s size, this version of Route Plotter and the time. It holds nothing from your project. Read it through ' +
+    'before you share it.',
   copy: 'Copy',
   copied: 'Copied. Nothing has been sent.',
   notCopied: 'Could not copy. Select the text in the box and copy it, or choose Download.',
