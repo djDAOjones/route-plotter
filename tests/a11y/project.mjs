@@ -1232,11 +1232,15 @@ const LONG_NAME = `${'a'.repeat(56)}.txt`;
 const LONG_TEXT_FILE = { ...TEXT_FILE, name: LONG_NAME };
 // Presses "Open project" (a real click, or `key` with focus on it) and chooses `file` in the chooser it opens; false
 // when no chooser opened.
+// Told at the input a chooser belongs to, before its file comes, for `listenForOpen` to know the project's own from any
+// other. By an event, since a chooser's element may be held in a world apart from the page's, which sees no variable.
+const CHOOSES = 'heard-chooser';
 const choose = async (page, file, key) => {
   await holdInterception(page); // on, and held, before the waiter, so the press cannot race it (GATE-08)
   const chooser = page.waitForEvent('filechooser', { timeout: 3000 }).then((c) => c, () => null);
   if (key) { await page.locator(OPEN).focus(); await page.keyboard.press(key); } else await page.locator(OPEN).click();
   const c = await chooser;
+  if (c && file) await c.element().evaluate((input, name) => input.dispatchEvent(new Event(name)), CHOOSES);
   if (c && file) await c.setFiles(file);
   return c !== null;
 };
@@ -1247,13 +1251,63 @@ const choose = async (page, file, key) => {
 // they are gone through from the last, as in `listens`, for each to be told by the words it left. They are kept once
 // the next task begins: words no longer there by then were heard by nobody, and are kept with `GONE` after them, so
 // that they pass for no message and the list still tells of them.
+// Nor do they count where a reader has no use of the region: while it, or anything it stands in, is `inert`, its live
+// setting is off, or it is no status (`unusable`). That is asked of now, and, by the record of the changes, of each
+// moment from the first word written until the next task, since what was changed and put back stands nowhere (`judge`).
+// What was so before the words, and over by then, is no fault. In Chromium the browser's accessibility tree is asked
+// too, as the listening begins and at each reading (`usableInTree`).
 const GONE = ' (gone again before the next task: heard by nobody)';
+// The texts of `hear`'s list as they were written, whether they stood or not, each at its place: for a check that words
+// were not said, or how often, or what came last. One that they were said reads the list itself, where they stood.
+const allWritten = (texts) => texts.map((text) => (text.endsWith(GONE) ? text.slice(0, -GONE.length) : text));
 const hear = async (page) => {
   await page.evaluate(([s, gone]) => {
     const r = document.querySelector(s), heard = [], waiting = [], channel = new MessageChannel();
     let next = Promise.resolve(), kept = null;
     const lost = () => { window.__heardLost = 'the page\'s status region was taken out or replaced while its words '
       + 'were kept: what is written to the old one is heard by nobody'; };
+    // Whether the region is drawn with the classes and styles of `was` put back for the asking. Nothing is painted
+    // between, and what that writes is taken off the record again. Styles go by `cssText`, which no page's policy stops.
+    const drawnThen = (was) => {
+      const looks = [...was].flatMap(([e, names]) => ['class', 'style']
+        .filter((name) => names.has(name) && names.get(name) !== e.getAttribute(name))
+        .map((name) => ({ e, name, then: names.get(name), now: e.getAttribute(name) })));
+      if (!looks.length) return true;
+      const put = (e, name, value) => {
+        if (value === null) e.removeAttribute(name);
+        else if (name === 'style') e.style.cssText = value;
+        else e.setAttribute(name, value);
+      };
+      for (const { e, name, then } of looks) put(e, name, then);
+      const drawn = r.checkVisibility({ visibilityProperty: true });
+      for (const { e, name, now } of looks) put(e, name, now);
+      watch.takeRecords();
+      return drawn;
+    };
+    // What keeps a reader from the region, in words, or undefined: now, or at the moment when the attributes in `was`,
+    // by element and name, stood as they do there. The app's own turn between polite and assertive is no fault.
+    const unusable = (was = new Map()) => {
+      const had = (e, name) => (was.get(e)?.has(name) ? was.get(e).get(name) : e.getAttribute(name));
+      const round = [];
+      for (let e = r; e; e = e.parentElement) round.push(e);
+      if (round.some((e) => had(e, 'inert') !== null)) {
+        return 'the page\'s status region, or something it stands in, was inert as its words were written or kept: '
+          + 'no reader is told of them';
+      }
+      if (had(r, 'aria-live')?.trim().toLowerCase() === 'off') {
+        return 'the live setting of the page\'s status region was off as its words were written or kept: '
+          + 'no reader is told of them';
+      }
+      if (had(r, 'role') !== 'status') {
+        return 'the page\'s status region had lost its role of a status as its words were written or kept: '
+          + 'no reader is told of them';
+      }
+      if (round.some((e) => had(e, 'hidden') !== null || had(e, 'aria-hidden') === 'true') || !drawnThen(was)) {
+        return 'the page\'s status region, or something it stands in, was hidden for a moment as its words were '
+          + 'written or kept: what is written there is heard by nobody';
+      }
+      return undefined;
+    };
     const sound = () => {
       if (!r.isConnected || !r.matches(s)) lost();
       else if (document.querySelector(s) !== r) {
@@ -1263,6 +1317,8 @@ const hear = async (page) => {
         window.__heardLost ??= 'the page\'s status region, or something it stands in, was hidden while its words '
           + 'were kept: what is written there is heard by nobody';
       }
+      if (r.isConnected && !r.matches(s)) window.__heardLost = unusable(); // taken out by nobody: its role was
+      window.__heardLost ??= unusable();
       return !window.__heardLost;
     };
     const wordsLeft = (records) => {
@@ -1282,7 +1338,26 @@ const hear = async (page) => {
       }
       return told;
     };
+    // Goes back through one task's changes, words and attributes in the order they were made, from what stands now to
+    // the first word written, or, with words already waiting, to the first change.
+    const judge = (records) => {
+      const first = waiting.length ? 0 : records.findIndex(({ type }) => type !== 'attributes');
+      if (first < 0) return;
+      const was = new Map();
+      for (const { type, target, attributeName, oldValue } of records.slice(first).reverse()) {
+        window.__heardLost ??= unusable(was);
+        if (type === 'attributes' && target.contains(r)) {
+          was.set(target, (was.get(target) ?? new Map()).set(attributeName, oldValue));
+        }
+      }
+    };
+    const watch = new MutationObserver(judge);
+    const usable = { attributes: true, attributeOldValue: true,
+      attributeFilter: ['inert', 'hidden', 'aria-hidden', 'aria-live', 'role', 'class', 'style'] };
+    watch.observe(r, { ...usable, childList: true, characterData: true, subtree: true });
+    for (let e = r.parentElement; e; e = e.parentElement) watch.observe(e, usable);
     const keep = (records) => {
+      judge(watch.takeRecords()); // before these words wait, so that what came before them is not held against them
       const told = records.length && sound() ? wordsLeft(records) : [];
       if (told.length && !waiting.length) {
         next = new Promise((done) => { kept = done; });
@@ -1301,6 +1376,7 @@ const hear = async (page) => {
       if (all.some((m) => [...m.removedNodes].some((n) => n.contains(r)))) lost();
     }).observe(document, { childList: true, subtree: true });
     window.__heard = heard;
+    window.__heardRegion = r;
     // How many texts have come, those still waiting for the next task too: each will stand at its place in the list.
     window.__heardCount = () => { keep(words.takeRecords()); return heard.length + waiting.length; };
     window.__heardRead = async () => {
@@ -1309,11 +1385,37 @@ const hear = async (page) => {
       return { texts: heard, lost: window.__heardLost };
     };
   }, [STATUS, GONE]);
+  await usableInTree(page);
   return async () => (await heardSoFar(page)).filter(Boolean);
+};
+// The region `hear` listens to, as Chromium's accessibility tree has it: a status there, and not hushed, or this throws.
+// One case apart: behind an open window the browser itself leaves the whole page out of the tree, and says that this is
+// why; a sound page does that too. An `inert` or `aria-hidden` of the page's own has another reason, and is a fault.
+const BEHIND_A_WINDOW = ['activeModalDialog', 'activeAriaModalDialog'];
+const usableInTree = async (page) => {
+  if (page.context().browser()?.browserType().name() !== 'chromium') return;
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    const { result } = await cdp.send('Runtime.evaluate', { expression: 'window.__heardRegion' });
+    if (!result.objectId) return; // nothing is listened to on this page
+    const { nodes: [node] } = await cdp.send('Accessibility.getPartialAXTree',
+      { objectId: result.objectId, fetchRelatives: false });
+    const why = (node.ignoredReasons ?? []).map(({ name }) => name);
+    if (node.ignored && why.some((name) => BEHIND_A_WINDOW.includes(name))) return;
+    const role = node.role?.value ?? null;
+    const live = node.properties?.find(({ name }) => name === 'live')?.value.value ?? null;
+    if (node.ignored || role !== 'status' || !live || live === 'off') {
+      throw new Error('the browser\'s accessibility tree does not give the page\'s status region as a live status: '
+        + JSON.stringify({ ignored: node.ignored, why, role, live }));
+    }
+  } finally {
+    await cdp.detach();
+  }
 };
 const heardSoFar = async (page) => {
   const { texts, lost } = await page.evaluate(async () => (await window.__heardRead?.()) ?? {});
   if (lost) throw new Error(lost);
+  await usableInTree(page);
   return texts;
 };
 // The page takes its words away after `HOLD_MS`, which a slow machine can sleep through. So `listenFrom`, called before
@@ -1335,15 +1437,23 @@ const listenFrom = async (page) => {
 // was wrong, or null. It judges after its wait, since at the `change` a text may still wait to be judged itself; and it
 // goes by the list, so that words come and gone while the machine slept still count. A later call takes the place of
 // this one, whose listener then does nothing.
+// The `change` is that of the input `choose` opened a chooser for (`CHOOSES`), and of no other: the picture's chooser is
+// a file input too. The listeners end with that choice, or as a later call begins.
 const listenForOpen = async (page) => {
-  await page.evaluate(() => {
+  await page.evaluate((chooses) => {
+    window.__heardOpenEnds?.abort();
+    const ends = new AbortController();
+    window.__heardOpenEnds = ends;
+    let input = null;
+    window.addEventListener(chooses, ({ target }) => { input = target; }, { capture: true, signal: ends.signal });
     const open = { from: window.__heardCount() };
     window.__heardOpen = open;
     window.addEventListener('change', ({ target }) => {
       if (window.__heardOpen !== open || open.chosen !== undefined) return;
-      if (target.type === 'file' && target.files.length) open.chosen = window.__heardCount();
-    }, { capture: true });
-  });
+      if (target.type === 'file' && target.files.length && target === input) open.chosen = window.__heardCount();
+      if (open.chosen !== undefined) ends.abort();
+    }, { capture: true, signal: ends.signal });
+  }, CHOOSES);
   return async () => {
     await page.waitForFunction((w) => {
       const { chosen } = window.__heardOpen;
@@ -12205,7 +12315,8 @@ const PROJECT = {
         }
         const chord = () => page.keyboard.press(SAVE_KEY);
         const heard = await hear(page);
-        const savedSince = async (from) => (await heard()).slice(from).filter((words) => words === SAVED).length;
+        const savedSince = async (from) => allWritten((await heard()).slice(from))
+          .filter((words) => words === SAVED).length;
         let last = null;
         for (const [fresh, tried, atOnce] of [[640, true, false], [960, false, false], [960, true, true]]) {
           const how = `the chord ${atOnce ? 'at once after' : 'once'} Help had closed, `
@@ -12255,7 +12366,7 @@ const PROJECT = {
           }
           if (atOnce && (!last || json !== last)) wrong.push(`${how}: the file's project.json is not the last save's`);
           last = json;
-          if (atOnce && (await heard()).slice(atOpen, atPress).includes(SAVED)) {
+          if (atOnce && allWritten((await heard()).slice(atOpen, atPress)).includes(SAVED)) {
             wrong.push(`the status region said "${SAVED}" before ${how} was pressed`);
           }
           if (taken !== true) wrong.push(`${how} was not cancelled`);
@@ -13762,7 +13873,9 @@ const PROJECT = {
         if (!(await neverSays(page, PAUSED))) wrong.push(`the status region said "${PAUSED}"`);
         if (!(await saysOpened(page))) wrong.push(`the status region never said "${OPENED}"`);
         const texts = await heard();
-        if (texts.includes(PAUSED)) wrong.push(`"${PAUSED}" was among what the region said: ${JSON.stringify(texts)}`);
+        if (allWritten(texts).includes(PAUSED)) {
+          wrong.push(`"${PAUSED}" was among what the region said: ${JSON.stringify(texts)}`);
+        }
         const still = await sample(page, 20);
         if (still.some(([, v]) => v !== 1000)) wrong.push(`the position went ${still.map(([, v]) => v).join(', ')}, not held at 1000 (the end)`);
         if ((await playLabel(page)) !== 'Play') wrong.push(`the play button reads "${await playLabel(page)}", not "Play"`);
@@ -21936,6 +22049,11 @@ const PROJECT = {
         const want = [start, size, EXPORT_SAYS.cancelled, start, size];
         const said = texts.filter((t) => want.includes(t) || (/export/i.test(t) && !t.startsWith('Exporting ')));
         if (JSON.stringify(said) !== JSON.stringify(want)) wrong.push(`of exports the status region said ${JSON.stringify(said)}, not ${JSON.stringify(want)}`);
+        const wrote = allWritten(texts)
+          .filter((t) => want.includes(t) || (/export/i.test(t) && !t.startsWith('Exporting ')));
+        if (JSON.stringify(wrote) !== JSON.stringify(want)) {
+          wrong.push(`of exports the status region was written ${JSON.stringify(wrote)}, not ${JSON.stringify(want)}`);
+        }
         if (!texts.includes('Undo') || !texts.includes('Redo')) wrong.push(`the edits were not said: ${JSON.stringify(texts)}`);
         if (await exportRefusal(page).count()) wrong.push('a refusal showed');
         await page.locator(EXPORT_CANCEL).click({ timeout: 2000 }).catch(() => undefined); // the second let go
@@ -22001,6 +22119,10 @@ const PROJECT = {
         const texts = await heard();
         const ofSave = texts.filter((t) => t === SAVED || t === SAVE_STOPPED);
         if (ofSave.at(-1) !== SAVE_STOPPED) wrong.push(`the last save was stopped, but the last said of Save is ${JSON.stringify(ofSave.at(-1))}`);
+        const lastWritten = allWritten(texts).filter((t) => t === SAVED || t === SAVE_STOPPED).at(-1);
+        if (lastWritten !== SAVE_STOPPED) {
+          wrong.push(`the last save was stopped, but the last written of Save, however briefly, is "${lastWritten}"`);
+        }
         if (downloads.length !== 1) wrong.push(`${downloads.length} file(s) downloaded, not the one save that was made`);
         if (!texts.includes(EXPORT_SAYS.cancelled)) wrong.push('the cancelled export was never said');
         record('4.1.3', !wrong.length, `${wrong.length ? `${wrong.join('; ')}; the` : `the last save was stopped, and "${SAVE_STOPPED}" was the last said of Save; the`} status region said, in turn, ${texts.map((t) => JSON.stringify(t)).join(', ')}`);
@@ -22045,6 +22167,8 @@ const PROJECT = {
         await silent();
         const first = await heard();
         if (first.filter((t) => t === TOO_LONG).length !== 1) wrong.push(`the refusal was said ${first.filter((t) => t === TOO_LONG).length} time(s), not once`);
+        const wroteLong = allWritten(first).filter((t) => t === TOO_LONG).length;
+        if (wroteLong !== 1) wrong.push(`the refusal was written ${wroteLong} time(s), however briefly, not once`);
         if (!(await renameError(page)).invalid) wrong.push('the rename was not left open and invalid');
         await page.locator(RENAME).press('Escape');
         const goOn = await refuse();
@@ -22053,7 +22177,7 @@ const PROJECT = {
         await goOn();
         await silent();
         const second = (await heard()).slice(first.length);
-        if (second.includes(TOO_LONG)) wrong.push('the refusal was said after Escape had closed its field');
+        if (allWritten(second).includes(TOO_LONG)) wrong.push('the refusal was said after Escape had closed its field');
         // CORE-07 stage 6 (Codex's checkpoint, finding 1): the outline's rename, given up the same way.
         await page.locator(SCENE_ROW).focus();
         for (const key of ['ArrowRight', 'ArrowDown', 'ArrowRight', 'ArrowDown']) await page.keyboard.press(key);
@@ -22064,7 +22188,9 @@ const PROJECT = {
         await letOn();
         await silent();
         const third = (await heard()).slice(soFar);
-        if (third.includes(TOO_LONG)) wrong.push('the outline\'s refusal was said after Escape had closed its field');
+        if (allWritten(third).includes(TOO_LONG)) {
+          wrong.push('the outline\'s refusal was said after Escape had closed its field');
+        }
         const inTurn = [...first, ...second, ...third].map((t) => JSON.stringify(t)).join(', ');
         const found = wrong.length ? wrong.join('; ')
           : 'the refusal was said once behind and ahead of other messages, and not once its field had gone';
@@ -22093,13 +22219,17 @@ const PROJECT = {
         await page.locator(OFFER_QUESTION).getByRole('button', { name: OFFER_SAYS.cancel, exact: true }).click();
         await page.locator(offerButton(1, OFFER_SAYS.keep)).click();
         const soFar = await heard();
-        if (soFar.includes(OFFER_SAYS.kept)) wrong.push('the answers did not have to wait');
+        if (allWritten(soFar).includes(OFFER_SAYS.kept)) wrong.push('the answers did not have to wait');
         if (await offerRows(page)) wrong.push('the offer still showed a session');
         if ((await letGo()) !== 1) wrong.push('the status region\'s turn was not held');
         await page.waitForFunction((s) => !document.querySelector(s)?.textContent, STATUS, { timeout: 20000 }).catch(() => wrong.push('the status region was never quiet again'));
         const texts = await heard();
         const ofOffer = texts.filter((t) => t === OFFER_SAYS.kept || t === OFFER_SAYS.discardCancelled);
         if (JSON.stringify(ofOffer) !== JSON.stringify([OFFER_SAYS.discardCancelled, OFFER_SAYS.kept])) wrong.push(`of the sessions the status region said ${JSON.stringify(ofOffer)}`);
+        const wroteOffer = allWritten(texts).filter((t) => t === OFFER_SAYS.kept || t === OFFER_SAYS.discardCancelled);
+        if (JSON.stringify(wroteOffer) !== JSON.stringify([OFFER_SAYS.discardCancelled, OFFER_SAYS.kept])) {
+          wrong.push(`of the sessions the status region was written ${JSON.stringify(wroteOffer)}`);
+        }
         record('4.1.3', !wrong.length, `${wrong.length ? `${wrong.join('; ')}; the` : `the last session was kept, and "${OFFER_SAYS.kept}" was the last heard of them; the`} status region said, in turn, ${texts.map((t) => JSON.stringify(t)).join(', ')}`);
       },
     },
@@ -22404,6 +22534,8 @@ const PROJECT = {
           wrong.push('the page made was not said');
         const stops = (await heard()).filter((t) => t === HTML_SAYS.stopped).length;
         if (stops !== 1) wrong.push(`the stop was said ${stops} times, not once`);
+        const wroteStops = allWritten(await heard()).filter((t) => t === HTML_SAYS.stopped).length;
+        if (wroteStops !== 1) wrong.push(`the stop was written ${wroteStops} times, however briefly, not once`);
         record('3.3.1', !cause.length, cause.length ? cause.join('; ')
           : `Width keeps 9999999, marked in error, with ${JSON.stringify(field.error)} under it`);
         record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ')
@@ -22567,6 +22699,8 @@ const PROJECT = {
         if (!(await heardAt(heard, says))) wrong.push(`the status region never said ${JSON.stringify(says)}: ${JSON.stringify(await heard())}`);
         await quiet(page);
         if ((await heard()).filter((w) => w === says).length !== 1) wrong.push('the refusal was not said once');
+        const wroteSays = allWritten(await heard()).filter((w) => w === says).length;
+        if (wroteSays !== 1) wrong.push(`the refusal was written ${wroteSays} times, however briefly, not once`);
         await typeOver(page, 'export-width', '800');
         await page.keyboard.press('Enter');
         await page.locator(EXPORT_OFFER).click();
