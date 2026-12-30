@@ -303,12 +303,14 @@ const intoWindow = (locator) => locator.evaluate((e) => e.scrollIntoView({ block
 // Codex round 4, finding 5: the contrasts the round-3 moments measured through helpers.ts are measured here, in the
 // journeys that reach them, so CORE-12 changes no shared helper. In the page, an element's colours as drawn: the colour
 // its letters are filled with (`-webkit-text-fill-color`, whose computed value is `color`'s own where nobody sets it;
-// but `color` where colours are forced, as Chromium then paints letters in it and still computes the author's fill;
+// but `color` where colours are forced, as Chromium then paints letters in it and still computes the author's fill,
+// unless the element opts out by `forced-color-adjust: none`, whose letters are painted in their fill as ever;
 // its alpha times every ancestor's opacity) composited over the background it stands on, that background the
 // ancestors' background colours walked up from it and composited, the nearest opaque one last (white past the root);
 // with `edge` ('outline' or 'border-top'), that line's colour against its own background and against its parent's
 // (each the walked-up background), the lower of the two. WCAG's ratio, (L1 + 0.05) / (L2 + 0.05). Returns
-// { ratio, words }; ratio NaN when no colour could be read or the line is not drawn.
+// { ratio, words, bg }; ratio NaN when no colour could be read or the line is not drawn. `bg` is the background the
+// letters stand on, as rgb(), for a check of the background alone: the words may end with another colour.
 const INK = (e, edge) => {
   const parse = (v) => { const m = /rgba?\(([^)]+)\)/.exec(v ?? ''); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p[3] ?? 1]; };
   const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
@@ -323,12 +325,13 @@ const INK = (e, edge) => {
   const rgb = (c) => `rgb(${c.slice(0, 3).map(Math.round).join(', ')})`;
   const s = getComputedStyle(e);
   if (!edge) {
-    const fill = matchMedia('(forced-colors: active)').matches ? s.color : s.webkitTextFillColor;
+    const forced = matchMedia('(forced-colors: active)').matches && s.forcedColorAdjust !== 'none';
+    const fill = forced ? s.color : s.webkitTextFillColor;
     const ink = parse(fill), bg = backdrop(e);
-    if (!ink) return { ratio: NaN, words: `no colour read (${fill})` };
+    if (!ink) return { ratio: NaN, words: `no colour read (${fill})`, bg: rgb(bg) };
     const drawn = over([ink[0], ink[1], ink[2], ink[3] * fade(e)], bg);
     const filled = fill === s.color ? '' : `, its letters filled with ${fill}, not ${s.color}`;
-    return { ratio: ratio(drawn, bg), words: `${rgb(drawn)} on ${rgb(bg)}${filled}` };
+    return { ratio: ratio(drawn, bg), words: `${rgb(drawn)} on ${rgb(bg)}${filled}`, bg: rgb(bg) };
   }
   const style = s.getPropertyValue(`${edge}-style`), width = parseFloat(s.getPropertyValue(`${edge}-width`)), line = parse(s.getPropertyValue(`${edge}-color`));
   if (style === 'none' || !(width >= 1) || !line || line[3] < 1) return { ratio: NaN, words: `no ${edge} drawn (${style} ${width} px ${s.getPropertyValue(`${edge}-color`)})` };
@@ -2250,8 +2253,9 @@ const asRouteKept = async (page) => {
     for (const [w, l] of faint) {
       await l.scrollIntoViewIfNeeded(); await l.hover();
       const h = await inkChecks([[`${w}'s faint value hovered`, l, null, 7]]);
-      const on = (await l.evaluate(INK, null)).words;
-      if (!/rgb\(232, 232, 232\)$/.test(on)) h.short.push(`${w}'s field hovered is not Carbon's hover fill #e8e8e8 (${on})`);
+      const on = await l.evaluate(INK, null);
+      if (on.bg !== 'rgb(232, 232, 232)')
+        h.short.push(`${w}'s field hovered is ${on.bg}, not Carbon's hover fill #e8e8e8 (${on.words})`);
       wrong.push(...h.short); read.push(...h.read);
     }
     await page.mouse.move(0, 0);
@@ -3194,6 +3198,31 @@ const PRIVACY_PROMISES = [
 ];
 const HELP_STATUS = `${HELP_SECTION} [role=status]`; // where a late version answer is said (heard.ts)
 const HELP_DRAWN = `${HELP_SECTION} :is(h3, a, p, button)`;
+// A dialog's headings that stand outside its content scroller, where SECTION_SHAPE cannot read them: what is wrong with
+// how their words are drawn. Each letter has a width, is as tall as its font at the least, so not scaled away, and is
+// what the page shows at its middle, so in the window, not cut, hidden or covered (Codex on 2e545c0c).
+const HEADING_DRAWN = (all) => {
+  const outside = all.filter((e) => !e.closest('.cds--modal-content') && e.textContent.trim());
+  if (!outside.length) return ['no heading with words stands outside the scroller'];
+  return outside.flatMap((e) => {
+    const range = document.createRange(), nodes = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+    let missing = '';
+    for (let node = nodes.nextNode(); node; node = nodes.nextNode()) {
+      const least = parseFloat(getComputedStyle(node.parentElement).fontSize) - 1;
+      for (let at = 0; at < node.data.length; at += 1) {
+        if (!node.data[at].trim()) continue;
+        range.setStart(node, at);
+        range.setEnd(node, at + 1);
+        const b = range.getBoundingClientRect();
+        const seen = document.elementFromPoint((b.left + b.right) / 2, (b.top + b.bottom) / 2);
+        if (!(b.width > 0.5) || !(b.height >= least) || !seen || !e.contains(seen)) missing += node.data[at];
+      }
+    }
+    const drawn = e.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+    if (drawn && !missing) return [];
+    return [`the heading "${e.textContent.trim()}" is not drawn in sight: ${missing || 'hidden'}`];
+  });
+};
 const SECTION_SHAPE = (all) => all.flatMap((e) => {
   const box = e.getBoundingClientRect(), style = getComputedStyle(e), text = e.textContent ?? '';
   const what = text.slice(0, 30), found = [];
@@ -3221,8 +3250,10 @@ const SECTION_SHAPE = (all) => all.flatMap((e) => {
     return read;
   };
   const lines = linesOf(e);
-  // Words with no line are not seen, a heading's, a link's or a button's either; white space alone is no words.
+  // Words with no line are not seen, a heading's, a link's or a button's either; white space alone is no words,
+  // but a paragraph of it is refused all the same, as an empty gap (Codex on 2e545c0c).
   if (!lines.length && text.trim()) found.push(`${what}: no line of it is drawn`);
+  else if (!lines.length && e.matches('p')) found.push('a paragraph of white space alone: no line of it is drawn');
   // Every letter in sight once its line is scrolled to: the element's own box tells nothing of what the scroller cuts
   // off (CORE-11.61). In sight is inside the scroller, short of its scrollbar and of the foot Carbon fades out, and
   // inside the window. Each line is brought to the middle of that, never sideways, so a short window has room for it;
@@ -3677,11 +3708,12 @@ const helpFade = async ({ page, open, expect }) => {
     // 2.5.5 and 1.4.8 at that size too: a target in rem alone fell to 33 px at 12 px words.
     ends.push(...(await page.locator(HELP_DRAWN).evaluateAll(SECTION_SHAPE)).map((w) => `${at}: ${w}`));
   };
-  // And with Help left open while the window is made shorter, then taller, through the heights between.
-  const holdsResized = async (root) => {
+  // And with Help left open while the window is made shorter, then taller, through the heights between, or through
+  // `heights`; each leaves Help scrolled to its end.
+  const holdsResized = async (root, heights = [800, 760, 720, 680, 640, 600, 560, 520, 500, 480, 450, 420, 400, 360,
+    320, 450, 480, 500, 800]) => {
     await wordsAt(root);
-    for (const height of [800, 760, 720, 680, 640, 600, 560, 520, 500, 480, 450, 420, 400, 360, 320, 450, 480, 500,
-      800]) {
+    for (const height of heights) {
       await page.setViewportSize({ width, height });
       const at = `${root} px words, resized to ${height} px high`;
       const rest = await page.evaluate(HELP_AT_REST, HELP_SECTION);
@@ -9766,15 +9798,18 @@ const PROJECT = {
       },
     },
     {
-      // The other two font sizes, resized. Help is first opened as `help-fade-opened` leaves it before it resizes.
+      // The other two font sizes, resized. Help is opened as `help-fade-opened` opens it last, and brought to where
+      // that one leaves it: 9 px words, 800 px high, scrolled to its end. 12 px words then come on that same open Help,
+      // as they did in the one journey these two were (Codex on 2e545c0c).
       name: 'help-fade-resized',
       method: 'j-timing',
       rows: ['2.2.2'],
       run: async ({ page, open, record, expect }) => {
         const { opensAt, holdsResized, judge } = await helpFade({ page, open, expect });
         await opensAt(16, 320);
+        for (const root of [12, 9]) await holdsResized(root, [800]);
         for (const root of [12, 16]) await holdsResized(root);
-        await judge(record, 'as Help is resized with 12 px and 16 px words');
+        await judge(record, 'as its words go from 9 px to 12 px, and as it is resized with 12 px and 16 px words');
       },
     },
     {
@@ -10463,9 +10498,12 @@ const PROJECT = {
           await page.setViewportSize({ width, height: size.height });
           await animationsDone(page);
           const at = `the report at ${width} px`;
+          const headings = ':is([role=dialog], dialog):has(.help-report) :is(h1, h2, h3, h4, h5, h6)';
           const ink = await eachInk(page, [...drawn, ['label', '.help-report label'], ['text of the box', REPORT_TEXT],
-            ['heading', ':is([role=dialog], dialog):has(.help-report) :is(h1, h2, h3, h4, h5, h6)']]);
+            ['heading', headings]]);
           expect(ink, `${at}: words under 7:1`).toEqual([]);
+          expect(await page.locator(headings).evaluateAll(HEADING_DRAWN),
+            `${at}: its heading's words on a line, in sight`).toEqual([]);
           const sides = ['top', 'right', 'bottom', 'left'].map((side) =>
             [`the box's ${side} border`, page.locator(REPORT_TEXT), `border-${side}`, 3]);
           expect((await inkChecks(sides)).short, `${at}: the box's border under 3:1`).toEqual([]);
