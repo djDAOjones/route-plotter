@@ -1849,7 +1849,7 @@ const neverMoved = async (page, wrong, from, when) => {
   const went = await focusMoves(page);
   if (went.length) wrong.push(`${when}, focus moved from "${from}" to ${went.map((to) => `"${to}"`).join(', then ')}`);
 };
-const oneWindow = async (page, wrong) => {
+const oneWindow = async (page, wrong, given = null) => {
   const dialogs = page.getByRole('dialog');
   const question = page.getByRole('dialog', { name: 'Replace your route?' });
   // The question by its words, hidden from the accessibility tree or not.
@@ -1867,7 +1867,7 @@ const oneWindow = async (page, wrong) => {
   };
   const focusIn = (dialog) => dialog.evaluate((d) => d.contains(document.activeElement));
   const png = await canvasPng(page);
-  const file = await projectFile(png);
+  const file = given ?? await projectFile(png);
   // The project chosen and its reading held; then `openIt` opens the window that the question is to wait behind.
   const chosenBehind = async (what, dialog, openIt) => {
     await page.evaluate(() => { window.__holdReading = true; });
@@ -1972,8 +1972,112 @@ const oneWindow = async (page, wrong) => {
   const escapeKeeps = (what, drawn) => keeps(what, drawn, 'Escape', () => page.keyboard.press('Escape'));
   const buttonKeeps = (what, drawn) => keeps(what, drawn, '"Keep my route"',
     () => question.getByRole('button', { name: 'Keep my route', exact: true }).click());
+  // Its "Replace" pressed: it says so, no dialog is left, the canvas is not as `drawn`, and focus is on "Open project".
+  const buttonReplaces = async (what, drawn) => {
+    const after = `after "Replace" on the question that waited behind ${what}`;
+    const said = await listen();
+    await question.getByRole('button', { name: 'Replace', exact: true }).click();
+    if (!(await said(OPENED))) wrong.push(`${after}, "${OPENED}" was not said`);
+    await quiet(page);
+    await twoFrames(page);
+    if (await dialogs.count()) wrong.push(`${after}, a dialog was still open`);
+    if ((await pixels(page)).hash === drawn.hash) wrong.push(`${after}, the drawn route was still on the canvas`);
+    if (!(await focusOn(page, OPEN))) wrong.push(`${after}, focus was on "${await focused()}", not "Open project"`);
+  };
   return { file, dialogs, question, comes, focused, once, listen, chosenBehind, waitsBehind, asksAfter, escapeKeeps,
-    buttonKeeps };
+    buttonKeeps, buttonReplaces };
+};
+// The FIRST question that waited behind the report answered by "Replace", after one behind Help was cancelled: a fault
+// of that first answer alone is passed where "Keep my route" comes before it. `from` is the report's button that has
+// focus as the file is read or, with none, focus is left where the report put it.
+const replacedFirst = async ({ page, open, record }, from = null) => {
+  await page.addInitScript(HELD_READING);
+  await open('pen-drawn');
+  await catchChoosers(page);
+  const wrong = [];
+  const steps = await oneWindow(page, wrong);
+  const { dialogs, chosenBehind, waitsBehind, asksAfter, escapeKeeps, buttonReplaces } = steps;
+  const drawn = await pixels(page);
+  const help = helpDialog(page);
+  const report = reportDialog(page);
+  const openHelp = () => helpButton(page).click();
+  const openReport = async () => {
+    await openHelp();
+    await reportButton(page).click();
+  };
+  if (await chosenBehind('Help', help, openHelp) && await waitsBehind('Help', help)) {
+    await page.keyboard.press('Escape');
+    if (await asksAfter('Help', help)) await escapeKeeps('Help', drawn);
+  }
+  if (await dialogs.count()) wrong.push('the report was not tried: a dialog was still open after Help\'s turn');
+  else if (await chosenBehind('the report', report, openReport) && await waitsBehind('the report', report, from)) {
+    await report.getByRole('button', { name: 'Close', exact: true }).click();
+    if (await asksAfter('the report', report)) {
+      if (from && !(await focusMoves(page)).length) {
+        wrong.push('focus came to the question unheard: it was not followed');
+      }
+      await buttonReplaces('the report', drawn);
+    }
+  }
+  const start = from ? `from "${from}"` : 'with focus where the report put it';
+  if (wrong.length) wrong[0] = `in the trial of "Replace" as the first answer after the report, ${start}: ${wrong[0]}`;
+  record('3.3.4', !wrong.length, wrong.length ? wrong.join('; ') : 'a project read behind Help asked once Help closed, '
+    + `and Escape kept the route; the next, read behind the report ${start}, asked once the report closed, and its `
+    + `"Replace", the first answer given there, opened the project, said "${OPENED}" and put focus on "Open project"`);
+};
+// Two files that hold different routes: the first read behind the report and turned away by "Keep my route", then the
+// second read there and answered by "Replace". Each is opened alone afterwards, to tell which of them "Replace" opened.
+const newerBehindReport = async ({ page, open, record }) => {
+  await page.addInitScript(HELD_READING);
+  await open('pen-drawn');
+  await catchChoosers(page);
+  const wrong = [];
+  const first = await oneWindow(page, wrong);
+  const newer = { ...await projectFile(await canvasPng(page), true), name: 'newer-route.zip' };
+  const second = await oneWindow(page, wrong, newer);
+  const drawn = await pixels(page);
+  const report = reportDialog(page);
+  const openReport = async () => {
+    await helpButton(page).click();
+    await reportButton(page).click();
+  };
+  // Whether the question about that file came up, once it was read behind the report and the report closed.
+  const asked = async ({ chosenBehind, waitsBehind, asksAfter }) => {
+    if (!(await chosenBehind('the report', report, openReport))) return false;
+    if (!(await waitsBehind('the report', report))) return false;
+    await report.getByRole('button', { name: 'Close', exact: true }).click();
+    return asksAfter('the report', report);
+  };
+  // The canvas of a file opened with nothing drawn since the last; null where it was not opened (told here).
+  const canvasOf = async (file, which) => {
+    const openFault = await listenForOpen(page);
+    const chosen = await choose(page, file);
+    const fault = chosen ? await openFault() : '"Open project" opened no file chooser';
+    const dialog = await second.dialogs.count();
+    if (fault) wrong.push(`with the ${which} file opened alone, ${fault}`);
+    if (dialog) wrong.push(`the ${which} file, opened alone with nothing drawn since, brought a dialog`);
+    return fault || dialog ? null : (await readAtRest(page)).hash;
+  };
+  if (await asked(first)) await first.buttonKeeps('the report', drawn);
+  if (await second.dialogs.count()) wrong.push('the second file was not tried: a dialog was still open before it');
+  else if (await asked(second)) {
+    await second.buttonReplaces('the report', drawn);
+    const { hash: opened } = await readAtRest(page);
+    const older = await second.dialogs.count() ? null : await canvasOf(first.file, 'first');
+    const newest = older === null ? null : await canvasOf(newer, 'second');
+    if (older !== null && newest !== null) {
+      if (older === newest) wrong.push('the two files drew the same canvas: which of them opened cannot be told');
+      else if (opened === older) {
+        wrong.push('"Replace" on the second file\'s question opened the first, which "Keep my route" had turned away');
+      } else if (opened !== newest) {
+        wrong.push('"Replace" on the second file\'s question opened neither file\'s route as each opens alone');
+      }
+    }
+  }
+  if (wrong.length) wrong[0] = `in the trial of two files read behind the report, ${wrong[0]}`;
+  record('3.3.4', !wrong.length, wrong.length ? wrong.join('; ') : 'a file read behind the report was turned away by '
+    + '"Keep my route"; another, holding a different route, was then read there, its question named it, and "Replace" '
+    + 'opened that second file\'s route, not the first\'s, as each was seen to open alone');
 };
 // CORE-20: presses "Choose image" (a real click, or `key` with focus on it) and chooses `file` in the chooser it opens,
 // as `choose` does for "Open project"; false when no chooser opened.
@@ -12086,6 +12190,26 @@ const PROJECT = {
           + '"Close", "Keep my route" kept the route the first time, and the second "Replace" opened '
           + `the project, said "${OPENED}" and put focus on "Open project"`);
       },
+    },
+    {
+      // The first answer after a reading behind the report is "Replace", as this journey's older forms had it; each
+      // start is its own, since the journey above has no room for them in its minute.
+      name: 'one-window-replace-first',
+      method: 'j-forms',
+      rows: ['3.3.4'],
+      run: (t) => replacedFirst(t),
+    },
+    {
+      name: 'one-window-replace-first-copy',
+      method: 'j-forms',
+      rows: ['3.3.4'],
+      run: (t) => replacedFirst(t, 'Copy'),
+    },
+    {
+      name: 'one-window-newer-file',
+      method: 'j-forms',
+      rows: ['3.3.4'],
+      run: newerBehindReport,
     },
     {
       // CORE-11 stage 3: one window at a time with saved sessions offered (offerBehind.ts), in four cases. The offer's
