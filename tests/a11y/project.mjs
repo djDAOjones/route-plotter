@@ -8051,6 +8051,26 @@ const PROJECT = {
             // content scrolls (brief 123).
             focus: async () => { await shiftTabToClose(page); },
             kept: async () => String(await helpDialog(page).isVisible()),
+            dialog: helpDialog, called: 'Help',
+          },
+          {
+            // CORE-11 stage 3 (wish CORE-05.13): the report's heading is longer than Help's, so what its Close's label
+            // may obscure is measured too. The report stands in Help's place: one Escape goes back to "Help" as well.
+            name: 'the report\'s Close', trigger: '[role=dialog] .cds--modal-close', words: 'Close', byException: true,
+            setup: async () => {
+              await open('shell');
+              await page.mouse.move(OFF.x, OFF.y);
+              await helpButton(page).focus();
+              await page.keyboard.press('Enter');
+              await helpDialog(page).waitFor();
+              await reportButton(page).focus();
+              await page.keyboard.press('Enter');
+              await reportDialog(page).waitFor();
+              await animationsDone(page);
+            },
+            focus: async () => { await shiftTabToClose(page); },
+            kept: async () => String(await reportDialog(page).isVisible()),
+            dialog: reportDialog, called: 'the report',
           },
           {
             // CORE-16 (Codex line 20): Joe's answer of 30 Nov, "(a) Drop it": the timeline's thumb shows no
@@ -8148,7 +8168,8 @@ const PROJECT = {
             await t.setup(); await t.focus();
             await page.keyboard.press('Escape');
             await rest(400);
-            if (await helpDialog(page).isVisible()) bad('shown by focus: one Escape on "Close" left Help open (D206)');
+            if (await t.dialog(page).isVisible())
+              bad(`shown by focus: one Escape on "Close" left ${t.called} open (D206)`);
             if (!(await focusIs(page, HELP))) bad(`shown by focus: after one Escape focus is on ${await focused()}, not "Help" (D206)`);
           } else {
             await page.keyboard.press('Escape');
@@ -8241,7 +8262,8 @@ const PROJECT = {
             // Pinned as Carbon has it: one Escape closes Help, and focus goes back to "Help".
             await page.keyboard.press('Escape');
             await rest(400);
-            if (await helpDialog(page).isVisible()) bad('shown by hover: one Escape left Help open (the pinned behaviour changed: rule again)');
+            if (await t.dialog(page).isVisible())
+              bad(`shown by hover: one Escape left ${t.called} open (the pinned behaviour changed: rule again)`);
             if (!(await focusIs(page, HELP))) bad(`shown by hover: after one Escape focus is on ${await focused()}, not "Help" (the pinned behaviour changed: rule again)`);
           } else {
             who = await focused(); kept = await t.kept();
@@ -9289,6 +9311,62 @@ const PROJECT = {
           expect(out, `${at}: past the window's side`).toEqual([]);
         }
         await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
+        await animationsDone(page);
+        // In a short window the answer lies under the fold: the page itself brings all of it up, clear of the part
+        // Carbon fades out at the scroller's foot. Carbon chooses that fade as a dialog opens, so the report is
+        // opened anew at each size. "Copy" is put at the foot of what is in sight, so the answer's place, read before
+        // the press from the unseen answer with the same words, is under it. Reading a place scrolls nothing.
+        await refuse();
+        const placed = (e) => {
+          const scroller = e.closest('.cds--modal-content'), outer = scroller.getBoundingClientRect();
+          const mask = getComputedStyle(scroller).maskImage;
+          const fade = mask === 'none' ? 0 : Number(/calc\(100% - ([\d.]+)px\)/.exec(mask)?.[1] ?? NaN);
+          const left = outer.left + scroller.clientLeft, top = outer.top + scroller.clientTop;
+          const words = document.createRange();
+          words.selectNodeContents(e);
+          const parts = [e, words].map((part) => part.getBoundingClientRect());
+          return {
+            scrolled: scroller.scrollTop,
+            sight: { left: Math.max(0, left), right: Math.min(window.innerWidth, left + scroller.clientWidth),
+              top: Math.max(0, top), bottom: Math.min(window.innerHeight, top + scroller.clientHeight - fade) },
+            box: { left: Math.min(...parts.map((r) => r.left)), right: Math.max(...parts.map((r) => r.right)),
+              top: Math.min(...parts.map((r) => r.top)), bottom: Math.max(...parts.map((r) => r.bottom)) },
+          };
+        };
+        for (const [width, height] of [[1024, 320], [320, 480]]) {
+          const at = `the report in a window of ${width} by ${height} px`;
+          await page.keyboard.press('Escape');
+          expect(await backOnHelp(page), `${at}: the report before it did not close back to "Help"`).toBe(true);
+          await page.setViewportSize({ width, height });
+          await openReport();
+          await animationsDone(page);
+          await twoFrames(page);
+          const copy = page.locator(REPORT_COPY);
+          const room = page.locator('.help-report').getByText(REPORT_SAYS.copied, { exact: true });
+          await copy.focus();
+          const { bottom } = (await room.evaluate(placed)).sight;
+          expect(Number.isFinite(bottom), `${at}: the depth of the fade at the scroller's foot is not known`)
+            .toBe(true);
+          await copy.evaluate((e, foot) => {
+            e.closest('.cds--modal-content').scrollTop += e.getBoundingClientRect().bottom - foot;
+          }, bottom);
+          await twoFrames(page);
+          const before = await room.evaluate(placed);
+          expect(before.box.top >= before.sight.bottom,
+            `${at}: the answer's place was in sight before the press, so who brought it up is not shown`).toBe(true);
+          await page.keyboard.press('Enter');
+          await page.waitForFunction(([line, words]) => document.querySelector(line)?.textContent === words,
+            [REPORT_OUTCOME, REPORT_SAYS.copied], { timeout: 5000 }).catch(() => null);
+          expect(await outcome.textContent(), `${at}: what "Copy" answers`).toBe(REPORT_SAYS.copied);
+          await twoFrames(page);
+          const { sight, box, scrolled } = await outcome.evaluate(placed);
+          const past = { left: sight.left - box.left, right: box.right - sight.right,
+            top: sight.top - box.top, bottom: box.bottom - sight.bottom };
+          const hidden = Object.entries(past).filter(([, px]) => !(px <= 1)).map(([side, px]) => `${side}: ${px} px`);
+          expect(hidden, `${at}: the answer to "Copy" is not all in sight, px past each side`).toEqual([]);
+          expect(scrolled, `${at}: the page did not scroll to bring the answer up`).toBeGreaterThan(before.scrolled);
+        }
+        await page.setViewportSize(size);
         await animationsDone(page);
       },
     },
