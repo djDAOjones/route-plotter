@@ -2815,6 +2815,49 @@ const REPORT_SAYS = {
 const REPORT_NAME = /^route-plotter-diagnostics-\d{4}-\d{2}-\d{2}-\d{6}\.json$/;
 const reportSays = (page, words) => page.waitForFunction(([o, w]) => document.querySelector(o)?.textContent === w,
   [REPORT_OUTCOME, words], { timeout: 5000 }).then(() => true, () => false);
+// Holds the report's status, from now on, as the element it is: `reportStatus` then gives whether that one still
+// stands there, and what came to it since it was last asked, for however short a time: that it was taken out, or that
+// an attribute that can hush it changed, on it or on what it stands in. The role is watched on it alone, since Carbon
+// makes the content round it a region, or not, as the window's height goes.
+const holdsReportStatus = (page) => page.evaluate((o) => {
+  const own = document.querySelector(o), hushes = ['aria-busy', 'aria-hidden', 'hidden', 'inert'];
+  const watched = (e) => (e === own ? ['role', 'aria-live', ...hushes] : hushes);
+  const first = new Map();
+  for (let e = own; e; e = e.parentElement) first.set(e, new Map(watched(e).map((n) => [n, e.getAttribute(n)])));
+  let changed = [];
+  new MutationObserver((records) => {
+    for (const { target, type, removedNodes, attributeName: name, oldValue } of records) {
+      if (type === 'childList' && [...removedNodes].some((e) => e.contains(own))) changed.push('it was taken out');
+      if (type !== 'attributes' || !first.get(target)?.has(name)) continue;
+      const was = first.get(target).get(name), other = [oldValue, target.getAttribute(name)].find((v) => v !== was);
+      if (other !== undefined)
+        changed.push(`${name} ${target === own ? '' : 'round it '}went from ${was} to ${other}`);
+    }
+  }).observe(document.documentElement,
+    { childList: true, subtree: true, attributes: true, attributeOldValue: true });
+  window.__reportStatus = () => {
+    const told = { same: own !== null && document.querySelector(o) === own, changed: [...new Set(changed)] };
+    changed = [];
+    return told;
+  };
+}, REPORT_OUTCOME);
+// The report's status as the browser hands it to assistive technology, not as its markup has it, and whether it, or
+// what it stands in, is marked busy; null where nothing stands there.
+const reportStatusExposed = async (page) => {
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    const { result } = await cdp.send('Runtime.evaluate',
+      { expression: `document.querySelector(${JSON.stringify(REPORT_OUTCOME)})` });
+    if (!result.objectId) return null;
+    const { nodes: [node] } = await cdp.send('Accessibility.getPartialAXTree',
+      { objectId: result.objectId, fetchRelatives: false });
+    const live = node.properties?.find(({ name }) => name === 'live')?.value.value ?? null;
+    const busy = await page.locator(REPORT_OUTCOME).evaluate((e) => e.closest('[aria-busy=true]') !== null);
+    return { role: node.role?.value ?? null, live, hidden: node.ignored, busy };
+  } finally {
+    await cdp.detach();
+  }
+};
 const REPORT_KEYS = {
   report: ['schemaVersion', 'appVersion', 'builtFrom', 'generatedAt', 'environment', 'capabilities'],
   environment: ['userAgent', 'platform', 'viewport', 'devicePixelRatio'],
@@ -9279,6 +9322,19 @@ const PROJECT = {
             status.push(`${when}, ${JSON.stringify(read)} is read out`);
         };
         await reads([], 'before a press');
+        // Every answer is said in one and the same status, which a reader goes on hearing: the element that stood
+        // there before the first press, polite, neither hidden nor busy, and none of it changed for a moment either.
+        await holdsReportStatus(page);
+        const keepsStatus = async (when) => {
+          const { same, changed } = await page.evaluate(() => window.__reportStatus());
+          if (!same) status.push(`${when}, the report's status is not the element it was before the first press`);
+          if (changed.length) status.push(`${when}, the report's status did not stay as it was: ${changed.join(', ')}`);
+          const given = await reportStatusExposed(page);
+          if (given?.role !== 'status' || given.live !== 'polite' || given.hidden || given.busy)
+            status.push(`${when}, the browser gives the report's status as ${JSON.stringify(given)}, not as a polite `
+              + 'status, neither hidden nor busy');
+        };
+        await keepsStatus('before a press');
         // Nothing moves at an answer. An answer is scrolled into view, so each place is taken with every scroll above
         // it added back: it changes only where the thing itself, or the dialog round it, moved or changed size.
         const places = () => reportDialog(page).locator(`${REPORT_TEXT}, ${REPORT_COPY}, ${REPORT_DOWNLOAD}, a[href]`)
@@ -9316,6 +9372,7 @@ const PROJECT = {
             status.push(`${when}, the report's line does not hold "${words}"`);
           if (!sameFocus || moves.length) status.push(`${when}, focus left the button: ${moves.join(', ')}`);
           await reads([words], when);
+          await keepsStatus(when);
           await stays(when);
           return file;
         };
@@ -9359,7 +9416,8 @@ const PROJECT = {
             + 'and "Download" gives the file; after a refused download, "Copy" puts the text on the clipboard');
         record('4.1.3', !status.length, status.length ? status.join('; ')
           : 'each press in the report is answered once, whole, in its status, empty at first: a copy, a download by '
-            + 'its file\'s name, and each refused, the same answer twice over too, focus kept on the button');
+            + 'its file\'s name, and each refused, the same answer twice over too, focus kept on the button; the '
+            + 'status is one and the same throughout, polite, neither hidden nor busy');
         expect(beside, 'what the report does wrong beside the rows').toEqual([]);
         // How the report is drawn, held here as Help's own drawing is in its journey, since no state scans it open:
         // words at 7:1, the box's line at 3:1 on each side, and the shape SECTION_SHAPE asks of text, links and
