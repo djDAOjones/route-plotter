@@ -4377,6 +4377,151 @@ const helpVisits = async ({ page, open, expect }) => {
   };
   return { asked, askings, visit, openHelp, showHelp, words, opensAgain, neverAsksAgain, requestsAmiss };
 };
+// CORE-11 stage 3, 4.1.3: when "Copying…" comes, in each of `cases`, one after another in one report, opened once. The
+// page's own clock is held once the report is open, so a slow machine moves nothing and no other timer can be taken for
+// the wait: each step reads all that was said by then. A case is `when`, the words its faults begin with, and may be
+// `atOnce`, a copy made as soon as it is asked for, where any other is held up. With `over`, the answer of a copy held
+// up before it stands as "Copy" is pressed. It may also have `size`, the window's,
+// set before the report opens in the first case and over the open report in a later one; `before`, done before the
+// press, which may move the clock by `pass`; and `during`, done half way through the second, which may not. Both are
+// given the page. Each step of the clock is two calls to the browser: 802 for a held copy, 420 more for `over`, 402 for
+// one made at once and 200 for the opening. So a journey has one held copy: two, with every call 25 ms late, took 59 s
+// of its minute (Codex's fifth round on stage 3).
+const copyWaits = async ({ page, open, record, expect }, cases, ok) => {
+  const wrong = [], { copying, copied } = REPORT_SAYS;
+  const { visit } = await helpVisits({ page, open, expect });
+  await page.clock.install(); // before the page opens; until it is held it runs as it would
+  // The clock moved on by `ms`, then a moment of real time, for the page to draw what that brought. It moves in
+  // small steps, the page given a turn of its own after each: moved in one go, the page draws only the last of
+  // what its timers brought, so a "Copying…" that came at 50 ms and its answer at 100 were read as the answer
+  // alone (Codex's fourth round on stage 3). A message's turn, since the page's timers and frames are held.
+  const drawn = () => page.waitForTimeout(100);
+  const pass = async (ms) => {
+    const step = ms > 1000 ? 100 : 10;
+    for (let left = ms; left > 0; left -= step) {
+      await page.clock.runFor(Math.min(step, left));
+      await page.evaluate(() => new Promise((resolve) => {
+        const { port1, port2 } = new MessageChannel();
+        port1.onmessage = () => { port1.close(); resolve(); };
+        port2.postMessage('');
+      }));
+    }
+    await drawn();
+  };
+  // A page of its own each time, so that the report's line has never held a word. What the page itself still had
+  // to say or take away is let by before anything is listened to.
+  const openReport = async () => {
+    await visit();
+    await helpButton(page).focus();
+    await page.keyboard.press('Enter');
+    await helpDialog(page).waitFor();
+    await reportButton(page).focus();
+    await page.keyboard.press('Enter');
+    await reportDialog(page).waitFor();
+    await animationsDone(page);
+    await holdClock(page);
+    await pass(10000);
+    await listens(page);
+  };
+  // Presses "Copy" and gives `hears`, which holds all that was said since, and what the line holds now, to
+  // `right`. The line is emptied first where words stood. Another region's emptying is the queue's own.
+  const pressCopy = async (when) => {
+    const line = () => page.locator(REPORT_OUTCOME).textContent();
+    const from = (await sayings(page)).said.length, emptied = (await line()) ? [''] : [];
+    await page.locator(REPORT_COPY).focus();
+    await page.keyboard.press('Enter');
+    await drawn();
+    return async (words, at) => {
+      const right = [...emptied, ...words].map((e) => ['report', e]), holds = words.at(-1) ?? '';
+      const heard = spoken((await sayings(page)).said.slice(from))
+        .filter(([who, said]) => who === 'report' || said !== '');
+      if (JSON.stringify(heard) !== JSON.stringify(right))
+        wrong.push(`${when}, ${at}, ${JSON.stringify(heard)} had been said, not ${JSON.stringify(right)}`);
+      const now = await line();
+      if (now !== holds) wrong.push(`${when}, ${at}, the line held ${JSON.stringify(now)}, not "${holds}"`);
+    };
+  };
+  const boxText = () => page.locator(REPORT_TEXT).inputValue();
+  // On to a moment before the second is over, from `from` ms after the press, with what is done `during` it half way.
+  const toLast = async (from, during) => {
+    if (!during) { await pass(999 - from); return; }
+    await pass(500 - from);
+    await during({ page, drawn });
+    await pass(499);
+  };
+  // A copy that is not made until `__letGo` is called, which gives the text the browser was handed.
+  const pressHeld = async (when) => {
+    await page.evaluate(() => {
+      delete window.__letGo;
+      navigator.clipboard.writeText = (words) => new Promise((done) => {
+        window.__letGo = () => { done(); return words; };
+      });
+    });
+    return pressCopy(when);
+  };
+  const letGo = async (when) => {
+    if ((await page.evaluate(() => window.__letGo?.())) !== await boxText())
+      wrong.push(`${when}, "Copy" did not hand the browser the text in the box`);
+    await drawn();
+  };
+  const copyHeld = async ({ when, during }) => {
+    const hears = await pressHeld(when);
+    await toLast(0, during);
+    await hears([], '999 ms after the press, a moment before the second is over');
+    await pass(1);
+    await hears([copying], '1000 ms after the press, as the second is over');
+    await pass(10000);
+    await hears([copying], 'ten seconds on, the copy still not made');
+    await letGo(when);
+    await pass(1000);
+    await hears([copying, copied], 'a second after the copy was made');
+    await pass(10000);
+    await hears([copying, copied], 'long after the copy was made');
+  };
+  // The answer that stands for `over`: that of a copy held up until it said "Copying…", made as long before the next
+  // press as one case is before another.
+  const answerStands = async (when) => {
+    const first = `${when}, the copy before it`, hears = await pressHeld(first);
+    await pass(1000);
+    await hears([copying], '1000 ms after its press');
+    await letGo(first);
+    await pass(11000);
+    await hears([copying, copied], 'eleven seconds after it was made');
+  };
+  // A copy made as soon as it is asked for.
+  const copyAtOnce = async ({ when, during }) => {
+    await page.evaluate(() => {
+      delete window.__madeAtOnce;
+      navigator.clipboard.writeText = (words) => {
+        window.__madeAtOnce = words;
+        return Promise.resolve();
+      };
+    });
+    const hears = await pressCopy(when);
+    await pass(100);
+    await hears([copied], '100 ms after the press, as the answer is due');
+    await toLast(100, during);
+    await hears([copied], '999 ms after the press, a moment before the second is over');
+    await pass(1);
+    await hears([copied], '1000 ms after the press, as the second is over');
+    await pass(10000);
+    await hears([copied], 'long after the copy was made');
+    if ((await page.evaluate(() => window.__madeAtOnce)) !== await boxText())
+      wrong.push(`${when}, "Copy" did not hand the browser the text in the box`);
+  };
+  let opened = false;
+  for (const one of cases) {
+    if (one.size) await page.setViewportSize(one.size);
+    if (!opened) await openReport();
+    else if (one.size) await drawn();
+    opened = true;
+    if (one.over) await answerStands(one.when);
+    if (one.before) await one.before({ page, pass, drawn });
+    await (one.atOnce ? copyAtOnce : copyHeld)(one);
+  }
+  await page.clock.resume();
+  record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : ok);
+};
 // The fade at the foot of Help, for the three journeys of it: Help open with a number, as a published page shows
 // it, then opened or resized at each browser font size and window height. `rests` is what the fade did wrong at rest,
 // which is 2.2.2's; `ends` is where Help ends and its links' size, which no row here is about.
@@ -10856,121 +11001,33 @@ const PROJECT = {
       },
     },
     {
-      // CORE-11 stage 3, 4.1.3: when "Copying…" comes. The page's own clock is held once the report is open, so a slow
-      // machine moves nothing and no other timer can be taken for the wait: each step reads all that was said by then.
-      // A copy made at once never says it, at the first press of a report just opened too, where no answer stands yet:
-      // `report-a-bug-said` makes its own at once only over an answer (Codex's fourth round on stage 3).
+      // CORE-11 stage 3, 4.1.3: when "Copying…" comes, for a copy the browser holds up (`copyWaits`).
       name: 'report-a-bug-waits',
       method: 'j-forms',
       rows: ['4.1.3'],
-      run: async ({ page, open, record, expect }) => {
-        const wrong = [], { copying, copied } = REPORT_SAYS;
-        const { visit } = await helpVisits({ page, open, expect });
-        await page.clock.install(); // before the page opens; until it is held it runs as it would
-        // The clock moved on by `ms`, then a moment of real time, for the page to draw what that brought. It moves in
-        // small steps, the page given a turn of its own after each: moved in one go, the page draws only the last of
-        // what its timers brought, so a "Copying…" that came at 50 ms and its answer at 100 were read as the answer
-        // alone (Codex's fourth round on stage 3). A message's turn, since the page's timers and frames are held.
-        const drawn = () => page.waitForTimeout(100);
-        const pass = async (ms) => {
-          const step = ms > 1000 ? 100 : 10;
-          for (let left = ms; left > 0; left -= step) {
-            await page.clock.runFor(Math.min(step, left));
-            await page.evaluate(() => new Promise((resolve) => {
-              const { port1, port2 } = new MessageChannel();
-              port1.onmessage = () => { port1.close(); resolve(); };
-              port2.postMessage('');
-            }));
-          }
-          await drawn();
-        };
-        // A page of its own each time, so that the report's line has never held a word. What the page itself still had
-        // to say or take away is let by before anything is listened to.
-        const openReport = async () => {
-          await visit();
-          await helpButton(page).focus();
-          await page.keyboard.press('Enter');
-          await helpDialog(page).waitFor();
-          await reportButton(page).focus();
-          await page.keyboard.press('Enter');
-          await reportDialog(page).waitFor();
-          await animationsDone(page);
-          await holdClock(page);
-          await pass(10000);
-          await listens(page);
-        };
-        // Presses "Copy" and gives `hears`, which holds all that was said since, and what the line holds now, to
-        // `right`. The line is emptied first where words stood. Another region's emptying is the queue's own.
-        const pressCopy = async (when) => {
-          const line = () => page.locator(REPORT_OUTCOME).textContent();
-          const from = (await sayings(page)).said.length, emptied = (await line()) ? [''] : [];
-          await page.locator(REPORT_COPY).focus();
-          await page.keyboard.press('Enter');
-          await drawn();
-          return async (words, at) => {
-            const right = [...emptied, ...words].map((e) => ['report', e]), holds = words.at(-1) ?? '';
-            const heard = spoken((await sayings(page)).said.slice(from))
-              .filter(([who, said]) => who === 'report' || said !== '');
-            if (JSON.stringify(heard) !== JSON.stringify(right))
-              wrong.push(`${when}, ${at}, ${JSON.stringify(heard)} had been said, not ${JSON.stringify(right)}`);
-            const now = await line();
-            if (now !== holds) wrong.push(`${when}, ${at}, the line held ${JSON.stringify(now)}, not "${holds}"`);
-          };
-        };
-        const boxText = () => page.locator(REPORT_TEXT).inputValue();
-        // A copy that is not made until `__letGo` is called, which gives the text the browser was handed.
-        const copyHeld = async (when) => {
-          await page.evaluate(() => {
-            delete window.__letGo;
-            navigator.clipboard.writeText = (words) => new Promise((done) => {
-              window.__letGo = () => { done(); return words; };
-            });
-          });
-          const hears = await pressCopy(when);
-          await pass(999);
-          await hears([], '999 ms after the press, a moment before the second is over');
-          await pass(1);
-          await hears([copying], '1000 ms after the press, as the second is over');
-          await pass(10000);
-          await hears([copying], 'ten seconds on, the copy still not made');
-          if ((await page.evaluate(() => window.__letGo?.())) !== await boxText())
-            wrong.push(`${when}, "Copy" did not hand the browser the text in the box`);
-          await drawn();
-          await pass(1000);
-          await hears([copying, copied], 'a second after the copy was made');
-          await pass(10000);
-          await hears([copying, copied], 'long after the copy was made');
-        };
-        await openReport();
-        await copyHeld('at a first copy held up');
-        await copyHeld('at a copy held up over an answer that stands');
-        await page.clock.resume();
-        // A report just opened once more, its first copy made as soon as it is asked for.
-        await openReport();
-        await page.evaluate(() => {
-          navigator.clipboard.writeText = (words) => {
-            window.__madeAtOnce = words;
-            return Promise.resolve();
-          };
-        });
-        const atOnce = 'at a first copy made at once', hears = await pressCopy(atOnce);
-        await pass(100);
-        await hears([copied], '100 ms after the press, as the answer is due');
-        await pass(899);
-        await hears([copied], '999 ms after the press, a moment before the second is over');
-        await pass(1);
-        await hears([copied], '1000 ms after the press, as the second is over');
-        await pass(10000);
-        await hears([copied], 'long after the copy was made');
-        if ((await page.evaluate(() => window.__madeAtOnce)) !== await boxText())
-          wrong.push(`${atOnce}, "Copy" did not hand the browser the text in the box`);
-        await page.clock.resume();
-        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ')
-          : 'by the page\'s own clock, a copy the browser holds up says nothing until a second after the press, then '
-            + '"Copying…" once and no more until it is made, then its answer once: at the first press of a report just '
-            + 'opened, and over an answer that stands; and a first copy made at once says its answer alone, once, with '
-            + 'no "Copying…" before or after it');
-      },
+      run: (given) => copyWaits(given, [{ when: 'at a first copy held up' }],
+        'by the page\'s own clock, a copy the browser holds up says nothing until a second after the press, then '
+        + '"Copying…" once and no more until it is made, then its answer once: at the first press of a report just '
+        + 'opened'),
+    },
+    {
+      // The same over an answer that stands, that of a copy held up before it.
+      name: 'report-a-bug-waits-over-answer',
+      method: 'j-forms',
+      rows: ['4.1.3'],
+      run: (given) => copyWaits(given, [{ when: 'at a copy held up over an answer that stands', over: true }],
+        'by the page\'s own clock, a copy the browser holds up says nothing until a second after the press, then '
+        + '"Copying…" once and no more until it is made, then its answer once: over an answer that stands'),
+    },
+    {
+      // A copy made at once never says it, at the first press of a report just opened too, where no answer stands yet:
+      // `report-a-bug-said` makes its own at once only over an answer (Codex's fourth round on stage 3).
+      name: 'report-a-bug-waits-at-once',
+      method: 'j-forms',
+      rows: ['4.1.3'],
+      run: (given) => copyWaits(given, [{ when: 'at a first copy made at once', atOnce: true }],
+        'by the page\'s own clock, a first copy made at once, at the first press of a report just opened, says its '
+        + 'answer alone, once, with no "Copying…" before or after it'),
     },
     {
       // CORE-11 stage 3. 3.3.2: the report's one field, a box that is read and not typed in, has its visible label,
