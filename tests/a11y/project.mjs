@@ -1813,7 +1813,7 @@ const afterStop = (label, whose, asRoute = [words(AS_ROUTE)]) => (whose === 'as 
 const stopChoice = (label, all, value, whose, asRoute = undefined) => [words(label), lines(`- combobox "${label}":`,
   ...(whose === 'mixed' ? ['  - option "Mixed" [disabled] [selected]'] : []),
   ...all.map((n) => `  - option "${n}"${n === value && whose !== 'mixed' ? ' [selected]' : ''}`)),
-...afterStop(label, whose, asRoute)];
+  ...afterStop(label, whose, asRoute)];
 // Marker colour: the swatches ("Line’s colour" first with no stop chosen), then the value line: "Mixed" while the stops
 // differ, "As route: <name> <HEX>" while they show the route's (that line alone, WALK-291 W-4), else the colour's own
 // words; Reset to route under it while they hold their own or a mix.
@@ -2195,6 +2195,10 @@ const labelResetKept = async (page) => {
   if (wrong.length) throw new Error(wrong.join('; '));
   return true;
 };
+// Label's description as a screen reader is given it: the words its aria-describedby names, in turn.
+const labelSaid = (page) => page.locator('#stop-label-appearance').evaluate((e) =>
+  (e.getAttribute('aria-describedby') ?? '').split(/\s+/)
+    .map((id) => document.getElementById(id)?.textContent ?? '').join(' ').trim());
 // CORE-08.27: Label while the video's switch "Text labels" is off, over a stop at the route's value (`chosen`) or with
 // none chosen. Its description is the off line, after "As route" only over that stop; Label is not disabled; set to On
 // by its letter ("o" is Off, then On) it stays On while the switch goes on, the line gone, and off again, the line
@@ -2204,8 +2208,7 @@ const labelsOffKept = async (page, chosen) => {
   const wrong = [], label = page.locator('#stop-label-appearance'), shows = page.locator('#export-text-labels');
   const atFirst = chosen ? `${AS_ROUTE}. ${LABELS_OFF}` : LABELS_OFF;
   const is = async (when, value, says, on) => {
-    const said = await label.evaluate((e) => (e.getAttribute('aria-describedby') ?? '').split(/\s+/)
-      .map((id) => document.getElementById(id)?.textContent ?? '').join(' ').trim());
+    const said = await labelSaid(page);
     if (said !== says) wrong.push(`${when}, Label is described by "${said}", not "${says}"`);
     if (await label.inputValue() !== value) wrong.push(`${when}, Label is ${await label.inputValue()}, not ${value}`);
     if (await label.isDisabled()) wrong.push(`${when}, Label is disabled`);
@@ -2225,7 +2228,8 @@ const labelsOffKept = async (page, chosen) => {
   await is('with the switch off again', 'on', LABELS_OFF, false);
   if (chosen) {
     await page.locator('#stop-label-appearance-reset').focus(); await page.keyboard.press('Enter');
-    await stopFocusComes(page, 'stop-label-appearance');
+    const focus = await stopFocusComes(page, 'stop-label-appearance');
+    if (focus !== 'stop-label-appearance') wrong.push(`after Label's Reset focus was on ${focus}, not Label`);
   } else await label.selectOption('fade in');
   await twoFrames(page);
   await is('put back', 'fade in', atFirst, false);
@@ -2233,10 +2237,20 @@ const labelsOffKept = async (page, chosen) => {
   if (wrong.length) throw new Error(wrong.join('; '));
   return true;
 };
-// The two states' one interaction: "Text labels" on again by Space, after which the panel's nodes are `tokens`.
+// The two states' one interaction: "Text labels" on again by Space, after which the panel's nodes are `tokens`. The
+// switch stands outside the panel and the snapshot holds no plain words, so both are read here: it throws unless the
+// switch is on and Label no longer says that no label shows.
 const labelsOnAgain = (heading, tokens) => ({
   name: 'turn "Text labels" on again by Space',
-  run: async ({ page }) => { await page.locator('#export-text-labels').focus(); await page.keyboard.press('Space'); },
+  run: async ({ page }) => {
+    const wrong = [], shows = page.locator('#export-text-labels');
+    await shows.focus(); await page.keyboard.press('Space'); await twoFrames(page);
+    const checked = await shows.getAttribute('aria-checked'), said = await labelSaid(page);
+    if (checked !== 'true') wrong.push(`after Space "Text labels" says aria-checked ${checked}, not true`);
+    if (said.includes(LABELS_OFF))
+      wrong.push(`after Space Label is still described by "${said}", not without "${LABELS_OFF}"`);
+    if (wrong.length) throw new Error(wrong.join('; '));
+  },
   snapshot: stopStated(stopTree(heading, tokens)).join('\n'),
 });
 // Label's part of More by its keys, More opened by Enter in the setup, on Stop 2 of a new route: Space on More's button
@@ -4846,11 +4860,12 @@ const VIDEOS_READ = async ([all, mime, { compare = false, last = null, places = 
     return `the frame at ${t.toFixed(3)} s never came, and ${showing} was showing`;
   };
   const lengthOf = async (v) => { if (Number.isFinite(v.duration)) return v.duration; await seek(v, 1e7); const d = v.duration; await seek(v, 0); return d; };
-  const pixelOf = (v, x = 0, y = 0) => {
+  const drawn = (v) => {
     const g = new OffscreenCanvas(v.videoWidth, v.videoHeight).getContext('2d', { willReadFrequently: true });
     g.drawImage(v, 0, 0);
-    return [...g.getImageData(x, y, 1, 1).data];
+    return g;
   };
+  const pixelOf = (v, x = 0, y = 0) => [...drawn(v).getImageData(x, y, 1, 1).data];
   const lastOf = async (v, duration) => {
     if (await frameAt(v, Math.max(0, duration - 0.5 / fps))) return null; // what is showing is still an earlier frame
     return pixelOf(v, Math.floor(last[0] * v.videoWidth), Math.floor(last[1] * v.videoHeight));
@@ -4860,9 +4875,11 @@ const VIDEOS_READ = async ([all, mime, { compare = false, last = null, places = 
   // as frameAt asks) and in the last; null for a frame that never came.
   const patchesOf = async (v, t) => {
     if (await frameAt(v, t)) return places.spots.map(() => null);
+    const g = drawn(v);
     return places.spots.map(([across, down]) => {
       const x = Math.floor(across * v.videoWidth), y = Math.floor(down * v.videoHeight);
-      return [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => pixelOf(v, x + dx, y + dy)));
+      const { data } = g.getImageData(x - 1, y - 1, 3, 3);
+      return Array.from({ length: 9 }, (_, i) => [...data.slice(i * 4, i * 4 + 4)]);
     });
   };
   const loaded = [];
@@ -6747,10 +6764,10 @@ const PROJECT = {
     // CORE-08.27: Label's help while the video's switch "Text labels" is off, over a stop and with none chosen.
     stopPanelState('stop-panel-labels-off', 'Stop 2 of a new route while "Text labels" is off: Label says so after '
       + '"As route"', stopOpened({ keys: [['#export-text-labels', 'Space']] }),
-    stopTree('Stop 2', newStopTokens(null, [], [words(`${AS_ROUTE}. ${LABELS_OFF}`)])), STOP_IDS,
-    labelsOnAgain('Stop 2', newStopTokens()), '#stop-marker-colour .rp-swatch:nth-child(1)', [{
-      name: 'Label says no label shows, after "As route"; set to On it stays On as "Text labels" goes on and off',
-      run: ({ page }) => labelsOffKept(page, true) }]),
+      stopTree('Stop 2', newStopTokens(null, [], [words(`${AS_ROUTE}. ${LABELS_OFF}`)])), STOP_IDS,
+      labelsOnAgain('Stop 2', newStopTokens()), '#stop-marker-colour .rp-swatch:nth-child(1)', [{
+        name: 'Label says no label shows, after "As route"; set to On it stays On as "Text labels" goes on and off',
+        run: ({ page }) => labelsOffKept(page, true) }]),
     stopPanelState('stop-panel-no-stop-labels-off', 'no stop chosen while "Text labels" is off: Label says so',
       stopOpened({ points: [], keys: [['#export-text-labels', 'Space']] }),
       stopTree(EVERY_STOP, everyStopTokens(null, [words(LABELS_OFF)])), EVERY_STOP_IDS,
@@ -10094,17 +10111,19 @@ const PROJECT = {
         await quiet(page);
 
         // Played. The page keeps the account, from before the press: on a slow machine the whole play, under 5 s, can
-        // be over by the time the driver asks. Only a new value is noted, so where the timeline stood before the press
-        // is never taken for a step of the play.
+        // be over by the time the driver asks. Only a new value or new words are noted, so where the timeline stood
+        // before the press is never taken for a step of the play.
         await page.evaluate(([t, p]) => {
           const timeline = document.querySelector(t);
           const value = () => Number(timeline.getAttribute('aria-valuenow') ?? timeline.value);
-          let last = value();
+          const words = () => timeline.getAttribute('aria-valuetext');
+          let last = value(), said = words();
           window.__positions = [];
           new MutationObserver(() => {
-            if (value() === last) return;
+            if (value() === last && words() === said) return;
             last = value();
-            window.__positions.push([last, document.querySelector(p)?.textContent?.trim()]);
+            said = words();
+            window.__positions.push([last, document.querySelector(p)?.textContent?.trim(), said]);
           }).observe(timeline, { attributes: true, attributeFilter: ['value', 'aria-valuetext'] });
         }, [TIMELINE, PLAY]);
         await page.locator(PLAY).click();
@@ -10121,6 +10140,19 @@ const PROJECT = {
         if (back > 0) {
           wrong.push(`after Play the position did not go on: it went back from ${positions[back - 1][0]} to `
             + `${positions[back][0]}, not only forward (${told.join(', ')})`);
+        }
+        // The words apart from the value: they are what is spoken, and could stand still while the value goes on. They
+        // must go on below 1000: the value is rounded, so it reads 1000 a moment before the play ends.
+        const spoken = positions.filter(([, word, words], i) => i === 0 || words !== positions[i - 1][2]
+          || word !== positions[i - 1][1]).map(([now, word, words]) => ({ now, word, words, at: secondsIn(words) }));
+        const during = spoken.filter(({ now, word }) => now < 1000 && word === 'Pause');
+        if (!during.some(({ at }) => at > during[0].at)
+          || spoken.some(({ at }, i) => Number.isNaN(at) || (i > 0 && at < spoken[i - 1].at))) {
+          const noted = spoken.map(({ now, word, words }) => `"${words}" at ${now} with "${word}"`);
+          if (noted.length > 12) noted.splice(6, noted.length - 12, '…');
+          wrong.push('after Play the time the timeline says did not go on: its words were '
+            + `${noted.join(', ') || 'nothing new'}, not seconds that go forward with "Pause" below 1000 and `
+            + 'never back');
         }
         const playedTo = await atNow(page);
         if (playedTo.now !== 1000) {
@@ -10232,14 +10264,19 @@ const PROJECT = {
         }
 
         // Read. Its length is the walk at 0.2 of the scene's width a second, 1.5 s at the last stop and 2 s held at the
-        // end (the defaults in src/core/config/settings.ts), within two frames. The line is straight, so the places a
-        // quarter and three quarters along it are read from the two stops. 0.66 s is half way into a frame, near the
-        // middle of a walk of about 1.34 s.
+        // end (the defaults in src/core/config/settings.ts), in whole frames of 40 ms, the last part of one counted as
+        // one (src/adapters/video/framePlan.ts). The line is straight, so the places a quarter and three quarters
+        // along it are read from the two stops. 0.66 s is half way into a frame, near the middle of a walk of about
+        // 1.34 s.
         const at = 0.66, [from, to] = points;
         const along = (f) => ({ x: from.x + (to.x - from.x) * f, y: from.y + (to.y - from.y) * f });
         const spots = [from, to, along(0.25), along(0.75)].map(({ x, y }) => [(left + x * height) / width, y]);
         const { facts: [video] } = await videosRead(page, [await downloadBytes(got)], { places: { at, spots } });
         const wantMs = Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y) / 0.2 * 1000 + 3500;
+        // Within a thousandth of a frame of a whole one, the last digits of the sum decide which way it is rounded up:
+        // there both counts are right. The 5 ms are for the file's own rounding of its times.
+        const inFrames = wantMs * 25 / 1000;
+        const counts = [...new Set([-0.001, 0.001].map((by) => Math.max(2, Math.ceil(inFrames + by))))];
         const white = [255, 255, 255], rgba = (p) => `rgba(${p.join(', ')})`;
         const allWhite = (patch) => patch.every((p) => near(p, white));
         const darkest = (patch) => rgba(patch.reduce((a, b) => (b[0] + b[1] + b[2] < a[0] + a[1] + a[2] ? b : a)));
@@ -10248,9 +10285,10 @@ const PROJECT = {
           if (video.width !== width || video.height !== height) {
             wrong.push(`the video is ${video.width} by ${video.height}, not ${asked}`);
           }
-          if (!(Math.abs(video.duration * 1000 - wantMs) <= 2000 / 25)) {
-            wrong.push(`the video lasts ${(video.duration * 1000).toFixed(0)} ms, not the saved route's `
-              + `${wantMs.toFixed(0)} ms within two frames`);
+          if (!counts.some((count) => Math.abs(video.duration * 1000 - count * 40) <= 5)) {
+            wrong.push(`the video lasts ${(video.duration * 1000).toFixed(0)} ms, not the `
+              + `${counts.map((count) => `${count * 40} ms of ${count} frames`).join(' or the ')} that the saved `
+              + `route's ${wantMs.toFixed(0)} ms make, within 5 ms`);
           }
           if (video.late) wrong.push(video.late);
           else if (!near(video.corner, white)) {
@@ -10285,10 +10323,12 @@ const PROJECT = {
                 + 'at its darkest, not all white: the line is there before the walk is');
             }
           }
-          if (!threeQuarters.late) wrong.push('the last frame could not be read three quarters of the way to stop 2');
-          else if (allWhite(threeQuarters.late)) {
-            wrong.push(`three quarters of the way to stop 2 the last frame is ${darkest(threeQuarters.late)} at its `
-              + 'darkest, all white: no line is drawn there at the end');
+          for (const [where, patch] of [['a quarter', quarter.late], ['three quarters', threeQuarters.late]]) {
+            if (!patch) wrong.push(`the last frame could not be read ${where} of the way to stop 2`);
+            else if (allWhite(patch)) {
+              wrong.push(`${where} of the way to stop 2 the last frame is ${darkest(patch)} at its darkest, all `
+                + 'white: no line is drawn there at the end');
+            }
           }
         }
         if (downloads.length !== 1) wrong.push(`${downloads.length} download(s) from one export, not one`);
