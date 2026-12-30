@@ -291,9 +291,14 @@ describe('when a journey ends', () => {
   });
 
   it('a journey of no length is over at once, and leaves the dot standing or gone', () => {
-    const places = { a: [0.4, 0.6], b: [0.4, 0.6] } as const;
+    const together = { a: [0.4, 0.6], b: [0.4, 0.6] } as const;
+    // The other point is elsewhere, so a dot that set off from it would be seen there.
+    const apart = { a: [0.4, 0.6], b: [0.9, 0.1] } as const;
     // Two points in one place; and a start marked where no line leads on.
-    for (const route of [routeOf('a>b', { places }), routeOf('b>a', { places, starts: ['a'], leadStart: 'a' })]) {
+    for (const route of [
+      routeOf('a>b', { places: together }),
+      routeOf('b>a', { places: apart, starts: ['a'], leadStart: 'a' }),
+    ]) {
       const all = (journeyEnd: JourneyEnd) => crowd(route, { count: 3, journeyEnd, sway: 1 });
       expect(seen(all('disappear'), 0)).toEqual([]);
       expect(all('disappear').lastEndMs).toBe(0);

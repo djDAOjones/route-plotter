@@ -1,6 +1,6 @@
 // FEAT-04 stage 2, CROWD-05.2: how much work a crowd's first walk is, by count, which no slow machine can upset.
 import { expect, it, vi } from 'vitest';
-import { AT_ONCE, crowd, EVEN, routeOf, seen } from './standins';
+import { AT_ONCE, crowd, EVEN, OVER_1_S, routeOf, seen } from './standins';
 import { crowdOf } from './walk';
 
 const draws = vi.hoisted(() => ({ count: 0 }));
@@ -11,6 +11,17 @@ vi.mock('./hash', async (original) => {
     draw: (...of: Parameters<typeof hash.draw>) => {
       draws.count += 1;
       return hash.draw(...of);
+    },
+  };
+});
+
+const looks = vi.hoisted(() => ({ count: 0 }));
+vi.mock('../../../core/geometry/item', async (original) => {
+  const { item } = await original<typeof import('../../../core/geometry/item')>();
+  return {
+    item: (...of: Parameters<typeof item>) => {
+      looks.count += 1;
+      return item(...of);
     },
   };
 });
@@ -108,4 +119,42 @@ it('finds a dot on a ring with no way off in few steps, in every frame, however 
   expect(reads()).toBeGreaterThan(before);
   // Halving 200 legs takes eight looks.
   expect((reads() - before) / 50 / 10).toBeLessThan(20);
+});
+
+it('of 5,000 dots passes the forks its settings come to, once a dot, and twice the dots about twice as many', () => {
+  // The crowd that `walk.test.ts` holds to 500 ms, by what it does and not by how long that takes.
+  const lines = new Map([['c>e', 0.01]]);
+  const route = routeOf('a>b b>c c>d d>a c>e');
+  const { course, walking } = crowd(
+    route,
+    { count: 1, seed: 7, paceVariation: 0.3, journeyEnd: 'disappear' },
+    { weights: { ...EVEN, lines }, release: OVER_1_S },
+  );
+  const workOf = (count: number) => {
+    const { counted, reads } = counter();
+    const map = { ...course.map, legs: counted(course.map.legs), follows: counted(course.map.follows) };
+    draws.count = 0;
+    looks.count = 0;
+    crowdOf({ ...walking, count }, OVER_1_S, { ...course, map }, { points: new Map(), endMs: 0 });
+    return { draws: draws.count, reads: reads(), looks: looks.count };
+  };
+  // The one fork, c, lets a dot out by 0.01 against 1 for the way round: one time in 101. So a dot comes to it 101
+  // times on average, and that number strays by about 101 from dot to dot (a wait for a rare thing does), or by
+  // 101 x √5,000 over them all. Five times that is room for any seed, and under a tenth of the whole.
+  const forks = 5000 * 101;
+  const strays = 5 * 101 * Math.sqrt(5000);
+  const many = workOf(5000);
+  // A draw a fork; and a dot's start, release and pace are three draws more.
+  expect(many.draws).toBeGreaterThan(forks - strays);
+  expect(many.draws).toBeLessThan(forks + strays + 5000 * 3);
+  // Two reads a fork, and two for the line a dot is on before its first.
+  expect(many.reads).toBeGreaterThan(2 * (forks - strays));
+  expect(many.reads).toBeLessThan(2 * (forks + strays + 5000));
+  // Looks are what the crowd reads of its own lists, by `item`: few a dot, so they are held by how they grow alone.
+  // Work that grew with the square of the dots would be four times as much.
+  const twice = workOf(10_000);
+  for (const kind of ['draws', 'reads', 'looks'] as const) {
+    expect(twice[kind] / many[kind]).toBeGreaterThan(1.8);
+    expect(twice[kind] / many[kind]).toBeLessThan(2.2);
+  }
 });
