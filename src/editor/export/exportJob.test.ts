@@ -2,7 +2,10 @@
 // into the recorder, with a stand-in probe, picture, canvas, encoder and muxer. Each frame's drawing is taken from the
 // recorder when the loop reads the frame, so a test compares videos frame by frame, as text.
 import { describe, expect, it, vi } from 'vitest';
+import { decodeHeader } from '../../adapters/io/fixtures';
 import type { Project } from '../../adapters/io/format';
+import { openProject } from '../../adapters/io/open';
+import { saveProject } from '../../adapters/io/save';
 import { Recorder } from '../../adapters/render/recorder';
 import { VIDEO_WORDS, type Probe } from '../../adapters/video/codecs';
 import type { EncoderInit, EncoderLike } from '../../adapters/video/encode';
@@ -693,5 +696,44 @@ describe('the routes alone, in each shape (CORE-08 stage 4)', () => {
     expect(says(alone.drawn, 'stroke')).toBe(true);
     const behind = `fillRect 0 0 ${String(width)} ${String(height)}`;
     expect(alone.drawn.every((frame) => frame.filter((line) => line.startsWith(behind)).length === 1)).toBe(true);
+  });
+});
+
+describe('a project saved and opened again (CORE-08 stage 6)', () => {
+  // Through the file itself, saveProject's bytes given to openProject: what either loses shows in the video.
+  it('exports the same frames as before the save: its route, label, picture and size', async () => {
+    const { scene, images } = upTheMiddle([wide]);
+    const routes = scene.routes.map((route) => ({
+      ...route,
+      points: route.points.map((point) => (point.id === route.leadStart ? { ...point, label: 'Harbour' } : point)),
+    }));
+    // Neither side is the default's, 1920 by 1080, so a size lost on the way cannot come back by chance.
+    const size = { width: 1080, height: 1920 };
+    const settings = { ...scene.settings, export: { ...scene.settings.export, ...size } };
+    const project: Project = { scene: { ...scene, settings, routes }, images };
+
+    const before = harness({ store: storeOf(project) });
+    expect(await before.run()).toMatchObject({ kind: 'done', frames: 20, size });
+    expect(before.drawn.some((frame) => frame.some((line) => line.includes('Harbour')))).toBe(true);
+
+    const saved = await saveProject(project, decodeHeader);
+    if (!saved.ok) throw new Error(saved.refusal.message);
+    const opened = await openProject(saved.bytes, decodeHeader);
+    if (!opened.ok) throw new Error(opened.refusal.message);
+    const after = harness({ store: storeOf(opened.project) });
+    const answer = await after.run();
+
+    // The count first and the sizes next, each in its own words, so a failure names what the file lost.
+    expect(after.drawn.length, 'the opened project exports as many frames as before the save').toBe(20);
+    expect(after.frameSizes, 'every frame of the opened project is the size chosen before the save')
+      .toEqual(Array(20).fill(size));
+    expect(after.drawn, 'the opened project draws each frame as before the save').toEqual(before.drawn);
+    expect(answer).toMatchObject({ kind: 'done', frames: 20, size });
+
+    // The loader's stand-in makes the same picture of any bytes, so the bytes it was given are compared as well.
+    const given = after.loads.mock.calls.map(([bytes, type]) => ({ type, bytes: [...bytes] }));
+    expect(given, 'the loader is given the picture’s own bytes').toEqual([{ type: wide.type, bytes: [...wide.bytes] }]);
+    const pictured = after.drawn.filter((frame) => frame.some((line) => line.startsWith('drawImage image(200x100)')));
+    expect(pictured, 'every frame draws the picture').toHaveLength(20);
   });
 });
