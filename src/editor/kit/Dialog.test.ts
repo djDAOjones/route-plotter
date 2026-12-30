@@ -4,7 +4,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { Dialog, isInside, keepOpen, takeEscape } from './Dialog';
+import { Dialog, isInside, keepOpen, notePress, takeEscape } from './Dialog';
 import { Switch } from './Switch';
 
 const opener = { current: null };
@@ -96,6 +96,16 @@ describe('the kit’s dialog and a press outside it', () => {
 
   it('leaves a press that began outside to Carbon, which closes the dialog', () => {
     expect(cancelled(false, backdrop)).toBe(false);
+  });
+
+  it('notes where the primary button was pressed, and lets no other button’s press change it', () => {
+    const noted = [inside, backdrop, null].map((target) => notePress(false, { button: 0, target }));
+    expect(noted).toEqual([true, false, false]);
+    expect(notePress(true, { button: 0, target: backdrop })).toBe(false);
+    for (const button of [1, 2, 3, 4]) {
+      expect(notePress(true, { button, target: backdrop }), `button ${String(button)}, mid-drag`).toBe(true);
+      expect(notePress(false, { button, target: inside }), `button ${String(button)}`).toBe(false);
+    }
   });
 
   it('never cancels a click that ends inside: a link still opens, a switch still turns', () => {

@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { RETIRED_WORDS } from '../../adapters/io/fixtures';
 import { holdForVisit } from '../shell/held';
 import { About } from './About';
-import { BugReport } from './BugReport';
+import { BugReport, isAwaited } from './BugReport';
 import {
   answerLine, copyReport, downloadReport, REPORT_ANSWERS, REPORT_WORDS, reportName, type ReportParts,
 } from './reportLogic';
@@ -25,6 +25,17 @@ const stand = () => ({
 }) satisfies ReportParts;
 const draw = (parts: ReportParts, open = true) =>
   renderToStaticMarkup(createElement(BugReport, { opener: { current: null }, open, onClose: nothing, parts }));
+
+describe('an answer, and who waits for it', () => {
+  // That the page then scrolls, or stays where the reader has gone, is the browser's to show.
+  it('is awaited only while focus is still on the button that asked', () => {
+    const [copy, elsewhere] = [{}, {}];
+    expect(isAwaited(copy, copy)).toBe(true);
+    expect(isAwaited(copy, elsewhere)).toBe(false);
+    expect(isAwaited(copy, null)).toBe(false);
+    expect(isAwaited(null, null)).toBe(false);
+  });
+});
 
 describe('the report, as it draws', () => {
   it('shows the whole text in a labelled box that cannot be changed, and does nothing else by itself', () => {

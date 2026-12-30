@@ -50,7 +50,8 @@
 // CORE-11 stage 2: Help is handed the page's version (help/siteRecord.ts), asked for as App first draws, not as Help
 // opens: a version published in between is not this page's.
 // CORE-11 stage 3: Report a bug (BugReport), opened from Help's About in Help's place, over the browser's own part of
-// it (help/pageReport.ts).
+// it (help/pageReport.ts). While Help or the report is open, "Replace your route?" waits (help/heldQuestion.ts);
+// and a newer Open lets an older one's question go. Nor does the recovery offer take focus then (help/offerBehind.ts).
 import { Button } from '@carbon/react';
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { EDITOR_SECTIONS } from '../features/catalogue.editor';
@@ -58,6 +59,8 @@ import { ExportHtml } from './export/ExportHtml';
 import { ExportVideo } from './export/ExportVideo';
 import { About, Privacy } from './help/About';
 import { BugReport } from './help/BugReport';
+import { holdQuestion } from './help/heldQuestion';
+import { offerBehind } from './help/offerBehind';
 import { pageReport } from './help/pageReport';
 import { pageVersion } from './help/siteRecord';
 import { enterDraft } from './kit/draft';
@@ -172,8 +175,19 @@ export function App() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const helpButton = useRef<HTMLButtonElement>(null);
-  const { autosave, offer } = recoveryOfPage();
+  const { autosave } = recoveryOfPage();
   const version = pageVersion();
+  const [{ hold, opener }] = useState(() => {
+    const page = pageSession().opener;
+    const held = holdQuestion(page.question);
+    const openFile = held.lettingGo((file: Parameters<typeof page.openFile>[0]) => page.openFile(file));
+    return { hold: held.hold, opener: { ...page, openFile, question: held.question } };
+  });
+  // One value for both windows: going from Help to the report changes both at once, and the question's hold never ends.
+  const windowOpen = helpOpen || reportOpen;
+  useLayoutEffect(() => (windowOpen ? hold() : undefined), [windowOpen, hold]);
+  const [{ offer, behind }] = useState(() => offerBehind(recoveryOfPage().offer));
+  useLayoutEffect(() => (windowOpen ? behind() : undefined), [windowOpen, behind]);
   useLayoutEffect(
     () =>
       listenForKeys(
@@ -194,7 +208,7 @@ export function App() {
     <Frame
       open={
         <>
-          <OpenButton opener={pageSession().opener} />
+          <OpenButton opener={opener} />
           <SaveButton saver={buttonSaver} />
         </>
       }

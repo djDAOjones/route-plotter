@@ -13,6 +13,11 @@ import './helpLook.css';
 /** How long the line stands empty between two answers. */
 const EMPTY_MS = 100;
 
+/** Whether the reader still waits where they asked: `asked` is the button last pressed, `focused` what has focus. */
+export function isAwaited(asked: object | null, focused: object | null): boolean {
+  return asked !== null && asked === focused;
+}
+
 /** The dialog's content, made anew at each opening, so its text is of that moment and nothing said before stays. */
 function Content({ parts }: { readonly parts: ReportParts }) {
   const [text] = useState(parts.make);
@@ -21,9 +26,13 @@ function Content({ parts }: { readonly parts: ReportParts }) {
     setTimeout(call, EMPTY_MS);
   }));
   const line = useRef<HTMLParagraphElement>(null);
-  // In a short window the line is under the fold of the dialog's scrolled content: what came of a press is brought up.
+  const asked = useRef<HTMLElement>(null);
+  // In a short window the line is under the fold of the dialog's scrolled content: what came of a press is brought up,
+  // but only for who still waits on its button. A late answer never scrolls a reader back from where they have gone.
   useLayoutEffect(() => {
-    if (outcome !== '') line.current?.scrollIntoView({ block: 'nearest' });
+    if (outcome !== '' && isAwaited(asked.current, document.activeElement)) {
+      line.current?.scrollIntoView({ block: 'nearest' });
+    }
   }, [outcome]);
   return (
     <div className="help-section help-report">
@@ -42,7 +51,8 @@ function Content({ parts }: { readonly parts: ReportParts }) {
         <Button
           id="report-copy"
           kind="primary"
-          onClick={() => {
+          onClick={(event) => {
+            asked.current = event.currentTarget;
             void answer(() => copyReport(parts, text));
           }}
         >
@@ -51,7 +61,8 @@ function Content({ parts }: { readonly parts: ReportParts }) {
         <Button
           id="report-download"
           kind="secondary"
-          onClick={() => {
+          onClick={(event) => {
+            asked.current = event.currentTarget;
             void answer(() => downloadReport(parts, text));
           }}
         >

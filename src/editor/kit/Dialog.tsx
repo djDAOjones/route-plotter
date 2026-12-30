@@ -30,6 +30,8 @@
 //   ask where the press began. So the dialog notes that, in the capture phase, and cancels such a click before Carbon's
 //   own handler, which skips a cancelled one (Modal.js 480, events.js). A click that ends inside is never touched: its
 //   link or button is its own. Each press is noted afresh: one let go outside the window leaves nothing to the next.
+//   Only the primary button's press is noted, as only its click closes: another button pressed outside while text is
+//   being dragged says nothing of where the drag began.
 // - It does not fade: Carbon's `.cds--modal` fades out over 240 ms with `visibility 0s linear 0.24s`, so for that time
 //   after Escape it is still visible to a reader and to the accessibility run's dialog check. Its own transition is
 //   switched off here (one rule, `NO_FADE`, on the element Carbon spreads the rest of its props onto, Modal.js 481), so
@@ -90,6 +92,14 @@ export function isInside(target: { closest(selector: string): unknown } | null):
   return target !== null && target.closest('.cds--modal-container') !== null;
 }
 
+/** Whether the press a click will end began inside, after this press: only the primary button's says so (header). */
+export function notePress(
+  beganInside: boolean,
+  press: { readonly button: number; readonly target: { closest(selector: string): unknown } | null },
+): boolean {
+  return press.button === 0 ? isInside(press.target) : beganInside;
+}
+
 /**
  * A click that ends on the backdrop though its press began inside, cancelled so that Carbon does not close the dialog
  * for it (see the header). Any other click goes on as before.
@@ -119,7 +129,10 @@ export function Dialog({ opener, heading, open, onClose, children }: DialogProps
         launcherButtonRef={opener}
         onRequestClose={close}
         onMouseDownCapture={(event) => {
-          beganInside.current = isInside(event.target instanceof Element ? event.target : null);
+          beganInside.current = notePress(beganInside.current, {
+            button: event.button,
+            target: event.target instanceof Element ? event.target : null,
+          });
         }}
         onClick={(event) => {
           keepOpen(beganInside.current, {

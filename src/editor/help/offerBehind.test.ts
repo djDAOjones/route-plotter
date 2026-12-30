@@ -1,0 +1,89 @@
+// CORE-11 stage 3: a request for focus the offer makes behind an open window is dropped. Proved here on what the offer
+// reads, with no page: where focus then is, is the browser's to show.
+import { describe, expect, it, vi } from 'vitest';
+import type { RecoveryOfferProps } from '../recovery/Offer';
+import { offerBehind } from './offerBehind';
+
+type Drawn = RecoveryOfferProps['offer'];
+type State = ReturnType<Drawn['read']>;
+
+const stand = () => {
+  let state: State = { looking: false, failed: null, sessions: [], busy: null, asking: null, focus: null };
+  const nothing = vi.fn();
+  const { offer, behind } = offerBehind({
+    read: () => state,
+    subscribe: () => nothing,
+    look: nothing,
+    restore: nothing,
+    keep: nothing,
+    askDiscard: nothing,
+    answerDiscard: nothing,
+  });
+  const tell = (part: Partial<State>) => {
+    state = { ...state, ...part };
+    return state;
+  };
+  return { offer, behind, tell };
+};
+
+describe('the recovery offer, behind an open window', () => {
+  it('is the offer’s own state while no window is open, its requests for focus with it', () => {
+    const { offer, tell } = stand();
+    const told = tell({ focus: { session: 'a' } });
+    expect(offer.read()).toBe(told);
+  });
+
+  it('drops a request made while a window is open, then and once it is closed', () => {
+    const { offer, behind, tell } = stand();
+    const before = tell({ focus: { session: 'a' } }).focus;
+    const close = behind();
+    tell({ focus: { session: null } });
+    expect(offer.read().focus).toBe(before);
+    close();
+    expect(offer.read().focus).toBe(before);
+    tell({ looking: true });
+    expect(offer.read().focus).toBe(before);
+  });
+
+  it('drops it though nobody read the offer until the window had closed', () => {
+    const { offer, behind, tell } = stand();
+    const close = behind();
+    tell({ focus: { session: null } });
+    close();
+    expect(offer.read().focus).toBeNull();
+  });
+
+  it('lets a later request through, and one made just before a window opened', () => {
+    const { offer, behind, tell } = stand();
+    const early = tell({ focus: { session: 'a' } }).focus;
+    const close = behind();
+    expect(offer.read().focus).toBe(early);
+    tell({ focus: { session: 'b' } });
+    close();
+    const later = tell({ focus: { session: 'c' } });
+    expect(offer.read()).toBe(later);
+  });
+
+  it('tells all else at once, and reads the same object while nothing changes', () => {
+    const { offer, behind, tell } = stand();
+    const close = behind();
+    tell({ focus: { session: 'a' }, looking: true });
+    const read = offer.read();
+    expect(read.looking).toBe(true);
+    expect(offer.read()).toBe(read);
+    close();
+    expect(offer.read()).toBe(read);
+    tell({ looking: false });
+    expect(offer.read().looking).toBe(false);
+  });
+
+  it('counts windows, and one close once', () => {
+    const { offer, behind, tell } = stand();
+    const first = behind();
+    behind();
+    first();
+    first();
+    tell({ focus: { session: 'a' } });
+    expect(offer.read().focus).toBeNull();
+  });
+});
