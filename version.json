@@ -1,19 +1,22 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.80",
-  "preview": 80,
-  "source": "b89962721ef47bff321aacf997a77ac4e32fadc2",
-  "published": "2026-12-29T21:28:05Z",
+  "version": "4.0.0-preview.81",
+  "preview": 81,
+  "source": "6b08aeb18233fbe7d00d7f14095ebc9b8be51ee5",
+  "published": "2026-12-30T00:11:29Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
-    "No item has shipped since the last publish."
+    "CORE-07 — the scene outline: every core action done from an accessible list by keyboard alone, from the page as it opens to an exported file, by pull request (2026-12-29)"
   ],
   "whatToTry": [
-    "Export a page with \"Export HTML\" and open the file. Press \"Play\": the route draws, and the time on the left counts up.",
-    "Make the window narrow, then tall, then wide. The whole map shows, never cut off or stretched.",
-    "Zoom to 200% and put the mouse aside. Tab reaches every control. Stop on \"Play\": Space plays, and Home goes back to the start. (On \"Playback speed\" they do not, since that list keeps those keys for itself.)",
-    "Click the small arrow in \"Playback speed\" and choose another. The route plays at that speed.",
-    "Open the same file in Safari, then in Firefox. Nobody has tried either yet.",
-    "Turn on a screen reader, such as VoiceOver, and play the page. Nobody has tried one yet."
+    "Use the keyboard alone: Tab and Shift+Tab to move, Enter to press.",
+    "1. Go to \"Choose image\", press Enter and pick a picture.",
+    "2. Go to \"Scene\" in the outline and press the right arrow to open it.",
+    "3. Press \"Add route\", then \"Add point\" twice.",
+    "4. In the two fields for the point's place, type a number from 0 to 100 and press Enter after each. The point moves on the picture.",
+    "5. Press \"Rename stop\", type a name and press Enter. Press \"Stop settings\" and change the marker and the pause.",
+    "6. Press \"Play\", then press it again to pause.",
+    "7. Press \"Save project\", then \"Export HTML\". When your browser opens its own Save window, finish there by keyboard too: no test walks it.",
+    "8. Open the exported file and see your route in it."
   ]
 }
