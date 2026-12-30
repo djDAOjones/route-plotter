@@ -8495,7 +8495,7 @@ const PROJECT = {
             await sw.scrollIntoViewIfNeeded();
             const sbox = await sw.boundingBox();
             const sx = sbox.x + sbox.width / 2, sy = sbox.y + sbox.height / 2;
-            const clearInside = () => page.evaluate(({ sel, ctl }) => {
+            const clearInside = (dialog = '[role=dialog]') => page.evaluate(({ sel, ctl }) => {
               const box = document.querySelector(sel)?.getBoundingClientRect();
               const all = [...document.querySelectorAll(ctl)].filter((c) => c.getBoundingClientRect().width > 0);
               if (!box) return null;
@@ -8503,7 +8503,7 @@ const PROJECT = {
                 if (all.every((c) => { const r = c.getBoundingClientRect(); return px < r.left - 30 || px > r.right + 30 || py < r.top - 30 || py > r.bottom + 30; })) return { x: px, y: py };
               }
               return null;
-            }, { sel: '[role=dialog]', ctl: CONTROLS });
+            }, { sel: dialog, ctl: CONTROLS });
             const inner = await clearInside();
             const swName = await named(sw);
             if (!inner) { problems.push(`${swName}: no clear point inside Help to move a press off to`); continue; }
@@ -8604,7 +8604,103 @@ const PROJECT = {
                 else if (tabs.length) wrong = `${counted()} after a whole press`;
               }
               if (wrong) problems.push(`${REPORT_A_BUG}: ${wrong}`);
-              else done.push(REPORT_A_BUG);
+              else {
+                done.push(REPORT_A_BUG);
+                // Then the report's own four, now that it stands in Help's place. The clipboard's leave is asked for
+                // only here, and a browser that cannot give it is a fault told in words, so the rest is still walked.
+                const refused = await allowClipboard(page).then(() => '', (error) => error.message);
+                if (refused) problems.push(`the report's four controls: ${refused}`);
+                const files = countDownloads(page);
+                const clip = () => page.evaluate(() => navigator.clipboard.readText())
+                  .catch((error) => `(not read: ${error.message})`);
+                const answer = () => page.evaluate((o) => document.querySelector(o)?.textContent ?? '', REPORT_OUTCOME);
+                // What has been done since the press began, in words, each kind judged apart whichever control is
+                // pressed; `its` is the kind that a whole press may do.
+                // A tab is closed first: behind it no clipboard is read.
+                const did = async (mark, stood, its = '') => {
+                  if (page.url() !== editor) return `the editor's page had gone to ${page.url()}`;
+                  const found = [];
+                  if (tabs.length && its !== 'tab') found.push(`${counted()} had opened`);
+                  if (tabs.length) await closeTabs();
+                  if (files.length && its !== 'file') found.push(`${files.length} file(s) had come`);
+                  files.length = 0;
+                  if (!(await reportDialog(page).isVisible())) found.push('the report was closed');
+                  else if (its !== 'copy' && its !== 'file' && (await answer()) !== stood)
+                    found.push(`its status said ${JSON.stringify(await answer())}`);
+                  const held = its === 'copy' ? mark : await clip();
+                  if (held !== mark) found.push(`the clipboard held ${JSON.stringify(held.slice(0, 60))}`);
+                  return found.join(' and ');
+                };
+                const four = refused ? [] : [
+                  [page.locator(REPORT_COPY), 'copy'],
+                  [page.locator(REPORT_DOWNLOAD), 'file'],
+                  ...REPORT_LINKS.map(([words, address]) =>
+                    [reportDialog(page).getByRole('link', { name: words, exact: true }), 'tab', address]),
+                ];
+                for (const [control, its, address] of four) {
+                  const label = `the report's ${await named(control)}`;
+                  const mark = `put here before ${label}`;
+                  await page.evaluate((words) => navigator.clipboard.writeText(words), mark);
+                  // The status keeps the last answer until the next one, so it is held to what it said before.
+                  const stood = await answer();
+                  await control.scrollIntoViewIfNeeded();
+                  const clear = await clearInside(`[role=dialog]:has(${REPORT_TEXT})`);
+                  if (!clear) {
+                    problems.push(`${label}: no clear point inside the report to move a press off to`);
+                    continue;
+                  }
+                  const begin = async () => {
+                    await control.scrollIntoViewIfNeeded();
+                    const b = await control.boundingBox();
+                    await pointer.down(b.x + b.width / 2, b.y + b.height / 2);
+                  };
+                  await begin();
+                  await page.waitForTimeout(250);
+                  const down = await did(mark, stood);
+                  await pointer.move(clear.x, clear.y);
+                  await pointer.up();
+                  await page.waitForTimeout(250);
+                  const moved = await did(mark, stood);
+                  let fault = '';
+                  if (down) fault = `${down} after the down`;
+                  else if (moved) fault = `${moved} after a press moved off`;
+                  else {
+                    const whole = async () => { await begin(); await pointer.up(); };
+                    const shown = await page.locator(REPORT_TEXT).inputValue();
+                    let own = shown ? '' : 'the report showed no text to copy or save';
+                    if (its === 'copy') {
+                      await whole();
+                      await reportSays(page, REPORT_SAYS.copied);
+                      await page.waitForTimeout(250);
+                    } else if (its === 'file') {
+                      const { name: file, buffer } = await saveDownload(page, whole);
+                      await page.waitForTimeout(250);
+                      if (files.length !== 1) own = `${files.length} file(s) came after a whole press, not one`;
+                      else if (buffer?.toString('utf8') !== shown)
+                        own = `a whole press gave "${file}" without the report's text`;
+                    } else {
+                      const came = context.waitForEvent('page', { timeout: 5000 }).catch(() => null);
+                      await whole();
+                      await came;
+                      await page.waitForTimeout(250);
+                      if (tabs.length !== 1) own = `${counted()} after a whole press`;
+                      else {
+                        await tabs[0].waitForLoadState();
+                        if (tabs[0].url() !== address) own = `a whole press opened ${tabs[0].url()}, not ${address}`;
+                      }
+                    }
+                    const also = await did(mark, stood, its);
+                    const held = its === 'copy' ? await clip() : shown;
+                    if (held !== shown)
+                      own = `a whole press left ${JSON.stringify(held.slice(0, 60))} on the clipboard, not the report`;
+                    fault = [own, also && `${also} after a whole press`].filter(Boolean).join('; ');
+                  }
+                  if (fault) problems.push(`${label}: ${fault}`);
+                  else done.push(label);
+                  // With the report or the editor's page gone, told above, there is nothing left to press.
+                  if (page.url() !== editor || !(await reportDialog(page).isVisible())) break;
+                }
+              }
             }
             context.off('page', keep);
             continue;
