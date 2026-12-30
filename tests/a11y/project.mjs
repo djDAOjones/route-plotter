@@ -10020,7 +10020,8 @@ const PROJECT = {
               beside.push(`${when}, "${name}" moved: x, y, width, height ${at} became ${now[n]?.at}`);
         };
         // Presses the button by the keyboard and holds what is said to the one answer, the line emptied first where one
-        // stood; half a second is given for anything more. A download's answer names its file, given back.
+        // stood; half a second is given for anything more. A download's answer names its file, given back. A copy the
+        // browser makes itself may take it over a second, so "Copying…" may come before that answer, once.
         const press = async (button, answer, when, comes = false) => {
           await page.locator(button).focus();
           await focusFromNow(page);
@@ -10034,8 +10035,12 @@ const PROJECT = {
           await page.waitForTimeout(500);
           const { said, sameFocus, moves } = await sayings(page);
           const heard = said.slice(from).map((e) => (e.length > 2 ? e.join(' ') : e[1]));
-          if (JSON.stringify(heard) !== JSON.stringify(stood ? ['', words] : [words]))
-            status.push(`${when}, ${JSON.stringify(heard)} was said, not "${words}" once`);
+          const emptied = stood ? [''] : [], right = [[...emptied, words]];
+          const mayWait = button === REPORT_COPY && words === REPORT_SAYS.copied;
+          if (mayWait) right.push([...emptied, REPORT_SAYS.copying, words]);
+          if (!right.some((r) => JSON.stringify(r) === JSON.stringify(heard)))
+            status.push(`${when}, ${JSON.stringify(heard)} was said, not "${words}" once`
+              + (mayWait ? `, with "${REPORT_SAYS.copying}" once at most before it` : ''));
           if ((await outcome.textContent()) !== words)
             status.push(`${when}, the report's line does not hold "${words}"`);
           if (!sameFocus || moves.length) status.push(`${when}, focus left the button: ${moves.join(', ')}`);
@@ -10067,9 +10072,10 @@ const PROJECT = {
         await press(REPORT_COPY, REPORT_SAYS.copied, 'at a copy after a refused download');
         if ((await page.evaluate(() => navigator.clipboard.readText())) !== text)
           choice.push('after a refused download, "Copy" did not put the text on the clipboard');
-        // A copy the browser holds up until `meanwhile` is over, then makes: nothing is said for the first second, an
-        // earlier answer taken away; then "Copying…", which stands until the copy is made; then the one answer. The
-        // page itself times it, from the key, so that a slow run of this journey is not taken for a slow line.
+        // A copy the browser holds up until `meanwhile` is over, then makes: nothing is said half a second after the
+        // press, an earlier answer taken away; then "Copying…", which stands until the copy is made; then the one
+        // answer. The page itself times it, from the key. How late "Copying…" may come is not asked here, since a busy
+        // machine holds a page's timers back: `BugReport.test.ts` holds its second, with a clock of its own.
         const heldCopy = async (when, meanwhile = async () => {}) => {
           await page.evaluate(([o, copying]) => {
             const line = () => document.querySelector(o)?.textContent, { clipboard } = navigator;
@@ -10108,8 +10114,8 @@ const PROJECT = {
           await page.waitForTimeout(500);
           if (half !== '') status.push(`${when}, the line held ${JSON.stringify(half)} half a second after the press`);
           if (copying === undefined) status.push(`${when}, "${REPORT_SAYS.copying}" never came`);
-          else if (copying < 900 || copying > 2000)
-            status.push(`${when}, "${REPORT_SAYS.copying}" came ${Math.round(copying)} ms after the press, not at 1 s`);
+          else if (copying < 900)
+            status.push(`${when}, "${REPORT_SAYS.copying}" came ${Math.round(copying)} ms after the press, too soon`);
           if (stood !== REPORT_SAYS.copying)
             status.push(`${when}, the line held ${JSON.stringify(stood)} before the browser made the copy`);
           const { said, sameFocus, moves } = await sayings(page);
@@ -10227,8 +10233,9 @@ const PROJECT = {
           : 'each press in the report is answered once, whole, in its status, empty at first: a copy, a download by '
             + 'its file\'s name, and each refused, the same answer twice over too, focus kept on the button; the '
             + 'status is one and the same throughout, polite, neither hidden nor busy; a copy the browser holds up '
-            + 'says nothing for the first second, then "Copying…", then its one answer, which scrolls nothing in a '
-            + 'window 320 px high where focus has gone to the box meanwhile');
+            + 'says nothing half a second after the press, then "Copying…" until it is made, then its one answer, '
+            + 'which scrolls nothing in a window 320 px high where focus has gone to the box meanwhile, or where the '
+            + 'reader has scrolled away from the button, and is left there');
         expect(beside, 'what the report does wrong beside the rows').toEqual([]);
         // How the report is drawn, held here as Help's own drawing is in its journey, since no state scans it open:
         // words at 7:1, the box's line at 3:1 on each side, and the shape SECTION_SHAPE asks of text, links and
@@ -10339,8 +10346,8 @@ const PROJECT = {
         }
         // With large text in a small window the answer and the button do not both fit: the button pressed stays, whole
         // and with its ring, at "Copying…" and at every answer (2.4.7, 2.4.11). Each press starts from the box, and
-        // comes to its button by Tab, as a reader does. Smaller windows than these cannot hold the button's ring.
-        for (const [width, height] of [[400, 260], [640, 400]]) {
+        // comes to its button by Tab, as a reader does. Nor does the report scroll sideways in any of them (1.4.10).
+        for (const [width, height] of [[400, 260], [640, 400], [320, 256], [1280, 260]]) {
           const at = `the report at a browser font of 32 px in a window of ${width} by ${height} px`;
           await page.keyboard.press('Escape');
           expect(await backOnHelp(page), `${at}: the report before it did not close back to "Help"`).toBe(true);
@@ -10349,6 +10356,12 @@ const PROJECT = {
           await openReport();
           await animationsDone(page);
           await twoFrames(page);
+          const { content, room } = await page.locator(REPORT_TEXT).evaluate((e) => {
+            const { scrollWidth, clientWidth } = e.closest('.cds--modal-content');
+            return { content: scrollWidth, room: clientWidth };
+          });
+          expect(content - room, `${at}: its content, ${content} px wide, scrolls sideways in the ${room} px it has`)
+            .toBeLessThanOrEqual(1);
           const lost = [];
           const tabTo = async (button, when) => {
             await page.locator(REPORT_TEXT).focus();
