@@ -4,6 +4,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { reportOf, type TechnicalFacts } from '../../adapters/diagnostics/report';
 import { RETIRED_WORDS } from '../../adapters/io/fixtures';
 import { holdForVisit } from '../shell/held';
 import { About } from './About';
@@ -53,7 +54,7 @@ describe('the report, as it draws', () => {
 
   it('says it is not sent, that reports are public, and has an empty status for what comes of a press', () => {
     const html = draw(stand());
-    expect(html).toContain('Nothing is sent from here.');
+    expect(html).toContain('This page does not send your report.');
     expect(html).toContain('Reports on GitHub Issues are public.');
     expect(html).toMatch(/<p[^>]*role="status"[^>]*><\/p>/);
   });
@@ -79,7 +80,7 @@ describe('the report, as it draws', () => {
 
   it('says in plain words that the text tells which features the browser has, not that they work', () => {
     const html = draw(stand());
-    expect(html).toContain('About your browser, which features it has for video export and autosave, your device’s');
+    expect(html).toContain('pixel ratio and browser features for video export and autosave.');
     expect(html).not.toContain('whether it can');
   });
 
@@ -103,13 +104,52 @@ describe('the report, as it draws', () => {
   });
 });
 
+describe('what the help says the report holds', () => {
+  const FACTS: TechnicalFacts = {
+    appVersion: '4.0.0', builtFrom: 'a'.repeat(40), userAgent: 'Mozilla/5.0 Chrome/140.0.0.0', platform: 'macOS',
+    viewportWidth: 1280, viewportHeight: 720, devicePixelRatio: 2, webCodecs: true, indexedDb: true, webLocks: true,
+  };
+  /** Each fact of the report, by its keys to the last level, and the help's words that name it. */
+  const NAMED: Readonly<Record<string, string>> = {
+    'schemaVersion': 'report format number',
+    'appVersion': 'when known, Route Plotter’s version',
+    'builtFrom': 'when known, Route Plotter’s version and build',
+    'generatedAt': 'It gives the time',
+    'environment.userAgent': 'what your browser says about itself',
+    'environment.platform': 'what your browser says about itself and your system',
+    'environment.viewport.width': 'the window size',
+    'environment.viewport.height': 'the window size',
+    'environment.devicePixelRatio': 'pixel ratio',
+    'capabilities.webCodecs': 'browser features for video export',
+    'capabilities.indexedDb': 'browser features for video export and autosave',
+    'capabilities.webLocks': 'browser features for video export and autosave',
+  };
+  const keysOf = (value: object, before = ''): string[] =>
+    Object.entries(value).flatMap(([key, held]: [string, unknown]) =>
+      typeof held === 'object' && held !== null ? keysOf(held, `${before}${key}.`) : [`${before}${key}`]);
+
+  it('names every fact the report holds, to the last level, and no fact it does not hold', () => {
+    const report = reportOf(FACTS, AT);
+    expect(JSON.stringify(report), 'a fact of the full report is not known').not.toMatch(/unavailable|null|redacted/);
+    expect(keysOf(report).sort()).toEqual(Object.keys(NAMED).sort());
+    for (const [key, words] of Object.entries(NAMED))
+      expect.soft(REPORT_WORDS.help, `the help does not name ${key}`).toContain(words);
+  });
+
+  it('says “when known” of the version and the build, which a report may not have', () => {
+    const report = reportOf({ ...FACTS, appVersion: null, builtFrom: null }, AT);
+    expect([report.appVersion, report.builtFrom]).toEqual(['unavailable', 'unavailable']);
+    expect(REPORT_WORDS.help).toContain('and, when known, Route Plotter’s version and build.');
+  });
+});
+
 describe('Copy and Download', () => {
   it('hand on the very text shown, and say what came of it', async () => {
     const parts = stand();
-    expect(await copyReport(parts, TEXT)).toBe('Copied. Nothing has been sent.');
+    expect(await copyReport(parts, TEXT)).toBe('Copied. This does not send it.');
     expect(parts.copy.mock.calls).toEqual([[TEXT]]);
     expect(downloadReport(parts, TEXT))
-      .toBe(`Download started: ${NAME}. If no file appears, choose Copy. Nothing has been sent.`);
+      .toBe(`Your browser was asked to save ${NAME}. If no file appears, choose Copy. This does not send it.`);
     expect(parts.download.mock.calls).toEqual([[TEXT, NAME]]);
   });
 

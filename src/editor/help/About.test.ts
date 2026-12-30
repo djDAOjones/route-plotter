@@ -337,14 +337,14 @@ describe('Privacy, as it draws', () => {
     expect(PRIVACY_WORDS.paragraphs.join(' ')).toContain('routes, labels, timings and project settings');
   });
 
-  it('promises that a saved project keeps a picture’s stored details, and is given no file names', () => {
+  it('promises that a saved project keeps a picture’s stored details, and that no file names are added', () => {
     // Written out here, as whole sentences: held to PRIVACY_WORDS, a promise turned round would agree with itself.
     const sentences = PRIVACY_WORDS.paragraphs.flatMap((words) => words.split(/(?<=\.) /));
     expect.soft(sentences, 'the notice does not say that a picture’s stored details are kept').toContain(
       'A saved project holds your routes, labels, timings and project settings, including anything you have hidden, ' +
         'and each of its pictures whole, with any details stored inside it, such as where a photo was taken and on ' +
         'which camera.');
-    expect.soft(sentences, 'the notice does not say that file names are left out')
+    expect.soft(sentences, 'the notice does not say that Route Plotter adds no file names')
       .toContain('Route Plotter does not add your pictures’ file names.');
   });
 

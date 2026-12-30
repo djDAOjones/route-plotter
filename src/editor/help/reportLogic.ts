@@ -2,11 +2,12 @@
 // the browser it reads (pageReport.ts), so Node proves them.
 //
 // Its claim:
-// 1. Nothing leaves by itself: opening the report makes one text and shows it, and that is all.
+// 1. This page does not send the report: opening it makes one text and shows it, and that is all. The help beside the
+//    text names each fact it holds, and a copy or a download says that it does not send it.
 // 2. That one text is what is shown, copied and downloaded (src/adapters/diagnostics/report.ts, point 4).
 // 3. A copy that is refused, and a download the page cannot hand over, are said, with what to do instead; the text
 //    stays on the page to be selected. A download handed over may still be cancelled or blocked, which no browser tells
-//    the page, so its words say only that it started, and what to do if no file comes.
+//    the page, so its words say only that the browser was asked to save it, and what to do if no file comes.
 // 4. Each press is answered anew: the line empties first, so the same words twice are two changes, and only the latest
 //    press's answer is shown.
 import { REPOSITORY } from './words';
@@ -16,22 +17,23 @@ export const REPORT_WORDS = Object.freeze({
   open: 'Report a bug',
   heading: 'Report a bug',
   how:
-    'Nothing is sent from here. Copy or download the technical information below, open a report on GitHub, and add ' +
-    'it there with what you did, what you expected and what happened instead. GitHub asks you to sign in. Support is ' +
-    'best effort, with no guaranteed response time.',
+    'This page does not send your report. Copy or download the technical information below, open a report on GitHub, ' +
+    'and add it there with what you did, what you expected and what happened instead. GitHub may ask you to sign in. ' +
+    'Support is best effort, with no guaranteed response time.',
   warning:
     'Reports on GitHub Issues are public. Leave out confidential projects, personal details and passwords. If you ' +
     'have found a security problem, report it privately instead.',
   label: 'Technical information',
   help:
-    'About your browser, which features it has for video export and autosave, your device’s system and screen, this ' +
-    'window’s size, this version of Route Plotter and the time. It holds nothing from your project. Read it through ' +
-    'before you share it.',
+    'The report lists what your browser says about itself and your system, the window size, pixel ratio and browser ' +
+    'features for video export and autosave. It gives the time, report format number and, when known, Route ' +
+    'Plotter’s version and build. It takes nothing from your project. Read it through before you share it.',
   copy: 'Copy',
-  copied: 'Copied. Nothing has been sent.',
+  copied: 'Copied. This does not send it.',
   notCopied: 'Could not copy. Select the text in the box and copy it, or choose Download.',
   download: 'Download',
-  downloaded: (name: string) => `Download started: ${name}. If no file appears, choose Copy. Nothing has been sent.`,
+  downloaded: (name: string) =>
+    `Your browser was asked to save ${name}. If no file appears, choose Copy. This does not send it.`,
   notDownloaded:
     'Could not download the technical information. Choose Copy, or select the text in the box and copy it.',
   links: [
