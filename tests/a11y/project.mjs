@@ -2893,9 +2893,10 @@ const eachInk = async (page, kinds) => {
 // with focus taken off it, compared all round. A ring that is clear, faint, cut off, under something else, or there
 // without focus too, changes too little between the two, which its computed style alone would not tell (Codex on
 // CORE-11's drafts and on 3d7827ce). Only the ring's own band is read, so no other change on focus counts towards it.
-// Along each side, corners left out, 19 in 20 of the places read change by 3:1 for 2 px of the ring's width (2.4.7,
-// 2.4.11, 1.4.11); and all the pixels that change so are at least the area of a line 2 px thick round the element
-// itself, unfocused (2.4.13). Each is asked, as a 3 px ring has area enough to spare for a short side with none.
+// Every place along each side, corners included, changes by 3:1 for 2 px of the ring's width (2.4.7, 2.4.11, 1.4.11),
+// but for one place at each end, where rounding the ring's box outwards may put the first pixel outside the ring; and
+// all the pixels that change so are at least the area of a line 2 px thick round the element itself, unfocused
+// (2.4.13). Each is asked, as a 3 px ring has area enough to spare for a gap, a corner or a short side with none.
 const RING_SIDES = async ([shots, box, line, least]) => {
   const read = async (png) => {
     const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
@@ -2914,7 +2915,7 @@ const RING_SIDES = async ([shots, box, line, least]) => {
     const a = on(x, y), b = off(x, y);
     return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
   };
-  const left = Math.floor(box.x), top = Math.floor(box.y), deep = Math.ceil(line) + 1, corner = deep + 2;
+  const left = Math.floor(box.x), top = Math.floor(box.y), deep = Math.ceil(line) + 1;
   const right = Math.ceil(box.x + box.width) - 1, bottom = Math.ceil(box.y + box.height) - 1;
   const steps = Array.from({ length: deep }, (_, n) => n);
   const sides = {
@@ -2923,9 +2924,9 @@ const RING_SIDES = async ([shots, box, line, least]) => {
   };
   const lost = Object.entries(sides).flatMap(([side, [from, to, at]]) => {
     let seen = 0, all = 0;
-    for (let k = from + corner; k <= to - corner; k++, all++)
+    for (let k = from + 1; k < to; k++, all++)
       if (steps.filter((n) => at(k, n) >= 3).length >= 2) seen++;
-    return all > 0 && seen >= 0.95 * all ? [] : [`${side}: 2 px of it at ${seen} of ${all} places`];
+    return all > 0 && seen === all ? [] : [`${side}: 2 px of it at ${seen} of ${all} places`];
   });
   let area = 0;
   for (let y = top; y <= bottom; y++) for (let x = left; x <= right; x++) {
@@ -7282,8 +7283,9 @@ const PROJECT = {
     {
       // 2.5.2: each button, link and switch does nothing on the down-event, a press moved off it before release does
       // nothing, and a whole press acts, on the up-event: "Help" (its dialog opens) and,
-      // inside Help, the switch (it turns). A press on the switch is moved off to a point inside the dialog, as a press
-      // outside Help closes it. The play bar: each skip says its words on a whole press and nothing before; Play,
+      // inside Help, the switch (it turns) and its two links (CORE-11.16: one new tab each, at the link's address, Help
+      // and the editor left as they were). A press on any of the three is moved off to a point inside the dialog, as a
+      // press outside Help closes it. The play bar: each skip says its words on a whole press and nothing before; Play,
       // disabled with nothing to play, does nothing on any press. The timeline, a slider, does move on the down-event, as
       // a provisional scrub: Escape before the release aborts it (the position back where the press found it, focus
       // kept, and the moves and release after it change nothing), and the release completes it with no undo step.
@@ -7658,6 +7660,54 @@ const PROJECT = {
             await page.waitForTimeout(250);
             if ((await sw.getAttribute('aria-checked')) === was) problems.push(`${swName}: a whole press did not turn it`);
             else done.push(swName);
+            // Then its two links: the new tabs are counted as they come, as one can come late, and none reaches outside
+            // the site. A tab that should not be there covers the editor, so it is closed and the links end there.
+            const context = page.context(), editor = page.url(), tabs = [];
+            await context.route((url) => url.origin !== ORIGIN,
+              (route) => route.fulfill({ status: 200, contentType: 'text/html', body: STAND_IN }));
+            const keep = (tab) => { tabs.push(tab); };
+            context.on('page', keep);
+            const counted = () => ['no tab', 'one tab'][tabs.length] ?? `${tabs.length} tabs`;
+            const closeTabs = async () => {
+              for (const tab of tabs.splice(0)) await tab.close();
+              await page.bringToFront();
+            };
+            for (const [linkName, address] of HELP_LINKS) {
+              const link = helpDialog(page).getByRole('link', { name: linkName, exact: true });
+              // Its place is read for each press, as a finger's move off it can scroll Help.
+              const press = async () => {
+                await link.scrollIntoViewIfNeeded();
+                const b = await link.boundingBox();
+                await pointer.down(b.x + b.width / 2, b.y + b.height / 2);
+              };
+              await press();
+              await page.waitForTimeout(250);
+              let wrong = tabs.length ? `${counted()} after the down` : '';
+              if (wrong) await closeTabs();
+              await pointer.move(inner.x, inner.y);
+              await pointer.up();
+              await page.waitForTimeout(250);
+              if (!wrong && tabs.length) wrong = `${counted()} after a press moved off`;
+              if (!wrong && !(await helpDialog(page).isVisible())) wrong = 'a press moved off closed Help';
+              if (!wrong) {
+                const came = context.waitForEvent('page', { timeout: 5000 }).catch(() => null);
+                await press();
+                await pointer.up();
+                await came;
+                await page.waitForTimeout(250);
+                if (tabs.length !== 1) wrong = `${counted()} after a whole press`;
+                else {
+                  await tabs[0].waitForLoadState();
+                  if (tabs[0].url() !== address) wrong = `a whole press opened ${tabs[0].url()}`;
+                }
+              }
+              await closeTabs();
+              if (!wrong && (page.url() !== editor || !(await helpDialog(page).isVisible())))
+                wrong = 'after a whole press the editor or Help was not as it was';
+              if (wrong) { problems.push(`${linkName}: ${wrong}`); break; }
+              done.push(linkName);
+            }
+            context.off('page', keep);
             continue;
           }
           const target = new URL(href, start).href;
