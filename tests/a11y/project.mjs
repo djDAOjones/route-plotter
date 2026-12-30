@@ -4628,6 +4628,8 @@ const helpVisits = async ({ page, open, expect }) => {
 // `over` may also be how many held copies come first, each then in steps of 100 ms alone, 240 calls. With `again` the
 // report is opened a second time before the case: `report` closes it and opens it on the page that stands, `page` opens
 // the page itself afresh. `before` and `during` are given `fails` too, which tells a trial that proves nothing.
+// `first` is done as `before` is, but ahead of the copy that `over` makes. That copy is held for `held` ms where given,
+// not one second, and its waiting goes in steps of `step` ms, not 10.
 const copyWaits = async ({ page, open, record, expect }, cases, ok) => {
   const wrong = [], { copying, copied } = REPORT_SAYS;
   const { visit } = await helpVisits({ page, open, expect });
@@ -4720,10 +4722,14 @@ const copyWaits = async ({ page, open, record, expect }, cases, ok) => {
   };
   // The answer that stands for `over`: that of a copy held up until it said "Copying…", made as long before the next
   // press as one case is before another.
-  const answerStands = async (when, which = 'the copy before it', step = 10) => {
+  const answerStands = async (when, which = 'the copy before it', step = 10, held = 1000) => {
     const first = `${when}, ${which}`, hears = await pressHeld(first);
     await pass(1000, step);
     await hears([copying], '1000 ms after its press');
+    if (held > 1000) {
+      await pass(held - 1000, step);
+      await hears([copying], `${held} ms after its press, the copy still not made`);
+    }
     await letGo(first);
     await pass(11000);
     await hears([copying, copied], 'eleven seconds after it was made');
@@ -4769,9 +4775,10 @@ const copyWaits = async ({ page, open, record, expect }, cases, ok) => {
     else if (one.size) await drawn();
     opened = true;
     if (one.again) await openAgain(one, fails);
+    if (one.first) await one.first({ page, pass, drawn, fails });
     if (one.over > 1) {
       for (let n = 1; n <= one.over; n += 1) await answerStands(one.when, `copy ${n} of ${one.over} before it`, 100);
-    } else if (one.over) await answerStands(one.when);
+    } else if (one.over) await answerStands(one.when, undefined, one.step, one.held);
     if (one.before) await one.before({ page, pass, drawn, fails });
     const during = one.during && ((given) => one.during({ ...given, fails }));
     await (one.atOnce ? copyAtOnce : copyHeld)({ ...one, during });
@@ -4817,6 +4824,13 @@ const COPY_WAITS = [
       if (said !== REPORT_SAYS.notDownloaded) fails(`the refused download before it left ${JSON.stringify(said)}`);
     } }],
   ['third-in-a-row', { when: 'at a third copy held up in a row', over: 2 }],
+  // A wait that grows once a copy has been held for long, or at the second copy in a window made short over the open
+  // report, was told by nobody: every other copy before the one tried is held one second, and made before the window
+  // is made short or in one short from the start (Codex on the decisions, D6).
+  ['over-long-held', { when: 'at a copy held up over the answer of one held for eleven seconds', over: true, step: 100,
+    held: 11000 }],
+  ['made-short-second', { when: 'at a second copy held up in a window made 320 px high', over: true, step: 100,
+    size: { width: 1280, height: 800 }, first: madeShort }],
   ['box-focused', { when: 'at a copy held up, focus gone to the box half-way',
     during: ({ page }) => page.locator(REPORT_TEXT).focus() }],
   ['made-short-line-away', { when: 'at a copy held up in a window made 320 px high, focus in the box, the line away',
