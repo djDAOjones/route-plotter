@@ -2783,6 +2783,53 @@ const HELP_LINKS = [
 const REPORT_A_BUG = 'Report a bug';
 const reportButton = (page) => helpDialog(page).getByRole('button', { name: REPORT_A_BUG, exact: true });
 const reportDialog = (page) => page.getByRole('dialog', { name: REPORT_A_BUG, exact: true });
+// The report's box holds its one text; what came of the last press is said in `outcome`. The report has no scanned
+// state: the pack's Tab walk counts the controls behind an open dialog as ones Tab must reach (CORE-09.A24).
+const REPORT_TEXT = '#report-text';
+const REPORT_COPY = '#report-copy';
+const REPORT_DOWNLOAD = '#report-download';
+const REPORT_OUTCOME = '#report-outcome';
+const REPORT_LINKS = [
+  ['Report a bug on GitHub Issues (opens in a new tab)', `${GITHUB}/issues/new`],
+  ['Report a security problem privately on GitHub (opens in a new tab)', `${GITHUB}/security/advisories/new`],
+];
+const REPORT_SAYS = {
+  copied: 'Copied. Nothing has been sent.',
+  downloaded: (name) => `Download started: ${name}. If no file appears, choose Copy. Nothing has been sent.`,
+};
+const REPORT_NAME = /^route-plotter-diagnostics-\d{4}-\d{2}-\d{2}-\d{6}\.json$/;
+const reportSays = (page, words) => page.waitForFunction(([o, w]) => document.querySelector(o)?.textContent === w,
+  [REPORT_OUTCOME, words], { timeout: 5000 }).then(() => true, () => false);
+const REPORT_KEYS = {
+  report: ['schemaVersion', 'appVersion', 'builtFrom', 'generatedAt', 'environment', 'capabilities'],
+  environment: ['userAgent', 'platform', 'viewport', 'devicePixelRatio'],
+  capabilities: ['webCodecs', 'indexedDb', 'webLocks'],
+};
+// The report's tree, read from the open report: Carbon makes the content a region only while it is longer than its box.
+const reportTree = async (page) => {
+  const long = (await page.locator(HELP_REGION).count()) > 0;
+  const content = [
+    '- paragraph: /Nothing is sent from here/',
+    '- paragraph: /Reports on GitHub Issues are public/',
+    '- textbox "Technical information": /schemaVersion/',
+    '- text: /About your browser.*It holds nothing from your project/',
+    '- button "Copy"',
+    '- button "Download"',
+    '- status',
+    ...REPORT_LINKS.flatMap(([words, address]) => [`- link ${JSON.stringify(words)}:`, `  - /url: ${address}`]),
+  ];
+  return [
+    '- dialog "Report a bug":',
+    '  - button "Close"',
+    '  - heading "Report a bug" [level=2]',
+    ...(long ? ['  - region "Report a bug":'] : []),
+    ...content.map((line) => `${long ? '    ' : '  '}${line}`),
+  ].join('\n');
+};
+// The answers read out in the report, each as often as it is: every one it can give is also drawn there unseen, to
+// keep its room, and must be read out only once it is said.
+const readOut = async (page) => (await reportDialog(page).ariaSnapshot())
+  .match(/(Copied\.|Could not |Download started:).*?(?=["']?$)/gm) ?? [];
 const VERSION_FILE = '**/version.json';
 const HELP_VERSION = '#help-version';
 // The words on the stops of the project that Help's journey exports and saves, and the headers a browser writes for
@@ -2978,16 +3025,24 @@ const RING_SIDES = async ([shots, box, line, least]) => {
   }
   return area >= least ? lost : [...lost, `${area} px in all, under the ${Math.ceil(least)} of a 2 px line`];
 };
-const focusRing = async (page) => {
+// Given `within`, a width in px, the ring judged is the one drawn that wide just inside the element's own edge, in
+// place of its outline, by the same two pictures and the same measures: for a control in its dialog's corner, whose
+// outline falls partly on the backdrop and changes too little there.
+const focusRing = async (page, within = 0) => {
   await animationsDone(page);
-  const ring = await page.evaluate(() => {
+  const ring = await page.evaluate((wide) => {
     const e = document.activeElement, s = getComputedStyle(e), r = e.getBoundingClientRect();
+    if (wide) {
+      const box = { x: r.x, y: r.y, width: r.width, height: r.height };
+      const inside = r.x >= 0 && r.y >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
+      return { drawn: wide >= 2, inside, box, line: wide, words: `${wide} px inside its edge` };
+    }
     const line = parseFloat(s.outlineWidth), out = parseFloat(s.outlineOffset) + line;
     const box = { x: r.x - out, y: r.y - out, width: r.width + 2 * out, height: r.height + 2 * out };
     const inside = box.x >= 0 && box.y >= 0 && box.x + box.width <= innerWidth && box.y + box.height <= innerHeight;
-    return { drawn: s.outlineStyle !== 'none' && line >= 2, inside, box, line, words: s.outline };
-  });
-  if (!ring.drawn) return `outline ${ring.words}`;
+    return { drawn: s.outlineStyle !== 'none' && line >= 2, inside, box, line, words: `outline ${s.outline}` };
+  }, within);
+  if (!ring.drawn) return ring.words;
   if (!ring.inside) return 'its ring is partly outside the window';
   const clip = { x: Math.max(0, Math.floor(ring.box.x) - 1), y: Math.max(0, Math.floor(ring.box.y) - 1) };
   clip.width = Math.ceil(ring.box.x + ring.box.width) + 1 - clip.x;
@@ -3008,7 +3063,7 @@ const focusRing = async (page) => {
   if (!(await had.evaluate((e) => e.matches(':focus-visible')))) return 'focus did not come back to it';
   const box = { ...ring.box, x: ring.box.x - clip.x, y: ring.box.y - clip.y };
   const lost = await page.evaluate(RING_SIDES, [[shown, bare], box, ring.line, least]);
-  return lost.length ? `outline ${ring.words}, seen too little: ${lost.join(', ')}` : '';
+  return lost.length ? `${ring.words}, seen too little: ${lost.join(', ')}` : '';
 };
 // Two of the 3 px of a Help link's ring covered all round, its style left as it was: a ring that focusRing refuses.
 const RING_COVERED = `.help-link { position: relative; } .help-link:focus::after { content: ''; position: absolute;
@@ -8810,6 +8865,196 @@ const PROJECT = {
         await opensAt(16, 320);
         for (const root of [12, 16]) await holdsResized(root);
         judge(record, 'as Help is resized with 12 px and 16 px words');
+      },
+    },
+    {
+      // CORE-11 stage 3. 2.1.1, 2.4.3 and 3.2.5: a bug reported by the keyboard, with a project open whose label the
+      // report must not hold. Enter on Help's "Report a bug" puts the report in Help's place with focus inside; Tab
+      // meets the box, "Copy", "Download" and the two links, in the order drawn; Copy puts the very text shown on the
+      // clipboard, and Download gives a file of the very text shown; Enter on each link opens its address in a new tab,
+      // which its words say, answered here by the stand-in; and from Copy and from the box one Escape closes the report
+      // with focus back on "Help". From the opening to the last closing the editor's page asks nothing of any site:
+      // nothing is sent. A second visit, with a version.json that names this build, has the number and the commit in
+      // its report. The text holds only the fields the report has, with this page's own window size and capabilities.
+      name: 'report-a-bug',
+      method: 'keyboard',
+      rows: ['2.1.1', '2.4.3', '3.2.5'],
+      run: async ({ page, open, record, expect }) => {
+        const { asked, visit, openHelp, words: versionWords, requestsAmiss } = await helpVisits({ page, open, expect });
+        const context = page.context(), keys = [], order = [], change = [];
+        await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ORIGIN });
+        await open('shell');
+        const beforeProjects = asked.length;
+        expect(await openForExport(page, { label: FIXTURE_LABEL }), 'the labelled project did not open').toBe(true);
+        // An Open leaves no route chosen, and then no points are listed.
+        await page.locator(ROUTE_OPTION).first().click();
+        await expect(page.locator(POINT_OPTION).first(), 'the label is not shown').toContainText(FIXTURE_LABEL);
+        await helpButton(page).focus();
+        await page.keyboard.press('Enter');
+        await helpDialog(page).waitFor();
+        const from = asked.length;
+        // `asked` hears the editor's page alone; `everyPage` hears the links' new tabs too; `went` is where those went.
+        const everyPage = [], went = [];
+        context.on('request', (r) => { if (/^https?:/.test(r.url())) everyPage.push(r.url()); });
+        // Half a second is given for anything the last press began.
+        const asksNothing = async (since, when) => {
+          await page.waitForRequest(() => true, { timeout: 500 }).catch(() => null);
+          expect(asked.slice(since), `the editor's page asked something of a site ${when}`).toEqual([]);
+        };
+        const openByKey = async () => {
+          await reportButton(page).focus();
+          expect(await focusRing(page), 'focus on "Report a bug" is not drawn').toBe('');
+          await page.keyboard.press('Enter');
+          await reportDialog(page).waitFor();
+          if (await helpDialog(page).count()) order.push('Help stayed open under the report');
+          if (!(await reportDialog(page).evaluate((e) => e.contains(document.activeElement))))
+            order.push('focus did not move into the report');
+        };
+        await openByKey();
+        const shown = await page.locator(REPORT_TEXT).inputValue();
+        const report = JSON.parse(shown);
+        expect(Object.keys(report)).toEqual(REPORT_KEYS.report);
+        expect(Object.keys(report.environment)).toEqual(REPORT_KEYS.environment);
+        expect(Object.keys(report.environment.viewport)).toEqual(['width', 'height']);
+        expect(Object.keys(report.capabilities)).toEqual(REPORT_KEYS.capabilities);
+        expect(report.builtFrom).toMatch(/^[0-9a-f]{40}$/);
+        expect(shown.toLowerCase(), 'the report holds a label').not.toContain(FIXTURE_LABEL.toLowerCase());
+        const here = await page.evaluate(() => ({
+          browser: navigator.userAgent, system: navigator.platform, ratio: Math.round(devicePixelRatio * 1000) / 1000,
+          viewport: { width: window.innerWidth, height: window.innerHeight },
+          can: {
+            webCodecs: 'VideoEncoder' in window, indexedDb: 'indexedDB' in window, webLocks: 'locks' in navigator,
+          },
+        }));
+        expect(report.appVersion, 'a version with no version.json').toBe('unavailable');
+        expect(report.environment.userAgent, 'the browser').toBe(here.browser);
+        expect(report.environment.platform, 'the system').toBe(here.system);
+        expect(report.environment.devicePixelRatio, "the screen's scale").toBe(here.ratio);
+        expect(report.environment.viewport, "the window's size").toEqual(here.viewport);
+        expect(report.capabilities, "the browser's three capabilities").toEqual(here.can);
+        await expect(reportDialog(page)).toMatchAriaSnapshot(await reportTree(page));
+        expect(await readOut(page), 'answers read out before any press').toEqual([]);
+
+        const stops = [REPORT_TEXT, REPORT_COPY, REPORT_DOWNLOAD,
+          ...REPORT_LINKS.map(([, address]) => `[role=dialog] a[href="${address}"]`)];
+        // Read in one frame: each stop is drawn under the one before it, or beside it to the right.
+        const misplaced = await page.evaluate((all) => {
+          const at = all.map((s) => document.querySelector(s).getBoundingClientRect());
+          return all.filter((_, n) => n && !(at[n].top >= at[n - 1].bottom - 1
+            || (at[n].left >= at[n - 1].right - 1 && at[n].bottom > at[n - 1].top)));
+        }, stops);
+        if (misplaced.length) order.push(`not drawn after the stop before it: ${misplaced.join(', ')}`);
+        const files = [], pages = context.pages().length;
+        page.on('download', (d) => files.push(d.suggestedFilename()));
+        await page.evaluate(() => navigator.clipboard.writeText('untouched'));
+        await page.keyboard.press('Tab');
+        if (await focusIs(page, HELP_REGION)) await page.keyboard.press('Tab');
+        for (const [n, stop] of stops.entries()) {
+          if (n) await page.keyboard.press('Tab');
+          if (!(await focusIs(page, stop))) order.push(`Tab ${n + 1} in the report did not meet ${stop}`);
+          expect(await focusRing(page), `focus on ${stop} is not drawn`).toBe('');
+        }
+
+        await page.keyboard.press('Tab');
+        if (!(await focusIs(page, HELP_CLOSE))) order.push('Tab from the last link did not go round to "Close"');
+        await page.locator(HELP_CLOSE).focus();
+        // "Close" stands in the dialog's corner, so its outline falls on the backdrop at the top and right. The ring
+        // that is whole is Carbon's own, inside its edge: a border of 2 px and 1 px of inset shadow.
+        expect(await focusRing(page, 3), 'the ring inside the edge of "Close" is not whole').toBe('');
+        await page.keyboard.press('Shift+Tab');
+        if (!(await focusIs(page, stops.at(-1)))) order.push('Shift+Tab from "Close" did not go back to the last link');
+        // Every stop has had focus and none a press: half a second is given for anything focus alone began.
+        const spoke = await page.waitForFunction((o) => document.querySelector(o)?.textContent, REPORT_OUTCOME,
+          { timeout: 500 }).then(() => true, () => false);
+        expect(spoke, 'focus alone had an answer said').toBe(false);
+        expect(files, 'focus alone downloaded a file').toEqual([]);
+        expect(await page.evaluate(() => navigator.clipboard.readText()), 'focus alone copied').toBe('untouched');
+        if (context.pages().length !== pages) change.push('focus alone opened a page');
+
+        await page.locator(REPORT_COPY).focus();
+        await page.keyboard.press('Enter');
+        if (!(await reportSays(page, REPORT_SAYS.copied))) keys.push(`Copy never said "${REPORT_SAYS.copied}"`);
+        if ((await page.evaluate(() => navigator.clipboard.readText())) !== shown)
+          keys.push('the clipboard does not hold the text shown');
+        expect(await readOut(page), 'answers read out after Copy').toEqual([REPORT_SAYS.copied]);
+        const { name, buffer } = await saveDownload(page, async () => {
+          await page.locator(REPORT_DOWNLOAD).focus();
+          await page.keyboard.press('Space');
+        });
+        if (!REPORT_NAME.test(name ?? '')) keys.push(`Download gave ${name ? `"${name}"` : 'no file'}`);
+        else {
+          if (buffer?.toString('utf8') !== shown) keys.push('the file downloaded does not hold the text shown');
+          const said = REPORT_SAYS.downloaded(name);
+          if (!(await reportSays(page, said))) keys.push(`Download never said "${said}"`);
+          expect(await readOut(page), 'answers read out after Download').toEqual([said]);
+        }
+        expect(asked.slice(from), 'the report asked something of a site').toEqual([]);
+
+        const start = page.url(), before = context.pages().length;
+        for (const [words, address] of REPORT_LINKS) {
+          const link = reportDialog(page).getByRole('link', { name: words, exact: true });
+          await link.focus();
+          await twoFrames(page);
+          if (context.pages().length !== before) change.push(`focus on "${words}" opened a page`);
+          const came = context.waitForEvent('page', { timeout: 5000 }).catch(() => null);
+          await page.keyboard.press('Enter');
+          const tab = await came;
+          if (!tab) keys.push(`Enter on "${words}" opened no new tab`);
+          else {
+            await tab.waitForLoadState();
+            went.push(tab.url());
+            if (tab.url() !== address) change.push(`"${words}" opened ${tab.url()}`);
+            await tab.close();
+          }
+          await page.bringToFront();
+          if (page.url() !== start || !(await link.evaluate((e) => e === document.activeElement)))
+            change.push(`after "${words}" the editor's page or focus was not as it was`);
+        }
+
+        const closings = [[REPORT_COPY, 'Escape'], [REPORT_TEXT, 'Escape'], [HELP_CLOSE, 'Enter']];
+        for (const [n, [at, key]] of closings.entries()) {
+          if (n) {
+            await listens(page);
+            await page.keyboard.press('Enter');
+            await helpDialog(page).waitFor();
+            await openByKey();
+          }
+          await page.locator(at).focus();
+          await page.keyboard.press(key);
+          if (!(await backOnHelp(page)) || (await reportDialog(page).count()))
+            order.push(`one ${key} on ${at} did not close the report with focus back on "Help"`);
+        }
+        expect(files.length, 'files downloaded by one press of Download').toBe(1);
+        await asksNothing(from, 'by the last closing of the report');
+        expect(everyPage, 'a page asked for more than the addresses the links opened').toEqual(went);
+        expect(requestsAmiss(beforeProjects), 'what the requests carried').toEqual([]);
+
+        // The second visit: a version.json that names this build. `beforeProjects` belongs to the first visit, and the
+        // browser may keep that visit's project, so this one has no requests known to come before any project. Its
+        // requests are judged with all the others by address, by header name, by the project's label and by the values
+        // a browser itself sends, and not by the comparison with what was sent before a project was open.
+        const number = '4.0.0-preview.10000', commit = checkoutCommit();
+        await page.route(VERSION_FILE, (route) => route.fulfill({ json: { version: number, source: commit } }));
+        await visit();
+        await openHelp();
+        await expect.poll(versionWords, { message: 'the version in Help before the second report', timeout: 5000 })
+          .toBe(`Version ${number}, build ${commit.slice(0, 7)}.`);
+        const second = asked.length;
+        await openByKey();
+        const known = JSON.parse(await page.locator(REPORT_TEXT).inputValue());
+        expect(known.appVersion, 'the version in the report, with a version.json that names this build').toBe(number);
+        expect(known.builtFrom, 'the commit in the report, with a version.json that names this build').toBe(commit);
+        await asksNothing(second, 'as the second report opened');
+        expect(requestsAmiss(), "what the requests carried, the second visit's too").toEqual([]);
+        record('2.1.1', !keys.length, keys.length ? keys.join('; ')
+          : 'by the keyboard: the report opened from Help, its text copied and downloaded, each the very text shown, '
+            + 'nothing asked of any site, and its two links opened');
+        record('2.4.3', !order.length, order.length ? order.join('; ')
+          : 'the report takes Help\'s place with focus inside; Tab meets its box, "Copy", "Download" and its two links '
+            + 'in the order drawn; Escape, and Enter on "Close", close it to "Help"');
+        record('3.2.5', !change.length, change.length ? change.join('; ')
+          : 'each link opens a new tab on Enter alone, its own words saying so, and the report and focus stay as '
+            + 'they were');
       },
     },
     {
