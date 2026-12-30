@@ -135,22 +135,32 @@ it('of 5,000 dots passes the forks its settings come to, once a dot, and twice t
     const map = { ...course.map, legs: counted(course.map.legs), follows: counted(course.map.follows) };
     draws.count = 0;
     looks.count = 0;
-    crowdOf({ ...walking, count }, OVER_1_S, { ...course, map }, { points: new Map(), endMs: 0 });
-    return { draws: draws.count, reads: reads(), looks: looks.count };
+    const made = crowdOf({ ...walking, count }, OVER_1_S, { ...course, map }, { points: new Map(), endMs: 0 });
+    // Each dot's first journey is the first of the places the crowd keeps for that dot's.
+    const places = made.journeysMs.length / count;
+    const finished = made.journeysMs.filter((ms, at) => at % places === 0 && Number.isFinite(ms)).length;
+    return { finished, draws: draws.count, reads: reads(), looks: looks.count };
   };
   // The one fork, c, lets a dot out by 0.01 against 1 for the way round: one time in 101. So a dot comes to it 101
   // times on average, and that number strays by about 101 from dot to dot (a wait for a rare thing does), or by
-  // 101 x √5,000 over them all. Five times that is room for any seed, and under a tenth of the whole.
+  // 101 x √5,000 over them all. Five times that is room for five such strays, under a tenth of the whole: a seed
+  // beyond it is not impossible, only very rare.
   const forks = 5000 * 101;
   const strays = 5 * 101 * Math.sqrt(5000);
   const many = workOf(5000);
-  // A draw a fork; and a dot's start, release and pace are three draws more.
+  // A draw a fork; and four a dot more: its release, its start, its first line (even with one way out) and its pace.
   expect(many.draws).toBeGreaterThan(forks - strays);
-  expect(many.draws).toBeLessThan(forks + strays + 5000 * 3);
-  // Two reads a fork, and two for the line a dot is on before its first.
-  expect(many.reads).toBeGreaterThan(2 * (forks - strays));
+  expect(many.draws).toBeLessThan(forks + strays + 5000 * 4);
+  // Every dot's journey is worked out and has an end, so no work is saved by leaving a dot out.
+  expect(many.finished).toBe(5000);
+  // Two reads a fork, and two for the line a dot is on before its first, at most: a walk that reads less is better.
+  expect(many.reads).toBeGreaterThan(0);
   expect(many.reads).toBeLessThan(2 * (forks + strays + 5000));
-  // Looks are what the crowd reads of its own lists, by `item`: few a dot, so they are held by how they grow alone.
+  // Looks are calls of `item`, and no other reading: a scan by `[…]` passes this counter unseen. A dot makes five: its
+  // release and its kept journey, then its start, that start's way out and the leg that begins. One more is room; the
+  // loop over the dots done twice makes two more, though it finds each journey kept.
+  expect(many.looks).toBeGreaterThan(0);
+  expect(many.looks).toBeLessThanOrEqual(5000 * 6);
   // Work that grew with the square of the dots would be four times as much.
   const twice = workOf(10_000);
   for (const kind of ['draws', 'reads', 'looks'] as const) {
