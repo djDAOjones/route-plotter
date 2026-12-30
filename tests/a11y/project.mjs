@@ -2779,6 +2779,10 @@ const HELP_LINKS = [
   ['Route Plotter on GitHub (opens in a new tab)', GITHUB],
   ['Licences of the parts made by others (opens in a new tab)', `${GITHUB}/blob/main/THIRD_PARTY_NOTICES.md`],
 ];
+// Stage 3: the button after those links, Help's last stop, and the dialog it opens in Help's place, of the same name.
+const REPORT_A_BUG = 'Report a bug';
+const reportButton = (page) => helpDialog(page).getByRole('button', { name: REPORT_A_BUG, exact: true });
+const reportDialog = (page) => page.getByRole('dialog', { name: REPORT_A_BUG, exact: true });
 const VERSION_FILE = '**/version.json';
 const HELP_VERSION = '#help-version';
 // The words on the stops of the project that Help's journey exports and saves, and the headers a browser writes for
@@ -2813,7 +2817,7 @@ const PRIVACY_PROMISES = [
   ['that file names are left out', 'Route Plotter does not add your pictures’ file names.'],
 ];
 const HELP_STATUS = `${HELP_SECTION} [role=status]`; // where a late version answer is said (heard.ts)
-const HELP_DRAWN = `${HELP_SECTION} :is(h3, a, p)`;
+const HELP_DRAWN = `${HELP_SECTION} :is(h3, a, p, button)`;
 const SECTION_SHAPE = (all) => all.flatMap((e) => {
   const box = e.getBoundingClientRect(), style = getComputedStyle(e), text = e.textContent ?? '';
   const what = text.slice(0, 30), found = [];
@@ -2864,9 +2868,9 @@ const SECTION_SHAPE = (all) => all.flatMap((e) => {
   if (cut.length) found.push(`${what}: cut by the scroller, ${cut.join(', ')}`);
   if (e.tagName === 'H3') return found;
   if (box.left < 0 || box.right > window.innerWidth + 1) found.push(`${what}: past the window's side`);
-  if (e.tagName === 'A') {
+  if (e.tagName === 'A' || e.tagName === 'BUTTON') {
     if (box.width < 44 || box.height < 44) found.push(`${what}: ${box.width} by ${box.height} px`);
-    if (style.textDecorationLine !== 'underline') found.push(`${what}: no underline`);
+    if (e.tagName === 'A' && style.textDecorationLine !== 'underline') found.push(`${what}: no underline`);
     return found;
   }
   if (!lines.length) found.push(`${what}: no line of it is drawn`);
@@ -3009,17 +3013,16 @@ const focusRing = async (page) => {
 // Two of the 3 px of a Help link's ring covered all round, its style left as it was: a ring that focusRing refuses.
 const RING_COVERED = `.help-link { position: relative; } .help-link:focus::after { content: ''; position: absolute;
   inset: -5px; border: 2px solid white; z-index: 9999; pointer-events: none; }`;
-// Help's focus wrap, crossed both ways: Tab from its last link meets Close, and the next Tab goes on into Help, to its
-// scrolling region (the switch, where all of Help fits the window); Shift+Tab goes back to Close, then to that link.
-// What is wrong, in words. It leaves focus on the last link when all is well.
+// Help's focus wrap, crossed both ways: Tab from its last stop, the button "Report a bug", meets Close, and the next
+// Tab goes on into Help, to its scrolling region (the switch, where all of Help fits the window); Shift+Tab goes back
+// to Close, then to that button. What is wrong, in words. It leaves focus on the button when all is well.
 const HELP_CLOSE = '[role=dialog] .cds--modal-close';
 const helpWraps = async (page) => {
-  const wrong = [], name = HELP_LINKS.at(-1)[0];
-  const last = helpDialog(page).getByRole('link', { name, exact: true });
+  const wrong = [], last = reportButton(page);
   await last.focus();
   await page.keyboard.press('Tab');
   if (!(await focusIs(page, HELP_CLOSE)))
-    wrong.push(`Tab from Help's last link, "${name}", did not go round to "Close"`);
+    wrong.push(`Tab from Help's last stop, "${REPORT_A_BUG}", did not go round to "Close"`);
   await page.locator(HELP_CLOSE).focus();
   const scrolls = await page.locator(HELP_REGION).count() > 0;
   await page.keyboard.press('Tab');
@@ -3030,7 +3033,7 @@ const helpWraps = async (page) => {
   await page.locator(HELP_CLOSE).focus();
   await page.keyboard.press('Shift+Tab');
   if (!(await last.evaluate((e) => e === document.activeElement)))
-    wrong.push(`Shift+Tab from "Close" did not go round to Help's last link, "${name}"`);
+    wrong.push(`Shift+Tab from "Close" did not go round to Help's last stop, "${REPORT_A_BUG}"`);
   return wrong;
 };
 // Every file of the build the run serves (`vite preview`, of dist/), each by its path from the site's root.
@@ -3315,6 +3318,7 @@ const helpSections = () => [
   '  - paragraph: /This is build [0-9a-f]{7}\\. Its version number is not known/',
   '  - paragraph: /Route Plotter is open source under the MIT licence/',
   ...HELP_LINKS.flatMap(([words, address]) => [`  - link ${JSON.stringify(words)}:`, `    - /url: ${address}`]),
+  `  - button ${JSON.stringify(REPORT_A_BUG)}`,
   '- region "Privacy":',
   '  - heading "Privacy" [level=3]',
   '  - paragraph: /Nothing you draw, open, save or export is uploaded/',
@@ -7275,7 +7279,8 @@ const PROJECT = {
             if (!(await inside())) { focus.push(`${key} took focus out of the open dialog`); break; }
           }
           if (!(await focusIs(page, SWITCH))) focus.push('Tab and Shift+Tab did not end on the switch');
-          // CORE-11 stage 2: Help's two links now follow the switch, so the presses above no longer go round its end.
+          // CORE-11: Help's two links and "Report a bug" follow the switch, so the presses above do not go round
+          // its end.
           focus.push(...(await helpWraps(page)));
           await singleKeys(page).focus();
           await page.keyboard.press('Escape');
@@ -7676,7 +7681,7 @@ const PROJECT = {
             await sw.scrollIntoViewIfNeeded();
             const sbox = await sw.boundingBox();
             const sx = sbox.x + sbox.width / 2, sy = sbox.y + sbox.height / 2;
-            const inner = await page.evaluate(({ sel, ctl }) => {
+            const clearInside = () => page.evaluate(({ sel, ctl }) => {
               const box = document.querySelector(sel)?.getBoundingClientRect();
               const all = [...document.querySelectorAll(ctl)].filter((c) => c.getBoundingClientRect().width > 0);
               if (!box) return null;
@@ -7685,6 +7690,7 @@ const PROJECT = {
               }
               return null;
             }, { sel: '[role=dialog]', ctl: CONTROLS });
+            const inner = await clearInside();
             const swName = await named(sw);
             if (!inner) { problems.push(`${swName}: no clear point inside Help to move a press off to`); continue; }
             await pointer.down(sx, sy);
@@ -7745,6 +7751,46 @@ const PROJECT = {
                 wrong = 'after a whole press the editor or Help was not as it was';
               if (wrong) { problems.push(`${linkName}: ${wrong}`); break; }
               done.push(linkName);
+            }
+            // Last of all the button after them, since a whole press closes Help and opens the report in its place.
+            // Where a link's fault, told above, has closed Help, there is no button left to press.
+            if (await helpDialog(page).isVisible()) {
+              const button = reportButton(page);
+              await button.scrollIntoViewIfNeeded();
+              const off = await clearInside(); // found anew: Help has scrolled since the switch's was
+              const press = async () => {
+                await button.scrollIntoViewIfNeeded();
+                const b = await button.boundingBox();
+                await pointer.down(b.x + b.width / 2, b.y + b.height / 2);
+              };
+              // What a press has done so far, in words: nothing while Help alone is open.
+              const acted = async () => {
+                if (tabs.length) return counted();
+                if (await reportDialog(page).isVisible()) return 'its dialog was open';
+                return (await helpDialog(page).isVisible()) ? '' : 'Help was closed';
+              };
+              const comes = (dialog, state) => dialog.waitFor({ state, timeout: 5000 }).then(() => true, () => false);
+              let wrong = off ? '' : 'no clear point inside Help to move a press off to';
+              if (!wrong) {
+                await press();
+                await page.waitForTimeout(250);
+                const down = await acted();
+                if (down) wrong = `${down} after the down`;
+                await pointer.move(off.x, off.y);
+                await pointer.up();
+                await page.waitForTimeout(250);
+                const moved = wrong ? '' : await acted();
+                if (moved) wrong = `${moved} after a press moved off`;
+              }
+              if (!wrong) {
+                await press();
+                await pointer.up();
+                if (!(await comes(reportDialog(page), 'visible'))) wrong = 'a whole press did not open its dialog';
+                else if (!(await comes(helpDialog(page), 'hidden'))) wrong = 'a whole press left Help open';
+                else if (tabs.length) wrong = `${counted()} after a whole press`;
+              }
+              if (wrong) problems.push(`${REPORT_A_BUG}: ${wrong}`);
+              else done.push(REPORT_A_BUG);
             }
             context.off('page', keep);
             continue;
@@ -8428,9 +8474,9 @@ const PROJECT = {
     },
     {
       // CORE-11 stage 2. 2.1.1, 2.4.3 and 3.2.5: Help's links by the keyboard: Tab from the switch meets the two in
-      // their drawn order, then goes round to Close, and Shift+Tab back; nothing opens on
-      // focus; Enter opens each in a new tab, which its own words say, and the page left behind is as it was: Help
-      // open, focus on the link. The new tab is answered by the local stand-in.
+      // their drawn order, then stage 3's button "Report a bug", then goes round to Close, and Shift+Tab back; nothing
+      // opens on focus; Enter opens each in a new tab, which its own words say, and the page left behind is as it was:
+      // Help open, focus on the link. The new tab is answered by the local stand-in.
       // The same run holds what About and Privacy claim. The version: with no version.json, the build alone; with one
       // that names this build, its number; with one that names another build, never that number. Nothing uploaded: a
       // project opened, its page exported, saved, and every request the page made only read a file of its own site.
@@ -8484,30 +8530,57 @@ const PROJECT = {
             if (!/\(opens in a new tab\)$/.test(says.trim()))
               change.push(`${which}: "${name}" is drawn with no word that it opens a new tab`);
           }
+          // Then the button after them, Help's last stop: focus alone opens nothing, and its ring is whole. It is not
+          // pressed here: the report's own journey does that.
+          const button = reportButton(page), tabsThen = context.pages().length, addressThen = page.url();
+          const lastLink = helpDialog(page).getByRole('link', { name: HELP_LINKS.at(-1)[0], exact: true });
+          const has = (one) => one.evaluate((e) => e === document.activeElement);
+          const opensNothing = async () => {
+            await twoFrames(page);
+            const opened = [];
+            if (context.pages().length !== tabsThen || page.url() !== addressThen) opened.push('a tab or another page');
+            if (await reportDialog(page).isVisible()) opened.push('its dialog');
+            if (!(await helpDialog(page).isVisible())) opened.push('Help closed');
+            expect(opened, `${which}: what focus alone on "${REPORT_A_BUG}" did`).toEqual([]);
+          };
+          await page.keyboard.press('Tab');
+          await opensNothing();
+          if (!(await has(button))) {
+            order.push(`${which}: Tab did not go on from the last link to "${REPORT_A_BUG}"`);
+            await button.focus();
+            await opensNothing();
+          }
+          expect(await focusRing(page), `${which}: focus on "${REPORT_A_BUG}" is not drawn`).toBe('');
+          await page.keyboard.press('Shift+Tab');
+          if (!(await has(lastLink)))
+            order.push(`${which}: Shift+Tab from "${REPORT_A_BUG}" did not go back to the last link`);
+          await opensNothing();
           order.push(...(await helpWraps(page)).map((w) => `${which}: ${w}`));
           // How Help's new text and links are drawn, held here since no state of its own scans Help open (the pack's
           // clipping check reads the shortcut tables' spoken key names, one pixel wide by design, as cut): words at
-          // 7:1, links underlined and a full target, lines of at most 80 characters, a line and a half apart,
-          // paragraphs one and a half lines apart, and every letter, a heading's too, in sight once scrolled to; at
-          // the run's width and at 320 px.
+          // 7:1, links underlined, links and the button a full target, lines of at most 80 characters, a line and
+          // a half apart, paragraphs one and a half lines apart, and every letter, a heading's too, in sight once
+          // scrolled to; at the run's width and at 320 px.
           const size = page.viewportSize();
           for (const width of [size.width, 320]) {
             await page.setViewportSize({ width, height: size.height });
             await animationsDone(page);
             const ink = await eachInk(page, [['heading', `${HELP_SECTION} h3`], ['text', `${HELP_SECTION} p`],
-              ['link', `${HELP_SECTION} a`]]);
+              ['link', `${HELP_SECTION} a`], ['button', `${HELP_SECTION} button`]]);
             expect(ink, `${which}: Help's sections under 7:1 at ${width} px`).toEqual([]);
             const shape = await page.locator(HELP_DRAWN).evaluateAll(SECTION_SHAPE);
             expect(shape, `${which}: Help's sections at ${width} px`).toEqual([]);
-            // Where the links are drawn, all read in one frame, against the order Tab has just met them in: each on or
-            // below the foot of the one before, to half a pixel (CORE-11.15).
-            const drawn = await page.locator(`${HELP_SECTION} a`).evaluateAll((links) => links.map((a) => {
-              const { top, bottom } = a.getBoundingClientRect();
-              return { to: a.href, top, bottom };
+            // Where the links and the button are drawn, all read in one frame, against the order Tab has just met them
+            // in: each on or below the foot of the one before, to half a pixel (CORE-11.15).
+            const stops = [...HELP_LINKS.map(([, address]) => address), REPORT_A_BUG];
+            const drawn = await page.locator(`${HELP_SECTION} :is(a, button)`).evaluateAll((all) => all.map((e) => {
+              const { top, bottom } = e.getBoundingClientRect();
+              return { to: e.tagName === 'A' ? e.href : e.textContent.trim(), top, bottom };
             }));
-            if (drawn.length !== HELP_LINKS.length || HELP_LINKS.some(([, address], n) =>
-              drawn[n].to !== address || (n > 0 && drawn[n].top < drawn[n - 1].bottom - 0.5)))
-              order.push(`${which}: the links are not drawn in the order Tab meets them at ${width} px: ` +
+            if (drawn.length !== stops.length || stops.some((to, n) =>
+              drawn[n].to !== to || (n > 0 && drawn[n].top < drawn[n - 1].bottom - 0.5)))
+              order.push(`${which}: the links and the button are not drawn in the order Tab meets them ` +
+                `at ${width} px: ` +
                 drawn.map(({ to, top }) => `${to} at ${Math.round(top)} px`).join(', '));
           }
           await page.setViewportSize(size);
@@ -8603,10 +8676,12 @@ const PROJECT = {
         const names = HELP_LINKS.map(([words]) => `"${words}"`).join(' and ');
         record('2.1.1', !keys.length, keys.length ? keys.join('; ') : `Enter on ${names} opens its own address`);
         record('2.4.3', !order.length, order.length ? order.join('; ')
-          : `Tab from the switch in Help meets ${names}, in their drawn order, then "Close", and Shift+Tab goes back`);
+          : `Tab from the switch in Help meets ${names}, then "${REPORT_A_BUG}", in their drawn order, `
+            + 'then "Close", and Shift+Tab goes back');
         record('3.2.5', !change.length, change.length ? change.join('; ')
           : `${names} open a new tab on Enter alone, each saying so in its own words, never on focus; the editor's `
-            + 'page, Help and focus stay as they were; no other link opens one');
+            + `page, Help and focus stay as they were; no other link opens one; `
+            + `"${REPORT_A_BUG}" opens nothing on focus`);
         // The rows are recorded first, but journeys.spec.ts keeps them only when the whole run returns: when this
         // throws, the run shows no row at all.
         expect([...new Set(amiss)], 'what the notice promises, the project saved or a request\'s headers were not as '
@@ -8941,7 +9016,7 @@ const PROJECT = {
         const change = [!idle && 'the context changed while the shell was left alone', refresh && 'a meta refresh', windows && `${windows} link(s) or form(s) open another window`].filter(Boolean);
         record('3.2.5', !change.length, change.length ? change.join('; ')
           : 'left alone for 3 s nothing changed context; no refresh and, with no dialog open, no link opening another '
-            + 'window (Help\'s two have a journey of their own)');
+            + 'window (Help\'s two links have a journey of their own)');
         // P06: from a fresh open, Tab to "Help", Enter, Tab to the switch, Space, Escape; then the same to undo it.
         await open('shell');
         let reached = false;
