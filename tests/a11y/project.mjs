@@ -1241,26 +1241,78 @@ const choose = async (page, file, key) => {
   return c !== null;
 };
 // Records every text the status region shows from now on, in order; the getter gives the non-empty ones. Words count
-// only while that region is in the page and is its status: were it taken out or replaced, nobody would hear what is
-// written to it, so that is kept as a fault, `__heardLost`, which every later reading (`heardSoFar`) throws in words.
+// only while a reader could hear them there: while that region is in the page, is its status and the first one there,
+// which `saysOpened` reads, and neither it nor anything it stands in is hidden. Else that is kept as a fault,
+// `__heardLost`, which every later reading (`heardSoFar`) throws in words. The changes of one task come together, so
+// they are gone through from the last, as in `listens`, for each to be told by the words it left. They are kept once
+// the next task begins: words no longer there by then were heard by nobody, and are kept with `GONE` after them, so
+// that they pass for no message and the list still tells of them.
+const GONE = ' (gone again before the next task: heard by nobody)';
 const hear = async (page) => {
-  await page.evaluate((s) => {
-    const r = document.querySelector(s);
+  await page.evaluate(([s, gone]) => {
+    const r = document.querySelector(s), heard = [], waiting = [], channel = new MessageChannel();
+    let next = Promise.resolve(), kept = null;
     const lost = () => { window.__heardLost = 'the page\'s status region was taken out or replaced while its words '
       + 'were kept: what is written to the old one is heard by nobody'; };
-    window.__heard = [];
-    new MutationObserver(() => {
-      if (r.isConnected && r.matches(s)) window.__heard.push(r.textContent ?? '');
-      else lost();
-    }).observe(r, { childList: true, characterData: true, subtree: true });
+    const sound = () => {
+      if (!r.isConnected || !r.matches(s)) lost();
+      else if (document.querySelector(s) !== r) {
+        window.__heardLost ??= 'another status region came before the page\'s own while its words were kept: '
+          + 'the one written to is no longer the page\'s status';
+      } else if (r.closest('[hidden], [aria-hidden="true"]') || !r.checkVisibility({ visibilityProperty: true })) {
+        window.__heardLost ??= 'the page\'s status region, or something it stands in, was hidden while its words '
+          + 'were kept: what is written there is heard by nobody';
+      }
+      return !window.__heardLost;
+    };
+    const wordsLeft = (records) => {
+      const kids = new Map(), data = new Map(), told = [];
+      const kidsOf = (node) => kids.get(node) ?? [...node.childNodes];
+      const wordsOf = (node) => (node.nodeType === Node.TEXT_NODE ? data.get(node) ?? node.data
+        : kidsOf(node).map(wordsOf).join(''));
+      const holds = (node, sought) => node === sought || kidsOf(node).some((e) => holds(e, sought));
+      for (const { target, type, addedNodes, removedNodes, previousSibling, oldValue } of [...records].reverse()) {
+        if (holds(r, target)) told.unshift(wordsOf(r));
+        if (type === 'characterData') data.set(target, oldValue);
+        else {
+          const before = kidsOf(target).filter((e) => ![...addedNodes].includes(e));
+          before.splice(before.indexOf(previousSibling) + 1, 0, ...removedNodes);
+          kids.set(target, before);
+        }
+      }
+      return told;
+    };
+    const keep = (records) => {
+      const told = records.length && sound() ? wordsLeft(records) : [];
+      if (told.length && !waiting.length) {
+        next = new Promise((done) => { kept = done; });
+        channel.port2.postMessage(null); // the shortest way to the next task: a timer could come after the page's own
+      }
+      waiting.push(...told);
+    };
+    channel.port1.onmessage = () => {
+      sound();
+      for (const text of waiting.splice(0)) heard.push(!text || text === r.textContent ? text : text + gone);
+      kept();
+    };
+    const words = new MutationObserver(keep);
+    words.observe(r, { childList: true, characterData: true, characterDataOldValue: true, subtree: true });
     new MutationObserver((all) => {
       if (all.some((m) => [...m.removedNodes].some((n) => n.contains(r)))) lost();
     }).observe(document, { childList: true, subtree: true });
-  }, STATUS);
+    window.__heard = heard;
+    // How many texts have come, those still waiting for the next task too: each will stand at its place in the list.
+    window.__heardCount = () => { keep(words.takeRecords()); return heard.length + waiting.length; };
+    window.__heardRead = async () => {
+      await next;
+      sound();
+      return { texts: heard, lost: window.__heardLost };
+    };
+  }, [STATUS, GONE]);
   return async () => (await heardSoFar(page)).filter(Boolean);
 };
 const heardSoFar = async (page) => {
-  const { texts, lost } = await page.evaluate(() => ({ texts: window.__heard, lost: window.__heardLost }));
+  const { texts, lost } = await page.evaluate(async () => (await window.__heardRead?.()) ?? {});
   if (lost) throw new Error(lost);
   return texts;
 };
