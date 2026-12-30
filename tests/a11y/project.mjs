@@ -3078,12 +3078,13 @@ const listens = (page) => page.evaluate((helps) => {
 const sayings = (page) => page.evaluate(() => window.__sayings());
 // Help's own status region as the browser hands it to assistive technology, not as its markup has it: its role, how it
 // is live, whether it is hidden, its words, and those of them that reach the tree. It is found by where it stands,
-// before the version, so that one with no role is told too.
+// before the version, so that one with no role is told too, and null is given where nothing stands there.
 const helpStatusExposed = async (page) => {
   const cdp = await page.context().newCDPSession(page);
   try {
     const { result } = await cdp.send('Runtime.evaluate',
       { expression: `document.querySelector(${JSON.stringify(HELP_VERSION)})?.previousElementSibling` });
+    if (!result.objectId) return null;
     const { nodes: [node] } = await cdp.send('Accessibility.getPartialAXTree',
       { objectId: result.objectId, fetchRelatives: false });
     const live = node.properties?.find(({ name }) => name === 'live')?.value.value ?? null;
@@ -3130,17 +3131,23 @@ const helpVisits = async ({ page, open, expect }) => {
   };
   const showHelp = async () => { await visit(); await openHelp(); };
   const words = () => page.locator(HELP_VERSION).textContent();
-  const neverAsksAgain = async (which) => {
+  // Help shut and opened once more, its answer long in: whether that opening asked for version.json, what it said, the
+  // words before it and at it, and how many requests for version.json the visit has made.
+  const opensAgain = async () => {
     const was = await words();
     await page.keyboard.press('Escape');
     expect(await backOnHelp(page), 'Help did not close back to its button').toBe(true);
     await listens(page);
     const more = page.waitForRequest(VERSION_FILE, { timeout: 1000 }).then(() => true, () => false);
     await openHelp();
-    expect(await more, `${which}: Help's next opening asked for version.json`).toBe(false);
-    expect((await sayings(page)).said, `${which}: said at Help's next opening, its answer long in`).toEqual([]);
-    expect(await words(), `${which}: the version at Help's next opening`).toBe(was);
-    expect(askings(), `${which}: requests for version.json in one visit`).toBe(1);
+    return { asks: await more, said: (await sayings(page)).said, was, now: await words(), times: askings() };
+  };
+  const neverAsksAgain = async (which) => {
+    const { asks, said, was, now, times } = await opensAgain();
+    expect(asks, `${which}: Help's next opening asked for version.json`).toBe(false);
+    expect(said, `${which}: said at Help's next opening, its answer long in`).toEqual([]);
+    expect(now, `${which}: the version at Help's next opening`).toBe(was);
+    expect(times, `${which}: requests for version.json in one visit`).toBe(1);
   };
   // `beforeProjects` is how many requests had been made before any project was open. A journey that opens none has
   // nothing after it to compare, so there only the check by written value judges what its headers hold.
@@ -3174,7 +3181,7 @@ const helpVisits = async ({ page, open, expect }) => {
     expect(out, 'a request did more than read a file of the page\'s own site').toEqual([]);
     return amiss;
   };
-  return { asked, askings, visit, openHelp, showHelp, words, neverAsksAgain, requestsAmiss };
+  return { asked, askings, visit, openHelp, showHelp, words, opensAgain, neverAsksAgain, requestsAmiss };
 };
 // The fade at the foot of Help, for the two journeys that hold it: Help open with a number, as a published page shows
 // it, then opened or resized at each browser font size and window height. `rests` is what the fade did wrong at rest,
@@ -8312,6 +8319,7 @@ const PROJECT = {
       // The same run holds what About and Privacy claim. The version: with no version.json, the build alone; with one
       // that names this build, its number; with one that names another build, never that number. Nothing uploaded: a
       // project opened, its page exported, saved, and every request the page made only read a file of its own site.
+      // An answer that comes with Help open is `help-late-version`'s.
       name: 'help-about-and-privacy',
       method: 'keyboard',
       rows: ['2.1.1', '2.4.3', '3.2.5'],
@@ -8408,68 +8416,6 @@ const PROJECT = {
         await page.unroute(VERSION_FILE);
         const version = '4.0.0-preview.9999';
         await page.addInitScript(VERSION_HELD);
-        await page.addInitScript(CLEAR_HELD);
-        // Each answer is read late, with Help open and giving the build alone, and the words are read once, the moment
-        // the page has done with it. This build's own answer has changed them to its number by then, so another
-        // build's, were it wrongly taken, would have too: the first is the proof that the second is not read too early.
-        // 4.1.3: the change is said as well as shown, whole and once, in a polite status region that was there, empty,
-        // before it, and focus stays (Codex's landing review of 300c3f17). A failure is late too: `source` null is a
-        // request held with no answer at all, then refused, which the page never comes to read as an answer.
-        const lateAnswer = async (source) => {
-          const which = source === null ? 'with a late failure'
-            : source === commit ? 'with this build\'s number' : 'with another build\'s number';
-          let refuse;
-          const refused = new Promise((resolve) => { refuse = resolve; });
-          await page.unroute(VERSION_FILE);
-          await page.route(VERSION_FILE, source === null ? (route) => refused.then(() => route.abort())
-            : (route) => route.fulfill({ json: { version, source } }));
-          await showHelp();
-          expect(await words(), 'the words while version.json is awaited')
-            .toBe(`This is build ${build}.`);
-          expect(await helpStatusExposed(page), `${which}: Help's status region while version.json is awaited`)
-            .toEqual({ role: 'status', live: 'polite', hidden: false, words: '', heard: '' });
-          await listens(page);
-          await page.evaluate(() => window.__holdClear());
-          if (source === null) {
-            refuse();
-            await versionSettled(page);
-          } else {
-            await page.evaluate(() => window.__letVersionGo());
-            await page.waitForFunction(() => window.__versionRead, null, { timeout: 10000 });
-          }
-          const then = await words();
-          // Written out here, not taken from the page's own words: the shown and the said could lose it together.
-          if (source !== commit) {
-            expect(then, `${which}: the advice says that Save's shortcut does nothing while Help is open`)
-              .toContain('The Save project shortcut does nothing while Help is open.');
-          }
-          // Full, and read as a reader would: at once, then with the whole 2 s gone by. The queue's own clear is held,
-          // so whenever the journey looks the words must still be there; any other clear, or a second saying, shows.
-          const full = { role: 'status', live: 'polite', hidden: false, words: then, heard: then };
-          const once = { said: [['Help', then]], sameRegion: true, sameFocus: true, moves: [] };
-          expect(await sayings(page), `${which}: what is said as the late answer comes`).toEqual(once);
-          expect(await helpStatusExposed(page), `${which}: Help's status region as the late answer comes`)
-            .toEqual(full);
-          await page.waitForFunction(() => performance.now() - window.__saidAt > 2100, null, { timeout: 5000 });
-          expect(await sayings(page), `${which}: what is said while the late answer stands`).toEqual(once);
-          expect(await helpStatusExposed(page), `${which}: Help's status region while the late answer stands`)
-            .toEqual(full);
-          // The queue's 2 s over, the region is empty again and nothing more was waiting to be said.
-          expect(await page.evaluate(() => window.__letClearGo()), `${which}: clears waiting for the queue's 2 s`)
-            .toBe(1);
-          await page.waitForFunction(() => window.__sayings().said.length > 1, null, { timeout: 5000 });
-          await twoFrames(page);
-          expect(await sayings(page), `${which}: what is said once the late answer has been`)
-            .toEqual({ ...once, said: [['Help', then], ['Help', '']] });
-          await neverAsksAgain(which);
-          return then;
-        };
-        expect(await lateAnswer(commit), 'this build\'s own number was not shown once its late answer was read')
-          .toBe(`Version ${version}, build ${build}.`);
-        expect(await lateAnswer('0'.repeat(40)), 'another build\'s late answer did not leave the build alone')
-          .toBe(alone);
-        expect(await lateAnswer(null), 'a late failure did not leave the build alone').toBe(alone);
-        await page.unroute(VERSION_FILE);
         // Asked once, as the page opens, and never by Help: a site that has published since would otherwise be asked
         // about a page opened before it did. So the request is met with Help still shut, the site's answer then
         // changes, and Help gives the first answer at each opening with nothing more asked (Codex on bb07c51e).
@@ -8550,6 +8496,102 @@ const PROJECT = {
         // throws, the run shows no row at all.
         expect([...new Set(amiss)], 'what the notice promises, the project saved or a request\'s headers were not as '
           + 'they should be (no WCAG row)').toEqual([]);
+      },
+    },
+    {
+      // An answer about the version that comes late, with Help open and giving the build alone: this build's number,
+      // another build's, then a failure (CORE-11.20). 4.1.3: the change is said as well as shown, whole and once, in a
+      // polite status region that was there, empty, before it, and focus stays (Codex's landing review of 300c3f17).
+      // `wrong` gathers what is 4.1.3's and `amiss` what is not, since a throw on the way would lose the row.
+      name: 'help-late-version',
+      method: 'j-forms',
+      rows: ['4.1.3'],
+      run: async ({ page, open, record, expect }) => {
+        const { showHelp, words, opensAgain, requestsAmiss } = await helpVisits({ page, open, expect });
+        const wrong = [], amiss = [];
+        const hold = (list, what, got, want) => {
+          const [is, should] = [got, want].map((value) => JSON.stringify(value));
+          if (is !== should) list.push(`${what}: ${is}, not ${should}`);
+        };
+        await showHelp();
+        await versionSettled(page);
+        const alone = await words(), commit = checkoutCommit(), build = commit.slice(0, 7);
+        expect(BUILD_ALONE.exec(alone)?.[1], 'the page open was not built from the checkout\'s commit').toBe(build);
+        const version = '4.0.0-preview.9999';
+        await page.addInitScript(VERSION_HELD);
+        await page.addInitScript(CLEAR_HELD);
+        // The words are read once, the moment the page has done with the answer. This build's own answer has changed
+        // them to its number by then, so another build's, were it wrongly taken, would have too: the first is the proof
+        // that the second is not read too early. `source` null is a request held with no answer at all, then refused,
+        // which the page never comes to read as an answer. Gives back false when Help said nothing of the answer.
+        const lateAnswer = async (which, source, shows) => {
+          let refuse;
+          const refused = new Promise((resolve) => { refuse = resolve; });
+          await page.unroute(VERSION_FILE);
+          await page.route(VERSION_FILE, source === null ? (route) => refused.then(() => route.abort())
+            : (route) => route.fulfill({ json: { version, source } }));
+          await showHelp();
+          hold(amiss, `${which}: the words while version.json is awaited`, await words(), `This is build ${build}.`);
+          hold(wrong, `${which}: Help's status region while version.json is awaited`, await helpStatusExposed(page),
+            { role: 'status', live: 'polite', hidden: false, words: '', heard: '' });
+          await listens(page);
+          await page.evaluate(() => window.__holdClear());
+          if (source === null) {
+            refuse();
+            await versionSettled(page);
+          } else {
+            await page.evaluate(() => window.__letVersionGo());
+            await page.waitForFunction(() => window.__versionRead, null, { timeout: 10000 });
+          }
+          const then = await words();
+          hold(amiss, `${which}: the words once its late answer was read`, then, shows);
+          // Written out here, not taken from the page's own words: the shown and the said could lose it together.
+          if (source !== commit && !then.includes('The Save project shortcut does nothing while Help is open.')) {
+            amiss.push(`${which}: the advice does not say that Save's shortcut does nothing while Help is open`);
+          }
+          // Full, and read as a reader would: at once, then with the whole 2 s gone by. The queue's own clear is held,
+          // so whenever the journey looks the words must still be there; any other clear, or a second saying, shows.
+          const full = { role: 'status', live: 'polite', hidden: false, words: then, heard: then };
+          const once = { said: [['Help', then]], sameRegion: true, sameFocus: true, moves: [] };
+          hold(wrong, `${which}: what is said as the late answer comes`, await sayings(page), once);
+          hold(wrong, `${which}: Help's status region as the late answer comes`, await helpStatusExposed(page), full);
+          const stood = await page.waitForFunction(() => performance.now() - window.__saidAt > 2100, null,
+            { timeout: 5000 }).then(() => true, () => false);
+          hold(wrong, `${which}: what is said while the late answer stands`, await sayings(page), once);
+          hold(wrong, `${which}: Help's status region while the late answer stands`, await helpStatusExposed(page),
+            full);
+          if (!stood) return false;
+          // The queue's 2 s over, the region is empty again, and nothing more is said in the 2.1 s after that, Help
+          // still open (CORE-11.25): closing it would take the region away, and a second saying with it.
+          const clears = await page.evaluate(() => {
+            const ran = window.__letClearGo();
+            window.__clearedAt = performance.now();
+            return ran;
+          });
+          hold(wrong, `${which}: clears waiting for the queue's 2 s`, clears, 1);
+          await page.waitForFunction(() => performance.now() - window.__clearedAt > 2100, null, { timeout: 10000 });
+          hold(wrong, `${which}: what is said once the late answer has been`, await sayings(page),
+            { ...once, said: [['Help', then], ['Help', '']] });
+          const { asks, said, was, now, times } = await opensAgain();
+          hold(wrong, `${which}: said at Help's next opening, its answer long in`, said, []);
+          hold(amiss, `${which}: whether Help's next opening asked for version.json`, asks, false);
+          hold(amiss, `${which}: the version at Help's next opening`, now, was);
+          hold(amiss, `${which}: requests for version.json in one visit`, times, 1);
+          return true;
+        };
+        // The first answer that Help says nothing of ends the journey: each silence costs its whole wait.
+        for (const [which, source, shows] of [
+          ['with this build\'s number', commit, `Version ${version}, build ${build}.`],
+          ['with another build\'s number', '0'.repeat(40), alone],
+          ['with a late failure', null, alone],
+        ]) if (!(await lateAnswer(which, source, shows))) break;
+        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ')
+          : 'an answer about the version that comes with Help open, this build\'s, another\'s or a failure, is said '
+            + 'whole and once in Help\'s own polite status region, empty before it and after, and focus stays');
+        // What belongs to no row, after it. A throw here loses the row, so it tells what the row held first.
+        amiss.push(...requestsAmiss());
+        expect(amiss.length ? [...wrong, ...amiss] : amiss, 'the words shown, the requests for version.json or a '
+          + 'request\'s headers were not as they should be (no WCAG row)').toEqual([]);
       },
     },
     {
