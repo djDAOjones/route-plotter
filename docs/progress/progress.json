@@ -1,14 +1,14 @@
 {
- "asOf": "2026-12-29T23:33:28Z",
- "commit": "6b08aeb1",
+ "asOf": "2026-12-30T12:27:31Z",
+ "commit": "e474d7fe",
  "summary": {
   "v4Items": 64,
-  "v4Done": 41,
-  "v4InProgress": 10,
+  "v4Done": 42,
+  "v4InProgress": 9,
   "v4SignOff": 3,
   "v4ToDo": 10,
-  "shipped": 113,
-  "open": 27
+  "shipped": 114,
+  "open": 26
  },
  "phases": [
   {
@@ -1531,37 +1531,37 @@
     {
      "id": "CORE-08",
      "name": "Video export, end to end",
-     "status": "In progress",
-     "done": null,
-     "since": "2026-11-18",
+     "status": "Done",
+     "done": "2026-12-30",
+     "since": null,
      "criteria": {
-      "met": 0,
+      "met": 8,
       "total": 8,
       "shown": [
        {
         "text": "MP4 and WebM through WebCodecs and mediabunny, the frame plan, aspect presets, what to include and path-only, rendered through `compose.ts` with no editor overlay.",
-        "met": false
+        "met": true
        },
        {
         "text": "Nothing done in the editor during an export changes it (DEF-58); no selection box is drawn into it (DEF-99.1); the first export after open matches every later one (REL-725.2).",
-        "met": false
+        "met": true
        },
        {
         "text": "A scripted run draws a route, plays it, saves and reopens it and exports it, as the build PUB-01 may publish on the owner's call.",
-        "met": false
+        "met": true
        },
        {
         "text": "The export panel fills the shell's export slot.",
-        "met": false
+        "met": true
        }
       ],
       "process": {
-       "met": 0,
+       "met": 4,
        "total": 4
       }
      },
      "stages": {
-      "built": 4,
+      "built": 5,
       "total": 5,
       "list": [
        {
@@ -1582,7 +1582,7 @@
        },
        {
         "text": "Stage 6: the close: one scripted run to export, held lines, records",
-        "built": false
+        "built": true
        }
       ]
      }
@@ -3222,6 +3222,11 @@
    "date": "2026-12-29",
    "open": 27,
    "shipped": 113
+  },
+  {
+   "date": "2026-12-30",
+   "open": 26,
+   "shipped": 114
   }
  ]
 }
