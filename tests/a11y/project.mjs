@@ -3040,42 +3040,66 @@ const CLEAR_HELD = () => {
   window.clearTimeout = (id) => { held.delete(id); clear(id); };
 };
 // What the page's status regions say from now on, the shell's and Help's own: each text that comes to stand in one, as
-// it comes, since the queue takes it out again after 2 s; a region that arrives with words in it counts. In Help's own
-// every write counts, the same words written again too, since a reader may say them again. Beside it, where focus was
-// and each move it makes. `sayings` gives what has been said, whether Help's own region is the one that stood there
-// when the listening began, whether focus is where it was, and its moves, so that one away and back is told.
+// it comes, since the queue takes it out again after 2 s; a region that arrives with words in it counts. Every write
+// counts, the same words written again too, since a reader may say them again. In Help's own a changed attribute is
+// told as well, as its name, what it was and what it became, since a region made busy or not live for a moment may go
+// unheard; the queue writes the same `aria-live` at each showing, which changes nothing and is not told. The listening
+// may begin before Help opens: its region is then the first to stand there (CORE-11.39). Beside it, where focus was
+// and each move it makes, from the start or from `focusFromNow`, since opening Help moves it. `sayings` gives what has
+// been said, whether Help's own region is still that first one, whether focus is where it was, and its moves, so that
+// one away and back is told.
 const listens = (page) => page.evaluate((helps) => {
   window.__listening?.abort();
-  const last = new WeakMap(), said = [], focus = document.activeElement, own = document.querySelector(helps);
-  const moves = [], stop = new AbortController();
+  const regions = '[role=status], [aria-live]', last = new WeakMap(), said = [], moves = [];
+  const stop = new AbortController();
+  let focus = document.activeElement, own = null;
+  const regionOf = (node) => (own?.contains(node) ? own
+    : (node.closest ? node : node.parentElement)?.closest(regions));
+  const whose = (region) => (region === own || region.matches(helps) ? 'Help' : 'page');
   const look = (records = []) => {
-    for (const { target, type, addedNodes } of records) {
-      if (!own?.contains(target)) continue;
-      last.set(own, own.textContent);
-      said.push(['Help', type === 'childList' && target === own
-        ? [...addedNodes].map((e) => e.textContent).join('') : own.textContent]);
-      window.__saidAt ??= performance.now();
+    own ??= document.querySelector(helps);
+    for (const [at, { target, type, addedNodes, attributeName: name, oldValue: was }] of records.entries()) {
+      const region = regionOf(target);
+      if (!region) continue;
+      if (type === 'attributes') {
+        if (whose(region) !== 'Help') continue;
+        // What it became: what the next change of it in the same batch found, or, after the last, what stands.
+        const next = records.slice(at + 1).find((e) => e.target === target && e.attributeName === name);
+        const now = next ? next.oldValue : target.getAttribute(name);
+        if (now !== was) said.push(['Help', name, was, now]);
+        continue;
+      }
+      last.set(region, region.textContent);
+      said.push([whose(region), type === 'childList' && target === region
+        ? [...addedNodes].map((e) => e.textContent).join('') : region.textContent]);
+      if (whose(region) === 'Help') window.__saidAt ??= performance.now();
     }
-    for (const e of document.querySelectorAll('[role=status], [aria-live]')) {
+    for (const e of document.querySelectorAll(regions)) {
       if (e.textContent === (last.get(e) ?? '')) continue;
       last.set(e, e.textContent);
-      said.push([e.matches(helps) ? 'Help' : 'page', e.textContent]);
+      said.push([whose(e), e.textContent]);
     }
   };
   look();
   window.__saidAt = undefined;
   const observer = new MutationObserver(look);
-  observer.observe(document.body, { childList: true, characterData: true, subtree: true });
+  observer.observe(document.body,
+    { childList: true, characterData: true, subtree: true, attributes: true, attributeOldValue: true });
   stop.signal.addEventListener('abort', () => observer.disconnect());
   for (const how of ['focusin', 'focusout']) {
     window.addEventListener(how, ({ target }) => moves.push(`${how} ${target.id || target.nodeName}`),
       { capture: true, signal: stop.signal });
   }
   window.__listening = stop;
+  window.__focusFromNow = () => {
+    focus = document.activeElement;
+    moves.length = 0;
+  };
   window.__sayings = () => ({ said, sameRegion: document.querySelector(helps) === own,
     sameFocus: document.activeElement === focus, moves });
 }, HELP_STATUS);
 const sayings = (page) => page.evaluate(() => window.__sayings());
+const focusFromNow = (page) => page.evaluate(() => window.__focusFromNow());
 // Help's own status region as the browser hands it to assistive technology, not as its markup has it: its role, how it
 // is live, whether it is hidden, its words, and those of them that reach the tree. It is found by where it stands,
 // before the version, so that one with no role is told too, and null is given where nothing stands there.
@@ -3129,7 +3153,8 @@ const helpVisits = async ({ page, open, expect }) => {
     await page.keyboard.press('Enter');
     await helpDialog(page).waitFor();
   };
-  const showHelp = async () => { await visit(); await openHelp(); };
+  // `before` is what a journey does on the page's arrival, with Help still shut.
+  const showHelp = async (before = async () => {}) => { await visit(); await before(); await openHelp(); };
   const words = () => page.locator(HELP_VERSION).textContent();
   // Help shut and opened once more, its answer long in: whether that opening asked for version.json, what it said, the
   // words before it and at it, and how many requests for version.json the visit has made.
@@ -3232,11 +3257,12 @@ const helpFade = async ({ page, open, expect }) => {
       if (end.word !== 'kept.' || !(end.room >= end.fade) || end.below) ends.push(`${at}: ${JSON.stringify(end)}`);
     }
   };
-  // The row first, then what belongs to no row, then this journey's own requests.
+  // The row first, then what belongs to no row, then this journey's own requests. A throw loses the row, so what the
+  // fade did is told first in it.
   const judge = (record, held) => {
     record('2.2.2', !rests.length, rests.length ? rests.join('; ') : `the fade at the foot of Help is at rest ${held}`);
-    expect(ends, 'Help at other browser font sizes: its end clear of the fade, its links full targets (no WCAG row)')
-      .toEqual([]);
+    expect(ends.length ? [...rests, ...ends] : ends, 'Help at other browser font sizes: its end clear of the fade, '
+      + 'its links full targets (no WCAG row)').toEqual([]);
     expect(askings(), 'requests for version.json once Help had been read at each size').toBe(1);
     expect(requestsAmiss(), 'a request\'s headers were not as they should be (no WCAG row)').toEqual([]);
   };
@@ -8502,6 +8528,7 @@ const PROJECT = {
       // An answer about the version that comes late, with Help open and giving the build alone: this build's number,
       // another build's, then a failure (CORE-11.20). 4.1.3: the change is said as well as shown, whole and once, in a
       // polite status region that was there, empty, before it, and focus stays (Codex's landing review of 300c3f17).
+      // It is listened for from before Help opens, so that a word said as Help opens is told too (CORE-11.39).
       // `wrong` gathers what is 4.1.3's and `amiss` what is not, since a throw on the way would lose the row.
       name: 'help-late-version',
       method: 'j-forms',
@@ -8530,11 +8557,11 @@ const PROJECT = {
           await page.unroute(VERSION_FILE);
           await page.route(VERSION_FILE, source === null ? (route) => refused.then(() => route.abort())
             : (route) => route.fulfill({ json: { version, source } }));
-          await showHelp();
+          await showHelp(() => listens(page));
           hold(amiss, `${which}: the words while version.json is awaited`, await words(), `This is build ${build}.`);
           hold(wrong, `${which}: Help's status region while version.json is awaited`, await helpStatusExposed(page),
             { role: 'status', live: 'polite', hidden: false, words: '', heard: '' });
-          await listens(page);
+          await focusFromNow(page);
           await page.evaluate(() => window.__holdClear());
           if (source === null) {
             refuse();
