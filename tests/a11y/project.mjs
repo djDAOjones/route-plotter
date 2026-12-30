@@ -9243,8 +9243,9 @@ const PROJECT = {
       // stands empty until then, with focus kept on the button: "Copy" done; "Copy" refused by the browser, which says
       // what to do instead, twice over; "Copy" held up, which says so after a second; and "Download", done and refused.
       // What each refusal offers can then be done, the browser's own Copy too, each text compared whole.
-      // Beside the rows: nothing in the report moves at an answer; text dragged out of it by the mouse stays selected,
-      // the report still open; and a press begun and ended outside closes it (kit/Dialog.tsx).
+      // Beside the rows: nothing in the report moves at an answer, and the answers that only keep the line's room stay
+      // unseen; the very text dragged out of it by the mouse stays selected, the report still open, with the other
+      // mouse button pressed meanwhile too; and a press begun and ended outside closes it (kit/Dialog.tsx).
       name: 'report-a-bug-said',
       method: 'j-forms',
       rows: ['3.3.2', '3.3.3', '4.1.3'],
@@ -9273,20 +9274,45 @@ const PROJECT = {
         // The page's own request for version.json is met before Help opens, so it is not taken for the report's.
         await visit();
         await openReport();
-        // By a real mouse: text dragged out of the box and let go beyond the dialog leaves the report open and the text
-        // selected; a press begun and ended out there closes it, focus back on "Help". It comes first, in a report just
+        // By a real mouse: text dragged out of the box and let go beyond the dialog leaves the report open, focus in
+        // the box and the very text dragged over selected, from the box's start to the place pressed; a press begun and
+        // ended out there closes it, focus back on "Help". It comes first, and each drag is made in a report just
         // opened, because after a Select all by the keyboard Chromium's next drag in a box that is only read selects
         // nothing, in a plain page's too: that would be the browser's failing, not the report's.
-        const box = await centreOf(page.locator(REPORT_TEXT)), BEYOND = { x: 5, y: 5 };
-        await page.mouse.move(box.x, box.y);
-        await page.mouse.down();
-        await page.mouse.move(BEYOND.x, BEYOND.y, { steps: 8 });
-        await page.mouse.up();
-        await twoFrames(page);
-        if (!(await reportDialog(page).count())) beside.push('text dragged out of the report closed it');
-        else {
-          const kept = await page.locator(REPORT_TEXT).evaluate((e) => e.selectionEnd - e.selectionStart);
-          if (!(kept > 0)) beside.push('text dragged out of the report was not kept selected');
+        const BEYOND = { x: 5, y: 5 };
+        // Gives whether the report is still open, and whether focus is still in its box. `meanwhile` comes before the
+        // dragging button is let go out there, `then` straight after.
+        const dragsOut = async (what, meanwhile = async () => {}, then = async () => {}) => {
+          const held = () => page.locator(REPORT_TEXT).evaluate((e) =>
+            ({ start: e.selectionStart, end: e.selectionEnd, focused: document.activeElement === e }));
+          const { x, y } = await centreOf(page.locator(REPORT_TEXT));
+          await page.mouse.move(x, y);
+          await page.mouse.down();
+          await twoFrames(page);
+          // The browser's own caret, before anything is dragged, is the place pressed.
+          const pressed = await held();
+          await page.mouse.move(BEYOND.x, BEYOND.y, { steps: 8 });
+          await twoFrames(page);
+          await meanwhile();
+          await page.mouse.up();
+          await then();
+          await twoFrames(page);
+          if (pressed.start !== pressed.end || !(pressed.end > 0))
+            beside.push(`${what}: the press put the caret at ${pressed.start} to ${pressed.end}, not at one place past `
+              + 'the text\'s start, so the trial proves nothing');
+          if (!(await reportDialog(page).count())) {
+            beside.push(`${what} closed it`);
+            return { open: false, focused: false };
+          }
+          const { start, end, focused } = await held();
+          if (start !== 0 || end !== pressed.end)
+            beside.push(`${what} was not kept selected as it was dragged over: characters 0 to ${pressed.end} became `
+              + `${start} to ${end}`);
+          return { open: true, focused };
+        };
+        const dragged = await dragsOut('text dragged out of the report');
+        if (dragged.open) {
+          if (!dragged.focused) beside.push('text dragged out of the report took focus out of its box');
           await page.mouse.click(BEYOND.x, BEYOND.y);
           const back = await backOnHelp(page);
           if (await reportDialog(page).count()) {
@@ -9294,6 +9320,19 @@ const PROJECT = {
             await page.keyboard.press('Escape');
             await reportDialog(page).waitFor({ state: 'detached' });
           } else if (!back) beside.push('a press outside closed the report without focus back on "Help"');
+        }
+        // The other mouse button, pressed out there while the first still drags and let go after it, ends nothing
+        // either. The order is the trial: Chromium gives a click, which could close the report, only where the first is
+        // let go while the other is still down. Focus is not judged here: a press of any other button outside puts it
+        // on the page's body, a known fault, to be mended apart. So it is put back in the box before Escape closes the
+        // report.
+        await openReport();
+        const both = await dragsOut('text dragged out of the report with the other mouse button pressed meanwhile',
+          () => page.mouse.down({ button: 'right' }), () => page.mouse.up({ button: 'right' }));
+        if (both.open) {
+          await page.locator(REPORT_TEXT).focus();
+          await page.keyboard.press('Escape');
+          await reportDialog(page).waitFor({ state: 'detached' });
         }
         await openReport();
         const field = await page.locator(REPORT_TEXT).evaluate((e) => {
@@ -9322,6 +9361,16 @@ const PROJECT = {
           if (JSON.stringify(read) !== JSON.stringify(words))
             status.push(`${when}, ${JSON.stringify(read)} is read out`);
         };
+        // The answers that only keep the line's room, one for each the report can give, are found by where they stand,
+        // not by the class that hides them: without that class they would be seen, and still be found. What is wrong
+        // with them, in words.
+        const roomSeen = () => page.locator('.help-report__outcome p').evaluateAll((all, own) => {
+          const room = all.filter((e) => !e.matches(own));
+          if (room.length !== 4) return [`${room.length} answers only keep the line's room, not 4`];
+          return room.filter((e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+            .map((e) => `"${e.textContent}" is seen, though it only keeps the line's room`);
+        }, REPORT_OUTCOME);
+        const roomUnseen = async (when) => beside.push(...(await roomSeen()).map((wrong) => `${when}, ${wrong}`));
         await reads([], 'before a press');
         // Every answer is said in one and the same status, which a reader goes on hearing: the element that stood
         // there before the first press, polite, neither hidden nor busy, and none of it changed for a moment either.
@@ -9373,6 +9422,7 @@ const PROJECT = {
             status.push(`${when}, the report's line does not hold "${words}"`);
           if (!sameFocus || moves.length) status.push(`${when}, focus left the button: ${moves.join(', ')}`);
           await reads([words], when);
+          await roomUnseen(when);
           await keepsStatus(when);
           await stays(when);
           return file;
@@ -9429,6 +9479,7 @@ const PROJECT = {
           await reportSays(page, REPORT_SAYS.copying);
           await meanwhile();
           await page.waitForTimeout(300);
+          await roomUnseen(`${when}, before the browser made the copy`);
           const { half, copying, stood } = await page.evaluate(async () => {
             const { half, copying, line, letGo, end } = window.__heldCopy, stood = line();
             await letGo?.();
@@ -9451,6 +9502,7 @@ const PROJECT = {
             status.push(`${when}, the report's line does not end as "${REPORT_SAYS.copied}"`);
           if (!sameFocus || moves.length) status.push(`${when}, the answer moved focus: ${moves.join(', ')}`);
           await reads([REPORT_SAYS.copied], when);
+          await roomUnseen(when);
           await keepsStatus(when);
         };
         await heldCopy('at a copy held up');
@@ -9545,8 +9597,8 @@ const PROJECT = {
           await page.setViewportSize({ width, height: size.height });
           await animationsDone(page);
           const at = `the report at ${width} px`;
-          const ink = await eachInk(page, [...drawn, ['label', '.help-report label'],
-            ['text of the box', REPORT_TEXT]]);
+          const ink = await eachInk(page, [...drawn, ['label', '.help-report label'], ['text of the box', REPORT_TEXT],
+            ['heading', ':is([role=dialog], dialog):has(.help-report) :is(h1, h2, h3, h4, h5, h6)']]);
           expect(ink, `${at}: words under 7:1`).toEqual([]);
           const sides = ['top', 'right', 'bottom', 'left'].map((side) =>
             [`the box's ${side} border`, page.locator(REPORT_TEXT), `border-${side}`, 3]);
@@ -9631,6 +9683,8 @@ const PROJECT = {
           await page.waitForFunction(([line, words]) => document.querySelector(line)?.textContent === words,
             [REPORT_OUTCOME, REPORT_SAYS.copied], { timeout: 5000 }).catch(() => null);
           expect(await outcome.textContent(), `${at}: what "Copy" answers`).toBe(REPORT_SAYS.copied);
+          expect(await roomSeen(), `${at}: the answers that only keep the line's room, after "Copy" answers`)
+            .toEqual([]);
           await twoFrames(page);
           const { sight, box, scrolled } = await outcome.evaluate(placed);
           const past = { left: sight.left - box.left, right: box.right - sight.right,
