@@ -8711,6 +8711,11 @@ const PROJECT = {
         }
         // CORE-12 stage 3: each of the scene panel's controls met among the shell's controls, by its id (walked by panel-pointer).
         for (const id of PANEL_AT_REST) if (!metPanel.has(id)) problems.push(`#${id} was not met among the shell's controls`);
+        // "Report a bug" and the report's own four, by the names given above: each tried or told of, never passed over.
+        const ofReport = ['button "Copy"', 'button "Download"', ...REPORT_LINKS.map(([words]) => `link "${words}"`)];
+        for (const each of [REPORT_A_BUG, ...ofReport.map((control) => `the report's ${control}`)]) {
+          if (![...done, ...problems].some((told) => told.startsWith(each))) problems.push(`${each} was not met`);
+        }
         const slid = slider.length > 0;
         record('2.5.7', slid && !problems.some((p) => p.startsWith('slider')), slid ? `of the page's dragging movements, this row checks the timeline's only: its thumb along the track has a single-pointer alternative with the same result: ${compared}; the preview's two (a point's, a group's) have the point's menu "Move" then one click, checked by point-move; the route list's drag has "Move route up" and "Move route down", checked by route-order-by-pointer` : problems.find((p) => p.startsWith('slider')) ?? 'the timeline was not met');
         record('2.5.2', !problems.length && done.length > 0 && slid, problems.length ? problems.join('; ') : done.length && slid ? `${done.length} button(s), link(s) and switch(es) do nothing on the down-event or on a press moved off before release, and, where enabled, act on a whole press, on the up-event: ${done.join(', ')}; the slider, ${slider.join(', ')}, moves on the down-event as a provisional scrub, which Escape aborts before the release (abort before completion) and the release completes, with no undo step` : 'no control to press, or the timeline not met');
@@ -10942,14 +10947,20 @@ const PROJECT = {
         const asked = () => question.waitFor({ state: 'visible', timeout: 6000 }).then(() => true, () => false);
         const focused = () => page.evaluate(() => document.activeElement?.textContent?.trim() || document.activeElement?.tagName || 'nothing');
         const focusComesTo = (words) => page.waitForFunction((w) => document.activeElement?.textContent?.trim() === w, words, { timeout: 3000 }).then(() => true, () => false);
-        const says = (w) => page.waitForFunction(([sel, words]) => document.querySelector(sel)?.textContent === words, [STATUS, w], { timeout: 6000 }).then(() => true, () => false);
         const drawn = await pixels(page);
         const heard = await hear(page);
+        // The page takes its words away after `HOLD_MS`, which a slow machine can sleep through. So `listen`, called
+        // before an act, gives the check to make after it: whether the words were said since, still shown or not.
+        const listen = async () => {
+          const from = await page.evaluate(() => window.__heard.length);
+          return (words) => page.waitForFunction(([n, w]) => window.__heard.slice(n).includes(w), [from, words],
+            { timeout: 6000 }).then(() => true, () => false);
+        };
         let cancels = 0;
         // After a way of keeping: the dialog gone, "Open cancelled" heard once more, the canvas as before, focus back.
-        const keptBy = async (how) => {
+        const keptBy = async (how, said) => {
           if (await question.count()) wrong.push(`${how} left the dialog open`);
-          if (!(await says('Open cancelled'))) wrong.push(`"Open cancelled" was not said after ${how}`);
+          if (!(await said('Open cancelled'))) wrong.push(`"Open cancelled" was not said after ${how}`);
           await quiet(page);
           await twoFrames(page);
           cancels += 1;
@@ -10967,8 +10978,9 @@ const PROJECT = {
           if (!/Replace your route with \S+\? What you have drawn is not saved and will be lost\./.test(text)) wrong.push(`the dialog read "${text}", not naming the file and saying the route will be lost`);
           const first = await focused();
           if (first !== 'Keep my route') wrong.push(`as the dialog opened focus was on "${first}", not "Keep my route"`);
+          const said = await listen();
           await page.keyboard.press('Escape');
-          await keptBy('Escape');
+          await keptBy('Escape', said);
         }
         // (1b) Kept by "Keep my route", by Close and by a press outside, each from a fresh Open.
         for (const [how, act] of [
@@ -10979,8 +10991,9 @@ const PROJECT = {
           if (!(await choose(page, await projectFile()))) wrong.push(`before ${how} a press on "Open project" opened no file chooser`);
           if (!(await asked())) wrong.push(`before ${how} no dialog showed over the drawn route`);
           else {
+            const said = await listen();
             await act();
-            await keptBy(how);
+            await keptBy(how, said);
           }
         }
         // Two pickers, both open before a file is chosen in either; null, said in `wrong`, when they are not two.
@@ -11013,8 +11026,9 @@ const PROJECT = {
               await c2.setFiles(await projectFile());
               if (!(await focusComesTo('Keep my route'))) wrong.push(`a second ask for the same file while the question showed left focus on "${await focused()}", not "Keep my route"`);
               if ((await page.getByRole('dialog').count()) !== 1) wrong.push(`after a second ask ${await page.getByRole('dialog').count()} dialogs showed, not one`);
+              const said = await listen();
               await page.keyboard.press('Escape');
-              await keptBy('Escape on the second ask');
+              await keptBy('Escape on the second ask', said);
             }
           }
         }
@@ -11103,8 +11117,9 @@ const PROJECT = {
               if (!(await focusComesTo('Keep my route'))) {
                 wrong.push(`the newer file's question had focus on "${await focused()}", not "Keep my route"`);
               }
+              const said = await listen();
               await page.keyboard.press('Escape');
-              await keptBy('Escape on the newer file\'s question');
+              await keptBy('Escape on the newer file\'s question', said);
             }
             await closeLeft('after a newer file that is good');
           }
@@ -11132,8 +11147,9 @@ const PROJECT = {
               wrong.push(`before "Replace" the question never named ${newer.name}, so it was not answered`);
               await closeLeft('before "Replace"');
             } else {
+              const said = await listen();
               await question.getByRole('button', { name: 'Replace', exact: true }).click();
-              if (!(await saysOpened(page))) wrong.push(`after "Replace" the status region never said "${OPENED}"`);
+              if (!(await said(OPENED))) wrong.push(`after "Replace" the status region never said "${OPENED}"`);
               if (await question.count()) wrong.push('"Replace" left the dialog open');
               byReplace = await atRest();
               if (byReplace === drawn.hash) {
@@ -11150,10 +11166,11 @@ const PROJECT = {
         // (3) Nothing drawn since the Open: no question, for the older file and then for the newer. Each one's canvas
         // is read, and the one "Replace" left must be the newer's.
         const opensUnasked = async (file, which) => {
+          const said = await listen();
           if (!(await choose(page, file))) {
             wrong.push(`with nothing drawn since, the press for the ${which} file opened no file chooser`);
           }
-          if (!(await saysOpened(page))) {
+          if (!(await said(OPENED))) {
             wrong.push(`with nothing drawn since, the status region never said "${OPENED}" for the ${which} file`);
           }
           if (await page.getByRole('dialog').count()) {
