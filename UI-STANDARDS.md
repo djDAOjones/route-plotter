@@ -70,7 +70,8 @@ Nielsen's heuristics are **hard rules**, not aspirations.
   or error. The UI must never appear frozen.
 - Announce important status changes through `announce()`, never into
   `#announcer`; mark must-hear ones `{ essential: true }`
-  (`src/utils/announcementQueue.js`).
+  (`src/utils/announcementQueue.js`). In v4, an open dialog may speak
+  through its own polite status.
 - Auto-save, export, import, and recovery states must be visible.
 
 ### Empty and no-data states
@@ -264,7 +265,6 @@ Before sign-off on any UI-affecting change, verify:
 
 ## Framework section aliases
 
-- **Diagnostics affordance** (a `pm_skills/` template title) → the header's
-  **Report a bug** button and the Export menu's **Download diagnostics…** and
-  **Copy diagnostics…** items, which preview the exact payload before it
-  leaves the app (`DEV-INFRASTRUCTURE.md` → Framework section aliases).
+- **Diagnostics affordance** (a `pm_skills/` template title) → v4 Help's
+  **Report a bug**, which shows the exact text before it is copied or
+  downloaded (`DEV-INFRASTRUCTURE.md` → Framework section aliases).
