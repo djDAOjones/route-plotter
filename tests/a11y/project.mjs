@@ -4633,7 +4633,8 @@ const helpVisits = async ({ page, open, expect }) => {
 // report is opened a second time before the case: `report` closes it and opens it on the page that stands, `page` opens
 // the page itself afresh. `before` and `during` are given `fails` too, which tells a trial that proves nothing.
 // `first` is done as `before` is, but ahead of the copy that `over` makes. That copy is held for `held` ms where given,
-// not one second, and its waiting goes in steps of `step` ms, not 10.
+// not one second, and its waiting goes in steps of `step` ms, not 10. With `coarse` the held copy that is read goes in
+// steps of 100 ms too, still read at 999 and 1,000 ms: 442 calls, so that one minute has room for two of them.
 const copyWaits = async ({ page, open, record, expect }, cases, ok) => {
   const wrong = [], { copying, copied } = REPORT_SAYS;
   const { visit } = await helpVisits({ page, open, expect });
@@ -4689,11 +4690,11 @@ const copyWaits = async ({ page, open, record, expect }, cases, ok) => {
   };
   const boxText = () => page.locator(REPORT_TEXT).inputValue();
   // On to a moment before the second is over, from `from` ms after the press, with what is done `during` it half way.
-  const toLast = async (from, during) => {
-    if (!during) { await pass(999 - from); return; }
-    await pass(500 - from);
+  const toLast = async (from, during, step) => {
+    if (!during) { await pass(999 - from, step); return; }
+    await pass(500 - from, step);
     await during({ page, drawn });
-    await pass(499);
+    await pass(499, step);
   };
   // A copy that is not made until `__letGo` is called, which gives the text the browser was handed.
   const pressHeld = async (when) => {
@@ -4710,16 +4711,16 @@ const copyWaits = async ({ page, open, record, expect }, cases, ok) => {
       wrong.push(`${when}, "Copy" did not hand the browser the text in the box`);
     await drawn();
   };
-  const copyHeld = async ({ when, during }) => {
-    const hears = await pressHeld(when);
-    await toLast(0, during);
+  const copyHeld = async ({ when, during, coarse }) => {
+    const hears = await pressHeld(when), step = coarse ? 100 : undefined;
+    await toLast(0, during, step);
     await hears([], '999 ms after the press, a moment before the second is over');
     await pass(1);
     await hears([copying], '1000 ms after the press, as the second is over');
     await pass(10000);
     await hears([copying], 'ten seconds on, the copy still not made');
     await letGo(when);
-    await pass(1000);
+    await pass(1000, step);
     await hears([copying, copied], 'a second after the copy was made');
     await pass(10000);
     await hears([copying, copied], 'long after the copy was made');
@@ -4806,6 +4807,51 @@ const madeShort = async ({ page, drawn }) => {
   await page.setViewportSize(SHORT);
   await drawn();
 };
+// One visit to one report in the order an older form of its journey had: a copy, a copy made at once, a download, a
+// refused download and a copy, each held to its answer, said once. What goes wrong only at the copy after these, by a
+// count of presses or by what the refused download leaves, was told then and by no other journey since (Codex on the
+// decisions, D4). The browser's own copy is waited for in real time, or a slow one would bring "Copying…" by the clock.
+const oldVisit = async ({ page, pass, drawn, fails }) => {
+  await allowClipboard(page);
+  const press = async (button) => {
+    const from = (await sayings(page)).said.length;
+    await page.locator(button).focus();
+    await page.keyboard.press('Enter');
+    await drawn();
+    return async (which, words) => {
+      await pass(500, 100);
+      const heard = spoken((await sayings(page)).said.slice(from))
+        .filter(([who, said]) => who === 'report' && said !== '').map(([, said]) => said);
+      if (JSON.stringify(heard) !== JSON.stringify([words]))
+        fails(`${which} before it had ${JSON.stringify(heard)} said, not "${words}" once`);
+    };
+  };
+  const copy = async (which, atOnce = false) => {
+    await page.evaluate((once) => {
+      window.__handed = null;
+      navigator.clipboard.writeText = (words) => (once ? Promise.resolve()
+        : Clipboard.prototype.writeText.call(navigator.clipboard, words)).then(() => { window.__handed = words; });
+    }, atOnce);
+    const says = await press(REPORT_COPY), handed = () => page.evaluate(() => window.__handed);
+    for (let n = 0; n < 20 && (await handed()) === null; n += 1) await drawn();
+    await says(which, REPORT_SAYS.copied);
+    if ((await handed()) !== await page.locator(REPORT_TEXT).inputValue())
+      fails(`${which} before it did not hand the browser the text in the box`);
+  };
+  await copy('the first copy');
+  await copy('the second copy, made at once,', true);
+  const coming = page.waitForEvent('download', { timeout: 6000 }).then((d) => d.suggestedFilename(), () => null);
+  const downloads = await press(REPORT_DOWNLOAD), name = await coming;
+  if (name === null) fails('the download before it never came to the browser');
+  await downloads('the download', REPORT_SAYS.downloaded(name));
+  await page.evaluate(() => {
+    URL.createObjectURL = () => { throw new DOMException('refused', 'NotAllowedError'); };
+  });
+  await (await press(REPORT_DOWNLOAD))('the refused download', REPORT_SAYS.notDownloaded);
+  await copy('the third copy');
+};
+// What the case of that name in the table does half-way through the second, for a case that does the same later on.
+const duringOf = (name) => (given) => COPY_WAITS.find(([named]) => named === name)[1].during(given);
 const COPY_WAITS = [
   ['short-first', { when: 'at a first copy held up in a window 320 px high', size: SHORT }],
   ['short-over-answer', { when: 'at a copy held up over an answer in a window 320 px high', size: SHORT, over: true }],
@@ -4867,6 +4913,15 @@ const COPY_WAITS = [
   ['visited-again-after-held', { when: 'at a second copy held up in a row', over: true, step: 100 },
     { when: 'at a copy made at once in a report on the page opened again after two copies held up', atOnce: true,
       again: 'page' }],
+  ['fourth-of-a-visit', { when: 'at the fourth copy of a visit, held up after a refused download and a copy',
+    before: oldVisit }],
+  // The end of that old visit. Its fourth copy is held here too, but in steps of 100 ms and before the window is short;
+  // the two after it are read in the short window, in the old order. About 1,500 calls.
+  ['short-end-of-a-visit', { when: 'at the fifth copy of a visit, held up in a window then made 320 px high, focus in '
+    + 'the box, the line away', first: oldVisit, over: true, step: 100, before: madeShort, coarse: true,
+  during: duringOf('made-short-line-away') },
+  { when: 'at the sixth copy of a visit, held up in a window made 320 px high, scrolled away from "Copy"',
+    coarse: true, during: duringOf('made-short-wheeled') }],
 ];
 // The fade at the foot of Help, for the three journeys of it: Help open with a number, as a published page shows
 // it, then opened or resized at each browser font size and window height. `rests` is what the fade did wrong at rest,
