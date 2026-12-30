@@ -4387,6 +4387,9 @@ const helpVisits = async ({ page, open, expect }) => {
 // given the page. Each step of the clock is two calls to the browser: 802 for a held copy, 420 more for `over`, 402 for
 // one made at once and 200 for the opening. So a journey has one held copy: two, with every call 25 ms late, took 59 s
 // of its minute (Codex's fifth round on stage 3).
+// `over` may also be how many held copies come first, each then in steps of 100 ms alone, 240 calls. With `again` the
+// report is opened a second time before the case: `report` closes it and opens it on the page that stands, `page` opens
+// the page itself afresh. `before` and `during` are given `fails` too, which tells a trial that proves nothing.
 const copyWaits = async ({ page, open, record, expect }, cases, ok) => {
   const wrong = [], { copying, copied } = REPORT_SAYS;
   const { visit } = await helpVisits({ page, open, expect });
@@ -4396,8 +4399,7 @@ const copyWaits = async ({ page, open, record, expect }, cases, ok) => {
   // what its timers brought, so a "Copying…" that came at 50 ms and its answer at 100 were read as the answer
   // alone (Codex's fourth round on stage 3). A message's turn, since the page's timers and frames are held.
   const drawn = () => page.waitForTimeout(100);
-  const pass = async (ms) => {
-    const step = ms > 1000 ? 100 : 10;
+  const pass = async (ms, step = ms > 1000 ? 100 : 10) => {
     for (let left = ms; left > 0; left -= step) {
       await page.clock.runFor(Math.min(step, left));
       await page.evaluate(() => new Promise((resolve) => {
@@ -4410,8 +4412,8 @@ const copyWaits = async ({ page, open, record, expect }, cases, ok) => {
   };
   // A page of its own each time, so that the report's line has never held a word. What the page itself still had
   // to say or take away is let by before anything is listened to.
-  const openReport = async () => {
-    await visit();
+  const openReport = async (visits = true) => {
+    if (visits) await visit();
     await helpButton(page).focus();
     await page.keyboard.press('Enter');
     await helpDialog(page).waitFor();
@@ -4480,9 +4482,9 @@ const copyWaits = async ({ page, open, record, expect }, cases, ok) => {
   };
   // The answer that stands for `over`: that of a copy held up until it said "Copying…", made as long before the next
   // press as one case is before another.
-  const answerStands = async (when) => {
-    const first = `${when}, the copy before it`, hears = await pressHeld(first);
-    await pass(1000);
+  const answerStands = async (when, which = 'the copy before it', step = 10) => {
+    const first = `${when}, ${which}`, hears = await pressHeld(first);
+    await pass(1000, step);
     await hears([copying], '1000 ms after its press');
     await letGo(first);
     await pass(11000);
@@ -4509,19 +4511,101 @@ const copyWaits = async ({ page, open, record, expect }, cases, ok) => {
     if ((await page.evaluate(() => window.__madeAtOnce)) !== await boxText())
       wrong.push(`${when}, "Copy" did not hand the browser the text in the box`);
   };
+  // The report opened a second time, its line then empty, or the case would be one over an answer.
+  const openAgain = async ({ again }, fails) => {
+    await page.clock.resume();
+    if (again === 'report') {
+      await reportDialog(page).getByRole('button', { name: 'Close', exact: true }).click();
+      await reportDialog(page).waitFor({ state: 'hidden' });
+      await animationsDone(page);
+    }
+    await openReport(again !== 'report');
+    const left = await page.locator(REPORT_OUTCOME).textContent();
+    if (left) fails(`the report opened again still held ${JSON.stringify(left)}`);
+  };
   let opened = false;
   for (const one of cases) {
+    const fails = (said) => wrong.push(`${one.when}, ${said}`);
     if (one.size) await page.setViewportSize(one.size);
     if (!opened) await openReport();
     else if (one.size) await drawn();
     opened = true;
-    if (one.over) await answerStands(one.when);
-    if (one.before) await one.before({ page, pass, drawn });
-    await (one.atOnce ? copyAtOnce : copyHeld)(one);
+    if (one.again) await openAgain(one, fails);
+    if (one.over > 1) {
+      for (let n = 1; n <= one.over; n += 1) await answerStands(one.when, `copy ${n} of ${one.over} before it`, 100);
+    } else if (one.over) await answerStands(one.when);
+    if (one.before) await one.before({ page, pass, drawn, fails });
+    const during = one.during && ((given) => one.during({ ...given, fails }));
+    await (one.atOnce ? copyAtOnce : copyHeld)({ ...one, during });
   }
   await page.clock.resume();
   record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : ok);
 };
+// Where a part of the report stands in what scrolls it: how far that is scrolled, whether any of the part is in sight,
+// and a place in the side padding, where a wheel turns the content and not the box.
+const standsIn = (page, part) => page.locator(part).evaluate((e) => {
+  const view = e.closest('.cds--modal-content') ?? document.documentElement;
+  const { top, bottom } = e.getBoundingClientRect();
+  const { left, top: from, bottom: to } = view.getBoundingClientRect();
+  return { scrolled: view.scrollTop, inSight: bottom > from && top < to,
+    side: [left + view.clientLeft + 4, (from + to) / 2] };
+});
+// The other places where a copy can be held up, each in a journey of its own, `report-a-bug-waits-` and its name, by
+// `copyWaits`: the check that once read the second in every one of them had gone (Codex's fifth round on stage 3).
+const SHORT = { width: 1280, height: 320 };
+const madeShort = async ({ page, drawn }) => {
+  await page.setViewportSize(SHORT);
+  await drawn();
+};
+const COPY_WAITS = [
+  ['short-first', { when: 'at a first copy held up in a window 320 px high', size: SHORT }],
+  ['short-over-answer', { when: 'at a copy held up over an answer in a window 320 px high', size: SHORT, over: true }],
+  ['made-short-first', { when: 'at a first copy held up in a window made 320 px high', before: madeShort }],
+  ['made-short-over-answer', { when: 'at a copy held up over an answer, the window then made 320 px high', over: true,
+    before: madeShort }],
+  // The browser refuses the file's address, as in `report-a-bug-said`.
+  ['after-refused-download', { when: 'at a copy held up after a refused download',
+    before: async ({ page, pass, drawn, fails }) => {
+      await page.evaluate(() => {
+        window.__createObjectURL ??= URL.createObjectURL;
+        URL.createObjectURL = () => { throw new DOMException('refused', 'NotAllowedError'); };
+      });
+      await page.locator(REPORT_DOWNLOAD).focus();
+      await page.keyboard.press('Enter');
+      await drawn();
+      await pass(11000);
+      await page.evaluate(() => { URL.createObjectURL = window.__createObjectURL; });
+      const said = await page.locator(REPORT_OUTCOME).textContent();
+      if (said !== REPORT_SAYS.notDownloaded) fails(`the refused download before it left ${JSON.stringify(said)}`);
+    } }],
+  ['third-in-a-row', { when: 'at a third copy held up in a row', over: 2 }],
+  ['box-focused', { when: 'at a copy held up, focus gone to the box half-way',
+    during: ({ page }) => page.locator(REPORT_TEXT).focus() }],
+  ['made-short-line-away', { when: 'at a copy held up in a window made 320 px high, focus in the box, the line away',
+    before: madeShort,
+    during: async ({ page, drawn, fails }) => {
+      await page.locator(REPORT_TEXT).focus();
+      await page.locator(REPORT_OUTCOME).evaluate((line) => {
+        for (let up = line.parentElement; up; up = up.parentElement) up.scrollTo({ top: 0, behavior: 'instant' });
+      });
+      await drawn();
+      if ((await standsIn(page, REPORT_OUTCOME)).inSight) fails('the line was in view: the trial proves nothing');
+    } }],
+  ['made-short-wheeled', { when: 'at a copy held up in a window made 320 px high, scrolled away from "Copy"',
+    before: madeShort,
+    during: async ({ page, drawn, fails }) => {
+      await page.mouse.move(...(await standsIn(page, REPORT_COPY)).side);
+      await page.mouse.wheel(0, -10000);
+      await drawn();
+      for (let n = 0; n < 20 && (await standsIn(page, REPORT_COPY)).scrolled; n += 1) await drawn();
+      if ((await standsIn(page, REPORT_COPY)).inSight)
+        fails('the wheel did not take the button out of sight: the trial proves nothing');
+    } }],
+  ['opened-again', { when: 'at a first copy made at once', atOnce: true },
+    { when: 'at a copy made at once in a report closed and opened again', atOnce: true, again: 'report' }],
+  ['visited-again', { when: 'at a first copy made at once', atOnce: true },
+    { when: 'at a copy made at once in a report on the page opened again', atOnce: true, again: 'page' }],
+];
 // The fade at the foot of Help, for the three journeys of it: Help open with a number, as a published page shows
 // it, then opened or resized at each browser font size and window height. `rests` is what the fade did wrong at rest,
 // which is 2.2.2's; `ends` is where Help ends and its links' size, which no row here is about.
@@ -11029,6 +11113,16 @@ const PROJECT = {
         'by the page\'s own clock, a first copy made at once, at the first press of a report just opened, says its '
         + 'answer alone, once, with no "Copying…" before or after it'),
     },
+    // The same in every other place a copy can be held up, and in a report opened a second time (`COPY_WAITS`).
+    ...COPY_WAITS.map(([name, ...cases]) => ({
+      name: `report-a-bug-waits-${name}`,
+      method: 'j-forms',
+      rows: ['4.1.3'],
+      run: (given) => copyWaits(given, cases, `by the page's own clock, ${cases.at(-1).when}, `
+        + (cases.at(-1).atOnce ? 'the answer is said alone, once, with no "Copying…" before or after it'
+          : 'nothing is said until a second after the press, then "Copying…" once and no more until the copy is made, '
+            + 'then its answer once')),
+    })),
     {
       // CORE-11 stage 3. 3.3.2: the report's one field, a box that is read and not typed in, has its visible label,
       // tied to it, and its help. 3.3.3 and 4.1.3: what a press comes to is said in the report's own status, which
