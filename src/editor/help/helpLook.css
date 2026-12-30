@@ -17,8 +17,10 @@
   text-decoration: underline;
 }
 /* 2.4.12: a link or button brought into view by focus keeps half a rem from the edge of Help's scrolled content: 8
-   px at the usual font size, 4.5 px at a 9 px one. */
-.help-section :is(a, button) { scroll-margin-block: 0.5rem; }
+   px at the usual font size, 4.5 px at a 9 px one, and never more than 8 px, which holds the ring, drawn 5 px outside
+   it. With large text in a very short window a wider margin does not fit on both sides of a button, and the browser
+   then puts the button at the very edge, its ring cut. */
+.help-section :is(a, button) { scroll-margin-block: min(0.5rem, 8px); }
 /* And the last 80 px of that content, which Carbon fades out while there is more below, count as out of view, with
    the same half a rem for the ring: a margin alone moves nothing that the browser takes to be in view already. Not
    in a short window, where Carbon draws no fade (--no-fade) and the strip would take a third of what is left or
