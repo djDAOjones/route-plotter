@@ -2813,39 +2813,78 @@ const PRIVACY_PROMISES = [
   ['that file names are left out', 'Route Plotter does not add your pictures’ file names.'],
 ];
 const HELP_STATUS = `${HELP_SECTION} [role=status]`; // where a late version answer is said (heard.ts)
-const HELP_DRAWN = `${HELP_SECTION} :is(a, p)`;
+const HELP_DRAWN = `${HELP_SECTION} :is(h3, a, p)`;
 const SECTION_SHAPE = (all) => all.flatMap((e) => {
   const box = e.getBoundingClientRect(), style = getComputedStyle(e), text = e.textContent ?? '';
   const what = text.slice(0, 30), found = [];
   if (!text) return found;
+  // The characters drawn on each line, one by one, since a line of narrow ones holds more than its width tells
+  // (Codex on 3d7827ce). One with no width, as the space a line breaks at, is not drawn.
+  const range = document.createRange();
+  const boxOf = ({ node, from, to }) => {
+    range.setStart(node, from);
+    range.setEnd(node, to);
+    return [...range.getClientRects()].find((r) => r.width > 0);
+  };
+  const linesOf = (block) => {
+    const nodes = document.createTreeWalker(block, NodeFilter.SHOW_TEXT), read = [];
+    for (let node = nodes.nextNode(); node; node = nodes.nextNode()) {
+      let at = 0;
+      for (const { length } of node.data) {
+        const letter = { node, from: at, to: at += length }, drawn = boxOf(letter);
+        if (!drawn) continue;
+        if (!read.length || drawn.top >= read.at(-1).bottom)
+          read.push({ top: drawn.top, bottom: drawn.bottom, letters: [] });
+        read.at(-1).letters.push(letter);
+      }
+    }
+    return read;
+  };
+  const lines = linesOf(e);
+  // Every letter in sight once its line is scrolled to: the element's own box tells nothing of what the scroller cuts
+  // off (CORE-11.61). In sight is inside the scroller, short of its scrollbar and of the foot Carbon fades out, and
+  // inside the window. Each line is brought to the middle of that, never sideways, so a short window has room for it;
+  // a fade that is not the known one reads as NaN, and refuses. The scroller is then put back.
+  const scroller = e.closest('.cds--modal-content'), { scrollLeft, scrollTop } = scroller;
+  const outer = scroller.getBoundingClientRect(), mask = getComputedStyle(scroller).maskImage;
+  const fade = mask === 'none' ? 0 : Number(/calc\(100% - ([\d.]+)px\)/.exec(mask)?.[1] ?? NaN);
+  const left = outer.left + scroller.clientLeft, top = outer.top + scroller.clientTop;
+  const sight = { left: Math.max(0, left), right: Math.min(window.innerWidth, left + scroller.clientWidth),
+    top: Math.max(0, top), bottom: Math.min(window.innerHeight, top + scroller.clientHeight - fade) };
+  const past = { left: 0, right: 0, top: 0, bottom: 0 };
+  for (const line of lines) {
+    scroller.scrollTo(0, scrollTop + (line.top + line.bottom - sight.top - sight.bottom) / 2);
+    for (const drawn of line.letters.map(boxOf)) {
+      for (const side of ['left', 'top']) past[side] = Math.max(past[side], sight[side] - drawn[side]);
+      for (const side of ['right', 'bottom']) past[side] = Math.max(past[side], drawn[side] - sight[side]);
+    }
+  }
+  scroller.scrollTo(scrollLeft, scrollTop);
+  const cut = Object.entries(past).filter(([, px]) => !(px <= 0.5)).map(([side, px]) => `${side} ${px.toFixed(1)} px`);
+  if (cut.length) found.push(`${what}: cut by the scroller, ${cut.join(', ')}`);
+  if (e.tagName === 'H3') return found;
   if (box.left < 0 || box.right > window.innerWidth + 1) found.push(`${what}: past the window's side`);
   if (e.tagName === 'A') {
     if (box.width < 44 || box.height < 44) found.push(`${what}: ${box.width} by ${box.height} px`);
     if (style.textDecorationLine !== 'underline') found.push(`${what}: no underline`);
     return found;
   }
-  // The characters drawn on each line, counted one by one, since a line of narrow ones holds more than its width tells
-  // (Codex on 3d7827ce). One with no width, as the space a line breaks at, is not drawn.
-  const range = document.createRange(), nodes = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), lines = [];
-  for (let node = nodes.nextNode(); node; node = nodes.nextNode()) {
-    let at = 0;
-    for (const letter of node.data) {
-      range.setStart(node, at);
-      range.setEnd(node, at += letter.length);
-      const drawn = [...range.getClientRects()].find((r) => r.width > 0);
-      if (!drawn) continue;
-      if (!lines.length || drawn.top >= lines.at(-1).bottom) lines.push({ bottom: drawn.bottom, count: 0 });
-      lines.at(-1).count += 1;
-    }
-  }
   if (!lines.length) found.push(`${what}: no line of it is drawn`);
-  const most = Math.max(...lines.map(({ count }) => count));
+  const most = Math.max(...lines.map(({ letters }) => letters.length));
   if (most > 80) found.push(`${what}: a line of ${most} characters`);
   // 1.4.8: lines a line and a half apart, reckoned from the size of the words, and paragraphs from the lines.
   if (!(parseFloat(style.lineHeight) >= 1.5 * parseFloat(style.fontSize) - 0.01))
     found.push(`${what}: lines ${style.lineHeight} apart for words of ${style.fontSize}`);
-  if (e.nextElementSibling?.tagName === 'P' && parseFloat(style.marginBottom) < 1.5 * parseFloat(style.lineHeight))
-    found.push(`${what}: too close to the next`);
+  // The gap is read from the letters, since a margin tells nothing of a next paragraph pulled up: from the top of the
+  // last line to the top of the next paragraph's first, less one line, whose height is the lines' own distance apart,
+  // or the style's where there is one line alone. A paragraph with no letter drawn is passed over.
+  let next = e.nextElementSibling;
+  while (next?.tagName === 'P' && !linesOf(next).length) next = next.nextElementSibling;
+  if (lines.length && next?.tagName === 'P') {
+    const last = lines.at(-1).top, steps = lines.length - 1;
+    const line = steps ? (last - lines[0].top) / steps : parseFloat(style.lineHeight);
+    if (!(linesOf(next)[0].top - last - line >= 1.5 * line - 0.5)) found.push(`${what}: too close to the next`);
+  }
   return found;
 });
 // 1.4.3: where Help's last word is drawn with its scroller at its very end: how far above the scroller's foot, and how
@@ -8449,7 +8488,7 @@ const PROJECT = {
           // How Help's new text and links are drawn, held here since no state of its own scans Help open (the pack's
           // clipping check reads the shortcut tables' spoken key names, one pixel wide by design, as cut): words at
           // 7:1, links underlined and a full target, lines of at most 80 characters, a line and a half apart,
-          // paragraphs one and a half lines apart; at
+          // paragraphs one and a half lines apart, and every letter, a heading's too, in sight once scrolled to; at
           // the run's width and at 320 px.
           const size = page.viewportSize();
           for (const width of [size.width, 320]) {
