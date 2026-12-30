@@ -1238,6 +1238,18 @@ const hear = async (page) => {
   await page.evaluate((s) => { const r = document.querySelector(s); window.__heard = []; new MutationObserver(() => window.__heard.push(r.textContent ?? '')).observe(r, { childList: true, characterData: true, subtree: true }); }, STATUS);
   return async () => (await page.evaluate(() => window.__heard)).filter(Boolean);
 };
+// The clipboard's two permissions, for the report's journeys. Firefox knows neither name and WebKit only one, so in any
+// browser but Chromium the journey fails at once, in words, rather than at an error that explains nothing.
+const allowClipboard = async (page) => {
+  const context = page.context();
+  const name = context.browser()?.browserType().name();
+  if (name !== 'chromium') {
+    const where = name ? `this browser (${name})` : 'this browser, which cannot be named: browser() gave null';
+    throw new Error('this journey reads the clipboard back and asks Chromium\'s own protocol what a reader is given, '
+      + `so what it covers is not covered in ${where}`);
+  }
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ORIGIN });
+};
 const saysOpened = (page) => page.waitForFunction(([s, w]) => document.querySelector(s)?.textContent === w, [STATUS, OPENED], { timeout: 6000 }).then(() => true, () => false);
 // CORE-20: presses "Choose image" (a real click, or `key` with focus on it) and chooses `file` in the chooser it opens,
 // as `choose` does for "Open project"; false when no chooser opened.
@@ -8993,9 +9005,9 @@ const PROJECT = {
       method: 'keyboard',
       rows: ['2.1.1', '2.4.3', '3.2.5'],
       run: async ({ page, open, record, expect }) => {
+        await allowClipboard(page);
         const { asked, visit, openHelp, words: versionWords, requestsAmiss } = await helpVisits({ page, open, expect });
         const context = page.context(), keys = [], order = [], change = [];
-        await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ORIGIN });
         await open('shell');
         const beforeProjects = asked.length;
         expect(await openForExport(page, { label: FIXTURE_LABEL }), 'the labelled project did not open').toBe(true);
@@ -9252,7 +9264,7 @@ const PROJECT = {
       run: async ({ page, open, record, expect }) => {
         // What is wrong but is no row's goes in `beside`, said at the end in its own words, after the rows.
         const label = [], choice = [], status = [], beside = [];
-        await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ORIGIN });
+        await allowClipboard(page);
         // Nothing is asked of any site, by this page or one it opens, from the report's first opening to the end, a
         // refusal included; nothing outside the site is reached. A picture's `blob:` address is no site's.
         const { visit } = await helpVisits({ page, open, expect });
@@ -9996,6 +10008,9 @@ const PROJECT = {
       // brief 161): Open over changes is the page's one submission that throws work away, and it is confirmed; the
       // canvas edits are reversed by one Undo (a-delete-is-undone); the switch is turned back by itself; the timeline
       // is a position, not a submission.
+      // An older question goes when a newer file is chosen (stage 3; `lettingGo` in heldQuestion.ts), by the same two
+      // pickers: a newer file that is refused leaves no question, only its refusal, with "Open cancelled" not said, the
+      // route as before and focus on "Open project"; a good one of another name leaves one question, naming it.
       name: 'open-over-changes',
       method: 'j-forms',
       rows: ['3.3.4', '3.3.6'],
@@ -10049,8 +10064,8 @@ const PROJECT = {
             await keptBy(how);
           }
         }
-        // (1c) A second ask while one is shown: one dialog, focus back on "Keep my route".
-        {
+        // Two pickers, both open before a file is chosen in either; null, said in `wrong`, when they are not two.
+        const twoPickers = async (before = '') => {
           const chooser = () => page.waitForEvent('filechooser', { timeout: 3000 }).then((c) => c, () => null);
           const one = chooser();
           await page.locator(OPEN).click();
@@ -10058,8 +10073,16 @@ const PROJECT = {
           const two = chooser();
           await page.locator(OPEN).click();
           const c2 = await two;
-          if (!c1 || !c2) wrong.push(`two presses on "Open project" opened ${[c1, c2].filter(Boolean).length} file chooser(s), not two`);
-          else {
+          if (c1 && c2) return [c1, c2];
+          const count = [c1, c2].filter(Boolean).length;
+          wrong.push(`${before}two presses on "Open project" opened ${count} file chooser(s), not two`);
+          return null;
+        };
+        // (1c) A second ask while one is shown: one dialog, focus back on "Keep my route".
+        {
+          const pickers = await twoPickers();
+          if (pickers) {
+            const [c1, c2] = pickers;
             await c1.setFiles(await projectFile());
             if (!(await asked())) wrong.push('no dialog showed for the first of two files chosen');
             else {
@@ -10074,6 +10097,96 @@ const PROJECT = {
               await page.keyboard.press('Escape');
               await keptBy('Escape on the second ask');
             }
+          }
+        }
+        // A dialog left at a case's end would hold the next press on "Open project" until the journey's minute ran out,
+        // and nothing in `wrong` would be said. So it is told, then closed; one that Escape leaves ends the journey.
+        const closeLeft = async (when) => {
+          const dialogs = page.getByRole('dialog');
+          const left = await dialogs.count();
+          if (!left) return;
+          wrong.push(`${when} ${left} dialog(s) still stood, closed by Escape so that the journey could go on`);
+          for (let last = left - 1; last >= 0; last -= 1) {
+            const dialog = dialogs.nth(last);
+            await dialog.evaluate((d) => {
+              if (!d.contains(document.activeElement)) d.querySelector('button')?.focus();
+            }, undefined, { timeout: 1000 }).catch(() => undefined);
+            await page.keyboard.press('Escape');
+            await dialog.waitFor({ state: 'hidden', timeout: 3000 }).catch(() => undefined);
+          }
+          if (await dialogs.count()) throw new Error(`${wrong.join('; ')}; Escape left it open: the journey ends here`);
+        };
+        // (1d) The newer file is refused: nothing asks in the older question's place, so it must go by itself, unsaid,
+        // and give focus back. Before (1e), whose last look at the canvas shows that the refusal left nothing on it.
+        {
+          const pickers = await twoPickers('before a newer file that is refused, ');
+          if (pickers) {
+            await pickers[0].setFiles(await projectFile());
+            if (!(await asked())) wrong.push('no dialog showed for the older file, before a newer one that is refused');
+            else {
+              await pickers[1].setFiles(await projectFile(headerOnlyPng()));
+              await alerts(page).first().waitFor({ timeout: 6000 }).catch(() => undefined);
+              const shown = (await alerts(page).allTextContents()).map((words) => words.replace(/\s+/g, ' '));
+              if (shown.length !== 1 || !shown[0].includes('Could not open with-image.zip')
+                || !shown[0].includes(NOT_SHOWN)) {
+                wrong.push(`a newer file that is refused showed the alerts ${JSON.stringify(shown)}, `
+                  + 'not its refusal alone');
+              }
+              const unsaid = await neverSays(page, 'Open cancelled', 1000);
+              const texts = await heard();
+              if (!unsaid || JSON.stringify(texts) !== JSON.stringify(Array(cancels).fill('Open cancelled'))) {
+                wrong.push(`the older question did not go unsaid: the status region had said ${JSON.stringify(texts)}, `
+                  + `not "Open cancelled" ${cancels} time(s), all from before it`);
+              }
+              const left = await page.getByRole('dialog').count();
+              if (left) {
+                wrong.push(`a newer file was refused and the older question did not go: ${left} dialog(s) stood`);
+              }
+              if (!(await focusOn(page, OPEN))) {
+                wrong.push(`the older question ${left ? 'still there' : 'gone'} and the newer file refused, `
+                  + `focus was on "${await focused()}", not "Open project"`);
+              }
+              await twoFrames(page);
+              const now = await pixels(page);
+              if (now.hash !== drawn.hash) {
+                wrong.push('a newer file was refused and the drawn route was not kept: the canvas did not read '
+                  + `as before (${JSON.stringify(now)}, before ${JSON.stringify(drawn)})`);
+              }
+            }
+            await closeLeft('after a newer file that is refused');
+          }
+        }
+        // (1e) The newer file is good and has another name: one question, about the newer. Focus is moved to "Replace"
+        // first, or the older question's own focus on "Keep my route" would pass for the newer's.
+        {
+          const older = await projectFile();
+          const newer = { ...older, name: 'newer-route.zip' };
+          const pickers = await twoPickers('before a newer file that is good, ');
+          if (pickers) {
+            await pickers[0].setFiles(older);
+            if (!(await asked())) wrong.push('no dialog showed for the older file, before a newer one that is good');
+            else {
+              await page.keyboard.press('Tab');
+              const moved = await focused();
+              if (moved !== 'Replace') {
+                wrong.push(`Tab in the older file's question put focus on "${moved}", not "Replace"`);
+              }
+              await pickers[1].setFiles(newer);
+              const named = await question.filter({ hasText: newer.name }).waitFor({ state: 'visible', timeout: 6000 })
+                .then(() => true, () => false);
+              const texts = await page.getByRole('dialog').allInnerTexts();
+              if (!named || texts.some((text) => text.includes(older.name))) {
+                wrong.push(`with a newer file chosen the dialogs read ${JSON.stringify(texts)}, `
+                  + `not naming ${newer.name} alone`);
+              }
+              if (texts.length !== 1) wrong.push(`with a newer file chosen ${texts.length} dialogs showed, not one`);
+              if (!(await focusComesTo('Keep my route'))) {
+                wrong.push(`the newer file's question had focus on "${await focused()}", not "Keep my route"`);
+              }
+              await page.keyboard.press('Escape');
+              await keptBy('Escape on the newer file\'s question');
+            }
+            await closeLeft('after a newer file that is good');
           }
         }
         const kept = await heard();
@@ -10097,7 +10210,16 @@ const PROJECT = {
         if (await page.getByRole('dialog').count()) wrong.push('with nothing drawn since the last Open a dialog showed');
         await quiet(page);
         record('3.3.6', !wrong.length, wrong.length ? wrong.join('; ') : 'Open over a drawn route is confirmed: "Replace your route?" asked, each way of keeping kept the route as before, only "Replace" opened the project');
-        record('3.3.4', !wrong.length, wrong.length ? wrong.join('; ') : `over a drawn route Open asked "Replace your route?" in one dialog with focus on "Keep my route"; one Escape, "Keep my route" by its button, the dialog's Close and a press outside each kept the route (the canvas as before), said "Open cancelled" once more and put focus back on "Open project"; with focus moved to "Replace", the Open key opened nothing, and a second ask for the same file left one dialog with focus back on "Keep my route", and Escape kept the route; "Replace" opened the project, said "${OPENED}" once and put focus back on "Open project"; with nothing drawn since, Open asked nothing`);
+        record('3.3.4', !wrong.length, wrong.length ? wrong.join('; ')
+          : `over a drawn route Open asked "Replace your route?" in one dialog with focus on "Keep my route"; `
+          + `one Escape, "Keep my route" by its button, the dialog's Close and a press outside each kept the `
+          + `route (the canvas as before), said "Open cancelled" once more and put focus back on "Open project"; `
+          + `with focus moved to "Replace", the Open key opened nothing, and a second ask for the same file left `
+          + `one dialog with focus back on "Keep my route", and Escape kept the route; with the question shown, `
+          + `a newer file that was refused took it away, "Open cancelled" not said, and showed its refusal `
+          + `alone, the canvas as before and focus on "Open project", and a newer file of another name left one `
+          + `question, naming it, with focus on "Keep my route"; "Replace" opened the project, said "${OPENED}" `
+          + `once and put focus back on "Open project"; with nothing drawn since, Open asked nothing`);
       },
     },
     {
@@ -10140,15 +10262,7 @@ const PROJECT = {
         const once = (test, arg) => page.waitForFunction(test, arg, { timeout: 6000 }).then(() => true, () => false);
         const says = (words) => once(([s, w]) => document.querySelector(s)?.textContent === w, [STATUS, words]);
         const focusIn = (dialog) => dialog.evaluate((d) => d.contains(document.activeElement));
-        const png = Buffer.from(await page.evaluate(() => {
-          const canvas = document.createElement('canvas');
-          canvas.width = 64;
-          canvas.height = 36;
-          const ink = canvas.getContext('2d');
-          ink.fillStyle = '#0072b2';
-          ink.fillRect(0, 0, 64, 36);
-          return canvas.toDataURL('image/png').split(',')[1];
-        }), 'base64');
+        const png = await canvasPng(page);
         const file = await projectFile(png);
         const drawn = await pixels(page);
         // The project chosen and its reading held; then `openIt` opens the window that the question is to wait behind.
@@ -10174,7 +10288,9 @@ const PROJECT = {
             for (const go of window.__heldReadings.splice(0)) go();
           });
           if (!(await once(() => window.__bitmapsClosed > 0))) {
-            wrong.push(`the project's picture was never decoded behind ${what}: nothing shows that the question was due`);
+            wrong.push(
+              `the project's picture was never decoded behind ${what}: nothing shows that the question was due`,
+            );
             return false;
           }
           await twoFrames(page);
@@ -10200,9 +10316,13 @@ const PROJECT = {
           const shown = await dialogs.count();
           if (shown !== 1) wrong.push(`after ${what} closed, ${shown} dialogs showed, not the question alone`);
           const text = await question.innerText();
-          if (!text.includes(file.name)) wrong.push(`after ${what} the question read "${text}", not naming ${file.name}`);
+          if (!text.includes(file.name)) {
+            wrong.push(`after ${what} the question read "${text}", not naming ${file.name}`);
+          }
           const at = await focused();
-          if (at !== 'Keep my route') wrong.push(`after ${what} the question had focus on "${at}", not "Keep my route"`);
+          if (at !== 'Keep my route') {
+            wrong.push(`after ${what} the question had focus on "${at}", not "Keep my route"`);
+          }
           return true;
         };
         // (1) Behind Help, closed by Escape; the question answered by Escape.
@@ -10211,11 +10331,15 @@ const PROJECT = {
           await page.keyboard.press('Escape');
           if (await asksAfter('Help', helpDialog(page))) {
             await page.keyboard.press('Escape');
-            if (!(await says('Open cancelled'))) wrong.push('"Open cancelled" was not said after Escape on the question');
+            if (!(await says('Open cancelled'))) {
+              wrong.push('"Open cancelled" was not said after Escape on the question');
+            }
             await quiet(page);
             await twoFrames(page);
             if (await dialogs.count()) wrong.push('Escape on the question that waited behind Help left a dialog open');
-            if ((await pixels(page)).hash !== drawn.hash) wrong.push('Escape on the question did not keep the drawn route');
+            if ((await pixels(page)).hash !== drawn.hash) {
+              wrong.push('Escape on the question did not keep the drawn route');
+            }
             if (!(await focusOn(page, OPEN))) {
               wrong.push(`after Escape on the question focus was on "${await focused()}", not "Open project"`);
             }
@@ -10243,9 +10367,10 @@ const PROJECT = {
           }
         }
         record('3.3.4', !wrong.length, wrong.length ? wrong.join('; ') : 'a project read and unpacked while Help stood '
-          + 'open asked nothing over it: Help alone, with focus in it; Help closed by Escape, "Replace your route?" came '
-          + 'up alone, naming the file, with focus on "Keep my route", and Escape kept the route (the canvas as before) '
-          + 'and put focus on "Open project"; the same behind the report, closed by its "Close", and "Replace" then opened '
+          + 'open asked nothing over it: Help alone, with focus in it; Help closed by Escape, "Replace your route?" '
+          + 'came up alone, naming the file, with focus on "Keep my route", and Escape kept the route (the canvas as '
+          + 'before) and put focus on "Open project"; the same behind the report, closed by its "Close", and "Replace" '
+          + 'then opened '
           + `the project, said "${OPENED}" and put focus on "Open project"`);
       },
     },
