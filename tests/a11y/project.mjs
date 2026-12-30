@@ -10066,6 +10066,12 @@ const PROJECT = {
         };
         const asked = `${width} by ${height}`;
         const end = () => record('4.1.3', false, wrong.join('; '));
+        // 4.1.3's row asks that a message leave focus where it was. Save leaves it where the press put it. An export
+        // takes it to "Cancel" and gives it back as it ends, perhaps before the driver can ask, so only its return is
+        // read. Not so for Open, where the browser's file chooser stands between.
+        const focusHeldOn = (when, at, button) => {
+          if (at !== button.slice(1)) wrong.push(`${when} focus was on ${at}, not on ${button.slice(1)}`);
+        };
 
         // Drawn. Each size is entered before the first tap: a tap that entered one would move the preview under itself.
         let heard = await hear(page);
@@ -10087,11 +10093,35 @@ const PROJECT = {
         if (!(await heardAt(heard, POINT_ADDED))) wrong.push(`two taps on the preview never said "${POINT_ADDED}"`);
         await quiet(page);
 
-        // Played.
+        // Played. The page keeps the account, from before the press: on a slow machine the whole play, under 5 s, can
+        // be over by the time the driver asks. Only a new value is noted, so where the timeline stood before the press
+        // is never taken for a step of the play.
+        await page.evaluate(([t, p]) => {
+          const timeline = document.querySelector(t);
+          const value = () => Number(timeline.getAttribute('aria-valuenow') ?? timeline.value);
+          let last = value();
+          window.__positions = [];
+          new MutationObserver(() => {
+            if (value() === last) return;
+            last = value();
+            window.__positions.push([last, document.querySelector(p)?.textContent?.trim()]);
+          }).observe(timeline, { attributes: true, attributeFilter: ['value', 'aria-valuetext'] });
+        }, [TIMELINE, PLAY]);
         await page.locator(PLAY).click();
-        if (!(await playingOn(page))) wrong.push(`after Play the position did not go on (${(await atNow(page)).text})`);
         if (!(await heardAt(heard, PLAYING))) wrong.push(`Play never said "${PLAYING}"`);
         if (!(await heardAt(heard, COMPLETE, 15000))) wrong.push(`the play never came to "${COMPLETE}"`);
+        const positions = await page.evaluate(() => window.__positions);
+        const told = positions.map(([now, word]) => `${now} with "${word}"`);
+        if (told.length > 8) told.splice(4, told.length - 8, '…');
+        if (!positions.some(([now, word]) => now > 0 && now < 1000 && word === 'Pause')) {
+          wrong.push('after Play the position did not go on: the timeline and the play button read '
+            + `${told.join(', ') || 'nothing new'}, never a value between 0 and 1000 with "Pause"`);
+        }
+        const back = positions.findIndex(([now], i) => i > 0 && now < positions[i - 1][0]);
+        if (back > 0) {
+          wrong.push(`after Play the position did not go on: it went back from ${positions[back - 1][0]} to `
+            + `${positions[back][0]}, not only forward (${told.join(', ')})`);
+        }
         const playedTo = await atNow(page);
         if (playedTo.now !== 1000) {
           wrong.push(`when the play had ended the timeline stood at ${playedTo.now} of 1000 (${playedTo.text}), not `
@@ -10100,13 +10130,22 @@ const PROJECT = {
 
         // Saved: what the file holds is held to the taps, in the square scene a project with no picture has.
         const saves = countDownloads(page);
-        const saved = await saveDownload(page, () => page.locator(SAVE).click());
+        let pressed;
+        const saved = await saveDownload(page, () => {
+          pressed = page.locator(SAVE).click().then(() => stopFocus(page));
+          return pressed;
+        });
+        focusHeldOn('after the press of "Save project"', await pressed, SAVE);
         if (!saved.buffer) {
           wrong.push('a press on "Save project" downloaded no file');
           return end();
         }
         if (!SAVE_NAME.test(saved.name)) wrong.push(`the project was saved as ${saved.name}`);
         if (!(await heardAt(heard, SAVED))) wrong.push(`the save never said "${SAVED}"`);
+        else {
+          await twoFrames(page);
+          focusHeldOn(`once "${SAVED}" was said`, await stopFocus(page), SAVE);
+        }
         const before = await heard(), wantBefore = [POINT_ADDED, PLAYING, COMPLETE, SAVED];
         if (!inTurn(before, wantBefore)) {
           wrong.push(`before the reload the status region said ${JSON.stringify(before)}, not `
@@ -10114,11 +10153,22 @@ const PROJECT = {
         }
         const scene = JSON.parse((await savedProjectJson(saved.buffer)) ?? '{}').scene;
         const route = scene?.routes?.[0], points = route?.points ?? [], sides = scene?.settings?.export;
-        if (scene?.routes?.length !== 1 || points.length !== 2 || route.lines.length !== 1) {
+        if (scene?.routes?.length !== 1 || points.length !== 2 || route.lines?.length !== 1) {
           wrong.push(`the saved file holds ${scene?.routes?.length} route(s), the first of ${points.length} `
             + `point(s) and `
-            + `${route?.lines?.length} line(s), not the one route of two points and one line drawn`);
+            + `${route?.lines?.length ?? 'no list of'} line(s), not the one route of two points and one line drawn`);
           return end();
+        }
+        const kinds = points.map((p) => p.kind), [line] = route.lines, [first, second] = points.map((p) => p.id);
+        if (kinds.some((kind) => kind !== 'stop')) {
+          wrong.push(`the saved points are of kind ${JSON.stringify(kinds)}, not both "stop"`);
+        }
+        if (line.from !== first || line.to !== second || line.direction !== 'one way') {
+          wrong.push(`the saved line runs from ${line.from} to ${line.to}, "${line.direction}", not from the first `
+            + `point, ${first}, to the second, ${second}, "one way"`);
+        }
+        if (route.leadStart !== first) {
+          wrong.push(`the saved route's lead starts at ${route.leadStart}, not at the first point, ${first}`);
         }
         if (sides?.width !== width || sides?.height !== height) {
           wrong.push(`the saved size is ${sides?.width} by ${sides?.height}, not ${asked}`);
@@ -10171,6 +10221,9 @@ const PROJECT = {
         if (!EXPORT_NAME.test(name)) wrong.push(`the video was saved as ${name}`);
         if (!(await heardAt(heard, wantAfter[2]))) {
           wrong.push(`the export's end was never said: ${JSON.stringify(wantAfter[2])}`);
+        } else {
+          await twoFrames(page);
+          focusHeldOn(`once "${wantAfter[2]}" was said`, await stopFocus(page), EXPORT_VIDEO);
         }
         const after = await heard();
         if (!inTurn(after, wantAfter)) {
