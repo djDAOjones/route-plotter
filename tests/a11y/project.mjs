@@ -1754,8 +1754,9 @@ const oneWindow = async (page, wrong) => {
     return false;
   };
   // The reading let go: the file read and unpacked, and still that window alone, with focus in it, at every moment from
-  // before the reading goes on until two frames after the file is unpacked, and as they end. With `from`, a button of
-  // that window by its name, focus is put on it first, and may not move from it, inside the window or out.
+  // before the reading goes on until two frames after the file is unpacked, and as they end. Focus is left where the
+  // window put it as it opened or, with `from`, a button of that window by its name, put on that first; and it may not
+  // move from there, inside the window or out.
   const waitsBehind = async (what, dialog, from = null) => {
     const before = wrong.length;
     await watchBehind(dialog);
@@ -1767,7 +1768,11 @@ const oneWindow = async (page, wrong) => {
         wrong.push(`"${from}" in ${what} did not take focus before the file was read: it was on "${await focused()}"`);
       }
       await followFocus(page);
+    } else {
+      await twoFrames(page);
+      await followFocus(page);
     }
+    const start = from ?? await focused();
     await page.evaluate(() => {
       window.__bitmapsClosed = 0;
       window.__holdReading = false;
@@ -1795,7 +1800,8 @@ const oneWindow = async (page, wrong) => {
     else if (!(await focusIn(dialog))) {
       wrong.push(`with the file read behind ${what}, focus left it for "${await focused()}"`);
     }
-    if (from) await neverMoved(page, wrong, from, `while the file was read behind ${what}`);
+    await neverMoved(page, wrong, start, `while the file was read behind ${what}, `
+      + (from ? `begun from "${from}"` : 'begun where focus was put as it opened'));
     return wrong.length === before;
   };
   // That window closed: the question alone, naming the file, with focus on "Keep my route" and staying there.
@@ -1819,20 +1825,25 @@ const oneWindow = async (page, wrong) => {
     }
     return true;
   };
-  // Escape on the question: it says so, no dialog is left, the canvas is as `drawn`, and focus is on "Open project".
-  const escapeKeeps = async (what, drawn) => {
+  // Escape on the question, or its "Keep my route" pressed: it says so, no dialog is left, the canvas as `drawn`, and
+  // focus is on "Open project".
+  const keeps = async (what, drawn, how, act) => {
     const said = await listen();
-    await page.keyboard.press('Escape');
-    if (!(await said('Open cancelled'))) wrong.push('"Open cancelled" was not said after Escape on the question');
+    await act();
+    if (!(await said('Open cancelled'))) wrong.push(`"Open cancelled" was not said after ${how} on the question`);
     await quiet(page);
     await twoFrames(page);
-    if (await dialogs.count()) wrong.push(`Escape on the question that waited behind ${what} left a dialog open`);
-    if ((await pixels(page)).hash !== drawn.hash) wrong.push('Escape on the question did not keep the drawn route');
+    if (await dialogs.count()) wrong.push(`${how} on the question that waited behind ${what} left a dialog open`);
+    if ((await pixels(page)).hash !== drawn.hash) wrong.push(`${how} on the question did not keep the drawn route`);
     if (!(await focusOn(page, OPEN))) {
-      wrong.push(`after Escape on the question focus was on "${await focused()}", not "Open project"`);
+      wrong.push(`after ${how} on the question focus was on "${await focused()}", not "Open project"`);
     }
   };
-  return { file, dialogs, question, comes, focused, once, listen, chosenBehind, waitsBehind, asksAfter, escapeKeeps };
+  const escapeKeeps = (what, drawn) => keeps(what, drawn, 'Escape', () => page.keyboard.press('Escape'));
+  const buttonKeeps = (what, drawn) => keeps(what, drawn, '"Keep my route"',
+    () => question.getByRole('button', { name: 'Keep my route', exact: true }).click());
+  return { file, dialogs, question, comes, focused, once, listen, chosenBehind, waitsBehind, asksAfter, escapeKeeps,
+    buttonKeeps };
 };
 // CORE-20: presses "Choose image" (a real click, or `key` with focus on it) and chooses `file` in the chooser it opens,
 // as `choose` does for "Open project"; false when no chooser opened.
@@ -3922,6 +3933,19 @@ const listens = (page) => page.evaluate(([helps, reports]) => {
       for (let e = node; e; e = over.has(e) ? over.get(e) : e.parentNode) round.push(e);
       return round.includes(own) ? own : round.find((e) => e.matches?.(regions));
     };
+    // A change to a region's own children is told by all the region then holds, so that a part taken away is not the
+    // whole gone. One case apart: where a task puts new words in and only then takes the old away, as React does, the
+    // new are told once, without the old, which no reader hears beside them; and the old one's going is told as ''.
+    const childWords = (at) => {
+      const { target, addedNodes, removedNodes } = records[at];
+      const its = (list) => list.filter((e) => e.type === 'childList' && e.target === target);
+      const put = new Set(its(records.slice(0, at + 1)).flatMap((e) => [...e.addedNodes]));
+      if (!put.size) return wordsOf(target);
+      const goes = new Set(its(records.slice(at + 1)).flatMap((e) => [...e.removedNodes]));
+      const left = kidsOf(target).filter((e) => put.has(e) || !goes.has(e));
+      const swapped = !addedNodes.length && ![...removedNodes].some((e) => put.has(e)) && left.every((e) => put.has(e));
+      return swapped ? '' : left.map(wordsOf).join('');
+    };
     const undo = ({ target, type, addedNodes, removedNodes, previousSibling, oldValue }) => {
       if (type === 'characterData') data.set(target, oldValue);
       if (type !== 'childList') return;
@@ -3931,7 +3955,7 @@ const listens = (page) => page.evaluate(([helps, reports]) => {
       for (const e of addedNodes) over.set(e, null);
       for (const e of removedNodes) over.set(e, target);
     };
-    const tell = ({ target, type, addedNodes, attributeName: name, oldValue: was }, at) => {
+    const tell = ({ target, type, attributeName: name, oldValue: was }, at) => {
       const region = regionOf(target);
       if (!region) return;
       if (type === 'attributes') {
@@ -3943,8 +3967,7 @@ const listens = (page) => page.evaluate(([helps, reports]) => {
         return;
       }
       last.set(region, region.textContent);
-      told.unshift([whose(region), type === 'childList' && target === region
-        ? [...addedNodes].map(wordsOf).join('') : wordsOf(region)]);
+      told.unshift([whose(region), type === 'childList' && target === region ? childWords(at) : wordsOf(region)]);
       if (whose(region) !== 'page') window.__saidAt ??= performance.now();
     };
     for (let at = records.length - 1; at >= 0; at -= 1) {
@@ -11738,7 +11761,8 @@ const PROJECT = {
         await catchChoosers(page);
         const wrong = [];
         const steps = await oneWindow(page, wrong);
-        const { dialogs, question, focused, listen, chosenBehind, waitsBehind, asksAfter, escapeKeeps } = steps;
+        const { dialogs, question, focused, listen, chosenBehind, waitsBehind, asksAfter } = steps;
+        const { escapeKeeps, buttonKeeps } = steps;
         const drawn = await pixels(page);
         // (1) Behind Help, closed by Escape; the question answered by Escape.
         const openHelp = () => helpButton(page).click();
@@ -11746,14 +11770,21 @@ const PROJECT = {
           await page.keyboard.press('Escape');
           if (await asksAfter('Help', helpDialog(page))) await escapeKeeps('Help', drawn);
         }
-        // (2) Behind the report, opened from Help and closed by its "Close"; the question answered by "Replace". Focus
-        // is on "Copy" as the file is read, and every move from there is kept.
+        // (2) Behind the report, opened from Help and closed by its "Close", twice, every move of focus kept as the
+        // file is read: with focus left where the report put it, the question answered by "Keep my route"; then with
+        // focus on "Copy", the question answered by "Replace", last because it changes the canvas.
         const openReport = async () => {
           await openHelp();
           await reportButton(page).click();
         };
         const report = reportDialog(page);
         if (await dialogs.count()) wrong.push('the report was not tried: a dialog was still open after Help\'s turn');
+        else if (await chosenBehind('the report', report, openReport) && await waitsBehind('the report', report)) {
+          await report.getByRole('button', { name: 'Close', exact: true }).click();
+          if (await asksAfter('the report', report)) await buttonKeeps('the report', drawn);
+        }
+        if (await dialogs.count())
+          wrong.push('the report was not tried from "Copy": a dialog was still open before it');
         else if (await chosenBehind('the report', report, openReport)
           && await waitsBehind('the report', report, 'Copy')) {
           await report.getByRole('button', { name: 'Close', exact: true }).click();
@@ -11775,7 +11806,8 @@ const PROJECT = {
           + 'open asked nothing over it: Help alone, with focus in it; Help closed by Escape, "Replace your route?" '
           + 'came up alone, naming the file, with focus on "Keep my route", and Escape kept the route (the canvas as '
           + 'before) and put focus on "Open project"; the same behind the report, focus never moving '
-          + 'from "Copy" as the file was read; the report closed by its "Close", "Replace" then opened '
+          + 'as the file was read, once from where the report put it and once from "Copy"; the report closed by its '
+          + '"Close", "Keep my route" kept the route the first time, and the second "Replace" opened '
           + `the project, said "${OPENED}" and put focus on "Open project"`);
       },
     },
