@@ -11103,6 +11103,101 @@ const PROJECT = {
       },
     },
     {
+      // The same three late answers, with Help shut and opened again AT ONCE: two frames after the queue's clear, where
+      // `help-late-version` listens on for 2.1 s first. A version said again only at an opening that comes within a
+      // second of the clear passed there (Codex's sixth reading of stage 3, 6). The steps, their order and their waits
+      // are those main had (f73d2e89), so listening starts once Help is open. `wrong` and `amiss` are as there.
+      name: 'help-late-version-reopened-at-once',
+      method: 'j-forms',
+      rows: ['4.1.3'],
+      run: async ({ page, open, record, expect }) => {
+        const { showHelp, words, opensAgain, requestsAmiss } = await helpVisits({ page, open, expect });
+        const wrong = [], amiss = [], after = [];
+        const hold = (list, what, got, want) => {
+          const [is, should] = [got, want].map((value) => JSON.stringify(value));
+          if (is !== should) list.push(`${what}: ${is}, not ${should}`);
+        };
+        await showHelp();
+        await versionSettled(page);
+        const alone = await words(), commit = checkoutCommit(), build = commit.slice(0, 7);
+        expect(BUILD_ALONE.exec(alone)?.[1], 'the page open was not built from the checkout\'s commit').toBe(build);
+        const version = '4.0.0-preview.9999';
+        await page.addInitScript(VERSION_HELD);
+        await page.addInitScript(CLEAR_HELD);
+        // `source` null is a request held with no answer at all, then refused.
+        const lateAnswer = async (which, source, shows) => {
+          let refuse;
+          const refused = new Promise((resolve) => { refuse = resolve; });
+          await page.unroute(VERSION_FILE);
+          await page.route(VERSION_FILE, source === null ? (route) => refused.then(() => route.abort())
+            : (route) => route.fulfill({ json: { version, source } }));
+          await showHelp();
+          hold(amiss, `${which}: the words while version.json is awaited`, await words(), `This is build ${build}.`);
+          hold(wrong, `${which}: Help's status region while version.json is awaited`, await helpStatusExposed(page),
+            { role: 'status', live: 'polite', hidden: false, words: '', heard: '' });
+          await listens(page);
+          await page.evaluate(() => window.__holdClear());
+          if (source === null) {
+            refuse();
+            await versionSettled(page);
+          } else {
+            await page.evaluate(() => window.__letVersionGo());
+            await page.waitForFunction(() => window.__versionRead, null, { timeout: 10000 });
+          }
+          const then = await words();
+          hold(amiss, `${which}: the words once its late answer was read`, then, shows);
+          if (source !== commit && !then.includes('The Save project shortcut does nothing while Help is open.')) {
+            amiss.push(`${which}: the advice does not say that Save's shortcut does nothing while Help is open`);
+          }
+          const full = { role: 'status', live: 'polite', hidden: false, words: then, heard: then };
+          const once = { said: [['Help', then]], sameRegion: true, sameFocus: true, moves: [] };
+          hold(wrong, `${which}: what is said as the late answer comes`, await sayings(page), once);
+          hold(wrong, `${which}: Help's status region as the late answer comes`, await helpStatusExposed(page), full);
+          const stood = await page.waitForFunction(() => performance.now() - window.__saidAt > 2100, null,
+            { timeout: 5000 }).then(() => true, () => false);
+          if (!stood) wrong.push(`${which}: 5 s went by before its words had stood for 2.1 s`);
+          hold(wrong, `${which}: what is said while the late answer stands`, await sayings(page), once);
+          hold(wrong, `${which}: Help's status region while the late answer stands`, await helpStatusExposed(page),
+            full);
+          // The queue's own clear, then two frames and no more. The page itself times the press that opens Help again.
+          const clears = await page.evaluate(() => {
+            const ran = window.__letClearGo(), from = performance.now();
+            window.addEventListener('keydown', ({ key }) => {
+              if (key === 'Enter') window.__openedAfter = performance.now() - from;
+            }, { capture: true });
+            return ran;
+          });
+          hold(wrong, `${which}: clears waiting for the queue's 2 s`, clears, 1);
+          await page.waitForFunction(() => window.__sayings().said.length > 1, null, { timeout: 5000 })
+            .catch(() => null);
+          await twoFrames(page);
+          hold(wrong, `${which}: what is said once the late answer has been`, await sayings(page),
+            { ...once, said: [['Help', then], ['Help', '']] });
+          const { asks, said, now, times } = await opensAgain();
+          hold(wrong, `${which}: said at Help's next opening, straight after the clear`, said, []);
+          hold(amiss, `${which}: whether Help's opening straight after the clear asked for version.json`, asks, false);
+          hold(amiss, `${which}: the version at Help's opening straight after the clear`, now, then);
+          hold(amiss, `${which}: requests for version.json in one visit`, times, 1);
+          const ms = await page.evaluate(() => Math.round(window.__openedAfter));
+          after.push(ms);
+          if (!(ms < 1000)) {
+            wrong.push(`${which}: Help was opened again ${ms} ms after the clear, not within a second: the trial `
+              + 'proves nothing');
+          }
+        };
+        await lateAnswer('with this build\'s number', commit, `Version ${version}, build ${build}.`);
+        await lateAnswer('with another build\'s number', '0'.repeat(40), alone);
+        await lateAnswer('with a late failure', null, alone);
+        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ')
+          : 'an answer about the version that comes with Help open, this build\'s, another\'s or a failure, is said '
+            + `once, and not again where Help is opened again at once (${after.join(', ')} ms after its words went)`);
+        // As in `help-late-version`: a throw here loses the row, so it tells what the row held first.
+        amiss.push(...requestsAmiss());
+        expect(amiss.length ? [...wrong, ...amiss] : amiss, 'the words shown, the requests for version.json or a '
+          + 'request\'s headers were not as they should be (no WCAG row)').toEqual([]);
+      },
+    },
+    {
       // Help's fade, in three journeys, since one for all could pass the minute on a slow machine (CORE-11.18): opened
       // at a small, a smaller-than-usual and the usual browser font size, then resized at the small one.
       name: 'help-fade-opened',
@@ -11883,6 +11978,45 @@ const PROJECT = {
         if (endsAt.scrolled !== leftAt.scrolled || Math.abs(endsAt.top - leftAt.top) > 1)
           status.push(`${away}, the answer scrolled the reader back: the content from ${leftAt.scrolled} to `
             + `${endsAt.scrolled} px, the button's top from ${leftAt.top} to ${endsAt.top} px`);
+        // And once more there, focus gone to the box while the top 20 px of "Copy" still show at the content's foot and
+        // the line is under it: the reader has gone on by focus alone. The trials above take the button out of sight
+        // too, which stops the scroll by itself, so the check of focus could be taken from the app and they passed
+        // (Codex's sixth reading of stage 3, 7).
+        const partly = 'at a copy held up, focus in the box, the top of "Copy" in sight';
+        let partlyAt;
+        await heldCopy(partly, async () => {
+          await page.locator(REPORT_TEXT).focus();
+          const { shows, under, inBox } = await page.evaluate(async ([copy, o, box]) => {
+            const button = document.querySelector(copy), view = button.closest('.cds--modal-content');
+            const foot = () => view.getBoundingClientRect().top + view.clientTop + view.clientHeight;
+            const showing = () => foot() - button.getBoundingClientRect().top;
+            view.scrollBy({ top: 20 - showing(), behavior: 'instant' });
+            for (let n = 0; n < 2; n += 1) await new Promise((done) => { requestAnimationFrame(done); });
+            window.__scrolled = [];
+            window.__scrolls = new AbortController();
+            window.addEventListener('scroll', ({ target: { id, nodeName, className } }) =>
+              window.__scrolled.push(id || `${nodeName} ${className ?? ''}`.trim()),
+            { capture: true, signal: window.__scrolls.signal });
+            return { shows: showing(), under: document.querySelector(o).getBoundingClientRect().top - foot(),
+              inBox: document.activeElement === document.querySelector(box) };
+          }, [REPORT_COPY, REPORT_OUTCOME, REPORT_TEXT]);
+          if (Math.abs(shows - 20) > 1 || under < 0 || !inBox) {
+            status.push(`${partly}, ${shows} px of the button showed, not 20, the line was ${under} px under the `
+              + `content's foot and focus was ${inBox ? '' : 'not '}in the box: the trial proves nothing`);
+          }
+          partlyAt = await copyStands();
+          await focusFromNow(page);
+        });
+        const partlyEnds = await copyStands();
+        const partlyScrolled = await page.evaluate(() => {
+          window.__scrolls.abort();
+          return [...new Set(window.__scrolled)];
+        });
+        if (partlyScrolled.length || partlyEnds.scrolled !== partlyAt.scrolled
+          || Math.abs(partlyEnds.top - partlyAt.top) > 1)
+          status.push(`${partly}, the answer scrolled ${partlyScrolled.join(', ') || 'nothing told'}: the content from `
+            + `${partlyAt.scrolled} to ${partlyEnds.scrolled} px, the button's top from ${partlyAt.top} to `
+            + `${partlyEnds.top} px`);
         await page.mouse.move(0, 0);
         await page.setViewportSize(usualSize);
         await animationsDone(page);
@@ -12654,6 +12788,167 @@ const PROJECT = {
           + `alone, the canvas as before and focus on "Open project", and a newer file of another name left one `
           + `question, naming it, with focus on "Keep my route"; "Replace" opened the project, said "${OPENED}" `
           + `once and put focus back on "Open project"; with nothing drawn since, Open asked nothing`);
+      },
+    },
+    {
+      // `open-over-changes` as main had it (f73d2e89), its steps, order, files and waits: the file refused by Escape on
+      // a second ask for it is chosen again straight after, with NO other file in between, and "Replace" opens it.
+      // Today's journey chooses two other files there, so a name remembered as cancelled, which only another file's
+      // choice forgot, passed it (Codex's sixth reading of stage 3, 5).
+      name: 'open-over-changes-same-file-after-escape',
+      method: 'j-forms',
+      rows: ['3.3.4', '3.3.6'],
+      run: async ({ page, open, record }) => {
+        await open('pen-drawn');
+        // Before any chooser waiter here, as in `open-over-changes`.
+        await catchChoosers(page);
+        const wrong = [];
+        const question = page.getByRole('dialog', { name: 'Replace your route?' });
+        const dialogs = () => page.getByRole('dialog').count();
+        const asked = () => question.waitFor({ state: 'visible', timeout: 6000 }).then(() => true, () => false);
+        const focused = () => page.evaluate(() => document.activeElement?.textContent?.trim()
+          || document.activeElement?.tagName || 'nothing');
+        const focusComesTo = (words) => page.waitForFunction((w) => document.activeElement?.textContent?.trim() === w,
+          words, { timeout: 3000 }).then(() => true, () => false);
+        // A dialog left standing would hold the next press on "Open project" until the journey's minute ran out, and
+        // nothing in `wrong` would be said.
+        const noneLeft = async (when) => {
+          if (await dialogs()) {
+            throw new Error(`${wrong.join('; ')}; a dialog still stood after ${when}: the journey ends here`);
+          }
+        };
+        const drawn = await pixels(page);
+        const heard = await hear(page);
+        let cancels = 0;
+        // After a way of keeping: the dialog gone, "Open cancelled" heard once more, the canvas as before, focus back.
+        const keptBy = async (how, said) => {
+          if (await question.count()) wrong.push(`${how} left the dialog open`);
+          if (!(await said('Open cancelled'))) wrong.push(`"Open cancelled" was not said after ${how}`);
+          await quiet(page);
+          await twoFrames(page);
+          cancels += 1;
+          if ((await pixels(page)).hash !== drawn.hash) {
+            wrong.push(`after ${how} the canvas did not read as before the Open: the route was replaced`);
+          }
+          if (!(await focusOn(page, OPEN))) {
+            wrong.push(`after ${how} focus was on "${await focused()}", not "Open project"`);
+          }
+          const texts = await heard();
+          if (JSON.stringify(texts) !== JSON.stringify(Array(cancels).fill('Open cancelled'))) {
+            wrong.push(`after ${how} the status region had said ${JSON.stringify(texts)}, not "Open cancelled" `
+              + `${cancels} time(s) and nothing else`);
+          }
+          await noneLeft(how);
+        };
+        // (1) Asked, kept by Escape. The question's words are kept, to show that the last one names the same file.
+        let words = '';
+        if (!(await choose(page, await projectFile()))) wrong.push('a press on "Open project" opened no file chooser');
+        if (!(await asked())) wrong.push('no "Replace your route?" dialog showed over a drawn route');
+        else {
+          const count = await dialogs();
+          if (count !== 1) wrong.push(`${count} dialogs showed, not one`);
+          words = await question.innerText();
+          if (!/Replace your route with \S+\? What you have drawn is not saved and will be lost\./.test(words)) {
+            wrong.push(`the dialog read "${words}", not naming the file and saying the route will be lost`);
+          }
+          const first = await focused();
+          if (first !== 'Keep my route') {
+            wrong.push(`as the dialog opened focus was on "${first}", not "Keep my route"`);
+          }
+          const said = await listenFrom(page);
+          await page.keyboard.press('Escape');
+          await keptBy('Escape', said);
+        }
+        // (1b) Kept by "Keep my route", by Close and by a press outside, each from a fresh Open.
+        const button = (name) => question.getByRole('button', { name, exact: true });
+        for (const [how, act] of [
+          ['"Keep my route" by its button', () => button('Keep my route').click()],
+          ['the dialog\'s Close', () => button('Close').click()],
+          ['a press outside the dialog', () => page.mouse.click(4, 4)],
+        ]) {
+          if (!(await choose(page, await projectFile()))) {
+            wrong.push(`before ${how} a press on "Open project" opened no file chooser`);
+          }
+          if (!(await asked())) wrong.push(`before ${how} no dialog showed over the drawn route`);
+          else {
+            const said = await listenFrom(page);
+            await act();
+            await keptBy(how, said);
+          }
+        }
+        // (1c) A second ask for the file while the first is shown: one dialog, focus back on "Keep my route".
+        const pickers = await twoPickers(page, wrong);
+        if (pickers) {
+          await pickers[0].setFiles(await projectFile());
+          if (!(await asked())) wrong.push('no dialog showed for the first of two files chosen');
+          else {
+            await page.keyboard.press('Tab');
+            const moved = await focused();
+            if (moved !== 'Replace') wrong.push(`Tab from "Keep my route" put focus on "${moved}", not "Replace"`);
+            const { opened } = await pressOpenKey(page, 1500);
+            if (opened) wrong.push('the Open key, pressed in the dialog, opened a file chooser');
+            await pickers[1].setFiles(await projectFile());
+            if (!(await focusComesTo('Keep my route'))) {
+              wrong.push('a second ask for the same file while the question showed left focus on '
+                + `"${await focused()}", not "Keep my route"`);
+            }
+            const count = await dialogs();
+            if (count !== 1) wrong.push(`after a second ask ${count} dialogs showed, not one`);
+            const said = await listenFrom(page);
+            await page.keyboard.press('Escape');
+            await keptBy('Escape on the second ask', said);
+          }
+        }
+        const kept = await heard();
+        // (2) The same file at once, no other chosen since that Escape: asked, replaced.
+        const again = 'for the same file straight after Escape';
+        if (!(await choose(page, await projectFile()))) {
+          wrong.push(`${again}, the press before "Replace" opened no file chooser`);
+        }
+        if (!(await asked())) wrong.push(`${again}, no dialog showed on the Open before "Replace"`);
+        else {
+          const count = await dialogs(), now = await question.innerText();
+          if (count !== 1) wrong.push(`${again}, ${count} dialogs showed, not one`);
+          if (now !== words) wrong.push(`${again}, the dialog read "${now}", not "${words}" as at first`);
+          const said = await listenFrom(page);
+          await button('Replace').click();
+          if (!(await said(OPENED))) wrong.push(`${again}, after "Replace" the status region never said "${OPENED}"`);
+          if (await question.count()) wrong.push(`${again}, "Replace" left the dialog open`);
+          await quiet(page);
+          await twoFrames(page);
+          if ((await pixels(page)).hash === drawn.hash) {
+            wrong.push(`${again}, after "Replace" the canvas read as the drawn route: the project was not shown`);
+          }
+          if (!(await focusOn(page, OPEN))) {
+            wrong.push(`${again}, after "Replace" focus was on "${await focused()}", not "Open project"`);
+          }
+        }
+        const upTo = await heard(), replaced = upTo.slice(kept.length);
+        if (JSON.stringify(replaced) !== JSON.stringify([OPENED])) {
+          wrong.push(`${again}, after "Replace" the status region said ${JSON.stringify(replaced)}, `
+            + `not "${OPENED}" once`);
+        }
+        await noneLeft('"Replace"');
+        // (3) The same file once more, nothing drawn since the Open: no question.
+        const third = await listenFrom(page);
+        if (!(await choose(page, await projectFile()))) {
+          wrong.push('with nothing drawn since, the third press on "Open project" opened no file chooser');
+        }
+        if (!(await third(OPENED))) wrong.push(`with nothing drawn since, the status region never said "${OPENED}"`);
+        if (await dialogs()) wrong.push('with nothing drawn since the last Open a dialog showed');
+        await quiet(page);
+        const last = (await heard()).slice(upTo.length);
+        if (JSON.stringify(last) !== JSON.stringify([OPENED])) {
+          wrong.push(`with nothing drawn since, the status region said ${JSON.stringify(last)}, not "${OPENED}" once`);
+        }
+        record('3.3.6', !wrong.length, wrong.length ? wrong.join('; ') : 'Open over a drawn route is confirmed each '
+          + 'time for one file: every way of keeping kept the route, and "Replace", asked straight after an Escape '
+          + 'for that same file, opened the project');
+        record('3.3.4', !wrong.length, wrong.length ? wrong.join('; ')
+          : 'over a drawn route Open asked "Replace your route?" in one dialog; each way of keeping, Escape on a '
+            + 'second ask for the same file the last, kept the route, said "Open cancelled" once more and put focus '
+            + `back on "Open project"; that file chosen again at once was asked about, "Replace" opened it, said `
+            + `"${OPENED}" once and put focus back; and once more, with nothing drawn since, it opened unasked`);
       },
     },
     {
