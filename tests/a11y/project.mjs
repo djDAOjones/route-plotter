@@ -4619,6 +4619,17 @@ const helpVisits = async ({ page, open, expect }) => {
   };
   return { asked, askings, visit, openHelp, showHelp, words, opensAgain, neverAsksAgain, requestsAmiss };
 };
+// Waits, in real time, for the browser's own copy to end, which leaves its words in `__handed`: null where it has not
+// in twelve seconds. A sound one may take some seconds, and the page's clock is held meanwhile (Codex's sixth round on
+// stage 3). Once one has not ended, the next in the same journey (`kept`) are given two, or the minute would end before
+// the fault is told.
+const handedOver = async (page, kept) => {
+  const handed = () => page.evaluate(() => window.__handed), until = Date.now() + (kept.neverMade ? 2000 : 12000);
+  while ((await handed()) === null && Date.now() < until) await page.waitForTimeout(100);
+  const words = await handed();
+  if (words === null) kept.neverMade = true;
+  return words;
+};
 // CORE-11 stage 3, 4.1.3: when "Copying…" comes, in each of `cases`, one after another in one report, opened once. The
 // page's own clock is held once the report is open, so a slow machine moves nothing and no other timer can be taken for
 // the wait: each step reads all that was said by then. A case is `when`, the words its faults begin with, and may be
@@ -4636,8 +4647,11 @@ const helpVisits = async ({ page, open, expect }) => {
 // not one second, and its waiting goes in steps of `step` ms, not 10. With `coarse` the held copy that is read goes in
 // steps of 100 ms too, still read at 999 and 1,000 ms: 442 calls, so that one minute has room for two of them. With
 // `long` its two waits of ten seconds go in steps of that many ms, not 100: at 200, with `coarse`, 242 calls.
+// With `leftAlone` the held copy goes as in the older visit: nothing is touched until "Copying…" has come, then `after`
+// is done, given what `during` is; 300 ms on the browser makes the copy itself, and half a second after its answer the
+// next case may press: 238 calls. `first`, `before` and `after` are also given `kept`, which lasts from case to case.
 const copyWaits = async ({ page, open, record, expect }, cases, ok) => {
-  const wrong = [], { copying, copied } = REPORT_SAYS;
+  const wrong = [], kept = {}, { copying, copied } = REPORT_SAYS;
   const { visit } = await helpVisits({ page, open, expect });
   await page.clock.install(); // before the page opens; until it is held it runs as it would
   // The clock moved on by `ms`, then a moment of real time, for the page to draw what that brought. It moves in
@@ -4697,14 +4711,21 @@ const copyWaits = async ({ page, open, record, expect }, cases, ok) => {
     await during({ page, drawn });
     await pass(499, step);
   };
-  // A copy that is not made until `__letGo` is called, which gives the text the browser was handed.
-  const pressHeld = async (when) => {
-    await page.evaluate(() => {
+  // A copy that is not made until `__letGo` is called, which gives the text the browser was handed. With `real` the
+  // browser then makes it itself, and `__handed` holds the text once that has ended.
+  const pressHeld = async (when, real = false) => {
+    await page.evaluate((itself) => {
       delete window.__letGo;
-      navigator.clipboard.writeText = (words) => new Promise((done) => {
-        window.__letGo = () => { done(); return words; };
+      window.__handed = null;
+      navigator.clipboard.writeText = (words) => new Promise((done, fail) => {
+        window.__letGo = () => {
+          if (itself) Clipboard.prototype.writeText.call(navigator.clipboard, words).then(done, fail)
+            .then(() => { window.__handed = words; });
+          else done();
+          return words;
+        };
       });
-    });
+    }, real);
     return pressCopy(when);
   };
   const letGo = async (when) => {
@@ -4725,6 +4746,25 @@ const copyWaits = async ({ page, open, record, expect }, cases, ok) => {
     await hears([copying, copied], 'a second after the copy was made');
     await pass(10000, long);
     await hears([copying, copied], 'long after the copy was made');
+  };
+  // The older visit's own order: focus and scroll left alone until "Copying…" has come, and the next press soon after
+  // the answer. A wait that is longer only while focus is still on "Copy" as the second ends, or only soon after a held
+  // copy, is told by no trial that moves focus before then or lets eleven seconds by.
+  const copyLeftAlone = async ({ when, after, fails }) => {
+    const hears = await pressHeld(when, true);
+    await pass(999);
+    await hears([], '999 ms after the press, a moment before the second is over');
+    await pass(1);
+    await hears([copying], '1000 ms after the press, as the second is over');
+    await after?.({ page, drawn, fails, kept });
+    await pass(300, 100);
+    await hears([copying], '1300 ms after the press, the copy still not made');
+    await letGo(when);
+    if ((await handedOver(page, kept)) === null) fails('the browser did not end the copy it was let make');
+    await pass(100);
+    await hears([copying, copied], '100 ms after the copy was made, as the answer is due');
+    await pass(500, 100);
+    await hears([copying, copied], 'half a second after its answer');
   };
   // The answer that stands for `over`: that of a copy held up until it said "Copying…", made as long before the next
   // press as one case is before another.
@@ -4781,13 +4821,14 @@ const copyWaits = async ({ page, open, record, expect }, cases, ok) => {
     else if (one.size) await drawn();
     opened = true;
     if (one.again) await openAgain(one, fails);
-    if (one.first) await one.first({ page, pass, drawn, fails });
+    if (one.first) await one.first({ page, pass, drawn, fails, kept });
     if (one.over > 1) {
       for (let n = 1; n <= one.over; n += 1) await answerStands(one.when, `copy ${n} of ${one.over} before it`, 100);
     } else if (one.over) await answerStands(one.when, undefined, one.step, one.held);
-    if (one.before) await one.before({ page, pass, drawn, fails });
+    if (one.before) await one.before({ page, pass, drawn, fails, kept });
     const during = one.during && ((given) => one.during({ ...given, fails }));
-    await (one.atOnce ? copyAtOnce : copyHeld)({ ...one, during });
+    if (one.leftAlone) await copyLeftAlone({ ...one, fails });
+    else await (one.atOnce ? copyAtOnce : copyHeld)({ ...one, during });
   }
   await page.clock.resume();
   record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : ok);
@@ -4812,7 +4853,7 @@ const madeShort = async ({ page, drawn }) => {
 // refused download and a copy, each held to its answer, said once. What goes wrong only at the copy after these, by a
 // count of presses or by what the refused download leaves, was told then and by no other journey since (Codex on the
 // decisions, D4). The browser's own copy is waited for in real time, or a slow one would bring "Copying…" by the clock.
-const oldVisit = async ({ page, pass, drawn, fails }) => {
+const oldVisit = async ({ page, pass, drawn, fails, kept }) => {
   await allowClipboard(page);
   const press = async (button) => {
     const from = (await sayings(page)).said.length;
@@ -4833,10 +4874,9 @@ const oldVisit = async ({ page, pass, drawn, fails }) => {
       navigator.clipboard.writeText = (words) => (once ? Promise.resolve()
         : Clipboard.prototype.writeText.call(navigator.clipboard, words)).then(() => { window.__handed = words; });
     }, atOnce);
-    const says = await press(REPORT_COPY), handed = () => page.evaluate(() => window.__handed);
-    for (let n = 0; n < 20 && (await handed()) === null; n += 1) await drawn();
+    const says = await press(REPORT_COPY), handed = await handedOver(page, kept);
     await says(which, REPORT_SAYS.copied);
-    if ((await handed()) !== await page.locator(REPORT_TEXT).inputValue())
+    if (handed !== await page.locator(REPORT_TEXT).inputValue())
       fails(`${which} before it did not hand the browser the text in the box`);
   };
   await copy('the first copy');
@@ -4850,6 +4890,21 @@ const oldVisit = async ({ page, pass, drawn, fails }) => {
   });
   await (await press(REPORT_DOWNLOAD))('the refused download', REPORT_SAYS.notDownloaded);
   await copy('the third copy');
+};
+// Where the report's parts stand, every scroll above each added back, so that a place changes only where the part, or
+// the dialog round it, moved or changed size: the older visit read it before its first press and after its fourth copy.
+const reportPlaces = (page) => reportDialog(page)
+  .locator(`${REPORT_TEXT}, ${REPORT_COPY}, ${REPORT_DOWNLOAD}, a[href]`)
+  .evaluateAll((all) => all.map((e) => {
+    const { x, y, width, height } = e.getBoundingClientRect(), at = [x, y, width, height];
+    for (let up = e.parentElement; up; up = up.parentElement) { at[0] += up.scrollLeft; at[1] += up.scrollTop; }
+    return { name: e.id || e.textContent.trim(), at };
+  }));
+const staysPut = async ({ page, fails, kept }) => {
+  const now = await reportPlaces(page);
+  for (const [n, { name, at }] of kept.places.entries())
+    if (!now[n] || at.some((v, i) => Math.abs(v - now[n].at[i]) > 0.5))
+      fails(`after the copy before it "${name}" moved: x, y, width, height ${at} became ${now[n]?.at}`);
 };
 // What the case of that name in the table does half-way through the second, for a case that does the same later on.
 const duringOf = (name) => (given) => COPY_WAITS.find(([named]) => named === name)[1].during(given);
@@ -4934,6 +4989,22 @@ const COPY_WAITS = [
   during: duringOf('made-short-line-away') },
   { when: 'at the sixth copy of a visit, held up in a window made 320 px high, scrolled away from "Copy"',
     coarse: true, during: duringOf('made-short-wheeled') }],
+  // The same end in its old order (6a4b74d1), focus and scroll left alone until "Copying…" has come: the fifth copy is
+  // pressed half a second after the fourth's answer, the sixth half a second after the fifth's, which came with focus
+  // in the box (Codex's sixth round on stage 3). About 970 calls.
+  ['end-of-visit-left-alone', { when: 'at the fourth copy of a visit, held up, nothing touched until "Copying…"',
+    leftAlone: true, before: async (given) => {
+      given.kept.places = await reportPlaces(given.page);
+      if (given.kept.places.length !== 5) given.fails('the report had not its box, two buttons and two links');
+      await oldVisit(given);
+    } },
+  { when: 'at the fifth copy of a visit, soon after the fourth, in a window then made 320 px high, focus left on '
+    + '"Copy" until "Copying…"', leftAlone: true, before: async (given) => {
+    await staysPut(given);
+    await madeShort(given);
+  }, after: duringOf('made-short-line-away') },
+  { when: 'at the sixth copy of a visit, soon after the fifth, answered with focus in the box, in a window made 320 px '
+    + 'high, the scroll left alone until "Copying…"', leftAlone: true, after: duringOf('made-short-wheeled') }],
 ];
 // The fade at the foot of Help, for the three journeys of it: Help open with a number, as a published page shows
 // it, then opened or resized at each browser font size and window height. `rests` is what the fade did wrong at rest,
@@ -11603,6 +11674,24 @@ const PROJECT = {
           // The next opening starts from "Help", so focus is put there; a report still open lets none out.
           if (still) break;
           if (!back) await helpButton(page).focus();
+        }
+        // The same again as it once was (dd0c92bc), the key pressed as soon as the report has opened: the row above
+        // lets half a second by and reads the clipboard first, so keys not heard until the opening is over, or the
+        // place focus goes back to noted only then, got by it. A report still open there has been told of, and lets
+        // none out.
+        for (const [at, key] of [[REPORT_TEXT, 'Escape'], [HELP_CLOSE, 'Enter']]) {
+          if (await reportDialog(page).count()) break;
+          await listens(page);
+          await page.keyboard.press('Enter');
+          await helpDialog(page).waitFor();
+          await openByKey();
+          await page.locator(at).focus();
+          await page.keyboard.press(key);
+          const back = await backOnHelp(page), still = await reportDialog(page).count();
+          if (!back || still)
+            order.push(`one ${key} on ${at}, as soon as the report had opened, did not close it with focus back on `
+              + '"Help"');
+          if (!back && !still) await helpButton(page).focus();
         }
         expect(files.length, 'files downloaded by one press of Download').toBe(1);
         await asksNothing(from, 'by the last closing of the report');
