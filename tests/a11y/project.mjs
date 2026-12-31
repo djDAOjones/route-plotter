@@ -4715,17 +4715,18 @@ const helpVisits = async ({ page, open, expect }) => {
   const words = () => page.locator(HELP_VERSION).textContent();
   // Help shut and opened once more, its answer long in: whether that opening asked for version.json, what it said, the
   // words before it and at it, and how many requests for version.json the visit has made.
-  const opensAgain = async () => {
+  // `where` says, in a fault's words, where focus stood as Escape was pressed.
+  const opensAgain = async (where = '') => {
     const was = await words();
     await page.keyboard.press('Escape');
-    expect(await backOnHelp(page), 'Help did not close back to its button').toBe(true);
+    expect(await backOnHelp(page), `Help did not close back to its button${where}`).toBe(true);
     await listens(page);
     const more = page.waitForRequest(VERSION_FILE, { timeout: 1000 }).then(() => true, () => false);
     await openHelp();
     return { asks: await more, said: (await sayings(page)).said, was, now: await words(), times: askings() };
   };
-  const neverAsksAgain = async (which) => {
-    const { asks, said, was, now, times } = await opensAgain();
+  const neverAsksAgain = async (which, where = '') => {
+    const { asks, said, was, now, times } = await opensAgain(where);
     expect(asks, `${which}: Help's next opening asked for version.json`).toBe(false);
     expect(said, `${which}: said at Help's next opening, its answer long in`).toEqual([]);
     expect(now, `${which}: the version at Help's next opening`).toBe(was);
@@ -5156,7 +5157,8 @@ const COPY_WAITS = [
 // it, then opened or resized at each browser font size and window height. `rests` is what the fade did wrong at rest,
 // which is 2.2.2's; `ends` is where Help ends and its links' size, which no row here is about.
 // Two journeys more, beside those three, read a size after Help has been through every height at the sizes before it.
-// And two beside those, which first scroll a short window to its end and hold the size before for 14 frames a height.
+// And two beside those, which first scroll a short window to its end and hold the size before for 14 frames a height;
+// the second of them holds both sizes before, in the window 320 px high, for the 24 frames each stood when it was read.
 const helpFade = async ({ page, open, expect }) => {
   const { askings, visit, openHelp, words, requestsAmiss } = await helpVisits({ page, open, expect });
   const usual = page.viewportSize(), { width } = usual, rests = [], ends = [];
@@ -5193,16 +5195,17 @@ const helpFade = async ({ page, open, expect }) => {
   // And with Help left open while the window is made shorter, then taller, through the heights between, or through
   // `heights`; each leaves Help scrolled to its end.
   const holdsResized = async (root, heights = [800, 760, 720, 680, 640, 600, 560, 520, 500, 480, 450, 420, 400, 360,
-    320, 450, 480, 500, 800], measured = true, settled = 2) => {
+    320, 450, 480, 500, 800], measured = true, settled = 2, short = settled) => {
     await wordsAt(root);
     for (const height of heights) {
       await page.setViewportSize({ width, height });
       if (!measured) {
         await twoFrames(page);
-        if (settled > 2) {
+        const frames = height === 320 ? short : settled;
+        if (frames > 2) {
           await page.evaluate(async (more) => {
             for (let n = 0; n < more; n += 1) await new Promise((resolve) => { requestAnimationFrame(resolve); });
-          }, settled - 2);
+          }, frames - 2);
         }
         await page.evaluate((section) => {
           const scroller = document.querySelector(section).closest('.cds--modal-content');
@@ -5219,8 +5222,9 @@ const helpFade = async ({ page, open, expect }) => {
   };
   // Through the same heights in the same order, settled for two frames and scrolled to its end at each, with nothing
   // read: what a size read after it could be left with, at a cost of 2 frames a height and not 24. `settled` holds
-  // each height for more frames than two, for what is left only by a size that has stood a while.
-  const passesResized = (root, settled = 2) => holdsResized(root, undefined, false, settled);
+  // each height for more frames than two, for what is left only by a size that has stood a while; `short` holds the
+  // one of 320 px alone for a number of its own.
+  const passesResized = (root, settled = 2, short = settled) => holdsResized(root, undefined, false, settled, short);
   // The font and the window are put back first, since a link or a request that comes with a size, or as one is taken
   // off, is seen only after them all. Then the row, then what belongs to no row, then this journey's own links and
   // requests. A throw loses the row, so what the fade did is told first in it.
@@ -10969,7 +10973,8 @@ const PROJECT = {
       // opens on focus; Enter opens each in a new tab, which its own words say, and the page left behind is as it was:
       // Help open, focus on the link. The new tab is answered by the local stand-in.
       // The same run holds what About and Privacy claim. The version: with no version.json, the build alone; with one
-      // that names this build, its number; with one that names another build, never that number. Nothing uploaded: a
+      // that names this build, its number; with one that names another build, never that number. With a number and
+      // without, Help is also read with focus on its last link, and Escape pressed from there. Nothing uploaded: a
       // project opened, its page exported, saved, and every request the page made only read a file of its own site.
       // An answer that comes with Help open is `help-late-version`'s.
       name: 'help-about-and-privacy',
@@ -11076,6 +11081,35 @@ const PROJECT = {
           }
           await page.setViewportSize(size);
         };
+        // Help's sections once more with focus ON the last of its links, as this journey read them before "Report a
+        // bug" came after it: a link that loses its line, or a heading its colour, only while that link has focus is
+        // seen nowhere else. The link is reached by the keyboard from the button, and has focus still at the end.
+        const onLastLink = async (which) => {
+          const lastLink = helpDialog(page).getByRole('link', { name: HELP_LINKS.at(-1)[0], exact: true });
+          const onLast = () => lastLink.evaluate((e) => e === document.activeElement);
+          await reportButton(page).focus(); // where the walk round Help's ends leaves it
+          await page.keyboard.press('Shift+Tab');
+          expect(await onLast(), `${which}: Shift+Tab from "${REPORT_A_BUG}" to Help's last link`).toBe(true);
+          const whole = page.viewportSize();
+          for (const width of [whole.width, 320]) {
+            await page.setViewportSize({ width, height: whole.height });
+            await animationsDone(page);
+            const at = `${which}: at ${width} px, focus on Help's last link`;
+            expect(await onLast(), `${at}: focus is still there`).toBe(true);
+            const ink = await eachInk(page, [['heading', `${HELP_SECTION} h3`], ['text', `${HELP_SECTION} p`],
+              ['link', `${HELP_SECTION} a`], ['button', `${HELP_SECTION} button`]]);
+            expect(ink, `${at}: Help's sections under 7:1`).toEqual([]);
+            expect(await page.locator(HELP_DRAWN).evaluateAll(SECTION_SHAPE), `${at}: Help's sections`).toEqual([]);
+            // Their places: each on or below the foot of the one before, to half a pixel, as with focus elsewhere.
+            const strays = await page.locator(`${HELP_SECTION} :is(a, button)`).evaluateAll((all) => all
+              .filter((e, n) =>
+                n > 0 && e.getBoundingClientRect().top < all[n - 1].getBoundingClientRect().bottom - 0.5)
+              .map((e) => e.textContent.trim()));
+            expect(strays, `${at}: drawn above the foot of the one before`).toEqual([]);
+            expect(await onLast(), `${at}: focus is still there once they are read`).toBe(true);
+          }
+          await page.setViewportSize(whole);
+        };
         await showHelp();
         await versionSettled(page);
         await expect(page.locator(HELP_VERSION), 'with no version.json').toHaveText(BUILD_ALONE);
@@ -11087,6 +11121,15 @@ const PROJECT = {
         expect(BUILD_ALONE.exec(alone)?.[1], 'the page open was not built from the checkout\'s commit').toBe(build);
         await linksAndLook('with no number');
         await neverAsksAgain('with no version.json');
+        // A visit more, in the older order: the links met and pressed, Help read with focus on the last of them, then
+        // Escape FROM that link, and Help's next opening asks and says nothing. The visit above presses it from "Report
+        // a bug", so a link that keeps Escape to itself only where there is no number is met here alone.
+        await showHelp();
+        await versionSettled(page);
+        expect(await words(), 'with no version.json, at the visit left from the last link').toBe(alone);
+        await linksAndLook('with no number, at the visit left from the last link');
+        await onLastLink('with no number');
+        await neverAsksAgain('with no version.json, left from the last link', ' by Escape on its last link');
         await page.route(VERSION_FILE, (route) => route.abort());
         await showHelp();
         await versionSettled(page);
@@ -11126,30 +11169,9 @@ const PROJECT = {
         const others = await page.locator('a[target]').count() - HELP_LINKS.length;
         if (others) change.push(`${others} other link(s) open a new tab: write the check for each`);
 
-        // The links once more with focus ON the last of them, as this journey read them before "Report a bug" came
-        // after it: a link that loses its line or its colour only while it has focus, or keeps Escape to itself, is
-        // seen nowhere else. Nothing reads this opening of Help afterwards.
-        const lastLink = helpDialog(page).getByRole('link', { name: HELP_LINKS.at(-1)[0], exact: true });
-        const onLast = () => lastLink.evaluate((e) => e === document.activeElement);
-        await reportButton(page).focus(); // where the walk round Help's ends leaves it
-        await page.keyboard.press('Shift+Tab');
-        expect(await onLast(), `Shift+Tab from "${REPORT_A_BUG}" to Help's last link, its links met`).toBe(true);
-        const whole = page.viewportSize();
-        for (const width of [whole.width, 320]) {
-          await page.setViewportSize({ width, height: whole.height });
-          await animationsDone(page);
-          const at = `at ${width} px, focus on Help's last link`;
-          expect(await onLast(), `${at}: focus is still there`).toBe(true);
-          expect(await eachInk(page, [['link', `${HELP_SECTION} a`]]), `${at}: links under 7:1`).toEqual([]);
-          expect(await page.locator(HELP_DRAWN).evaluateAll(SECTION_SHAPE), `${at}: Help's sections`).toEqual([]);
-          // Their places: each on or below the foot of the one before, to half a pixel, as with focus elsewhere.
-          const strays = await page.locator(`${HELP_SECTION} :is(a, button)`).evaluateAll((all) => all.filter((e, n) =>
-            n > 0 && e.getBoundingClientRect().top < all[n - 1].getBoundingClientRect().bottom - 0.5)
-            .map((e) => e.textContent.trim()));
-          expect(strays, `${at}: drawn above the foot of the one before`).toEqual([]);
-          expect(await onLast(), `${at}: focus is still there once they are read`).toBe(true);
-        }
-        await page.setViewportSize(whole);
+        // And read with focus on the last link, which must not keep Escape to itself with a number either. Nothing
+        // reads this opening of Help afterwards.
+        await onLastLink('with a number');
         await page.keyboard.press('Escape');
         expect(await backOnHelp(page), 'Escape on Help\'s last link did not give focus back to "Help"').toBe(true);
         await expect(helpDialog(page), 'Escape on Help\'s last link closes Help').toBeHidden();
@@ -11566,20 +11588,23 @@ const PROJECT = {
     },
     {
       // And the usual size, on one open Help first read and scrolled to its end in that short window, then taken
-      // through every height with 9 px words, and with 12 px ones held for 14 frames at each. The count: 2 and 24 at
-      // the opening, 19 heights of 2, 19 of 14, 19 of 24: 786 of the minute's 960 frames, or 49 s at 16 frames a
-      // second.
+      // through every height with 9 px words, and with 12 px ones held for 14 frames at each; but at 320 px high each
+      // of the two is held for 24, as when every size was read: what 9 px words leave there only after twelve frames
+      // is not seen after two (Codex, batch 78, D6). The count: 2 and 24 at the opening, 18 heights of 2, 18 of 14, 2
+      // of 24, 19 of 24: 818 of the minute's 960 frames, or 51 s at 16 frames a second, the browser's own work not
+      // counted.
       name: 'help-fade-settled-after-two',
       method: 'j-timing',
       rows: ['2.2.2'],
       run: async ({ page, open, record, expect }) => {
         const { holdsOpened, passesResized, holdsResized, judge } = await helpFade({ page, open, expect });
         await holdsOpened(16, 320, 0);
-        await passesResized(9);
-        await passesResized(12, 14);
+        await passesResized(9, 2, 24);
+        await passesResized(12, 14, 24);
         await holdsResized(16);
         await judge(record, 'as it is resized with 16 px words, once a short window has been read and scrolled to its '
-          + 'end, and it has been through every height with 9 px words and stood for 14 frames at each with 12 px');
+          + 'end, and it has been through every height with 9 px words and stood for 14 frames at each with 12 px, '
+          + 'and for 24 at 320 px high with both');
       },
     },
     {
@@ -11955,12 +11980,15 @@ const PROJECT = {
         // read with it, at the same moment, and more than one ends the journey, with all it had found, and `row`, if
         // it is not yet recorded, failed. None is left to the read's own words (Codex on stage 3, batch 81, D2).
         const LINE = `the report's line (${REPORT_OUTCOME})`, BOX = `the report's box (${REPORT_TEXT})`;
-        const atMostOne = (what, count, when, row = null) => {
-          if (count <= 1) return;
+        const atMostOne = (what, count, when, row = null, least = 0) => {
+          if (count <= 1 && count >= least) return;
           const words = `${when}, ${what} is on the page ${count} times, not once`;
           if (row) record(row, false, [words, ...status].join('; '));
           throw new Error([words, ...label, ...choice, ...status, ...beside].join('; '));
         };
+        // Where a read waits first, what it measures is looked up after the wait, and none there is refused too: the
+        // page may have put another in the place of the one found before it (Codex on stage 3, batches 82 and 83).
+        const justOne = (what, count, when) => atMostOne(what, count, when, null, 1);
         await allowClipboard(page);
         // Nothing is asked of any site, by this page or one it opens, from the report's first opening to the end, a
         // refusal included; nothing outside the site is reached. A picture's `blob:` address is no site's.
@@ -12577,14 +12605,17 @@ const PROJECT = {
           const copy = page.locator(REPORT_COPY);
           const room = page.locator('.help-report').getByText(REPORT_SAYS.copied, { exact: true });
           await copy.focus();
-          const { bottom, before, buttons } = await room.evaluate(async (e, button) => {
+          const { bottom, buttons } = await room.evaluate(async (e, button) => {
             const { bottom } = window.__placed(e).sight, copy = document.querySelector(button);
             copy.closest('.cds--modal-content').scrollTop += copy.getBoundingClientRect().bottom - bottom;
             const buttons = document.querySelectorAll(button).length;
             await window.__twoFrames();
-            return { bottom, before: window.__placed(e), buttons };
+            return { bottom, buttons };
           }, REPORT_COPY);
           atMostOne(`"Copy" (${REPORT_COPY})`, buttons, `${at}, before its press`);
+          const { rooms, before } = await room.evaluateAll((all) =>
+            ({ rooms: all.length, before: all.length === 1 ? window.__placed(all[0]) : null }));
+          justOne(`the unseen "${REPORT_SAYS.copied}" that keeps the line's room`, rooms, `${at}, once scrolled`);
           expect(Number.isFinite(bottom), `${at}: the depth of the fade at the scroller's foot is not known`)
             .toBe(true);
           expect(before.box.top >= before.sight.bottom,
@@ -12595,9 +12626,10 @@ const PROJECT = {
           const { holds, room: wrong, stands, lines } = await outcome.evaluate(async (e, own) => {
             const read = { holds: e.textContent, room: window.__roomWrong(own) };
             await window.__twoFrames();
-            return { ...read, stands: window.__placed(e), lines: document.querySelectorAll(own).length };
+            const all = document.querySelectorAll(own);
+            return { ...read, stands: all.length === 1 ? window.__placed(all[0]) : null, lines: all.length };
           }, REPORT_OUTCOME);
-          atMostOne(LINE, lines, `${at}, once "Copy" had answered`);
+          justOne(LINE, lines, `${at}, once "Copy" had answered`);
           expect(holds, `${at}: what "Copy" answers`).toBe(REPORT_SAYS.copied);
           expect(wrong, `${at}: the answers that only keep the line's room, after "Copy" answers`)
             .toEqual([]);
@@ -12618,13 +12650,14 @@ const PROJECT = {
           await page.setViewportSize({ width, height });
           await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
           await openReport();
-          const { content, room, boxPast, boxes } = await page.locator(REPORT_TEXT).evaluate(async (e, box) => {
+          const { content, room, boxPast, boxes } = await page.locator(REPORT_TEXT).evaluate(async (_, box) => {
             await window.__twoFrames();
+            const all = document.querySelectorAll(box), [e] = all;
+            if (all.length !== 1) return { boxes: all.length };
             const { scrollWidth, clientWidth } = e.closest('.cds--modal-content');
-            return { content: scrollWidth, room: clientWidth, boxPast: e.scrollWidth - e.clientWidth,
-              boxes: document.querySelectorAll(box).length };
+            return { content: scrollWidth, room: clientWidth, boxPast: e.scrollWidth - e.clientWidth, boxes: 1 };
           }, REPORT_TEXT);
-          atMostOne(BOX, boxes, at);
+          justOne(BOX, boxes, at);
           expect(content - room, `${at}: its content, ${content} px wide, scrolls sideways in the ${room} px it has`)
             .toBeLessThanOrEqual(1);
           // Nor does the box, whose own sideways scroll the report's does not show.
@@ -12643,16 +12676,18 @@ const PROJECT = {
           const staysInSight = async (button, words, when) => {
             if (!(await reportSays(page, words))) lost.push(`${when}, "${words}" never came`);
             const pressed = page.locator(button);
-            const { sight, box, focused, drawn, ring, buttons } = await pressed.evaluate(async (e, own) => {
+            const { sight, box, focused, drawn, ring, buttons } = await pressed.evaluate(async (_, own) => {
               await window.__twoFrames();
+              const all = document.querySelectorAll(own), [e] = all;
+              if (all.length !== 1) return { buttons: all.length };
               const { sight, box } = window.__placed(e);
               const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(e);
-              return { sight, box, buttons: document.querySelectorAll(own).length,
+              return { sight, box, buttons: 1,
                 focused: e === document.activeElement,
                 drawn: outlineStyle !== 'none' && parseFloat(outlineWidth) >= 2,
                 ring: outlineStyle === 'none' ? 0 : Math.max(0, parseFloat(outlineWidth) + parseFloat(outlineOffset)) };
             }, button);
-            atMostOne(`the button pressed (${button})`, buttons, `${at}, ${when}, at "${words}"`);
+            justOne(`the button pressed (${button})`, buttons, `${at}, ${when}, at "${words}"`);
             if (!focused) lost.push(`${when}, at "${words}", focus is not on the button pressed`);
             if (!drawn) lost.push(`${when}, at "${words}", the button pressed has no ring of 2 px or more`);
             const past = { left: sight.left - box.left, right: box.right - sight.right,
