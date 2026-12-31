@@ -25,6 +25,26 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-31 — PLAN-11 — Phase 8 in landing order; two items join it
+**Decision:** Phase 8's open lines stand in the order they land, three items
+at most marked in progress, and CORE-24 goes first after CORE-11's stage 3,
+because six other items wait behind it; WISH-01 and TST-19 join the phase.
+**Rationale:** The review the owner asked for on 2026-12-31. Eight items were
+marked in progress and three of them (FEAT-08, FEAT-09, FEAT-02) were waiting;
+CORE-24, which FEAT-08's stage 2 waits for and through it FEAT-03, FEAT-09,
+FEAT-02, FEAT-01 and FEAT-10, was not marked. The order of work was kept
+outside the record. No item's title, step, date or source changes; each item
+file's Now already says what it waits for. WISH-01: the wish list holds 371
+lines, 245 of them from shipped items. TST-19: the journeys' one file holds
+20,374 lines and every stage with a screen edits it.
+Undo: a later PLAN entry gives the earlier order and takes the two items out.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** 2026-12-28 — PLAN-10 — The way back after PROG-04 shipped
+**Items:** CORE-24, FEAT-08, LAND-01, MODEL-01, CORE-11, FEAT-04, FEAT-09,
+FEAT-10, FEAT-03, FEAT-06, FEAT-02, STACK-10, PROG-04, FEAT-01, CORE-22,
+CORE-23, FEAT-05, FEAT-07, WISH-01, TST-19
+**Deferred:** none
+
 ## 2026-12-30 — CORE-08 — Stage 6: the video export closes
 **Decision:** Video export is done: one browser test goes from drawing a route
 to an exported video read back, and Label says when the video's labels are off;
@@ -2549,52 +2569,3 @@ Standards: WCAG 2.2 (2.3.2, three flashes: one effect meets it at normal speed
 only, as before); record-only; house conventions, 80 characters.
 **Supersedes:** none
 **Deferred:** FEAT-10
-
-## 2026-12-28 — PLAN-10 — One shared limit on flashing joins Phase 8 as CORE-24
-**Decision:** The shared limit on flashing over areas, effects and reveals
-becomes the item CORE-24, first in Phase 8's queue and opening at Scoping,
-because FEAT-08's stage 2 waits for it by the owner's answer and no item held
-it; by the orchestrator, owner review pending.
-**Rationale:** Phase 8, since what it limits are that phase's features and what
-waits for it is that phase's stage. The findings it answers, each on record:
-- FEAT-02.2 — promoted to CORE-24 — nothing holds several areas to three flashes
-  a second (WCAG 2.3.2): five in the first second at normal speed, nine at 2×.
-- FEAT-03.6 — promoted to CORE-24 — nothing holds a reveal to it: four in a
-  second, seven at 2×.
-- FEAT-10.2 — promoted to CORE-24 — nothing bounds effects over one another.
-Their deadline moves with them: built before an area, an effect or a reveal can
-reach a viewer by any route.
-- The direction: a schedule prepared when the scene is built, not a guard that
-  compares the frames shown. The guard would keep state against the brief's
-  mandate, count a moving camera as flashing, and could only hold or skip.
-- How it was made, as the model policy's Scoping row asks. Two drafts written
-  unread of each other: the orchestrator's (Claude Fable 5.2) and Codex's, whose
-  foot says "GPT-6-based Codex", its effort "not exposed to me". The differences
-  were settled in writing. Codex reviewed that in two rounds, each foot saying
-  gpt-6-astra at max: 3 agree, 4 change, 1 disagree; then 5, 3 and 0. Every
-  change was taken. The files are in the lane folder, `*flash-limit*` and
-  `CODEX-DECISION-plan-flash-r1.md` and `-r2.md`; the item carries what a
-  builder needs of them.
-- The limit of the proof: counting events stands in for flashing. No validated
-  flash analyser is used, and WCAG 2.3.2 stays unverified beyond the evidence.
-- What stands: the author's preview moving under reduced motion (2.3.3), and a
-  shared page's viewer who asks for less motion being spared (FEAT-08, 26 Dec).
-- Deferred: the ripple's own repair, which needs nothing shared, to FEAT-10's
-  stage 1b, built first; the note to the author, CORE-24.1; the brief's
-  sentence, CORE-24.2.
-- The authority to plan and execute is the owner's instruction of 24 Dec, quoted
-  in "Phase 8, features as modules, opens beside Phase 7"
-  (`project/decisions-2026-12.md`).
-- This slice's brief was hand-written, and Codex read it first
-  (`CODEX-DECISION-decisions-b17-r1.md` in the lane folder, gpt-6.3-astra at
-  max): D1, "CHANGE", its corrections put into the brief.
-Undo: take the item out and file the three wishes again. Of the entry superseded
-only the list of items changes, by CORE-24 added; MODEL-01 has shipped since.
-Standards: WCAG 2.2 (2.3.2, three flashes: not met where several overlap, and
-not claimed); record-only; house conventions, 80 characters.
-**Supersedes:** 2026-12-27 — PLAN-10 — The second model's name joins Phase 8 as
-MODEL-01
-**Items:** CORE-24, FEAT-08, LAND-01, MODEL-01, CORE-11, FEAT-04, FEAT-09,
-FEAT-10, FEAT-03, FEAT-06, FEAT-02, STACK-10, FEAT-01, CORE-22, CORE-23,
-FEAT-05, FEAT-07
-**Deferred:** CORE-24, FEAT-10
