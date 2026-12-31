@@ -4909,13 +4909,22 @@ const COPY_WAITS = [
   ['visited-again', { when: 'at a first copy made at once', atOnce: true },
     { when: 'at a copy made at once in a report on the page opened again', atOnce: true, again: 'page' }],
   // A page that keeps "copies are slow here", in the browser's storage say, and so says "Copying…" at once on the next
-  // visit is passed where the copy before that visit was made at once. Two are held up here, as an older form had it,
-  // as long and read at the same moments, but in longer steps, for the minute's sake: 1,284 calls of the clock, not
+  // visit is passed where the copy before that visit was made at once. Two are held up here, the first for one second
+  // and the second for eleven, where the former journey waited eleven seconds for both (the next one here does), and
+  // in longer steps, for the minute's sake: 1,284 calls of the clock, not
   // 1,844. `report-a-bug-waits-over-answer` reads the same two copies, in the same order, the second in steps of 10 ms.
   ['visited-again-after-held', { when: 'at a second copy held up in a row', over: true, step: 100, coarse: true,
     long: 200 },
     { when: 'at a copy made at once in a report on the page opened again after two copies held up', atOnce: true,
       again: 'page' }],
+  // That former journey, in its own order: a first copy held for eleven seconds, a second over its answer held as long,
+  // then the page opened again and a copy made at once. A page that counts, for the session, the copies that took more
+  // than ten seconds, and from the second on says "Copying…" at once, was told by it alone (Codex's sixth round on
+  // stage 3). Each wait is as long as it was and read at the same moments, in longer steps: 1,206 calls of the clock.
+  ['visited-again-after-two-long-held', { when: 'at a first copy held up for eleven seconds', coarse: true, long: 250 },
+    { when: 'at a second copy held up for eleven seconds, over the answer of the first', coarse: true, long: 250 },
+    { when: 'at a copy made at once in a report on the page opened again after two copies held up for eleven seconds '
+      + 'each', atOnce: true, again: 'page' }],
   ['fourth-of-a-visit', { when: 'at the fourth copy of a visit, held up after a refused download and a copy',
     before: oldVisit }],
   // The end of that old visit. Its fourth copy is held here too, but in steps of 100 ms and before the window is short;
