@@ -4930,6 +4930,7 @@ const COPY_WAITS = [
 // it, then opened or resized at each browser font size and window height. `rests` is what the fade did wrong at rest,
 // which is 2.2.2's; `ends` is where Help ends and its links' size, which no row here is about.
 // Two journeys more, beside those three, read a size after Help has been through every height at the sizes before it.
+// And two beside those, which first scroll a short window to its end and hold the size before for 14 frames a height.
 const helpFade = async ({ page, open, expect }) => {
   const { askings, visit, openHelp, words, requestsAmiss } = await helpVisits({ page, open, expect });
   const usual = page.viewportSize(), { width } = usual, rests = [], ends = [];
@@ -4966,12 +4967,17 @@ const helpFade = async ({ page, open, expect }) => {
   // And with Help left open while the window is made shorter, then taller, through the heights between, or through
   // `heights`; each leaves Help scrolled to its end.
   const holdsResized = async (root, heights = [800, 760, 720, 680, 640, 600, 560, 520, 500, 480, 450, 420, 400, 360,
-    320, 450, 480, 500, 800], measured = true) => {
+    320, 450, 480, 500, 800], measured = true, settled = 2) => {
     await wordsAt(root);
     for (const height of heights) {
       await page.setViewportSize({ width, height });
       if (!measured) {
         await twoFrames(page);
+        if (settled > 2) {
+          await page.evaluate(async (more) => {
+            for (let n = 0; n < more; n += 1) await new Promise((resolve) => { requestAnimationFrame(resolve); });
+          }, settled - 2);
+        }
         await page.evaluate((section) => {
           const scroller = document.querySelector(section).closest('.cds--modal-content');
           scroller.scrollTop = scroller.scrollHeight;
@@ -4986,8 +4992,9 @@ const helpFade = async ({ page, open, expect }) => {
     }
   };
   // Through the same heights in the same order, settled for two frames and scrolled to its end at each, with nothing
-  // read: what a size read after it could be left with, at a cost of 2 frames a height and not 24.
-  const passesResized = (root) => holdsResized(root, undefined, false);
+  // read: what a size read after it could be left with, at a cost of 2 frames a height and not 24. `settled` holds
+  // each height for more frames than two, for what is left only by a size that has stood a while.
+  const passesResized = (root, settled = 2) => holdsResized(root, undefined, false, settled);
   // The font and the window are put back first, since a link or a request that comes with a size, or as one is taken
   // off, is seen only after them all. Then the row, then what belongs to no row, then this journey's own links and
   // requests. A throw loses the row, so what the fade did is told first in it.
@@ -10319,10 +10326,10 @@ const PROJECT = {
           if (!(await showing(t.trigger, words))) bad('focus held 1.5 s: no longer shown (persistent)');
           let who = await focused(), kept = await t.kept();
           if (t.byException) {
-            // Close shown by focus (D206): one Escape closes Help, label and all, so the label is not dismissed alone;
+            // Close shown by focus (D206): one Escape closes the dialog under test, label and all, not the label alone;
             // 1.4.13 then rests on its exception, content that obscures nothing, measured here shown by focus with the
             // pointer away, at the run's width and at 320 px, each measure leaving the state as found (the label shown
-            // with its words, focus unmoved); then one Escape closes Help with focus back on "Help".
+            // with its words, focus unmoved); then one Escape closes the dialog under test and returns focus to "Help".
             const byFocus = async (at) => {
               const before = await showing(t.trigger, words), was = await focused();
               const { hits, still, candidates, pictures } = await obscures(t.trigger);
@@ -10434,7 +10441,7 @@ const PROJECT = {
             await page.mouse.move(on.x, on.y, { steps: 5 });
             await rest(500);
             if (!(await showing(t.trigger, words))) bad('not shown on hover before Escape');
-            // Pinned as Carbon has it: one Escape closes Help, and focus goes back to "Help".
+            // Pinned as Carbon has it: one Escape closes the dialog under test and returns focus to "Help".
             await page.keyboard.press('Escape');
             await rest(400);
             if (await t.dialog(page).isVisible())
@@ -10450,7 +10457,7 @@ const PROJECT = {
           }
           done.push(t.name);
         }
-        record('1.4.13', !problems.length, problems.length ? problems.join('; ') : `${done.join(' and ')}: each shown by focus and by hover, and kept, shown either way, while the pointer moves onto it and rests; held past every delay; its content no longer drawn once the focus or the pointer goes; each hidden by one Escape with the pointer unmoved, focus kept and nothing else changed, except Close, shown by focus or by hover, which obscures no words and no other control where they are painted (two pictures of each overlap, the tooltip unpainted, with and without the words' parent or the control, equal; the page still under it; the state left as found), at the run's width and at 320 px (the exception; by focus: ${byFocusMeasured.join('; ')}), and covers nothing of "Close" itself, its icon or its box (by geometry), nor paints over its focus outline where the label's or caret's box overlaps it (by pixels, label shown and unpainted) (${triggerClear.join('; ')}), one Escape there closing Help with focus back on "Help" (D206)${quiet.length ? `; ${quiet.join('; ')}` : ''}`);
+        record('1.4.13', !problems.length, problems.length ? problems.join('; ') : `${done.join(' and ')}: each shown by focus and by hover, and kept, shown either way, while the pointer moves onto it and rests; held past every delay; its content no longer drawn once the focus or the pointer goes; each hidden by one Escape with the pointer unmoved, focus kept and nothing else changed, except Close, shown by focus or by hover, which obscures no words and no other control where they are painted (two pictures of each overlap, the tooltip unpainted, with and without the words' parent or the control, equal; the page still under it; the state left as found), at the run's width and at 320 px (the exception; by focus: ${byFocusMeasured.join('; ')}), and covers nothing of "Close" itself, its icon or its box (by geometry), nor paints over its focus outline where the label's or caret's box overlaps it (by pixels, label shown and unpainted) (${triggerClear.join('; ')}), one Escape closing the dialog under test with focus back on "Help" (D206)${quiet.length ? `; ${quiet.join('; ')}` : ''}`);
       },
     },
     {
@@ -10893,6 +10900,35 @@ const PROJECT = {
         const others = await page.locator('a[target]').count() - HELP_LINKS.length;
         if (others) change.push(`${others} other link(s) open a new tab: write the check for each`);
 
+        // The links once more with focus ON the last of them, as this journey read them before "Report a bug" came
+        // after it: a link that loses its line or its colour only while it has focus, or keeps Escape to itself, is
+        // seen nowhere else. Nothing reads this opening of Help afterwards.
+        const lastLink = helpDialog(page).getByRole('link', { name: HELP_LINKS.at(-1)[0], exact: true });
+        const onLast = () => lastLink.evaluate((e) => e === document.activeElement);
+        await reportButton(page).focus(); // where the walk round Help's ends leaves it
+        await page.keyboard.press('Shift+Tab');
+        expect(await onLast(), `Shift+Tab from "${REPORT_A_BUG}" to Help's last link, its links met`).toBe(true);
+        const whole = page.viewportSize();
+        for (const width of [whole.width, 320]) {
+          await page.setViewportSize({ width, height: whole.height });
+          await animationsDone(page);
+          const at = `at ${width} px, focus on Help's last link`;
+          expect(await onLast(), `${at}: focus is still there`).toBe(true);
+          expect(await eachInk(page, [['link', `${HELP_SECTION} a`]]), `${at}: links under 7:1`).toEqual([]);
+          expect(await page.locator(HELP_DRAWN).evaluateAll(SECTION_SHAPE), `${at}: Help's sections`).toEqual([]);
+          // Their places: each on or below the foot of the one before, to half a pixel, as with focus elsewhere.
+          const strays = await page.locator(`${HELP_SECTION} :is(a, button)`).evaluateAll((all) => all.filter((e, n) =>
+            n > 0 && e.getBoundingClientRect().top < all[n - 1].getBoundingClientRect().bottom - 0.5)
+            .map((e) => e.textContent.trim()));
+          expect(strays, `${at}: drawn above the foot of the one before`).toEqual([]);
+          expect(await onLast(), `${at}: focus is still there once they are read`).toBe(true);
+        }
+        await page.setViewportSize(whole);
+        await page.keyboard.press('Escape');
+        expect(await backOnHelp(page), 'Escape on Help\'s last link did not give focus back to "Help"').toBe(true);
+        await expect(helpDialog(page), 'Escape on Help\'s last link closes Help').toBeHidden();
+        expect(askings(), 'requests for version.json once Help was closed from its last link').toBe(1);
+
         // One with words on its stops and a picture, one with neither, since a request made only for either, or only
         // where there is none, would never be made for the other (Codex on bb07c51e and d81f06b8).
         const png = await plainPng(page, 200, 100, '#3366cc');
@@ -11063,13 +11099,20 @@ const PROJECT = {
             return false;
           }
           // The queue's 2 s over, the region is empty again, and nothing more is said in the 2.1 s after that, Help
-          // still open (CORE-11.25): closing it would take the region away, and a second saying with it.
+          // still open (CORE-11.25): closing it would take the region away, and a second saying with it. The 2.1 s
+          // count from the clear that is SEEN, however late it comes after the queue's timer is let go (Codex's sixth
+          // round on stage 3); one not seen in 5 s is told by what was said, below.
           const clears = await page.evaluate(() => {
             const ran = window.__letClearGo();
             window.__clearedAt = performance.now();
             return ran;
           });
           hold(wrong, `${which}: clears waiting for the queue's 2 s`, clears, 1);
+          await page.waitForFunction(() => {
+            if (!window.__sayings().said.some(([who, words]) => who === 'Help' && words === '')) return false;
+            window.__clearedAt = performance.now();
+            return true;
+          }, null, { timeout: 5000 }).catch(() => null);
           await page.waitForFunction(() => performance.now() - window.__clearedAt > 2100, null, { timeout: 10000 });
           hold(wrong, `${which}: what is said once the late answer has been`, await sayings(page),
             { ...once, said: [['Help', then], ['Help', '']] });
@@ -11273,6 +11316,43 @@ const PROJECT = {
         await holdsResized(16);
         await judge(record, 'as it is resized with 16 px words, once it has been through every height with 9 px and '
           + 'then 12 px words');
+      },
+    },
+    {
+      // The size between again, with the history the one journey these were gave it, which the two above leave out:
+      // that Help was read and SCROLLED TO ITS END at 16 px words and 320 px high before its first resize, and each
+      // height then stood for 24 frames, not two (Codex's sixth round on stage 3). Here each stands for 14 with 9 px
+      // words: what a size leaves only after twelve frames is not seen after two. The count, for the minute at 16
+      // frames a second, 960 frames: 2 and 24 at the opening, 19 heights of 14, 19 of 24: 748, or 47 s. All 65 sizes
+      // at 24 frames would take 97 s, so the whole of that journey does not come back in one.
+      name: 'help-fade-settled-after-one',
+      method: 'j-timing',
+      rows: ['2.2.2'],
+      run: async ({ page, open, record, expect }) => {
+        const { holdsOpened, passesResized, holdsResized, judge } = await helpFade({ page, open, expect });
+        await holdsOpened(16, 320, 0);
+        await passesResized(9, 14);
+        await holdsResized(12);
+        await judge(record, 'as it is resized with 12 px words, once a short window has been read and scrolled to its '
+          + 'end and every height has stood for 14 frames with 9 px words');
+      },
+    },
+    {
+      // And the usual size, on one open Help first read and scrolled to its end in that short window, then taken
+      // through every height with 9 px words, and with 12 px ones held for 14 frames at each. The count: 2 and 24 at
+      // the opening, 19 heights of 2, 19 of 14, 19 of 24: 786 of the minute's 960 frames, or 49 s at 16 frames a
+      // second.
+      name: 'help-fade-settled-after-two',
+      method: 'j-timing',
+      rows: ['2.2.2'],
+      run: async ({ page, open, record, expect }) => {
+        const { holdsOpened, passesResized, holdsResized, judge } = await helpFade({ page, open, expect });
+        await holdsOpened(16, 320, 0);
+        await passesResized(9);
+        await passesResized(12, 14);
+        await holdsResized(16);
+        await judge(record, 'as it is resized with 16 px words, once a short window has been read and scrolled to its '
+          + 'end, and it has been through every height with 9 px words and stood for 14 frames at each with 12 px');
       },
     },
     {
@@ -24412,8 +24492,9 @@ const PROJECT = {
         + '600-character label with no space; a touch swipe from a point row), each with a plant red alone. CORE-11 '
         + 'stage 3 (2026-12-30) changed the shared dialog (src/editor/kit/Dialog.tsx), which draws Help, "Report a '
         + 'bug", "Replace your route?" and the window over a saved session. A drag begun inside it and let go '
-        + 'outside no longer closes it, whatever other mouse button is pressed on the way; a press begun and ended '
-        + 'outside still does. The stage also added a dialog, "Report a bug", opened from Help and in its place, '
+        + 'outside no longer closes it, whatever other mouse button is pressed on the way; a primary-button click '
+        + 'that starts and ends on the backdrop closes it. '
+        + 'The stage also added a dialog, "Report a bug", opened from Help and in its place, '
         + 'and made "Replace your route?" wait until Help, the report or the saved session\'s own window has '
         + 'closed, so that one window is open at a time. Journeys broadened with it: pointer-cancellation (the '
         + 'button "Report a bug"), content-on-hover-or-focus (the report\'s Close), help-about-and-privacy and '
