@@ -3982,7 +3982,12 @@ const CLOSE_NAME = 'Close';
 // Every finite animation on the page awaited (Carbon's dialog container transform and the switch's slide; Help's fade
 // is off, Dialog.tsx), so opacity and position are judged at rest. Awaited, not finished early: a finite animation
 // paused would hold this until the test's own timeout (none on this page).
-const animationsDone = (page) => page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished.catch(() => null))));
+const ANIMATIONS_END = () => Promise.all(document.getAnimations()
+  .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished.catch(() => null)));
+const animationsDone = (page) => page.evaluate(ANIMATIONS_END);
+// Keeps functions in the page by the names given, so that one call to the browser can read by several of them.
+const keepsInPage = (page, named) => page.evaluate(`void Object.assign(window, { ${
+  Object.entries(named).map(([name, read]) => `${name}: ${read}`).join(', ')} })`);
 // Help's version once the asking has ended, with or without a number: until then it is the build alone and a full stop
 // (versionWords, src/editor/help/words.ts). The app gives up after 20 s (VERSION_LIMIT_MS), so this waits longer.
 const versionSettled = (page) => page.waitForFunction((at) => {
@@ -4149,8 +4154,9 @@ const wordsGiven = async (cdp, objectId) => (await cdp.send('Accessibility.query
 // The report's status as the browser hands it to assistive technology, not as its markup has it, the words given from
 // inside it (`heard`), so that the same words in an element beside it are not taken for its own, and whether it, or
 // what it stands in, is marked busy; null where nothing stands there.
-const reportStatusExposed = async (page) => {
-  const cdp = await page.context().newCDPSession(page);
+// Given `held`, a session the caller keeps open and whether the line was busy, as already read, it asks for neither.
+const reportStatusExposed = async (page, held = null) => {
+  const cdp = held?.cdp ?? await page.context().newCDPSession(page);
   try {
     const { result } = await cdp.send('Runtime.evaluate',
       { expression: `document.querySelector(${JSON.stringify(REPORT_OUTCOME)})` });
@@ -4158,11 +4164,12 @@ const reportStatusExposed = async (page) => {
     const { nodes: [node] } = await cdp.send('Accessibility.getPartialAXTree',
       { objectId: result.objectId, fetchRelatives: false });
     const live = node.properties?.find(({ name }) => name === 'live')?.value.value ?? null;
-    const busy = await page.locator(REPORT_OUTCOME).evaluate((e) => e.closest('[aria-busy=true]') !== null);
+    const busy = held ? held.busy
+      : await page.locator(REPORT_OUTCOME).evaluate((e) => e.closest('[aria-busy=true]') !== null);
     const heard = await wordsGiven(cdp, result.objectId);
     return { role: node.role?.value ?? null, live, hidden: node.ignored, busy, heard };
   } finally {
-    await cdp.detach();
+    if (!held) await cdp.detach();
   }
 };
 const REPORT_KEYS = {
@@ -4425,8 +4432,9 @@ const RING_SIDES = async ([shots, box, line, least]) => {
 // place of its outline, by the same two pictures and the same measures: for a control in its dialog's corner, whose
 // outline falls partly on the backdrop and changes too little there.
 const focusRing = async (page, within = 0) => {
-  await animationsDone(page);
-  const ring = await page.evaluate((wide) => {
+  await keepsInPage(page, { __animationsEnd: ANIMATIONS_END });
+  const ring = await page.evaluate(async (wide) => {
+    await window.__animationsEnd();
     const e = document.activeElement, s = getComputedStyle(e), r = e.getBoundingClientRect();
     if (wide) {
       const box = { x: r.x, y: r.y, width: r.width, height: r.height };
@@ -4445,18 +4453,23 @@ const focusRing = async (page, within = 0) => {
   clip.height = Math.ceil(ring.box.y + ring.box.height) + 1 - clip.y;
   const picture = async () => (await page.screenshot({ clip, caret: 'hide', scale: 'css' })).toString('base64');
   const shown = await picture();
-  const had = await page.evaluateHandle(() => document.activeElement);
-  await had.evaluate((e) => e.blur());
-  await animationsDone(page);
-  const left = await had.evaluate((e) => !e.matches(':focus'));
   // WCAG 2.4.13's own sum for a 2 px perimeter, of the control as it is unfocused: one that shrank on focus would
   // otherwise ask less of its ring (Codex on bb07c51e).
-  const least = await had.evaluate((e) => { const r = e.getBoundingClientRect(); return 4 * (r.width + r.height); });
+  const had = await page.evaluateHandle(async () => {
+    const e = document.activeElement;
+    e.blur();
+    await window.__animationsEnd();
+    const left = !e.matches(':focus'), r = e.getBoundingClientRect();
+    return { e, left, least: 4 * (r.width + r.height) };
+  });
   const bare = await picture();
-  await had.evaluate((e) => e.focus({ preventScroll: true }));
-  await animationsDone(page);
+  const { left, least, back } = await had.evaluate(async ({ e, ...read }) => {
+    e.focus({ preventScroll: true });
+    await window.__animationsEnd();
+    return { ...read, back: e.matches(':focus-visible') };
+  });
   if (!left) return 'focus could not be taken off it, so its ring was not compared';
-  if (!(await had.evaluate((e) => e.matches(':focus-visible')))) return 'focus did not come back to it';
+  if (!back) return 'focus did not come back to it';
   const box = { ...ring.box, x: ring.box.x - clip.x, y: ring.box.y - clip.y };
   const lost = await page.evaluate(RING_SIDES, [[shown, bare], box, ring.line, least]);
   return lost.length ? `${ring.words}, seen too little: ${lost.join(', ')}` : '';
@@ -11938,6 +11951,16 @@ const PROJECT = {
       run: async ({ page, open, record, expect }) => {
         // What is wrong but is no row's goes in `beside`, said at the end in its own words, after the rows.
         const label = [], choice = [], status = [], beside = [];
+        // A read made in the page itself takes the first match, where a locator refuses two: how many there are is
+        // read with it, at the same moment, and more than one ends the journey, with all it had found, and `row`, if
+        // it is not yet recorded, failed. None is left to the read's own words (Codex on stage 3, batch 81, D2).
+        const LINE = `the report's line (${REPORT_OUTCOME})`, BOX = `the report's box (${REPORT_TEXT})`;
+        const atMostOne = (what, count, when, row = null) => {
+          if (count <= 1) return;
+          const words = `${when}, ${what} is on the page ${count} times, not once`;
+          if (row) record(row, false, [words, ...status].join('; '));
+          throw new Error([words, ...label, ...choice, ...status, ...beside].join('; '));
+        };
         await allowClipboard(page);
         // Nothing is asked of any site, by this page or one it opens, from the report's first opening to the end, a
         // refusal included; nothing outside the site is reached. A picture's `blob:` address is no site's.
@@ -11969,20 +11992,25 @@ const PROJECT = {
         // Gives whether the report is still open, and whether focus is still in its box. `meanwhile` comes before the
         // dragging button is let go out there, `then` straight after.
         const dragsOut = async (what, meanwhile = async () => {}, then = async () => {}) => {
-          const held = () => page.locator(REPORT_TEXT).evaluate((e) =>
-            ({ start: e.selectionStart, end: e.selectionEnd, focused: document.activeElement === e }));
+          // Two frames on, as twoFrames waits; null where the box has gone.
+          const held = () => page.evaluate(async (box) => {
+            await new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); });
+            const e = document.querySelector(box);
+            return e && { start: e.selectionStart, end: e.selectionEnd, focused: document.activeElement === e,
+              boxes: document.querySelectorAll(box).length };
+          }, REPORT_TEXT);
           const { x, y } = await centreOf(page.locator(REPORT_TEXT));
           await page.mouse.move(x, y);
           await page.mouse.down();
-          await twoFrames(page);
           // The browser's own caret, before anything is dragged, is the place pressed.
           const pressed = await held();
+          atMostOne(BOX, pressed.boxes, `${what}, at the press`);
           await page.mouse.move(BEYOND.x, BEYOND.y, { steps: 8 });
           await twoFrames(page);
           await meanwhile();
           await page.mouse.up();
           await then();
-          await twoFrames(page);
+          const kept = await held();
           if (pressed.start !== pressed.end || !(pressed.end > 0))
             beside.push(`${what}: the press put the caret at ${pressed.start} to ${pressed.end}, not at one place past `
               + 'the text\'s start, so the trial proves nothing');
@@ -11990,7 +12018,8 @@ const PROJECT = {
             beside.push(`${what} closed it`);
             return { open: false, focused: false };
           }
-          const { start, end, focused } = await held();
+          const { start, end, focused } = kept;
+          atMostOne(BOX, kept.boxes, `${what}, once let go`);
           if (start !== 0 || end !== pressed.end)
             beside.push(`${what} was not kept selected as it was dragged over: characters 0 to ${pressed.end} became `
               + `${start} to ${end}`);
@@ -12034,9 +12063,29 @@ const PROJECT = {
         const others = await reportDialog(page).locator(FIELDS).count() - 1;
         if (others) label.push(`${others} other field(s) in the report: write the check for each`);
 
+        const tellsLabel = () => record('3.3.2', !label.length, label.length ? label.join('; ')
+          : 'the report\'s one field is labelled "Technical information", seen and tied to it, with its help');
         const outcome = page.locator(REPORT_OUTCOME);
-        if ((await outcome.getAttribute('role')) !== 'status' || (await outcome.textContent()) !== '')
+        const line = await page.evaluate((o) => {
+          const e = document.querySelector(o);
+          return e && { role: e.getAttribute('role'), live: e.getAttribute('aria-live'), words: e.textContent,
+            lines: document.querySelectorAll(o).length };
+        }, REPORT_OUTCOME);
+        atMostOne(LINE, line?.lines ?? 0, 'before a press', '4.1.3');
+        if (line?.role !== 'status' || line.words !== '')
           status.push('the report\'s status is not there, empty, before a press');
+        // Where no status can speak, each wait for its words would run out in turn, to the end of the minute, and no
+        // word be said of why: what is missing is told at once instead, with all that was found before it, and the
+        // rest is not tried (Codex's sixth reading of stage 3, E4).
+        const endsUntold = (why) => {
+          tellsLabel();
+          record('4.1.3', false, [`${why}; the rest of this journey was not tried`, ...status].join('; '));
+          expect(beside, 'what the report does wrong beside the rows').toEqual([]);
+        };
+        if (!line) {
+          endsUntold(`the report has no line for what a press comes to: nothing on the page is ${REPORT_OUTCOME}`);
+          return;
+        }
         // What Help's opening said is let go first, as the queue empties its region; then the presses are heard.
         await page.waitForFunction(() => [...document.querySelectorAll('[role=status], [aria-live]')]
           .every((e) => !e.textContent), null, { timeout: 5000 }).catch(() => null);
@@ -12050,45 +12099,72 @@ const PROJECT = {
         // The answers that only keep the line's room, one for each the report can give, are found by where they stand,
         // not by the class that hides them: without that class they would be seen, and still be found. What is wrong
         // with them, in words.
-        const roomSeen = () => page.locator('.help-report__outcome p').evaluateAll((all, own) => {
-          const room = all.filter((e) => !e.matches(own));
+        const roomWrong = (own) => {
+          const room = [...document.querySelectorAll('.help-report__outcome p')].filter((e) => !e.matches(own));
           if (room.length !== 4) return [`${room.length} answers only keep the line's room, not 4`];
           return room.filter((e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
             .map((e) => `"${e.textContent}" is seen, though it only keeps the line's room`);
-        }, REPORT_OUTCOME);
-        const roomUnseen = async (when) => beside.push(...(await roomSeen()).map((wrong) => `${when}, ${wrong}`));
+        };
+        await keepsInPage(page, { __roomWrong: roomWrong });
+        const roomUnseen = (when, { room }) => beside.push(...room.map((wrong) => `${when}, ${wrong}`));
+        // All that is asked of the page once an answer stands, read in one call, at one moment: what was said and
+        // where focus went, the report's line, the answers that keep its room, its status and the places of its parts.
+        // Nothing moves at an answer. An answer is scrolled into view, so each place is taken with every scroll above
+        // it added back: it changes only where the thing itself, or the dialog round it, moved or changed size.
+        const looks = async (when) => {
+          const look = await reportDialog(page).evaluate(async (dialog, [own, parts]) => {
+            const line = document.querySelector(own);
+            return {
+              lines: document.querySelectorAll(own).length,
+              said: await window.__sayings(), holds: line?.textContent ?? null,
+              busy: !!line?.closest('[aria-busy=true]'), room: window.__roomWrong(own),
+              kept: await window.__reportStatus(),
+              places: [...dialog.querySelectorAll(parts)].map((e) => {
+                const { x, y, width, height } = e.getBoundingClientRect(), at = [x, y, width, height];
+                for (let up = e.parentElement; up; up = up.parentElement) {
+                  at[0] += up.scrollLeft;
+                  at[1] += up.scrollTop;
+                }
+                return { name: e.id || e.textContent.trim(), at };
+              }),
+            };
+          }, [REPORT_OUTCOME, `${REPORT_TEXT}, ${REPORT_COPY}, ${REPORT_DOWNLOAD}, a[href]`]);
+          atMostOne(LINE, look.lines, when, '4.1.3');
+          return look;
+        };
+        // Focus is watched from now on; how much had been said by now, and what the line holds, are given.
+        const hearsFrom = async (when) => {
+          const { lines, ...heard } = await page.evaluate(async (own) => {
+            window.__focusFromNow();
+            return { from: (await window.__sayings()).said.length, stood: document.querySelector(own)?.textContent,
+              lines: document.querySelectorAll(own).length };
+          }, REPORT_OUTCOME);
+          atMostOne(LINE, lines, `${when}, before its press`, '4.1.3');
+          return heard;
+        };
         await reads([], 'before a press');
         // Every answer is said in one and the same status, which a reader goes on hearing: the element that stood
         // there before the first press, polite, neither hidden nor busy, and none of it changed for a moment either.
         await holdsReportStatus(page);
-        const keepsStatus = async (when) => {
-          const { same, changed } = await page.evaluate(() => window.__reportStatus());
+        const cdp = await page.context().newCDPSession(page);
+        const keepsStatus = async (when, { kept: { same, changed }, holds, busy }) => {
           if (!same) status.push(`${when}, the report's status is not the element it was before the first press`);
           if (changed.length) status.push(`${when}, the report's status did not stay as it was: ${changed.join(', ')}`);
-          const given = await reportStatusExposed(page);
+          const given = await reportStatusExposed(page, { cdp, busy });
           if (given?.role !== 'status' || given.live !== 'polite' || given.hidden || given.busy)
             status.push(`${when}, the browser gives the report's status as ${JSON.stringify(given)}, not as a polite `
               + 'status, neither hidden nor busy');
-          const holds = await outcome.textContent();
           if (given && given.heard !== holds)
             status.push(`${when}, a reader is given ${JSON.stringify(given.heard)} from inside the report's status, `
               + `whose line holds ${JSON.stringify(holds)}`);
         };
-        await keepsStatus('before a press');
+        const atFirst = await looks('before a press');
+        await keepsStatus('before a press', atFirst);
         // Shown only while the line is empty, they would be gone at every look after an answer.
-        await roomUnseen('before a press');
-        // Nothing moves at an answer. An answer is scrolled into view, so each place is taken with every scroll above
-        // it added back: it changes only where the thing itself, or the dialog round it, moved or changed size.
-        const places = () => reportDialog(page).locator(`${REPORT_TEXT}, ${REPORT_COPY}, ${REPORT_DOWNLOAD}, a[href]`)
-          .evaluateAll((all) => all.map((e) => {
-            const { x, y, width, height } = e.getBoundingClientRect(), at = [x, y, width, height];
-            for (let up = e.parentElement; up; up = up.parentElement) { at[0] += up.scrollLeft; at[1] += up.scrollTop; }
-            return { name: e.id || e.textContent.trim(), at };
-          }));
-        const first = await places();
+        roomUnseen('before a press', atFirst);
+        const first = atFirst.places;
         expect(first.length, 'the report\'s box, two buttons and two links').toBe(5);
-        const stays = async (when) => {
-          const now = await places();
+        const stays = (when, { places: now }) => {
           for (const [n, { name, at }] of first.entries())
             if (!now[n] || at.some((v, i) => Math.abs(v - now[n].at[i]) > 0.5))
               beside.push(`${when}, "${name}" moved: x, y, width, height ${at} became ${now[n]?.at}`);
@@ -12099,8 +12175,7 @@ const PROJECT = {
         // or after that of a copy made `atOnce`, which is listened to until the second it may take is well over.
         const press = async (button, answer, when, { comes = false, atOnce = false } = {}) => {
           await page.locator(button).focus();
-          await focusFromNow(page);
-          const from = (await sayings(page)).said.length, stood = await outcome.textContent();
+          const { from, stood } = await hearsFrom(when);
           const act = () => page.keyboard.press('Enter');
           const file = button === REPORT_DOWNLOAD ? await saveDownload(page, act, comes ? 6000 : 1000) : await act();
           if (file && !!file.name !== comes) status.push(`${when}, ${comes ? 'no file came' : `${file.name} came`}`);
@@ -12108,7 +12183,7 @@ const PROJECT = {
           await page.waitForFunction(([n, w]) => window.__sayings().said.slice(n).at(-1)?.[1] === w, [from, words],
             { timeout: 5000 }).catch(() => null);
           await page.waitForTimeout(atOnce ? 1500 : 500);
-          const { said, sameFocus, moves } = await sayings(page);
+          const look = await looks(when), { said, sameFocus, moves } = look.said;
           const heard = spoken(said.slice(from)), own = (all) => all.map((e) => ['report', e]);
           const emptied = stood ? [''] : [], right = [own([...emptied, words])];
           const mayWait = !atOnce && button === REPORT_COPY && words === REPORT_SAYS.copied;
@@ -12116,15 +12191,25 @@ const PROJECT = {
           if (!right.some((r) => JSON.stringify(r) === JSON.stringify(heard)))
             status.push(`${when}, ${JSON.stringify(heard)} was said, not "${words}" once by the report's own status`
               + (mayWait ? `, with "${REPORT_SAYS.copying}" once at most before it` : ''));
-          if ((await outcome.textContent()) !== words)
+          if (look.holds !== words)
             status.push(`${when}, the report's line does not hold "${words}"`);
           if (!sameFocus || moves.length) status.push(`${when}, focus left the button: ${moves.join(', ')}`);
           await reads([words], when);
-          await roomUnseen(when);
-          await keepsStatus(when);
-          await stays(when);
+          roomUnseen(when, look);
+          await keepsStatus(when, look);
+          stays(when, look);
           return file;
         };
+        if (line.role !== 'status' && line.live === null) {
+          await page.locator(REPORT_COPY).focus();
+          await page.keyboard.press('Enter');
+          const drawn = await reportSays(page, REPORT_SAYS.copied);
+          endsUntold(`the report's line for what a press comes to is no status: ${line.role === null ? 'it has no role'
+            : `its role is ${JSON.stringify(line.role)}`}, not role="status", and it has no aria-live, so what it `
+            + `holds is read out to nobody; after a press of "Copy" it ${drawn ? 'held' : 'did not come to hold'} `
+            + `"${REPORT_SAYS.copied}"`);
+          return;
+        }
         await press(REPORT_COPY, REPORT_SAYS.copied, 'at a copy');
         // The same, made at once by the journey in the browser's place, so that no slow clipboard can excuse the wait.
         await page.evaluate(() => {
@@ -12192,15 +12277,15 @@ const PROJECT = {
             };
           }, [REPORT_OUTCOME, REPORT_SAYS.copying]);
           await page.locator(REPORT_COPY).focus();
-          await focusFromNow(page);
-          const from = (await sayings(page)).said.length, before = await outcome.textContent();
+          const { from, stood: before } = await hearsFrom(when);
           await page.keyboard.press('Enter');
           await reportSays(page, REPORT_SAYS.copying);
           await meanwhile();
           await page.waitForTimeout(300);
-          await roomUnseen(`${when}, before the browser made the copy`);
+          const waiting = await looks(`${when}, before the browser made the copy`);
+          roomUnseen(`${when}, before the browser made the copy`, waiting);
           await reads([REPORT_SAYS.copying], `${when}, before the browser made the copy`);
-          await keepsStatus(`${when}, before the browser made the copy`);
+          await keepsStatus(`${when}, before the browser made the copy`, waiting);
           const { half, copying, stood } = await page.evaluate(async () => {
             const { half, copying, line, letGo, end } = window.__heldCopy, stood = line();
             await letGo?.();
@@ -12209,13 +12294,14 @@ const PROJECT = {
           });
           await reportSays(page, REPORT_SAYS.copied);
           await page.waitForTimeout(500);
+          const look = await looks(when);
           if (half !== '') status.push(`${when}, the line held ${JSON.stringify(half)} half a second after the press`);
           if (copying === undefined) status.push(`${when}, "${REPORT_SAYS.copying}" never came`);
           else if (copying < 900)
             status.push(`${when}, "${REPORT_SAYS.copying}" came ${Math.round(copying)} ms after the press, too soon`);
           if (stood !== REPORT_SAYS.copying)
             status.push(`${when}, the line held ${JSON.stringify(stood)} before the browser made the copy`);
-          const { said, sameFocus, moves } = await sayings(page);
+          const { said, sameFocus, moves } = look.said;
           // Another region's emptying is the queue's own; the report's line is emptied by the press, where it held
           // words.
           const heard = spoken(said.slice(from)).filter(([who, words]) => who === 'report' || words !== '');
@@ -12223,15 +12309,15 @@ const PROJECT = {
           if (JSON.stringify(heard) !== JSON.stringify(right))
             status.push(`${when}, ${JSON.stringify(heard)} was said, not that it copies, then that it has, `
               + 'both by the report\'s own status');
-          if ((await outcome.textContent()) !== REPORT_SAYS.copied)
+          if (look.holds !== REPORT_SAYS.copied)
             status.push(`${when}, the report's line does not end as "${REPORT_SAYS.copied}"`);
           if (!sameFocus || moves.length) status.push(`${when}, the answer moved focus: ${moves.join(', ')}`);
           await reads([REPORT_SAYS.copied], when);
-          await roomUnseen(when);
-          await keepsStatus(when);
+          roomUnseen(when, look);
+          await keepsStatus(when, look);
+          return look;
         };
-        await heldCopy('at a copy held up');
-        await stays('at a copy held up');
+        stays('at a copy held up', await heldCopy('at a copy held up'));
         // Held up again in a window 320 px high, focus gone to the box and the line scrolled out of view meanwhile: the
         // answer then scrolls nothing, since it would take the reader from what they went on to.
         const usualSize = page.viewportSize();
@@ -12248,16 +12334,17 @@ const PROJECT = {
             window.addEventListener('scroll', ({ target: { id, nodeName, className } }) =>
               window.__scrolled.push(id || `${nodeName} ${className ?? ''}`.trim()),
             { capture: true, signal: window.__scrolls.signal });
-            return new Promise((done) => {
+            const seen = await new Promise((done) => {
               new IntersectionObserver(([{ isIntersecting }], observer) => {
                 observer.disconnect();
                 done(isIntersecting);
               }).observe(line);
             });
+            window.__focusFromNow();
+            return seen;
           }, REPORT_OUTCOME);
           if (inView)
             status.push('at a copy held up, focus in the box, the line was in view: the trial proves nothing');
-          await focusFromNow(page);
         });
         const scrolled = await page.evaluate(() => {
           window.__scrolls.abort();
@@ -12368,8 +12455,7 @@ const PROJECT = {
           { comes: true });
         if (!REPORT_NAME.test(instead.name ?? '') || instead.buffer?.toString('utf8') !== text)
           choice.push('after a refused copy, "Download" did not give the file with the text');
-        record('3.3.2', !label.length, label.length ? label.join('; ')
-          : 'the report\'s one field is labelled "Technical information", seen and tied to it, with its help');
+        tellsLabel();
         record('3.3.3', !choice.length, choice.length ? choice.join('; ')
           : 'what each refusal offers can be done: after a refused copy, Select all in the box and the browser\'s own '
             + 'Copy put the whole text on the clipboard, and "Download" gives the file with it; after a refused '
@@ -12389,49 +12475,72 @@ const PROJECT = {
         const drawn = [['paragraph', '.help-report > p'], ['answer', '#report-outcome'], ['link', '.help-report a'],
           ['button', '.help-report button'], ['help under the box', '.help-report .cds--form__helper-text']];
         const size = page.viewportSize();
+        await keepsInPage(page, { __animationsEnd: ANIMATIONS_END, __ink: INK, __headingDrawn: HEADING_DRAWN,
+          __sectionShape: SECTION_SHAPE,
+          __twoFrames: () => new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); }) });
+        // A reading of INK's already made, as inkChecks asks for one.
+        const inkRead = (m) => ({ count: async () => (m ? 1 : 0), first: () => ({ evaluate: async () => m }) });
+        const SIDES = ['top', 'right', 'bottom', 'left'];
         for (const width of [size.width, 320]) {
           await page.setViewportSize({ width, height: size.height });
-          await animationsDone(page);
           const at = `the report at ${width} px`;
           const headings = ':is([role=dialog], dialog):has(.help-report) :is(h1, h2, h3, h4, h5, h6)';
-          const ink = await eachInk(page, [...drawn, ['label', '.help-report label'], ['text of the box', REPORT_TEXT],
-            ['heading', headings]]);
-          expect(ink, `${at}: words under 7:1`).toEqual([]);
-          expect(await page.locator(headings).evaluateAll(HEADING_DRAWN),
-            `${at}: its heading's words on a line, in sight`).toEqual([]);
-          const sides = ['top', 'right', 'bottom', 'left'].map((side) =>
-            [`the box's ${side} border`, page.locator(REPORT_TEXT), `border-${side}`, 3]);
-          expect((await inkChecks(sides)).short, `${at}: the box's border under 3:1`).toEqual([]);
-          const shape = await page.locator(drawn.map(([, selector]) => selector).join(', ')).evaluateAll(SECTION_SHAPE);
-          expect(shape, `${at}: how its text, links and buttons are laid out`).toEqual([]);
+          const kinds = [...drawn, ['label', '.help-report label'], ['text of the box', REPORT_TEXT],
+            ['heading', headings]];
           // The box's words are no text of the page's own, which SECTION_SHAPE reads: a long line that does not wrap is
-          // seen by what the box would have to scroll sideways.
-          const past = await page.locator(REPORT_TEXT).evaluate((e) => e.scrollWidth - e.clientWidth);
-          expect(past, `${at}: px of the box's text past its right edge`).toBe(0);
+          // seen by what the box would have to scroll sideways, `past`.
+          const read = await page.evaluate(async ([kinds, headings, box, sides, parts]) => {
+            await window.__animationsEnd();
+            const all = (selector) => [...document.querySelectorAll(selector)], field = document.querySelector(box);
+            const inks = [], borders = [];
+            for (const [what, selector] of kinds) {
+              const found = all(selector);
+              if (!found.length) inks.push([what, 0, null]);
+              for (const [n, e] of found.entries()) inks.push([what, n + 1, await window.__ink(e, null)]);
+            }
+            const heading = await window.__headingDrawn(all(headings));
+            for (const side of sides) borders.push(await window.__ink(field, `border-${side}`));
+            return { inks, heading, borders, shape: await window.__sectionShape(all(parts)),
+              past: field.scrollWidth - field.clientWidth, boxes: document.querySelectorAll(box).length };
+          }, [kinds, headings, REPORT_TEXT, SIDES, drawn.map(([, selector]) => selector).join(', ')]);
+          atMostOne(BOX, read.boxes, at);
+          const ink = [...read.inks.filter(([, n]) => !n).map(([what]) => `no ${what} was found to measure`),
+            ...(await inkChecks(read.inks.filter(([, n]) => n)
+              .map(([what, n, m]) => [`${what} ${n}`, inkRead(m), null, 7]))).short];
+          expect(ink, `${at}: words under 7:1`).toEqual([]);
+          expect(read.heading, `${at}: its heading's words on a line, in sight`).toEqual([]);
+          const sides = SIDES.map((side, n) =>
+            [`the box's ${side} border`, inkRead(read.borders[n]), `border-${side}`, 3]);
+          expect((await inkChecks(sides)).short, `${at}: the box's border under 3:1`).toEqual([]);
+          expect(read.shape, `${at}: how its text, links and buttons are laid out`).toEqual([]);
+          expect(read.past, `${at}: px of the box's text past its right edge`).toBe(0);
         }
         await page.setViewportSize(size);
         await animationsDone(page);
         // The browser's own font, small and large: Carbon's sizes are in rem, so a small one shrinks the targets, and a
         // large one widens the words. Each part drawn is read by its box and by its words, which can run out of it.
         for (const px of [9, 32]) {
-          await page.evaluate((root) => { document.documentElement.style.fontSize = `${root}px`; }, px);
-          await animationsDone(page);
           const at = `the report at a browser font of ${px} px`;
-          const targets = await page.locator('.help-report :is(button, a)').evaluateAll((all) => all.map((e) => {
-            const { width, height } = e.getBoundingClientRect();
-            return { what: e.textContent.trim(), width, height };
-          }));
+          const { targets, out } = await page.evaluate(async (root) => {
+            document.documentElement.style.fontSize = `${root}px`;
+            await window.__animationsEnd();
+            const targets = [...document.querySelectorAll('.help-report :is(button, a)')].map((e) => {
+              const { width, height } = e.getBoundingClientRect();
+              return { what: e.textContent.trim(), width, height };
+            });
+            const out = [...document.querySelectorAll('.help-report, .help-report *')].filter((e) => {
+              if (!e.checkVisibility({ visibilityProperty: true })) return false;
+              const words = document.createRange();
+              words.selectNodeContents(e);
+              return [e, words].map((part) => part.getBoundingClientRect())
+                .some(({ left, right }) => left < 0 || right > window.innerWidth + 1);
+            }).map((e) => `${e.tagName.toLowerCase()} "${e.textContent.trim().slice(0, 40)}"`);
+            return { targets, out };
+          }, px);
           expect(targets.length, `${at}: its two buttons and two links`).toBe(4);
           const small = targets.filter(({ width, height }) => !(width >= 44 && height >= 44))
             .map(({ what, width, height }) => `"${what}": ${width} by ${height} px`);
           expect(small, `${at}: targets under 44 by 44 px`).toEqual([]);
-          const out = await page.locator('.help-report, .help-report *').evaluateAll((all) => all.filter((e) => {
-            if (!e.checkVisibility({ visibilityProperty: true })) return false;
-            const words = document.createRange();
-            words.selectNodeContents(e);
-            return [e, words].map((part) => part.getBoundingClientRect())
-              .some(({ left, right }) => left < 0 || right > window.innerWidth + 1);
-          }).map((e) => `${e.tagName.toLowerCase()} "${e.textContent.trim().slice(0, 40)}"`));
           expect(out, `${at}: past the window's side`).toEqual([]);
         }
         await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
@@ -12457,35 +12566,42 @@ const PROJECT = {
               top: Math.min(...parts.map((r) => r.top)), bottom: Math.max(...parts.map((r) => r.bottom)) },
           };
         };
+        await keepsInPage(page, { __placed: placed });
         for (const [width, height] of [[1024, 320], [320, 480]]) {
           const at = `the report in a window of ${width} by ${height} px`;
           await page.keyboard.press('Escape');
           expect(await backOnHelp(page), `${at}: the report before it did not close back to "Help"`).toBe(true);
           await page.setViewportSize({ width, height });
           await openReport();
-          await animationsDone(page);
           await twoFrames(page);
           const copy = page.locator(REPORT_COPY);
           const room = page.locator('.help-report').getByText(REPORT_SAYS.copied, { exact: true });
           await copy.focus();
-          const { bottom } = (await room.evaluate(placed)).sight;
+          const { bottom, before, buttons } = await room.evaluate(async (e, button) => {
+            const { bottom } = window.__placed(e).sight, copy = document.querySelector(button);
+            copy.closest('.cds--modal-content').scrollTop += copy.getBoundingClientRect().bottom - bottom;
+            const buttons = document.querySelectorAll(button).length;
+            await window.__twoFrames();
+            return { bottom, before: window.__placed(e), buttons };
+          }, REPORT_COPY);
+          atMostOne(`"Copy" (${REPORT_COPY})`, buttons, `${at}, before its press`);
           expect(Number.isFinite(bottom), `${at}: the depth of the fade at the scroller's foot is not known`)
             .toBe(true);
-          await copy.evaluate((e, foot) => {
-            e.closest('.cds--modal-content').scrollTop += e.getBoundingClientRect().bottom - foot;
-          }, bottom);
-          await twoFrames(page);
-          const before = await room.evaluate(placed);
           expect(before.box.top >= before.sight.bottom,
             `${at}: the answer's place was in sight before the press, so who brought it up is not shown`).toBe(true);
           await page.keyboard.press('Enter');
           await page.waitForFunction(([line, words]) => document.querySelector(line)?.textContent === words,
             [REPORT_OUTCOME, REPORT_SAYS.copied], { timeout: 5000 }).catch(() => null);
-          expect(await outcome.textContent(), `${at}: what "Copy" answers`).toBe(REPORT_SAYS.copied);
-          expect(await roomSeen(), `${at}: the answers that only keep the line's room, after "Copy" answers`)
+          const { holds, room: wrong, stands, lines } = await outcome.evaluate(async (e, own) => {
+            const read = { holds: e.textContent, room: window.__roomWrong(own) };
+            await window.__twoFrames();
+            return { ...read, stands: window.__placed(e), lines: document.querySelectorAll(own).length };
+          }, REPORT_OUTCOME);
+          atMostOne(LINE, lines, `${at}, once "Copy" had answered`);
+          expect(holds, `${at}: what "Copy" answers`).toBe(REPORT_SAYS.copied);
+          expect(wrong, `${at}: the answers that only keep the line's room, after "Copy" answers`)
             .toEqual([]);
-          await twoFrames(page);
-          const { sight, box, scrolled } = await outcome.evaluate(placed);
+          const { sight, box, scrolled } = stands;
           const past = { left: sight.left - box.left, right: box.right - sight.right,
             top: sight.top - box.top, bottom: box.bottom - sight.bottom };
           const hidden = Object.entries(past).filter(([, px]) => !(px <= 1)).map(([side, px]) => `${side}: ${px} px`);
@@ -12502,34 +12618,41 @@ const PROJECT = {
           await page.setViewportSize({ width, height });
           await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
           await openReport();
-          await animationsDone(page);
-          await twoFrames(page);
-          const { content, room } = await page.locator(REPORT_TEXT).evaluate((e) => {
+          const { content, room, boxPast, boxes } = await page.locator(REPORT_TEXT).evaluate(async (e, box) => {
+            await window.__twoFrames();
             const { scrollWidth, clientWidth } = e.closest('.cds--modal-content');
-            return { content: scrollWidth, room: clientWidth };
-          });
+            return { content: scrollWidth, room: clientWidth, boxPast: e.scrollWidth - e.clientWidth,
+              boxes: document.querySelectorAll(box).length };
+          }, REPORT_TEXT);
+          atMostOne(BOX, boxes, at);
           expect(content - room, `${at}: its content, ${content} px wide, scrolls sideways in the ${room} px it has`)
             .toBeLessThanOrEqual(1);
           // Nor does the box, whose own sideways scroll the report's does not show.
-          const boxPast = await page.locator(REPORT_TEXT).evaluate((e) => e.scrollWidth - e.clientWidth);
           expect(boxPast, `${at}: px of the box's own text past its right edge`).toBe(0);
           const lost = [];
           const tabTo = async (button, when) => {
             await page.locator(REPORT_TEXT).focus();
             const there = () => page.locator(button).evaluate((e) => e === document.activeElement);
-            for (let n = 0; n < 6 && !(await there()); n += 1) await page.keyboard.press('Tab');
-            expect(await there(), `${at}, ${when}: Tab from the box did not come to the button`).toBe(true);
+            let come = await there();
+            for (let n = 0; n < 6 && !come; n += 1) {
+              await page.keyboard.press('Tab');
+              come = await there();
+            }
+            expect(come, `${at}, ${when}: Tab from the box did not come to the button`).toBe(true);
           };
           const staysInSight = async (button, words, when) => {
             if (!(await reportSays(page, words))) lost.push(`${when}, "${words}" never came`);
-            await twoFrames(page);
-            const pressed = page.locator(button), { sight, box } = await pressed.evaluate(placed);
-            const { focused, drawn, ring } = await pressed.evaluate((e) => {
+            const pressed = page.locator(button);
+            const { sight, box, focused, drawn, ring, buttons } = await pressed.evaluate(async (e, own) => {
+              await window.__twoFrames();
+              const { sight, box } = window.__placed(e);
               const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(e);
-              return { focused: e === document.activeElement,
+              return { sight, box, buttons: document.querySelectorAll(own).length,
+                focused: e === document.activeElement,
                 drawn: outlineStyle !== 'none' && parseFloat(outlineWidth) >= 2,
                 ring: outlineStyle === 'none' ? 0 : Math.max(0, parseFloat(outlineWidth) + parseFloat(outlineOffset)) };
-            });
+            }, button);
+            atMostOne(`the button pressed (${button})`, buttons, `${at}, ${when}, at "${words}"`);
             if (!focused) lost.push(`${when}, at "${words}", focus is not on the button pressed`);
             if (!drawn) lost.push(`${when}, at "${words}", the button pressed has no ring of 2 px or more`);
             const past = { left: sight.left - box.left, right: box.right - sight.right,
