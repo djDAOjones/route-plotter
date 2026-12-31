@@ -25,6 +25,26 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-31 — PLAN-11 — Phase 8 in landing order; two items join it
+**Decision:** Phase 8's open lines stand in the order they land, three items
+at most marked in progress, and CORE-24 goes first after CORE-11's stage 3,
+because six other items wait behind it; WISH-01 and TST-19 join the phase.
+**Rationale:** The review the owner asked for on 2026-12-31. Eight items were
+marked in progress and three of them (FEAT-08, FEAT-09, FEAT-02) were waiting;
+CORE-24, which FEAT-08's stage 2 waits for and through it FEAT-03, FEAT-09,
+FEAT-02, FEAT-01 and FEAT-10, was not marked. The order of work was kept
+outside the record. No item's title, step, date or source changes; each item
+file's Now already says what it waits for. WISH-01: the wish list holds 371
+lines, 245 of them from shipped items. TST-19: the journeys' one file holds
+20,374 lines and every stage with a screen edits it.
+Undo: a later PLAN entry gives the earlier order and takes the two items out.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** 2026-12-28 — PLAN-10 — The way back after PROG-04 shipped
+**Items:** CORE-24, FEAT-08, LAND-01, MODEL-01, CORE-11, FEAT-04, FEAT-09,
+FEAT-10, FEAT-03, FEAT-06, FEAT-02, STACK-10, PROG-04, FEAT-01, CORE-22,
+CORE-23, FEAT-05, FEAT-07, WISH-01, TST-19
+**Deferred:** none
+
 ## 2026-12-30 — CORE-08 — Stage 6: the video export closes
 **Decision:** Video export is done: one browser test goes from drawing a route
 to an exported video read back, and Label says when the video's labels are off;
