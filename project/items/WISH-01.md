@@ -47,4 +47,6 @@ Open question: None.
 - 2026-12-31 — Filed by PLAN-11. By origin on this day: 245 lines from shipped
   items (CORE-12 42, CORE-07 40, CORE-08 36, CORE-05 15, REFACTOR-02 12, the
   rest under ten each), 12 from plans and the intake, 114 from items still open
-  (CORE-11 59, FEAT-10 12, CORE-10 10).
+  (CORE-11 59, FEAT-10 12, CORE-10 10). The owner's answer of that day, which
+  binds the second criterion: a line is retired as satisfied only where the
+  commit or test that satisfies it is named and Codex agrees.
