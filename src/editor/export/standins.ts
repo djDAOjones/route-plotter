@@ -5,6 +5,7 @@ import type { Project } from '../../adapters/io/format';
 import { Recorder } from '../../adapters/render/recorder';
 import type { Probe } from '../../adapters/video/codecs';
 import type { EncoderInit, EncoderLike } from '../../adapters/video/encode';
+import type { FrameSample } from '../../adapters/video/framePlan';
 import type { ChunkLike, Muxer } from '../../adapters/video/mux';
 import type { Size } from '../../core/geometry/transform';
 import { newLine, newPoint, newRoute, newScene, type IdSource, type Scene } from '../../core/model/scene';
@@ -75,7 +76,7 @@ const taken = (asked: { format: 'mp4' | 'webm'; width: number; height: number; f
   },
 });
 
-/** A WebCodecs encoder stand-in: each frame encoded comes straight back out as a chunk. */
+/** A WebCodecs encoder stand-in: each frame encoded comes straight back out as a chunk, with the frame's own times. */
 export class FakeEncoder implements EncoderLike<FakeFrame> {
   readonly encodeQueueSize = 0;
   readonly configure = vi.fn();
@@ -85,14 +86,15 @@ export class FakeEncoder implements EncoderLike<FakeFrame> {
   constructor(init: EncoderInit) { this.init = init; }
   encode(frame: FakeFrame, options: { keyFrame: boolean }) {
     const type = options.keyFrame ? 'key' : 'delta';
-    const out: ChunkLike = { type, timestamp: 0, duration: 0, byteLength: 1, copyTo: () => {} };
+    const { timestamp, duration } = frame;
+    const out: ChunkLike = { type, timestamp, duration, byteLength: 1, copyTo: () => {} };
     this.init.output(out, undefined);
-    void frame;
   }
   addEventListener() {}
   removeEventListener() {}
 }
-interface FakeFrame { close(): void; readonly size: Size }
+/** A frame, its times in microseconds, as a VideoFrame's are. */
+interface FakeFrame { close(): void; readonly size: Size; readonly timestamp: number; readonly duration: number }
 
 interface TestCanvas {
   context: Recorder;
@@ -117,7 +119,10 @@ interface Options {
   readonly reason?: string;
 }
 
-/** The store, the parts, and all they saw; `drawn` holds each frame's drawing, taken when the loop reads it. */
+/**
+ * The store, the parts, and all they saw. `drawn` holds each frame's drawing, taken when the loop reads it; `drawnFor`
+ * the plan's sample each was drawn for; `samples` the times the muxer was given with each, in microseconds.
+ */
 export function harness({
   store = storeOf(), load, between, catalogue, takes = () => true, reason = 'refused',
 }: Options = {}) {
@@ -127,9 +132,14 @@ export function harness({
   const canvases: TestCanvas[] = [];
   const encoders: FakeEncoder[] = [];
   const frameSizes: Size[] = [];
+  const drawnFor: FrameSample[] = [];
+  const samples: { readonly timestampUs: number; readonly durationUs: number | null }[] = [];
   const probes: { format: string; width: number; height: number; frameRate: number; signal?: AbortSignal }[] = [];
   const muxer = {
-    add: vi.fn(() => Promise.resolve()),
+    add: vi.fn(({ timestamp, duration }: ChunkLike) => {
+      samples.push({ timestampUs: timestamp, durationUs: duration });
+      return Promise.resolve();
+    }),
     finalize: vi.fn(() => Promise.resolve(new Uint8Array([7, 7]))),
     cancel: vi.fn(() => Promise.resolve()),
   } satisfies Muxer;
@@ -154,10 +164,12 @@ export function harness({
     },
     encodeParts: (canvas) => ({
       makeEncoder: (init) => { const e = new FakeEncoder(init); encoders.push(e); return e; },
-      makeFrame: () => {
+      makeFrame: (sample) => {
+        drawnFor.push(sample);
         drawn.push(canvas.context.take());
         frameSizes.push(canvas.size);
-        return { close: () => {}, size: canvas.size };
+        const { timestampUs: timestamp, durationUs: duration } = sample;
+        return { close: () => {}, size: canvas.size, timestamp, duration };
       },
       loadMuxer,
       wait: () => { between?.(drawn.length - 1); return Promise.resolve(); },
@@ -167,5 +179,8 @@ export function harness({
   const reports: [number, readonly FrameReport[]][] = [];
   const run = (more: Partial<ExportRequest> = {}): Promise<ExportAnswer> =>
     runExport({ store, format: 'webm', onReports: (i, r) => reports.push([i, r]), ...more }, parts);
-  return { store, run, drawn, pictures, canvases, encoders, frameSizes, probes, muxer, loadMuxer, loads, reports };
+  return {
+    store, run, drawn, drawnFor, samples, pictures, canvases, encoders, frameSizes, probes, muxer, loadMuxer, loads,
+    reports,
+  };
 }
