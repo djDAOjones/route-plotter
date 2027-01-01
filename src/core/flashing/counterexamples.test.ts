@@ -817,3 +817,496 @@ describe('one painted second at double speed', () => {
     expect(worst({ probe })).toEqual({ beginnings: 4, endings: 3 });
   });
 });
+
+// The examples from here on are sums, not drawings. Each works out where an edge lies at each instant from a few
+// numbers of the app's, written here again and not imported, and asks what one place sees. None shows what is painted,
+// and none is the rule: stages 3 to 5 prove the drawn scene.
+
+/** The picture's width in the sums about the view: a thousandth of it is one unit. */
+const PICTURE = 1000;
+
+/** Where the lead is, or the view's centre, along the picture at a time. */
+type PlaceAt = (atMs: number) => number;
+
+/**
+ * The view's centre as it follows a lead: the mean of the lead's last 600 ms, kept within 0.3 of a view's width of the
+ * lead itself.
+ */
+function followed(leadAt: PlaceAt, zoom: number): PlaceAt {
+  const reach = (0.3 * PICTURE) / zoom;
+  return (atMs) => {
+    const looks = Array.from({ length: 61 }, (_, step) => leadAt(atMs - step * 10));
+    const mean = looks.reduce((sum, place) => sum + place, 0) / looks.length;
+    return Math.min(Math.max(mean, leadAt(atMs) - reach), leadAt(atMs) + reach);
+  };
+}
+
+/** A lead that waits at one place until zero, goes evenly to another, and waits there. */
+function goes(from: number, to: number, lastsMs: number): PlaceAt {
+  return (atMs) => from + ((to - from) * Math.min(Math.max(atMs, 0), lastsMs)) / lastsMs;
+}
+
+/** Upright stripes of one width, dark and lit by turns from the picture's left side; the first may be either. */
+interface Stripes {
+  readonly width: number;
+  readonly first: 'dark' | 'lit';
+}
+
+/** What a place on the screen shows of the stripes, given as how far it lies from the view's centre on the picture. */
+function stripesAt(beside: number, { width, first }: Stripes, centreAt: PlaceAt, times: readonly number[]): Sample[] {
+  const turn = first === 'lit' ? 1 : 0;
+  return times.map((atMs) => ({ atMs, strength: (Math.floor((centreAt(atMs) + beside) / width) + turn) % 2 }));
+}
+
+/** An inadequate count of movement: one for each run in one direction, however far it goes. */
+function sweeps(places: readonly number[]): number {
+  const ways = places.slice(1).map((place, index) => Math.sign(place - (places[index] ?? Number.NaN)));
+  const moving = ways.filter((way) => way !== 0);
+  return moving.filter((way, index) => way !== moving[index - 1]).length;
+}
+
+/** The other inadequate count: how far it goes in all, in widths of the frame. */
+function widthsMoved(places: readonly number[], frameWidth: number): number {
+  const steps = places.slice(1).map((place, index) => Math.abs(place - (places[index] ?? Number.NaN)));
+  return steps.reduce((sum, step) => sum + step, 0) / frameWidth;
+}
+
+describe('the view alone, moving over a still picture', () => {
+  const everyTen = Array.from({ length: 101 }, (_, index) => index * 10);
+
+  describe('at zoom 2, following a hidden lead over stripes a twentieth of the picture wide', () => {
+    const stripes: Stripes = { width: 50, first: 'lit' };
+    const centreAt = followed(goes(275, 675, 400), 2);
+    const times = [0, 200, 250, 300, 350, 400, 650, 750, 900];
+    const centres = times.map(centreAt);
+
+    it('is one sweep, of less than one width of the frame, while its centre flashes four times in a second', () => {
+      expect(centreAt(400)).toBeCloseTo(525, 6);
+      expect(centreAt(900)).toBeCloseTo(666, 1);
+      expect(sweeps(centres)).toBe(1);
+      expect(widthsMoved(centres, PICTURE / 2)).toBeCloseTo(0.78, 2);
+
+      const probe = stripesAt(0, stripes, centreAt, times);
+      expectCrossings(probe, [
+        [200, 250],
+        [300, 350],
+        [400, 650],
+        [750, 900],
+      ]);
+      expect(worst({ probe })).toEqual({ beginnings: 4, endings: 4 });
+    });
+
+    it('is four of each beside the centre too, and four of one or the other right across the frame', () => {
+      for (const beside of [-10, 10, 20]) {
+        const probe = stripesAt(beside, stripes, centreAt, everyTen);
+        expect(worst({ probe })).toEqual({ beginnings: 4, endings: 4 });
+      }
+      const across = Array.from({ length: 50 }, (_, index) => index * 10 - 245);
+      const most = across.map((beside) => {
+        const { beginnings, endings } = worst({ probe: stripesAt(beside, stripes, centreAt, everyTen) });
+        return Math.max(beginnings, endings);
+      });
+      expect(Math.min(...most)).toBe(4);
+    });
+
+    it('is none when the view stays where it began', () => {
+      const still: PlaceAt = () => centreAt(0);
+      expect(worst({ probe: stripesAt(0, stripes, still, everyTen) })).toEqual({ beginnings: 0, endings: 0 });
+      // A lit stripe is lit from the first frame on, and never ends.
+      expect(worst({ probe: stripesAt(50, stripes, still, everyTen) })).toEqual({ beginnings: 1, endings: 0 });
+    });
+  });
+
+  describe('at zoom 16, following a hidden lead over stripes a tenth of the picture wide', () => {
+    const stripes: Stripes = { width: 100, first: 'dark' };
+    const centreAt = followed(goes(60, 860, 800), 16);
+    const times = Array.from({ length: 9 }, (_, index) => index * 100);
+    const centres = times.map(centreAt);
+
+    it('is one sweep, and over twelve widths of the frame, while the whole frame flashes four times', () => {
+      expect(centres.map((centre) => Number(centre.toFixed(6)))).toEqual([
+        60, 141.25, 241.25, 341.25, 441.25, 541.25, 641.25, 741.25, 841.25,
+      ]);
+      // Neither count stands in for what is seen: one is far under it, and the other far over.
+      expect(sweeps(centres)).toBe(1);
+      expect(widthsMoved(centres, PICTURE / 16)).toBeCloseTo(12.5, 6);
+
+      // Half the view is 31.25, so in each of these frames all of it lies in one stripe.
+      for (const beside of [-31, 0, 31]) {
+        const probe = stripesAt(beside, stripes, centreAt, times);
+        expect(probe.map(({ strength }) => strength)).toEqual([0, 1, 0, 1, 0, 1, 0, 1, 0]);
+        expect(worst({ probe })).toEqual({ beginnings: 4, endings: 4 });
+      }
+      expect(worst({ probe: stripesAt(0, stripes, centreAt, everyTen) })).toEqual({ beginnings: 4, endings: 4 });
+    });
+
+    it('is none when the view stays where it began', () => {
+      const still: PlaceAt = () => centreAt(0);
+      expect(worst({ probe: stripesAt(0, stripes, still, everyTen) })).toEqual({ beginnings: 0, endings: 0 });
+    });
+  });
+
+  describe('zooming in and out, its centre still', () => {
+    // A picture 1,024 wide, lit to the left of 768. Each tenth of a second the zoom goes from 1 to 1.125 or back, which
+    // carries that boundary from 768 to 800 on the screen or back.
+    const boundaryAt = (zoom: number): number => 512 + (768 - 512) * zoom;
+    const zoomed = (zooms: readonly number[]): readonly Drawn[] =>
+      zooms.map((zoom, index) => ({ atMs: index * 100, left: 0, right: boundaryAt(zoom), strength: 1, cameraX: 0 }));
+    const inAndOut = zoomed(Array.from({ length: 11 }, (_, index) => (index % 2 === 0 ? 1 : 1.125)));
+
+    it('moves its centre nowhere and its boundary a third of the frame in all, and a place flashes five times', () => {
+      expect([1, 1.125].map(boundaryAt)).toEqual([768, 800]);
+      const boundaries = inAndOut.map(({ right }) => right);
+      expect(sweeps(inAndOut.map(() => 512))).toBe(0);
+      expect(widthsMoved(boundaries, 1024)).toBe(0.3125);
+
+      const probe = onScreen(784, inAndOut);
+      expectCrossings(probe, [
+        [100, 200],
+        [300, 400],
+        [500, 600],
+        [700, 800],
+        [900, 1000],
+      ]);
+      expect(worst({ probe })).toEqual({ beginnings: 5, endings: 5 });
+      // The places between the boundary's two ends all see it, and no others.
+      for (const place of [769, 799]) {
+        expect(worst({ probe: onScreen(place, inAndOut) })).toEqual({ beginnings: 5, endings: 5 });
+      }
+      expect(worst({ inside: onScreen(767, inAndOut) })).toEqual({ beginnings: 1, endings: 0 });
+      expect(worst({ outside: onScreen(801, inAndOut) })).toEqual({ beginnings: 0, endings: 0 });
+      expect(worstAnywhere(inAndOut)).toEqual({ beginnings: 5, endings: 5 });
+    });
+
+    it('is none when the zoom stays at 1', () => {
+      const still = zoomed(inAndOut.map(() => 1));
+      expect(worst({ probe: onScreen(784, still) })).toEqual({ beginnings: 0, endings: 0 });
+      expect(worstAnywhere(still)).toEqual({ beginnings: 1, endings: 0 });
+    });
+  });
+});
+
+/** A trail on a level route: its tail and its head, in pixels along. */
+interface Trail {
+  readonly tail: number;
+  readonly head: number;
+}
+
+/** A place by a level route: how far along it, and how far to one side. */
+type Beside = readonly [along: number, off: number];
+
+/** Whether a stroke with round ends, drawn from a trail's tail to its head, covers a place. */
+function strokeCovers({ tail, head }: Trail, halfWidth: number, [along, off]: Beside): boolean {
+  return Math.hypot(Math.max(tail - along, along - head, 0), off) <= halfWidth;
+}
+
+/** Trails that follow one another along one way: 384 px in 200 ms each, the last 0.2 of it showing. */
+const ROUTE = { from: 768, to: 1152, lastsMs: 200, trail: 0.2 };
+
+/** Where a trail that set out at a time is. Once it has arrived it is left at the end, far from the places asked. */
+function trailAt(atMs: number, startMs: number): Trail | undefined {
+  if (atMs < startMs) return undefined;
+  const length = ROUTE.to - ROUTE.from;
+  const head = ROUTE.from + length * Math.min((atMs - startMs) / ROUTE.lastsMs, 1);
+  return { tail: Math.max(head - length * ROUTE.trail, ROUTE.from), head };
+}
+
+/** Half of a 3 px line, and how far its added edge reaches: 14 px more. */
+const LINE_HALF = 1.5;
+const EDGE_HALF = LINE_HALF + 14;
+
+/**
+ * What a place shows of the black edges added to white lines on white, one element for each trail: lit where a trail's
+ * edge covers the place and its own line, drawn over the edge, does not.
+ */
+function edgesAt(place: Beside, starts: readonly number[], times: readonly number[]): readonly Sample[] {
+  return starts.flatMap((startMs, order) =>
+    times.map((atMs) => {
+      const trail = trailAt(atMs, startMs);
+      const shows = trail && strokeCovers(trail, EDGE_HALF, place) && !strokeCovers(trail, LINE_HALF, place);
+      return { atMs, strength: shows ? 1 : 0, element: `from ${String(startMs)} ms`, order };
+    }),
+  );
+}
+
+describe("a line's added edge", () => {
+  const everyTwo = Array.from({ length: 501 }, (_, index) => index * 2);
+
+  describe('on trails that follow one another', () => {
+    const starts = [0, 250, 500, 750];
+    const everyFifty = Array.from({ length: 21 }, (_, index) => index * 50);
+
+    it('is one to a count of each trail apart, while a place beside the line sees four of them in a second', () => {
+      for (const start of starts) {
+        expect(worst({ probe: edgesAt([960, 8], [start], everyFifty) })).toEqual({ beginnings: 1, endings: 1 });
+      }
+
+      const probe = edgesAt([960, 8], starts, everyFifty);
+      expectCrossings(probe, [
+        [100, 150],
+        [350, 400],
+        [600, 650],
+        [850, 900],
+      ]);
+      expect(worst({ probe })).toEqual({ beginnings: 4, endings: 4 });
+      for (const near of [[940, 8], [980, 8], [960, 3], [960, 13], [960, -8]] satisfies Beside[]) {
+        expect(worst({ near: edgesAt(near, starts, everyTwo) })).toEqual({ beginnings: 4, endings: 4 });
+      }
+      expect(worst({ clear: edgesAt([960, 16], starts, everyTwo) })).toEqual({ beginnings: 0, endings: 0 });
+    });
+
+    it('is two to a count of trails, when two go by, while a place on the line sees the ends of each: four', () => {
+      const two = starts.slice(0, 2);
+      expect(two).toHaveLength(2);
+
+      // Each trail's round front shows its edge, the line covers it, and the round back shows it again.
+      const times = two.flatMap((start) => [80, 96, 120, 144, 160].map((after) => start + after));
+      const probe = edgesAt([960, 0], two, times);
+      expectCrossings(probe, [
+        [96, 120],
+        [144, 160],
+        [346, 370],
+        [394, 410],
+      ]);
+      expect(worst({ probe })).toEqual({ beginnings: 4, endings: 4 });
+      for (const near of [[950, 0], [970, 0], [960, 1]] satisfies Beside[]) {
+        expect(worst({ near: edgesAt(near, two, everyTwo) })).toEqual({ beginnings: 4, endings: 4 });
+      }
+    });
+  });
+
+  describe('under one straight dotted line', () => {
+    // The route is 480 px in 4 s, its trail 96 px. The pattern, 2 px drawn and 6 not, starts at the tail and moves with
+    // it, 4 px from one frame to the next at 30 a second; round ends on a 2 px line add 1 px to both ends of each dot.
+    const frameAt = (index: number): number => 2000 + (index * 100) / 3;
+    const times = Array.from({ length: 9 }, (_, index) => frameAt(index));
+    const movingTrail = (atMs: number): Trail => ({ tail: 0.12 * atMs - 96, head: 0.12 * atMs });
+    const dotCovers = (trail: Trail, along: number): boolean => (along - trail.tail + 1) % 8 <= 4;
+    const edgeUnder = (along: number, dotted: boolean): readonly Sample[] =>
+      times.map((atMs) => {
+        const trail = movingTrail(atMs);
+        const covered = dotted ? dotCovers(trail, along) : strokeCovers(trail, 1, [along, 0]);
+        return { atMs, strength: strokeCovers(trail, 15, [along, 0]) && !covered ? 1 : 0 };
+      });
+
+    it('is one to a count of the edge as it is drawn, while its gaps show it four times in 267 ms', () => {
+      const drawn = times.map((atMs) => ({
+        atMs,
+        strength: strokeCovers(movingTrail(atMs), 15, [233, 0]) ? 1 : 0,
+      }));
+      expect(worst({ drawn })).toEqual({ beginnings: 1, endings: 0 });
+
+      const probe = edgeUnder(233, true);
+      expectCrossings(probe, [
+        [frameAt(1), frameAt(2)],
+        [frameAt(3), frameAt(4)],
+        [frameAt(5), frameAt(6)],
+        [frameAt(7), frameAt(8)],
+      ]);
+      expect(frameAt(8) - frameAt(0)).toBeCloseTo(266.667, 3);
+      expect(worst({ probe })).toEqual({ beginnings: 4, endings: 4 });
+      for (const near of [232, 234]) {
+        expect(worst({ near: edgeUnder(near, true) })).toEqual({ beginnings: 4, endings: 4 });
+      }
+    });
+
+    it('is none when the line over it is solid', () => {
+      expect(worst({ probe: edgeUnder(233, false) })).toEqual({ beginnings: 0, endings: 0 });
+    });
+  });
+});
+
+/** Goes from one size to another, easing in and out as a square. */
+function eased(from: number, to: number, share: number): number {
+  return from + (to - from) * (share < 0.5 ? 2 * share ** 2 : 1 - 2 * (1 - share) ** 2);
+}
+
+/** A pop: up to twice the marker's size in half a second, and back in another. */
+function popSize(sceneMs: number): number {
+  if (sceneMs <= 500) return eased(1, 2, sceneMs / 500);
+  return eased(2, 1, Math.min((sceneMs - 500) / 500, 1));
+}
+
+/** When a pulse in a pause of 4 s is done: on its next way up from half size, as it reaches its ordinary size. */
+const PULSE_ENDS_MS = 4750 + 500 * Math.sqrt(1 / 6);
+
+/** A pulse with a cycle of a second: up to twice the marker's size in a quarter, then down to half and up again. */
+function pulseSize(sceneMs: number): number {
+  if (sceneMs >= PULSE_ENDS_MS) return 1;
+  if (sceneMs <= 250) return eased(1, 2, sceneMs / 250);
+  const along = (sceneMs - 250) % 1000;
+  return along <= 500 ? eased(2, 0.5, along / 500) : eased(0.5, 2, (along - 500) / 500);
+}
+
+/** How far a marker of ordinary size reaches from its middle, in pixels, and half its edge, which never grows. */
+const MARKER = 8;
+const MARKER_EDGE_HALF = 1;
+
+/** The right side of a square marker's white edge, in pixels from its middle; its fill is as black as the ground. */
+function squareEdge(atMs: number, size: number): Drawn {
+  const side = MARKER * size;
+  return { atMs, left: side - MARKER_EDGE_HALF, right: side + MARKER_EDGE_HALF, strength: 1, cameraX: 0 };
+}
+
+type Point = readonly [x: number, y: number];
+
+/** A flag's outline at size 1, in shares of a marker's reach from its foot: the pole, then the pennant's four sides. */
+const FLAG: readonly (readonly [Point, Point])[] = [
+  [[0, 0], [0, -3]],
+  [[0, -3], [1.5, -2.3]],
+  [[1.5, -2.3], [1.2, -2]],
+  [[1.2, -2], [0, -1.7]],
+  [[0, -1.7], [0, -3]],
+];
+
+/** How far a point is from the nearest point of a straight line between two others. */
+function farFrom([x, y]: Point, [[fromX, fromY], [toX, toY]]: readonly [Point, Point]): number {
+  const [acrossX, acrossY] = [toX - fromX, toY - fromY];
+  const share = ((x - fromX) * acrossX + (y - fromY) * acrossY) / (acrossX ** 2 + acrossY ** 2);
+  const along = Math.min(Math.max(share, 0), 1);
+  return Math.hypot(x - fromX - along * acrossX, y - fromY - along * acrossY);
+}
+
+/** What a place shows of a flag's white edge, the place given in pixels from the flag's foot. */
+function flagEdgeAt([x, y]: Point, atMs: number, size: number): Sample {
+  const reach = MARKER * size;
+  const place: Point = [x / reach, y / reach];
+  const nearest = Math.min(...FLAG.map((side) => farFrom(place, side))) * reach;
+  return { atMs, strength: nearest <= MARKER_EDGE_HALF ? 1 : 0 };
+}
+
+/** The inadequate count of an effect that changes a marker's size: one each time it begins to grow. */
+function growths(times: readonly number[], sizeAt: PlaceAt): readonly number[] {
+  return eventsOf(times.map((atMs) => ({ atMs, strength: sizeAt(atMs) / 2 }))).beginnings;
+}
+
+describe('one effect alone on a black marker with a white edge, on black', () => {
+  describe('a pulse on a square, at double speed', () => {
+    // Real time is half the scene's. The place is 10 px right of the middle, which the edge covers at 9/8 to 11/8 size.
+    const sizeAt: PlaceAt = (atMs) => pulseSize(atMs * 2);
+    const heldAt: PlaceAt = (atMs) => (atMs >= 125 && atMs <= 2125 ? 2 : sizeAt(atMs));
+    const firstSecond = Array.from({ length: 211 }, (_, index) => index * 5);
+    const whole = Array.from({ length: 521 }, (_, index) => index * 5);
+    const edge = (times: readonly number[], size: PlaceAt): readonly Drawn[] =>
+      times.map((atMs) => squareEdge(atMs, size(atMs)));
+
+    it('grows three times in a second, while its edge passes a place five times', () => {
+      expect(within(growths(firstSecond, sizeAt), 0, SECOND_MS)).toBe(3);
+
+      const probe = onScreen(10, edge(firstSecond, sizeAt));
+      expectCrossings(probe, [
+        [35, 55],
+        [240, 265],
+        [490, 515],
+        [740, 765],
+        [990, 1015],
+      ]);
+      expect(worst({ probe })).toEqual({ beginnings: 5, endings: 5 });
+      for (const near of [9.5, 10.5]) {
+        expect(worst({ near: onScreen(near, edge(firstSecond, sizeAt)) })).toEqual({ beginnings: 5, endings: 5 });
+      }
+    });
+
+    it('passes the place twice in all, and none more than twice in a second, when held from first peak to last', () => {
+      expect([125, 2125].map(sizeAt)).toEqual([2, 2]);
+      expect(pulseSize(PULSE_ENDS_MS - 0.001)).toBeCloseTo(1, 4);
+
+      const probe = onScreen(10, edge(whole, heldAt));
+      expectCrossings(probe, [
+        [35, 55],
+        [2240, 2265],
+      ]);
+      expect(worst({ probe })).toEqual({ beginnings: 1, endings: 1 });
+      const everyTen = whole.filter((atMs) => atMs % 10 === 0);
+      expect(worstAnywhere(edge(everyTen, sizeAt))).toEqual({ beginnings: 5, endings: 5 });
+      expect(worstAnywhere(edge(everyTen, heldAt))).toEqual({ beginnings: 2, endings: 2 });
+    });
+  });
+
+  describe('a pop, at normal speed', () => {
+    const everyFour = Array.from({ length: 251 }, (_, index) => index * 4);
+
+    it('grows once, while the edges of a flag pass a place four times and those of a square twice', () => {
+      expect(growths(everyFour, popSize)).toEqual([0]);
+
+      const flagAt = (place: Point): readonly Sample[] =>
+        everyFour.map((atMs) => flagEdgeAt(place, atMs, popSize(atMs)));
+      const probe = flagAt([4, -26]);
+      expectCrossings(probe, [
+        [120, 164],
+        [328, 400],
+        [604, 676],
+        [840, 884],
+      ]);
+      expect(worst({ probe })).toEqual({ beginnings: 4, endings: 4 });
+      for (const near of [[3, -26], [5, -26], [4, -25], [4, -27]] satisfies Point[]) {
+        expect(worst({ near: flagAt(near) })).toEqual({ beginnings: 4, endings: 4 });
+      }
+
+      const square = everyFour.map((atMs) => squareEdge(atMs, popSize(atMs)));
+      expectCrossings(onScreen(10, square), [
+        [128, 220],
+        [784, 876],
+      ]);
+      expect(worstAnywhere(square)).toEqual({ beginnings: 2, endings: 2 });
+    });
+  });
+});
+
+describe('what the limit does not cover', () => {
+  // These two can flash by themselves, and the limit leaves them as they are: a shortfall that is said, not a proof
+  // that they are safe. The list is the contract's, of what is counted; an element of any other name is left out of it.
+  const COUNTED = ['area', 'effect', 'reveal', 'view', "line's added edge"];
+  const counted = (samples: readonly Sample[]): readonly Sample[] =>
+    samples.filter(({ element = '' }) => COUNTED.includes(element));
+  const named = (samples: readonly Sample[], element: string): readonly Sample[] =>
+    samples.map((sample) => ({ ...sample, element }));
+
+  it('does not cover the lead by itself, going by turns between two places: seen four times, counted none', () => {
+    // The lead reaches 8 px from its middle, and goes 60 px and back, twice.
+    const frames = FRAMES.map((atMs): Drawn => {
+      const middle = toAndFro(atMs, 0, 60);
+      return { atMs, left: middle - 8, right: middle + 8, strength: 1, cameraX: 0 };
+    });
+    const probe = named(onScreen(30, frames), 'lead');
+    expectCrossings(probe, [
+      [80, 140],
+      [280, 340],
+      [480, 540],
+      [680, 740],
+    ]);
+    expect(worst({ probe })).toEqual({ beginnings: 4, endings: 4 });
+    for (const near of [20, 40]) {
+      expect(worst({ near: onScreen(near, frames) })).toEqual({ beginnings: 4, endings: 4 });
+    }
+
+    expect(worst({ probe: counted(probe) })).toEqual({ beginnings: 0, endings: 0 });
+    // The very same samples are four when they are an effect's: it is the name that leaves them out.
+    expect(worst({ probe: counted(named(probe, 'effect')) })).toEqual({ beginnings: 4, endings: 4 });
+  });
+
+  it('does not cover a black ordinary line with no edge: its trails are seen four times, and counted none', () => {
+    // The four trails again, now black on white with nothing added: a place on the line sees each go by.
+    const times = Array.from({ length: 101 }, (_, index) => index * 10);
+    const lineAt = (place: Beside): readonly Sample[] =>
+      times.map((atMs) => {
+        const trails = [0, 250, 500, 750].map((startMs) => trailAt(atMs, startMs));
+        const covered = trails.some((trail) => trail !== undefined && strokeCovers(trail, LINE_HALF, place));
+        return { atMs, strength: covered ? 1 : 0, element: 'ordinary line' };
+      });
+    const probe = lineAt([960, 0]);
+    expectCrossings(probe, [
+      [100, 150],
+      [350, 400],
+      [600, 650],
+      [850, 900],
+    ]);
+    expect(worst({ probe })).toEqual({ beginnings: 4, endings: 4 });
+    for (const near of [[950, 0], [970, 0], [960, 1]] satisfies Beside[]) {
+      expect(worst({ near: lineAt(near) })).toEqual({ beginnings: 4, endings: 4 });
+    }
+
+    expect(worst({ probe: counted(probe) })).toEqual({ beginnings: 0, endings: 0 });
+    expect(worst({ probe: counted(named(probe, "line's added edge")) })).toEqual({ beginnings: 4, endings: 4 });
+  });
+});
