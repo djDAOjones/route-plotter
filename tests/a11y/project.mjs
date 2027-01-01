@@ -10327,7 +10327,8 @@ const PROJECT = {
                   else if (its !== 'copy' && its !== 'file' && (await answer()) !== stood)
                     found.push(`its status said ${JSON.stringify(await answer())}`);
                   const held = its === 'copy' ? mark : await clip();
-                  if (held !== mark) found.push(`the clipboard held ${JSON.stringify(held.slice(0, 60))}`);
+                  // What it held is never printed: it may be the tester's own, copied meanwhile.
+                  if (held !== mark) found.push('the clipboard no longer held what was put there');
                   return found.join(' and ');
                 };
                 const four = refused ? [] : [
@@ -10403,7 +10404,7 @@ const PROJECT = {
                     const also = await did(mark, stood, its);
                     const held = its === 'copy' ? await clip() : shown;
                     if (held !== shown)
-                      own = `a whole press left ${JSON.stringify(held.slice(0, 60))} on the clipboard, not the report`;
+                      own = `a whole press left the clipboard ${held ? 'holding something else' : 'empty'}, not with the report's text`;
                     fault = [own, unsaid, also && `${also} after a whole press`].filter(Boolean).join('; ');
                   }
                   if (fault) problems.push(`${label}: ${fault}`);
@@ -10839,6 +10840,138 @@ const PROJECT = {
           done.push(t.name);
         }
         record('1.4.13', !problems.length, problems.length ? problems.join('; ') : `${done.join(' and ')}: each shown by focus and by hover, and kept, shown either way, while the pointer moves onto it and rests; held past every delay; its content no longer drawn once the focus or the pointer goes; each hidden by one Escape with the pointer unmoved, focus kept and nothing else changed, except Close, shown by focus or by hover, which obscures no words and no other control where they are painted (two pictures of each overlap, the tooltip unpainted, with and without the words' parent or the control, equal; the page still under it; the state left as found), at the run's width and at 320 px (the exception; by focus: ${byFocusMeasured.join('; ')}), and covers nothing of "Close" itself, its icon or its box (by geometry), nor paints over its focus outline where the label's or caret's box overlaps it (by pixels, label shown and unpainted) (${triggerClear.join('; ')}), one Escape closing the dialog under test with focus back on "Help" (D206)${quiet.length ? `; ${quiet.join('; ')}` : ''}`);
+      },
+    },
+    {
+      // 1.4.13, where space runs out (CORE-11 stage 3, the landing's review): with a large browser font in a narrow or a
+      // short window the label of "Close" covered words of the heading beside it, and one Escape closes the whole window
+      // (D206), so the label cannot be put away alone: it may cover no word. There "Close" has a row of its own above the
+      // heading (helpLook.css), up to ROW_REM wide; any wider window keeps Carbon's place for it, beside the heading. The
+      // font is the browser's own, set over the protocol: a size set on the page moves no media query. Measured by boxes
+      // alone, more strictly than content-on-hover-or-focus, which settles an overlap by pictures; that journey holds how
+      // long the label stays. Only the dialog's words are read: at these sizes the dialog fills the window.
+      name: 'close-label-in-large-text',
+      method: 'j-hover',
+      rows: ['1.4.13'],
+      run: async ({ page, open, record }) => {
+        const ROW_REM = 16.5;
+        // Width, height and browser font. The last is where Escape is tried, before any size is put back.
+        const SIZES = [
+          [320, 640, 16], [320, 640, 20], [400, 800, 24], [320, 640, 24], [ROW_REM * 32 + 1, 800, 32],
+          [ROW_REM * 32, 800, 32], [480, 800, 32], [400, 800, 32], [320, 640, 32], [320, 256, 32], [400, 260, 32],
+        ];
+        const problems = [], measured = [];
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('Page.enable');
+        const sized = async ([width, height, font]) => {
+          await cdp.send('Page.setFontSizes', { fontSizes: { standard: font, fixed: Math.round((font * 13) / 16) } });
+          await page.setViewportSize({ width, height });
+        };
+        const shown = () => page.waitForFunction((s) => document.querySelector(s)?.closest('.cds--popover-container')
+          ?.querySelector('[role=tooltip] .cds--popover-content')
+          ?.checkVisibility({ visibilityProperty: true, opacityProperty: true }), HELP_CLOSE, { timeout: 2000 })
+          .then(() => true, () => false);
+        // Everything amiss with the label as it stands, in words.
+        const amiss = (font, row, byFocus, oneWay) => page.evaluate(([s, size, above, focused, across]) => {
+          const found = [], close = document.querySelector(s), dialog = close.closest('[role=dialog]');
+          const tip = close.closest('.cds--popover-container').querySelector('[role=tooltip]');
+          const content = tip.querySelector('.cds--popover-content'), caret = tip.querySelector('.cds--popover-caret');
+          const root = getComputedStyle(document.documentElement).fontSize;
+          if (root !== `${size}px`) found.push(`the page's text is ${root}, not ${size}px`);
+          if (tip.textContent.trim() !== 'Close') found.push(`the label says ${JSON.stringify(tip.textContent)}`);
+          const meets = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0
+            && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0;
+          const within = (a, b) => a.left >= b.left - 0.5 && a.top >= b.top - 0.5 && a.right <= b.right + 0.5
+            && a.bottom <= b.bottom + 0.5;
+          const rectsOf = (node, from, to) => {
+            const range = document.createRange();
+            range.setStart(node, from); range.setEnd(node, to);
+            return [...range.getClientRects()];
+          };
+          const wordsIn = (box) => {
+            const all = [], walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+            for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+              if (tip.contains(n) || !n.parentElement.checkVisibility({ visibilityProperty: true })) continue;
+              for (const m of n.data.matchAll(/\S+/g))
+                all.push({ word: m[0], rects: rectsOf(n, m.index, m.index + m[0].length) });
+            }
+            return all;
+          };
+          // The label and its caret: drawn, whole in the window, nothing over them, and clear of every word and control.
+          const view = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+          const parts = [['label', content], ['label\'s caret', caret]].map(([name, el]) => [name, el?.getBoundingClientRect()]);
+          const button = close.getBoundingClientRect();
+          const look = getComputedStyle(close), out = parseFloat(look.outlineOffset) + parseFloat(look.outlineWidth);
+          const ringed = look.outlineStyle !== 'none' && out > 0;
+          if (focused && !ringed) found.push('"Close" has focus and no outline');
+          const grow = focused && ringed ? out : 0;
+          const ring = { left: button.left - grow, top: button.top - grow, right: button.right + grow, bottom: button.bottom + grow };
+          const words = wordsIn(dialog);
+          const controls = [...dialog.querySelectorAll('a, button, input, select, textarea')].filter((e) => e !== close);
+          for (const [name, box] of parts) {
+            if (!box || !(box.width > 0 && box.height > 0)) { found.push(`the ${name} is not drawn`); continue; }
+            if (!within(box, view)) found.push(`the ${name} is cut by the window's edge`);
+            const under = words.filter((w) => w.rects.some((r) => meets(r, box))).map((w) => w.word);
+            if (under.length) found.push(`the ${name} covers ${JSON.stringify(under.join(' '))}`);
+            for (const c of controls) if (meets(c.getBoundingClientRect(), box)) found.push(`the ${name} covers ${c.id || c.textContent}`);
+            if (meets(box, ring)) found.push(`the ${name} covers "Close" or its focus outline`);
+          }
+          const label = content.getBoundingClientRect(), x = (label.left + label.right) / 2, y = (label.top + label.bottom) / 2;
+          for (const [px, py] of [[x, y], [label.left + 3, y], [label.right - 3, y], [x, label.top + 3], [x, label.bottom - 3]])
+            if (!tip.contains(document.elementFromPoint(px, py))) { found.push('something is drawn over the label'); break; }
+          // "Close" keeps a full target (2.5.5), and its box and outline cover no word.
+          if (button.width < 44 || button.height < 44) found.push(`"Close" is ${button.width} by ${button.height} px`);
+          const beneath = words.filter((w) => w.rects.some((r) => meets(r, ring))).map((w) => w.word);
+          if (beneath.length) found.push(`"Close" or its outline covers ${JSON.stringify(beneath.join(' '))}`);
+          // The heading whole in its header, and where it should stand.
+          const header = dialog.querySelector('.cds--modal-header'), heading = header.querySelector('.cds--modal-header__heading');
+          const lines = wordsIn(heading).flatMap((w) => w.rects);
+          if (!lines.length || !lines.every((r) => within(r, header.getBoundingClientRect())) || header.scrollHeight > header.clientHeight + 1)
+            found.push('the heading is not whole');
+          const isAbove = Math.min(...lines.map((r) => r.top)) >= button.bottom;
+          if (isAbove !== above) found.push(above ? '"Close" has no row of its own' : '"Close" is not beside the heading');
+          // The content can still be read: a line of it at least, scrolled one way only. Not asked of Help, whose table of
+          // shortcuts is wider than such a window whatever the heading does (CORE-11.78).
+          const body = dialog.querySelector('.cds--modal-content');
+          if (body.clientHeight < 1.5 * size) found.push(`${body.clientHeight} px is left to read the content in`);
+          if (across && body.scrollWidth > body.clientWidth + 1) found.push('the content scrolls sideways');
+          return { found, left: body.clientHeight };
+        }, [HELP_CLOSE, font, row, byFocus, oneWay]);
+        for (const [called, dialog] of [['Help', helpDialog], ['the report', reportDialog]]) {
+          for (const way of ['focus', 'hover']) {
+            await sized(SIZES[0]);
+            await open('shell');
+            await page.mouse.move(5, 5);
+            await helpButton(page).focus();
+            await page.keyboard.press('Enter');
+            await helpDialog(page).waitFor();
+            if (dialog === reportDialog) {
+              await helpDialog(page).getByRole('button', { name: REPORT_A_BUG, exact: true }).focus();
+              await page.keyboard.press('Enter');
+              await reportDialog(page).waitFor();
+            }
+            if (way === 'focus') await shiftTabToClose(page);
+            for (const size of SIZES) {
+              const [width, height, font] = size, at = `${called} at ${width} x ${height}, text at ${font} px, by ${way}`;
+              await sized(size);
+              if (way === 'hover') {
+                const b = await page.locator(HELP_CLOSE).boundingBox();
+                await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 3 });
+              }
+              if (!(await shown())) { problems.push(`${at}: no label shown`); continue; }
+              const { found, left } = await amiss(font, width <= ROW_REM * font, way === 'focus', dialog === reportDialog);
+              if (found.length) problems.push(`${at}: ${found.join(', ')}`);
+              else measured.push(`${at}, ${left} px left for the content`);
+            }
+            await page.keyboard.press('Escape');
+            if (!(await dialog(page).waitFor({ state: 'hidden', timeout: 1000 }).then(() => true, () => false)))
+              problems.push(`${called} by ${way}: one Escape in the last of these windows left it open (D206)`);
+            else if (!(await focusIs(page, HELP)))
+              problems.push(`${called} by ${way}: after one Escape focus is not on "Help" (D206)`);
+          }
+        }
+        record('1.4.13', !problems.length, problems.length ? problems.join('; ')
+          : `the label of "Close", whole with its caret, covers no word, no control and nothing of "Close" or its outline, and the heading is whole (${measured.join('; ')}); in the last of these windows one Escape closes the dialog, with focus back on "Help" (D206)`);
       },
     },
     {
@@ -11803,9 +11936,11 @@ const PROJECT = {
         page.on('download', (d) => files.push(d.suggestedFilename()));
         const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
         const markClipboard = () => page.evaluate(() => navigator.clipboard.writeText('untouched'));
+        // Compared here, not by the assertion, which would print what the clipboard held: it may be the tester's own.
+        const clipboardUntouched = async () => (await clipboard()) === 'untouched';
         const startsNothing = async (which) => {
           expect(files, `the ${which} report downloaded a file as it opened`).toEqual([]);
-          expect(await clipboard(), `the ${which} report copied as it opened`).toBe('untouched');
+          expect(await clipboardUntouched(), `the ${which} report copied as it opened`).toBe(true);
         };
         await markClipboard();
         await helpButton(page).focus();
@@ -11933,7 +12068,7 @@ const PROJECT = {
           { timeout: 500 }).then(() => true, () => false);
         expect(spoke, 'focus alone had an answer said').toBe(false);
         expect(files, 'focus alone downloaded a file').toEqual([]);
-        expect(await page.evaluate(() => navigator.clipboard.readText()), 'focus alone copied').toBe('untouched');
+        expect(await clipboardUntouched(), 'focus alone copied').toBe(true);
         if (context.pages().length !== pages) change.push('focus alone opened a page');
 
         await page.locator(REPORT_COPY).focus();
@@ -12005,8 +12140,8 @@ const PROJECT = {
             await helpDialog(page).waitFor();
             await openByKey();
             await asksNothing(from, `at the report's opening number ${n + 1} in the row of closings`);
-            expect(await clipboard(), `the report copied at its opening number ${n + 1} in the row of closings`)
-              .toBe('untouched');
+            expect(await clipboardUntouched(), `the report copied at its opening number ${n + 1} in the row of closings`)
+              .toBe(true);
           }
           await page.locator(at).focus();
           await page.keyboard.press(key);
