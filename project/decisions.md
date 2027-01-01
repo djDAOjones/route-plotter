@@ -25,6 +25,26 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-31 — PLAN-11 — Phase 8 in landing order; two items join it
+**Decision:** Phase 8's open lines stand in the order they land, three items
+at most marked in progress, and CORE-24 goes first after CORE-11's stage 3,
+because six other items wait behind it; WISH-01 and TST-19 join the phase.
+**Rationale:** The review the owner asked for on 2026-12-31. Eight items were
+marked in progress and three of them (FEAT-08, FEAT-09, FEAT-02) were waiting;
+CORE-24, which FEAT-08's stage 2 waits for and through it FEAT-03, FEAT-09,
+FEAT-02, FEAT-01 and FEAT-10, was not marked. The order of work was kept
+outside the record. No item's title, step, date or source changes; each item
+file's Now already says what it waits for. WISH-01: the wish list holds 371
+lines, 245 of them from shipped items. TST-19: the journeys' one file holds
+20,374 lines and every stage with a screen edits it.
+Undo: a later PLAN entry gives the earlier order and takes the two items out.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** 2026-12-28 — PLAN-10 — The way back after PROG-04 shipped
+**Items:** CORE-24, FEAT-08, LAND-01, MODEL-01, CORE-11, FEAT-04, FEAT-09,
+FEAT-10, FEAT-03, FEAT-06, FEAT-02, STACK-10, PROG-04, FEAT-01, CORE-22,
+CORE-23, FEAT-05, FEAT-07, WISH-01, TST-19
+**Deferred:** none
+
 ## 2026-12-30 — CORE-08 — Stage 6: the video export closes
 **Decision:** Video export is done: one browser test goes from drawing a route
 to an exported video read back, and Label says when the video's labels are off;
@@ -2571,31 +2591,3 @@ the orchestrator, owner review pending — undo: hold CORE-24's last stage until
 the note can be shown.
 **Supersedes:** none
 **Deferred:** CORE-24
-
-## 2026-12-28 — FEAT-10 — Every ripple has three rings, in the same total time
-**Decision:** FEAT-10 gains stage 1b, "Keep a fast ripple within the flash
-limit", before its stage 2: every ripple, at every size, has three slower rings
-in the time its four take today, because the owner chose it by card.
-**Rationale:** His card of 27 Dec 2026, by 20:39, as it was written down
-(section 17 of the lane's JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md; the
-session writing this did not see the card): "Three rings (Recommended)", its
-text "Every ripple gets three slower rings. Cost: ripples no longer look exactly
-as they did in version 3, even at normal speed." (not chosen: "Keep four
-rings"). The file's summary adds that the card said stops and scene lengths do
-not change, and that a moving camera and going back over a ripple are the shared
-limit's.
-- The claim, no wider: three rings bound one ripple played straight through with
-  the view fixed. The rest is CORE-24's.
-- The time is kept, not the code as it is: `rippleMs`
-  (`src/features/arrival-effects/model/shapes.ts`) multiplies one ring's time by
-  the count of rings, so changing the count alone would shorten every ripple.
-  The stage makes the total time a value of its own.
-- Version 3's look: the item's intent brings v3's ripple, and no criterion names
-  its rings. His answer accepts the difference; no criterion is reworded.
-- FEAT-10.4 stays open until the stage proves it, and FEAT-10.5 now asks for
-  three rings.
-Undo: four rings again, the shortest ripples lasting longer.
-Standards: WCAG 2.2 (2.3.2, three flashes: one effect meets it at normal speed
-only, as before); record-only; house conventions, 80 characters.
-**Supersedes:** none
-**Deferred:** FEAT-10
