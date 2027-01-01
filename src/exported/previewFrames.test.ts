@@ -1,6 +1,6 @@
 // CORE-10 stage 1b: the exported page's frames are the ones the editor's preview draws while it plays. Each side runs
 // its own code from the same project: the preview's store, inputs, picture, drawer and paint, wired as the page session
-// wires them (src/editor/shell/session.ts), and the page's data, written out, read back, checked and played. A frame is
+// wires them (src/editor/shell/standins.ts), and the page's data, written out, read back, checked and played. A frame is
 // compared as its draw calls, in order, each with the styles, the transform and the clip it is made under (the
 // recorder's text, to a thousandth of a pixel): the same calls on a canvas of the same size are the same pixels.
 // The preview draws a moment one animation frame after the page does, since it books a frame where the page draws at
@@ -14,13 +14,11 @@ import { sceneTime } from '../core/clock/clock';
 import type { Size } from '../core/geometry/transform';
 import { newLine, newPoint, newRoute, newScene, type Route, type Scene } from '../core/model/scene';
 import { routeTimeline } from '../core/timing/timeline';
-import {
-  canvasSize, createDrawer, createFrameInputs, createPictures, recordingPaint,
-} from '../editor/shell/previewLogic';
+import { canvasSize } from '../editor/shell/previewLogic';
+import { previewOf, type Drawn, type Side } from '../editor/shell/standins';
 import { createStore } from '../editor/store/store';
-import { compose, contentEnd, type Surface } from '../player/compose';
+import { contentEnd, type Surface } from '../player/compose';
 import { handMade } from '../player/transport/standins';
-import { createTransport, type Transport } from '../player/transport/transport';
 import { checkPage, createPlayer, PAGE_SHAPE, SEED } from './frame';
 
 const BACKGROUND = { width: 1600, height: 900 };
@@ -70,62 +68,7 @@ function sceneOf(): Scene {
   return { ...scene, routes: [first, second], settings: { ...scene.settings, clock } };
 }
 
-/** A frame drawn: the moment it shows, whether it was drawn playing, and its draw calls. */
-interface Drawn {
-  readonly atMs: number;
-  readonly playing: boolean;
-  readonly calls: readonly string[];
-}
-
 const surface = (): Surface => ({ context: new Recorder(), image: PICTURE });
-
-/** Calls that put something on the canvas; the rest only set it up. */
-const paints = (calls: readonly string[]) => calls.filter((call) => /^(?:stroke|fill|drawImage|clearRect)/.test(call));
-
-/** One side: the frames it has drawn since they were last taken, its transport, its animation frames run by hand. */
-interface Side {
-  readonly take: () => Drawn[];
-  readonly transport: Transport;
-  readonly run: (timeMs: number) => void;
-  readonly booked: () => number;
-}
-
-/** The editor's preview of a scene, in a box, nothing chosen: `over` is what its editing marks drew on each frame. */
-async function previewOf(scene: Scene, box: Size): Promise<Side & { readonly over: string[][] }> {
-  const map = { id: 'picture', name: 'map.png', type: 'image/png', bytes: png(BACKGROUND) } as const;
-  const store = createStore({ project: { scene, images: [map] }, nextId: () => 'none' });
-  const report = (error: unknown) => { throw error; };
-  const frames = handMade();
-  const inputs = createFrameInputs({ store });
-  const transport = createTransport({ frames: frames.source, holder: store, inputs: inputs.inputs, report });
-  const load = () => Promise.resolve({ source: PICTURE, close: () => undefined });
-  const pictures = createPictures({ store, load, report });
-  await vi.waitFor(() => { expect(pictures.held()).toBe(PICTURE); });
-  const failed = (reports: unknown) => { expect(reports, 'every module draws').toEqual([]); };
-  const drawer = createDrawer({ store, inputs, pictures, frames: frames.source, report, failed });
-  let drawn: Drawn[] = [];
-  const over: string[][] = [];
-  const { paint } = recordingPaint({ width: 0, height: 0 }, (request) => {
-    const whole = new Recorder();
-    const reports = compose(whole, request);
-    const plain = new Recorder();
-    compose(plain, { ...request, overlays: [] });
-    const calls = plain.take();
-    const all = whole.take();
-    expect(all.slice(0, calls.length), 'editing marks are drawn last, over the whole frame').toEqual(calls);
-    over.push(paints(all.slice(calls.length)));
-    drawn.push({ atMs: request.sceneMs, playing: store.playback().playing, calls });
-    return reports;
-  });
-  inputs.resize(canvasSize(box, RATIO));
-  drawer.attach({ paint, surface });
-  const take = () => {
-    const taken = drawn;
-    drawn = [];
-    return taken;
-  };
-  return { take, over, transport, run: (timeMs) => { frames.run(timeMs); }, booked: frames.booked };
-}
 
 /** The same scene on an exported page, its data written out and read back, in the same box. */
 function pageOf(scene: Scene, box: Size): Side {
@@ -157,7 +100,9 @@ function pageOf(scene: Scene, box: Size): Side {
 
 /** Both sides, each with its first, paused frame drawn and set aside. */
 async function sides(scene: Scene, box: Size = BOX) {
-  const preview = await previewOf(scene, box);
+  const map = { id: 'picture', name: 'map.png', type: 'image/png', bytes: png(BACKGROUND) } as const;
+  const store = createStore({ project: { scene, images: [map] }, nextId: () => 'none' });
+  const preview = await previewOf({ store, picture: PICTURE, box, ratio: RATIO });
   const page = pageOf(scene, box);
   preview.run(0);
   preview.take();

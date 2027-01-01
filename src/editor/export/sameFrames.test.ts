@@ -1,20 +1,32 @@
-// CORE-10 stage 6: the exported page and the video draw the same frame at the same moment. Each side runs its own code
-// from one store: the real video job (exportJob.ts) on its stand-ins, and the real page, which is the HTML the exporter
-// writes, read back from that HTML, checked by the page's own check and drawn by its own player on as many pixels as
-// the video has. A frame is compared as its instructions, in order, each with the state it is drawn under (the
-// recorder's text, to a thousandth of a pixel).
+// CORE-10 stage 6: the editor's preview, the exported page and the video draw the same frame at the same moment. Each
+// side runs its own code, all three from one store: the real video job (exportJob.ts) on its stand-ins; the real page,
+// which is the HTML the exporter writes, read back from that HTML, checked by the page's own check and drawn by its own
+// player; and the preview's real parts (../shell/standins.ts). The page and the preview are given as many pixels as the
+// video has. A frame is compared as its instructions, in order, each with the state it is drawn under (the recorder's
+// text, to a thousandth of a pixel), and a failure names the side that is unlike the other two.
 //
 // The moment compared is the one the video DREW, which is not the time its sample carries: a plan spreads its frames
 // from the scene's first moment to its last, and spaces their timestamps by the frame rate (framePlan.ts).
 //
-// One thing is the video's alone: the white laid behind every frame, since a video holds no transparency. It is the
-// six instructions of `whiteGroup`, once, straight after the two that clear the canvas, and it is taken away exactly.
-// A background shown lays another white whole of its own, which both sides draw and which stays. Nothing else is
-// taken away or passed over. The editor's preview is held against the page in src/exported/previewFrames.test.ts.
+// What is one side's alone, each taken away exactly or held not to show, and nothing else passed over:
+// - The video's: the white laid behind every frame, since a video holds no transparency. It is the six instructions of
+//   `whiteGroup`, once, straight after the two that clear the canvas. A background shown lays another white whole of its
+//   own, which all three draw and which stays.
+// - The preview's editing marks, after the whole frame (`holdMarks`): while it plays with nothing chosen, only the four
+//   instructions of `RECORD`, which draw nothing and note where things are for the pointer; while it stands still, the
+//   guide before them.
+// - The preview's least line width (FINDING-272): these sizes and lines are ones it does not reach, which a test holds.
+//   Where it does, src/exported/previewFrames.test.ts holds it the only difference.
+// - The preview's delay while it plays: each animation frame shows the moment held before it (previewLogic.ts, point
+//   4g), so its frames are matched by the moment they show.
+//
+// DEF-79's fault was first found in a crowd's release; no crowd is exported yet, so that is outside this stage, and
+// what is held here is the lead's arrival.
 import fc from 'fast-check';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { partOf, tagsOf } from '../../adapters/html/standins';
 import { Recorder } from '../../adapters/render/recorder';
+import { renderScale } from '../../adapters/render/scale';
 import { framePlan, type FrameSample } from '../../adapters/video/framePlan';
 import { sceneTime } from '../../core/clock/clock';
 import type { Size } from '../../core/geometry/transform';
@@ -23,9 +35,15 @@ import { routeTimeline } from '../../core/timing/timeline';
 import { checkPage, createPlayer } from '../../exported/frame';
 import { handMade } from '../../player/transport/standins';
 import { FIRST_FRAME_MS, MAX_GAP_MS } from '../../player/transport/transport';
+import { previewOf, type Preview } from '../shell/standins';
 import type { Store } from '../store/store';
 import { createHtmlExporter } from './htmlExporterLogic';
 import { counter, harness, pictureOf, quick, storeOf, wide } from './standins';
+
+/** The device's pixel ratio, for the page's box and the preview's. */
+const RATIO = 2;
+beforeEach(() => { vi.stubGlobal('devicePixelRatio', RATIO); });
+afterEach(() => { vi.unstubAllGlobals(); });
 
 /** What a scene here is made of; the rest is a new scene's own, at ten frames a second with no hold at the end. */
 interface Made {
@@ -35,17 +53,27 @@ interface Made {
   readonly shown: boolean;
   readonly lead?: Partial<Scene['routes'][number]['settings']['lead']>;
   readonly clock?: Partial<Scene['settings']['clock']>;
+  /** In reference pixels. */
+  readonly thickness?: number;
+  readonly graphicsScale?: number;
+  readonly frameRate?: number;
+  /** Every label shown from the first moment; else each fades in on arrival. */
+  readonly labelled?: boolean;
 }
 
 /** A store holding one route through `stops`, in turn, over the picture `wide`. */
-function storeFor({ stops, size, shown, lead = {}, clock = {} }: Made): Store {
+function storeFor(made: Made): Store {
+  const { stops, size, shown, lead = {}, clock = {}, thickness = 3, graphicsScale = 1, frameRate = 10 } = made;
+  const looks = made.labelled === true ? { labelAppearance: 'on' as const } : {};
   const nextId = counter('same');
   const points = stops.map(([x, y, pauseMs, label]) => (
-    { ...newPoint(nextId, { x, y, kind: 'stop' }), pauseMs, label }
+    { ...newPoint(nextId, { x, y, kind: 'stop' }), pauseMs, label, ...looks }
   ));
   const lines = points.slice(1).map((point, i) => newLine(nextId, points[i]?.id ?? '', point.id));
   const plain = newRoute(nextId);
-  const settings = { ...plain.settings, lead: { ...plain.settings.lead, ...lead } };
+  const settings = {
+    ...plain.settings, lead: { ...plain.settings.lead, ...lead }, line: { ...plain.settings.line, thickness },
+  };
   const scene = quick({
     ...newScene(nextId), routes: [{ ...plain, settings, points, lines, leadStart: points[0]?.id ?? null }],
   });
@@ -56,7 +84,8 @@ function storeFor({ stops, size, shown, lead = {}, clock = {} }: Made): Store {
         ...scene.settings,
         background: { ...scene.settings.background, showImage: shown },
         clock: { ...scene.settings.clock, ...clock },
-        export: { ...scene.settings.export, ...size },
+        graphics: { ...scene.settings.graphics, scale: graphicsScale },
+        export: { ...scene.settings.export, ...size, frameRate },
       },
     },
     images: [wide],
@@ -100,6 +129,9 @@ async function videoOf(store: Store, { size, shown }: Made) {
 const PLAYER = 'var RoutePlotterPlayer={start:function(){}};';
 const WIDE_URL = `data:image/png;base64,${btoa(String.fromCharCode(...wide.bytes))}`;
 
+/** The box, in CSS pixels, that gives a side `size` pixels. */
+const boxOf = ({ width, height }: Size): Size => ({ width: width / RATIO, height: height / RATIO });
+
 /** The page Export HTML makes of what the store holds, opened in a box that gives it `size` pixels and drawn once. */
 function pageOf(store: Store, size: Size) {
   const files: string[] = [];
@@ -129,7 +161,7 @@ function pageOf(store: Store, size: Size) {
   const surface = () => ({ context: new Recorder(), image: pictureOf().picture.source });
   const report = (problem: unknown) => { throw new Error(`the page: ${String(problem)}`); };
   const player = createPlayer(checked.page, { canvas, context, surface, frames: frames.source, picture, report });
-  player.fit({ width: size.width / 2, height: size.height / 2 }, 2);
+  player.fit(boxOf(size), RATIO);
   /** What has been drawn since this was last asked: one frame, or a comparison fails. */
   const take = (): Frame => ({ pixels: pixelsOf(canvas), calls: context.take() });
   return {
@@ -145,18 +177,85 @@ function pageOf(store: Store, size: Size) {
 type Page = ReturnType<typeof pageOf>;
 type Video = Awaited<ReturnType<typeof videoOf>>;
 
-/** The page moved to one of the video's moments, and its frame held to the video's. */
-function seekTo({ transport, playback, take }: Page, { sample, frame }: Video['frames'][number]) {
-  take();
-  transport.seek(sample.sceneMs);
-  const where = `the page moved to the video’s ${frameAt(sample)}`;
-  expect(playback().atMs, `${where}: the moment it stands at`).toBe(sample.sceneMs);
-  expect(take(), `${where}: its drawing (received) against the video’s (expected)`).toEqual(frame);
+/** The three sides of one store. */
+interface Sides { readonly store: Store; readonly video: Video; readonly page: Page; readonly preview: Preview }
+
+async function sidesOf(made: Made): Promise<Sides> {
+  const store = storeFor(made);
+  const video = await videoOf(store, made);
+  const { picture: { source: picture } } = pictureOf();
+  const preview = await previewOf({ store, picture, box: boxOf(made.size), ratio: RATIO });
+  return { store, video, page: pageOf(store, made.size), preview };
 }
 
-/** Backwards from the end, so no frame can lean on the one before it, and the page's first drawing is not reused. */
-function seekToEach(page: Page, { frames }: Video) {
-  for (const each of [...frames].reverse()) seekTo(page, each);
+/** One moment's frame from each side, held alike; the words name the side that is unlike the other two. */
+function holdAlike(where: string, frames: { readonly video: Frame; readonly page: Frame; readonly preview: Frame }) {
+  const { video, page, preview } = frames;
+  const same = (a: Frame, b: Frame) => JSON.stringify(a) === JSON.stringify(b);
+  const words = (side: string) => `${where}: ${side}’s drawing (received) against the other two’s (expected)`;
+  if (same(page, preview)) expect(video, words('the video')).toEqual(page);
+  else if (same(video, preview)) expect(page, words('the page')).toEqual(video);
+  else if (same(video, page)) expect(preview, words('the preview')).toEqual(video);
+  else expect({ page, preview }, `${where}: no two sides draw alike`).toEqual({ page: video, preview: video });
+}
+
+/** The preview's last overlay of every frame (previewLogic.ts, point 7): it draws nothing. */
+const RECORD = ['save', 'beginPath', 'beginPath', 'restore'];
+/** The dash of the guide's line, which no frame here has. */
+const GUIDE = 'lineDash=6,4';
+
+/** What the preview drew after a frame: its record alone while it plays; before that, while it stands, the guide. */
+function holdMarks(where: string, { store, preview }: Sides, frame: Frame, playing: boolean) {
+  const [marks = [], ...more] = preview.marks.splice(0);
+  expect(more, `${where}: one frame’s editing marks`).toEqual([]);
+  expect(marks.slice(-RECORD.length), `${where}: its record, last`).toEqual(RECORD);
+  const guide = marks.slice(0, -RECORD.length);
+  if (playing) expect(guide, `${where}: no editing mark is drawn while it plays`).toEqual([]);
+  else {
+    const stops = store.getState().project.scene.routes[0]?.points.length;
+    expect(guide.filter((call) => call.includes(GUIDE)).length, `${where}: the guide’s line, over the frame`).toBe(1);
+    expect(guide.filter((call) => call.startsWith('arc ')), `${where}: the guide’s dots, a stop each`)
+      .toHaveLength(stops ?? 0);
+    expect(guide.filter((call) => /^(?:clearRect|drawImage|fillRect|fillText)/.test(call)), `${where}: no more`)
+      .toEqual([]);
+  }
+  expect(frame.calls.filter((call) => call.includes(GUIDE)), `${where}: no guide within the frame`).toEqual([]);
+}
+
+/** One animation frame of the preview: the single frame it draws, which shows the moment held before it. */
+function previewStep(where: string, sides: Sides, timeMs: number): Frame {
+  const { store, preview } = sides;
+  const { atMs, playing } = store.playback();
+  preview.run(timeMs);
+  const [drawn, ...more] = preview.take();
+  const shows = [drawn, ...more].map((each) => each && { atMs: each.atMs, playing: each.playing });
+  expect(shows, `${where}: its next animation frame shows the moment held, no later`).toEqual([{ atMs, playing }]);
+  const frame = { pixels: pixelsOf(preview.canvas), calls: drawn?.calls ?? [] };
+  holdMarks(where, sides, frame, playing);
+  return frame;
+}
+
+/** The preview moved to a moment, and what its next animation frame draws. */
+function previewAt(sides: Sides, sceneMs: number, where = `the preview moved to ${String(sceneMs)} ms`): Frame {
+  sides.preview.transport.seek(sceneMs);
+  expect(sides.store.playback().atMs, `${where}: the moment it stands at`).toBe(sceneMs);
+  return previewStep(where, sides, 0);
+}
+
+/** The page and the preview moved to one of the video's moments, and the three frames held alike. */
+function seekTo(sides: Sides, { sample, frame }: Video['frames'][number]) {
+  const { transport, playback, take } = sides.page;
+  take();
+  transport.seek(sample.sceneMs);
+  const where = `moved to the video’s ${frameAt(sample)}`;
+  expect(playback().atMs, `the page ${where}: the moment it stands at`).toBe(sample.sceneMs);
+  const preview = previewAt(sides, sample.sceneMs, `the preview ${where}`);
+  holdAlike(where, { video: frame, page: take(), preview });
+}
+
+/** Backwards from the end, so no frame can lean on the one before it, and no side's first drawing is reused. */
+function seekToEach(sides: Sides) {
+  for (const each of [...sides.video.frames].reverse()) seekTo(sides, each);
 }
 
 /**
@@ -174,34 +273,54 @@ function stepsTo(from: number, to: number): number[] {
   throw new Error(`no equal steps end on ${String(to)} ms`);
 }
 
-/** The page played from its start to its end with no seek, its frame held to the video's at each moment on the way. */
-function playThrough(page: Page, { frames }: Video) {
-  const { transport, playback, run, booked, take } = page;
-  const [first, ...rest] = frames;
+/**
+ * The page and the preview played from start to end with no seek, the three frames held alike at each moment on the way.
+ * The preview's frame of a moment comes one animation frame after the page's, and is held there.
+ */
+function playThrough(sides: Sides) {
+  const { store, video, page: { transport, playback, run, booked, take }, preview } = sides;
+  const [first, ...rest] = video.frames;
   if (first === undefined) throw new Error('the video has no frame');
-  expect(take(), `the page before Play, the video’s ${frameAt(first.sample)}`).toEqual(first.frame);
+  const before = `before Play, the video’s ${frameAt(first.sample)}`;
+  holdAlike(before, { video: first.frame, page: take(), preview: previewStep(`the preview ${before}`, sides, 0) });
   transport.play();
-  expect(take(), `the page at Play, the video’s ${frameAt(first.sample)}`).toEqual(first.frame);
+  preview.transport.play();
+  /** The moment the page has drawn and the preview has still to show. */
+  let due = { where: `at Play, the video’s ${frameAt(first.sample)}`, video: first.frame, page: take() };
+  const show = (timeMs: number) => {
+    holdAlike(due.where, { ...due, preview: previewStep(`the preview ${due.where}`, sides, timeMs) });
+  };
   run(FIRST_FRAME_MS);
+  show(FIRST_FRAME_MS);
   let fromMs = FIRST_FRAME_MS;
   for (const { sample, frame } of rest) {
-    const where = `the page playing, the video’s ${frameAt(sample)}`;
-    for (const timeMs of stepsTo(fromMs, sample.sceneMs)) {
-      expect(playback().playing, `${where}: still playing before the step to ${String(timeMs)} ms`).toBe(true);
+    const where = `playing, the video’s ${frameAt(sample)}`;
+    stepsTo(fromMs, sample.sceneMs).forEach((timeMs, i) => {
+      for (const [side, { playing }] of [['page', playback()], ['preview', store.playback()]] as const) {
+        expect(playing, `the ${side} ${where}: still playing before the step to ${String(timeMs)} ms`).toBe(true);
+      }
       take();
       run(timeMs);
-    }
-    expect(playback().atMs, `${where}: the moment it has played to`).toBe(sample.sceneMs);
-    expect(take(), `${where}: its drawing (received) against the video’s (expected)`).toEqual(frame);
+      if (i === 0 && fromMs !== FIRST_FRAME_MS) show(timeMs);
+      else previewStep(`the preview ${where}, on the way`, sides, timeMs);
+    });
+    expect(playback().atMs, `the page ${where}: the moment it has played to`).toBe(sample.sceneMs);
+    expect(store.playback().atMs, `the preview ${where}: the moment it has played to`).toBe(sample.sceneMs);
+    due = { where, video: frame, page: take() };
     fromMs = sample.sceneMs;
   }
-  // The video's last moment is the scene's last, so the drawing just held is the one the page stops on.
+  // The video's last moment is the scene's last, so the drawing just held is the one the page stops on, and the preview
+  // stops on it too: one animation frame more, and it is drawn with the guide over it.
   expect({ ...playback(), booked: booked() }, 'the page at its end: stopped, at the scene’s length')
     .toMatchObject({ playing: false, atMs: transport.length(), booked: 0 });
+  expect(store.playback(), 'the preview at its end: stopped, at the scene’s length')
+    .toMatchObject({ playing: false, atMs: preview.transport.length() });
+  show(fromMs);
+  expect(preview.booked(), 'the preview at its end: no animation frame is booked').toBe(0);
 }
 
 /** The video's moments and its samples, held to a plan of the page's length and, apart from the plan, to sums. */
-function holdSamples({ page, transport }: Page, { frames, samples }: Video) {
+function holdSamples({ page: { page, transport }, video: { frames, samples } }: Sides) {
   const lengthMs = transport.length();
   const { frameRate } = page.scene.settings.export;
   const plan = framePlan({ frameRate, lengthMs });
@@ -269,9 +388,8 @@ const SCENES: readonly Case[] = [
 describe('DEF-79, DEF-80: the exported page draws the video’s frame at each moment the video draws', () => {
   describe.each(SCENES)('$name', (made) => {
     it('is the scene it says: its arrival, length, label and picture, and frames that differ', async () => {
-      const store = storeFor(made);
-      const { frames } = await videoOf(store, made);
-      const { page: { scene, background }, transport } = pageOf(store, made.size);
+      const sides = await sidesOf(made);
+      const { video: { frames }, page: { page: { scene, background }, transport }, preview } = sides;
       const [route] = scene.routes;
       if (route === undefined || background === null) throw new Error('the page holds a route and its picture’s size');
       const { points, endMs } = routeTimeline(route, background.height / background.width);
@@ -279,6 +397,13 @@ describe('DEF-79, DEF-80: the exported page draws the video’s frame at each mo
       expect(sceneTime(scene.settings.clock, endMs, arriveMs), 'the lead’s arrival: has a default of timing changed?')
         .toBeCloseTo(made.arrivesMs, 9);
       expect(transport.length(), 'the page’s length: has a default of timing changed?').toBeCloseTo(made.lengthMs, 9);
+      expect(preview.transport.length(), 'the preview’s length').toBe(transport.length());
+      // The preview alone draws no line thinner than 1.5 CSS pixels; the route's own width is as much or more here.
+      const width = scene.settings.graphics.scale * route.settings.line.thickness * renderScale(made.size, 1);
+      expect(width, 'the route’s width, which the preview’s least must not raise').toBeGreaterThanOrEqual(1.5 * RATIO);
+      const line = `strokeStyle=${route.settings.line.colour} lineWidth=${String(width)} `;
+      const own = previewAt(sides, made.arrivesMs).calls.filter((call) => call.includes(line));
+      expect(own, 'the preview’s route, at its own width').toHaveLength(1);
       const withCall = (words: string) =>
         frames.filter(({ frame }) => frame.calls.some((call) => call.includes(words)));
       expect(withCall('Harbour').length, 'frames with the label').toBeGreaterThan(0);
@@ -288,25 +413,22 @@ describe('DEF-79, DEF-80: the exported page draws the video’s frame at each mo
     });
 
     it('the video’s samples: on the plan, end to end, as many and as long as the scene', async () => {
-      const store = storeFor(made);
-      const video = await videoOf(store, made);
-      const endUs = holdSamples(pageOf(store, made.size), video);
-      expect(video.samples).toHaveLength(made.count);
+      const sides = await sidesOf(made);
+      const endUs = holdSamples(sides);
+      expect(sides.video.samples).toHaveLength(made.count);
       expect(endUs, 'the end of the video’s last sample, the scene’s length').toBe(made.lengthMs * 1000);
     });
 
     it('moved to each moment', async () => {
-      const store = storeFor(made);
-      const video = await videoOf(store, made);
-      expect(video.frames).toHaveLength(made.count);
-      seekToEach(pageOf(store, made.size), video);
+      const sides = await sidesOf(made);
+      expect(sides.video.frames).toHaveLength(made.count);
+      seekToEach(sides);
     });
 
     it('played to each moment, and on to the end, where it stops', async () => {
-      const store = storeFor(made);
-      const video = await videoOf(store, made);
-      expect(video.frames).toHaveLength(made.count);
-      playThrough(pageOf(store, made.size), video);
+      const sides = await sidesOf(made);
+      expect(sides.video.frames).toHaveLength(made.count);
+      playThrough(sides);
     });
   });
 
@@ -335,18 +457,163 @@ describe('DEF-79, DEF-80: the exported page draws the video’s frame at each mo
     });
     await fc.assert(
       fc.asyncProperty(scenes, fc.nat(), async (made, pick) => {
-        const store = storeFor(made);
-        const video = await videoOf(store, made);
-        const page = pageOf(store, made.size);
-        const endMs = holdSamples(page, video) / 1000;
+        const sides = await sidesOf(made);
+        const { video, page, preview } = sides;
+        const endMs = holdSamples(sides) / 1000;
         expect(endMs, 'the last sample ends no sooner than the scene').toBeGreaterThanOrEqual(page.transport.length());
         const chosen = video.frames[pick % video.frames.length];
         if (chosen === undefined) throw new Error('the video has frames');
-        playThrough(page, video);
-        page.transport.seek(chosen.sample.sceneMs === 0 ? page.transport.length() : 0);
-        seekTo(page, chosen);
+        playThrough(sides);
+        for (const { transport } of [page, preview]) {
+          transport.seek(chosen.sample.sceneMs === 0 ? transport.length() : 0);
+        }
+        seekTo(sides, chosen);
       }),
       { numRuns: 40 },
     );
+  });
+});
+
+/** Where the lead's head stands in a drawing: it alone is drawn under a transform of its own. */
+function headIn({ calls }: Frame): string | undefined {
+  return calls.map((call) => /@ \S+ \S+ \S+ \S+ (\S+ \S+)/.exec(call)?.[1])
+    .find((at) => at !== undefined && at !== '0 0');
+}
+
+/** Where a place on the picture, twice as wide as high and fitted whole in the middle, stands on `size` pixels. */
+function placeOn({ width, height }: Size, x: number, y: number): string {
+  const across = Math.min(width, height * 2);
+  const at = (n: number) => String(Number(n.toFixed(3)));
+  return `${at((width - across) / 2 + x * across)} ${at((height - across / 2) / 2 + (y * across) / 2)}`;
+}
+
+describe('the editor’s preview, the exported page and the video, from one store', () => {
+  // A line of 12 is 4 pixels at the small size, over the preview's least, 3. At sixty frames a second the video draws
+  // 890.4 and 907.2 ms, either side of both arrivals, which `timed`'s comment works out with no code of the app's.
+  it.each([
+    ['in a line, 900 ms', inALine, 900],
+    ['at a right angle, 906.25 ms', [[0.25, 0.25, 0, ''], [0.5, 0.25, 400, 'Harbour'], [0.5, 0.75, 0, '']], 906.25],
+  ] as const)('DEF-79: the lead arrives when it should, small, wide and tall: %s', async (_name, stops, arrivesMs) => {
+    const [, [x, y]] = stops;
+    for (const size of [{ width: 640, height: 360 }, WIDE, TALL]) {
+      const made = { ...timed, stops, size, shown: true, thickness: 12, frameRate: 60 };
+      const sides = await sidesOf(made);
+      const { video: { frames }, page } = sides;
+      const stop = placeOn(size, x, y);
+      const after = frames.findIndex(({ sample }) => sample.sceneMs >= arrivesMs);
+      const near = frames.slice(after - 1, after + 1);
+      const nearMs = near.map(({ sample }) => Number(sample.sceneMs.toFixed(3)));
+      expect(nearMs, 'the video’s moments either side').toEqual([890.4, 907.2]);
+      near.forEach((each, i) => {
+        seekTo(sides, each);
+        const has = i === 0 ? 'has not' : 'has';
+        const where = `the video at ${pixelsOf(size)}, ${frameAt(each.sample)}: its lead ${has} arrived`;
+        if (i === 0) expect(headIn(each.frame), where).not.toBe(stop);
+        else expect(headIn(each.frame), where).toBe(stop);
+      });
+      // The other two can be moved anywhere, so their arrival is found from their drawings, by halving.
+      const pageAt = (atMs: number) => {
+        page.take();
+        page.transport.seek(atMs);
+        return page.take();
+      };
+      for (const [side, drawAt] of [['page', pageAt], ['preview', (atMs: number) => previewAt(sides, atMs)]] as const) {
+        let [notYet, there] = [arrivesMs - 10, arrivesMs + 10];
+        while (there - notYet > 0.01) {
+          const atMs = (notYet + there) / 2;
+          if (headIn(drawAt(atMs)) === stop) there = atMs;
+          else notYet = atMs;
+        }
+        // A tenth of a millisecond is how far the head moves less than the recorder's thousandth of a pixel.
+        const words = `the ${side} at ${pixelsOf(size)}: its arrival, read as ${String(there)} ms`;
+        expect(Math.abs(there - arrivesMs), words).toBeLessThan(0.1);
+      }
+    }
+  });
+
+  it('at a size where the preview’s least width would show, the page’s line is as thin as the video’s', async () => {
+    const made = { ...timed, stops: inALine, size: { width: 640, height: 360 }, shown: true };
+    const { video, page } = await sidesOf(made);
+    for (const { sample, frame } of [...video.frames].reverse()) {
+      page.take();
+      page.transport.seek(sample.sceneMs);
+      expect(page.take(), `the page moved to the video’s ${frameAt(sample)}: its drawing (received) against the video’s`)
+        .toEqual(frame);
+    }
+  });
+
+  // In a line the lead waits at the middle stop from 900 to 1,300 ms and is at the last by 2,100.
+  it.each([['longer', 3000, 0.75], ['shorter', 1200, 0.5]] as const)(
+    'DEF-80: a total time set %s than the content is the length, the last moment and the last drawing of all three',
+    async (_name, fixedLengthMs, x) => {
+      const clock = { ...timed.clock, length: 'fixed', fixedLengthMs } as const;
+      const made = { ...timed, clock, stops: inALine, size: TALL, shown: true };
+      const sides = await sidesOf(made);
+      const { video: { frames }, page, preview } = sides;
+      const last = frames.at(-1);
+      if (last === undefined) throw new Error('the video has frames');
+      expect(holdSamples(sides) / 1000, 'the video: the end of its last sample').toBe(fixedLengthMs);
+      expect(last.sample.sceneMs, 'the video: its last moment').toBe(fixedLengthMs);
+      expect(page.transport.length(), 'the page: its length').toBe(fixedLengthMs);
+      expect(preview.transport.length(), 'the preview: its length').toBe(fixedLengthMs);
+      expect(headIn(last.frame), 'the last drawing: where its lead stands').toBe(placeOn(TALL, x, 0.5));
+      playThrough(sides);
+      // Apart from the playing, on sides of their own: a preview draws a moment it already shows only once.
+      seekToEach(await sidesOf(made));
+    },
+  );
+
+  it('INTAKE.16: the first drawing, every transform in it, is one at Graphics scale 1 and 2, sizes apart', async () => {
+    const stops = [[0.25, 0.5, 0, 'Quay'], [0.75, 0.5, 0, '']] as const;
+    /** A first drawing's instructions by name, the places in it and the sizes. */
+    const readAt = async (graphicsScale: number) => {
+      const sides = await sidesOf({ ...timed, clock: {}, stops, size: WIDE, shown: true, graphicsScale, labelled: true });
+      const [first] = sides.video.frames;
+      if (first === undefined) throw new Error('the video has frames');
+      expect(first.sample.sceneMs, 'the first moment').toBe(0);
+      const before = `at Graphics scale ${String(graphicsScale)}, before any move, 0 ms`;
+      holdAlike(before, {
+        video: first.frame, page: sides.page.take(), preview: previewStep(`the preview ${before}`, sides, 0),
+      });
+      const { calls } = first.frame;
+      const places: string[] = [];
+      const sizes: number[] = [];
+      const corners: { readonly x: number; readonly y: number }[] = [];
+      for (const call of calls) {
+        places.push(/@ [^|]*/.exec(call)?.[0].trim() ?? '');
+        const [name = '', ...rest] = call.split(' ');
+        const [x = 0, y = 0, radius = 0] = rest.map(Number);
+        if (/^(?:drawImage|fillRect|clearRect|fillText)$/.test(name)) places.push(call.split(' | ')[0] ?? '');
+        if (name === 'arc') {
+          places.push(`arc at ${String(x)} ${String(y)}`);
+          sizes.push(radius);
+        }
+        // The label's box alone has corners here, since the head is drawn only once it has set off: the box's middle is
+        // its place, and how far it reaches its size.
+        if (/^(?:moveTo|lineTo)$/.test(name)) corners.push({ x, y });
+        if (name === 'stroke') sizes.push(Number(/lineWidth=(\S+)/.exec(call)?.[1] ?? 1));
+        const font = /font=(\S+)px/.exec(call)?.[1];
+        if (font !== undefined) sizes.push(Number(font));
+      }
+      expect(corners.length, 'the corners of the label’s box').toBeGreaterThan(3);
+      for (const side of ['x', 'y'] as const) {
+        const along = corners.map((corner) => corner[side]);
+        const [least, most] = [Math.min(...along), Math.max(...along)];
+        places.push(`box’s middle ${side} ${((least + most) / 2).toFixed(2)}`);
+        sizes.push(most - least);
+      }
+      return { names: calls.map((call) => call.split(' ')[0]), places, sizes };
+    };
+    const one = await readAt(1);
+    const two = await readAt(2);
+    expect(one.places, 'the picture, whole and in the middle').toContain('drawImage image(200x100) 0 60 1920 960');
+    expect(one.places, 'the first stop’s marker').toContain(`arc at ${placeOn(WIDE, 0.25, 0.5)}`);
+    expect(two.names, 'the instructions, in order').toEqual(one.names);
+    expect(two.places, 'where everything is placed').toEqual(one.places);
+    expect(one.sizes, 'the marker’s radius and edge, the label’s type, its box’s width and height').toHaveLength(5);
+    expect(Math.min(...one.sizes), 'the least of them').toBeGreaterThan(0);
+    two.sizes.forEach((size, i) => {
+      expect(size, `size ${String(i)}, twice as large`).toBeCloseTo((one.sizes[i] ?? 0) * 2, 2);
+    });
   });
 });
