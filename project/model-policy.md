@@ -10,8 +10,8 @@ briefing any session or model, and at every close (rule 9).
 | Step | Claude | Codex | Second model | Runs as |
 | --- | --- | --- | --- | --- |
 | Scoping, design, a new mechanism, owner questions | Fable 5.2, xhigh | gpt-6.3-astra, max | blind draft from the same sources, differences settled in writing; then a review | a helper or a fresh chat |
-| Routine build to a settled design | Opus 5.5, high | gpt-6.3-astra, max | read-only review of the candidate; recheck after fixes | the session |
-| Finding, evidence reading, a hard disagreement | Opus 5.5, xhigh | gpt-6.3-astra, max | independent reading; claims reviewed against evidence | a helper or a fresh chat |
+| Routine build to a settled design | Opus 5.6, high | gpt-6.3-astra, max | read-only review of the candidate; recheck after fixes | the session |
+| Finding, evidence reading, a hard disagreement | Opus 5.6, xhigh | gpt-6.3-astra, max | independent reading; claims reviewed against evidence | a helper or a fresh chat |
 | Close of an item or phase | as the session | gpt-6.3-astra, max | the landing's check, to seven rounds, then parked | the session |
 | Record-only: a ruling, wish line, merge or mode fix | as the session | gpt-6.3-astra, max | the landing's check | the session |
 | Mechanical or read-only helper | Haiku or Sonnet, low–medium | — | none | a helper |
@@ -36,7 +36,8 @@ briefing any session or model, and at every close (rule 9).
 
 ## Signed
 
-Canon's model policy, pm-skills' own. A project that changes this file
-puts its owner's signature in place of this section.
+Canon's policy with this project's change: Opus 5.6 for Opus 5.5 in two rows.
+The owner approved it by card on 28 December 2026; it is in force from his
+merge.
 
-- Owner: canon's policy signed by the owner in canon, 2026-12-04.
+- Owner: Joe, 2026-12-28.

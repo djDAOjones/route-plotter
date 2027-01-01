@@ -209,6 +209,56 @@ the evidence's 3.3.6; house conventions, no test deleted, skipped or weakened.
 **Supersedes:** none
 **Deferred:** CORE-07
 
+## 2026-12-29 — PLAN-10 — Opus 5.6 in the policy, and the site on the list
+**Decision:** The model policy's two rows that named Opus 5.5 name Opus 5.6, and
+the published site's host, `djdaojones.github.io`, joins the profile's Network
+line, because the owner allowed each by card; both are in force only from his
+own merge of the pull request that carries them.
+**Rationale:** His cards of 28 Dec 2026, each option word for word as another
+chat wrote it down from them; the session writing this did not see the cards.
+- The policy: "Accept, update the policy (Recommended)", the card saying "The
+  last questions chat's recommendation. The orchestrator prepares a pull request
+  that changes 5.5 to 5.6 in the policy; you merge it and I give you the steps.
+  Cost: one merge by you, and the policy becomes this project's own, signed by
+  you, instead of the shared one. Codex advised leaving the policy alone unless
+  you ask for this."
+- Its second row: "Yes, both rows (Recommended)", the card saying "My
+  recommendation: the policy then matches what actually runs, in one pull
+  request. Cost: none beyond the merge you already agreed to."
+- The network list: "Add it, by pull request (Recommended)", the card saying
+  "The last questions chat's recommendation; the orchestrator is neutral. It
+  prepares a one-line change to the project's profile; you merge it and I give
+  you the steps. Cost: one merge by you, and tools on this Mac may then load
+  your public site to check it."
+The cards authorised each change by itself. Putting the two in one pull request
+is the orchestrator's decision, so that he merges once.
+The policy, `project/model-policy.md`: the rows are "Routine build to a settled
+design" and "Finding, evidence reading, a hard disagreement"; their efforts,
+`high` and `xhigh`, and every other word of the table stay. Its Signed section
+is now this project's, dated 28 Dec 2026, the day of his own review of this
+change by card, not the day of the pull request or of the merge. From now on a
+refresh of pm-skills keeps this policy as the project's own and does not replace
+it with canon's (`tools/migrate.mjs`, line 273), so a later change of canon's
+policy reaches this project only by a change made here.
+The Network line, `project/profile.md`: no other line of the file changes. The
+orchestrator's own rule that the published site is not loaded from this Mac ends
+with his merge, not before.
+Not changed: any settings file. The profile authorises the host; the sandbox of
+the project's Claude chats keeps its own, narrower list. If he wants that
+widened, he runs `node tools/harness.mjs --widen` in his own terminal, and the
+settings then go to him in a pull request of their own, as in REFRESH-514's
+entry of 2026-12-10, "Both Claude settings files as `node tools/harness.mjs
+--widen` wrote them, by pull request for the owner to merge".
+PLAN-10.14 — retired — this pull request is the one that wish asked for.
+Undo: before the merge, he leaves it unmerged; after it, a pull request that
+puts the old lines back, which he merges.
+Standards: record-only; house conventions, Markdown, 80 characters. An exception
+(`AGENTS.md`, rule 8): the profile's Network line (96 characters) and the
+policy's two table rows (146 and 172) stay one line each, as their files' forms
+ask.
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-29 — CORE-10 — Stage 5: the exported page in a real browser
 **Decision:** The gate's browser run now opens the pages Export HTML makes, from
 disk, as a viewer does, and holds their picture's size, keys, order, words,
@@ -2602,31 +2652,3 @@ the orchestrator, owner review pending — undo: hold CORE-24's last stage until
 the note can be shown.
 **Supersedes:** none
 **Deferred:** CORE-24
-
-## 2026-12-28 — FEAT-10 — Every ripple has three rings, in the same total time
-**Decision:** FEAT-10 gains stage 1b, "Keep a fast ripple within the flash
-limit", before its stage 2: every ripple, at every size, has three slower rings
-in the time its four take today, because the owner chose it by card.
-**Rationale:** His card of 27 Dec 2026, by 20:39, as it was written down
-(section 17 of the lane's JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md; the
-session writing this did not see the card): "Three rings (Recommended)", its
-text "Every ripple gets three slower rings. Cost: ripples no longer look exactly
-as they did in version 3, even at normal speed." (not chosen: "Keep four
-rings"). The file's summary adds that the card said stops and scene lengths do
-not change, and that a moving camera and going back over a ripple are the shared
-limit's.
-- The claim, no wider: three rings bound one ripple played straight through with
-  the view fixed. The rest is CORE-24's.
-- The time is kept, not the code as it is: `rippleMs`
-  (`src/features/arrival-effects/model/shapes.ts`) multiplies one ring's time by
-  the count of rings, so changing the count alone would shorten every ripple.
-  The stage makes the total time a value of its own.
-- Version 3's look: the item's intent brings v3's ripple, and no criterion names
-  its rings. His answer accepts the difference; no criterion is reworded.
-- FEAT-10.4 stays open until the stage proves it, and FEAT-10.5 now asks for
-  three rings.
-Undo: four rings again, the shortest ripples lasting longer.
-Standards: WCAG 2.2 (2.3.2, three flashes: one effect meets it at normal speed
-only, as before); record-only; house conventions, 80 characters.
-**Supersedes:** none
-**Deferred:** FEAT-10
