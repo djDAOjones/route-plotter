@@ -27,6 +27,10 @@ and pulse.
   A viewer who asks for less motion sees each effect settled, never moving, in
   the preview and the exported page, as v3 did; a video never changes with its
   author's computer. FEAT-08 hands the wish in.
+- [ ] Where the effect is a stop's only sign, a viewer who asks for less motion
+  sees a still sign of the arrival; every wait and end time stays. It is drawn
+  only where it passes with everything already admitted; where it is itself the
+  fourth, it is left out and the author is told (F5). F5 is a clause of CORE-24.
 - [x] Stage 1b: every ripple has three rings, at every size, in the total time
   it has today. The two recorded fast cases (500% at 2×, the default 1000% at
   4×) fail before and pass after; every legal size at every speed the transport

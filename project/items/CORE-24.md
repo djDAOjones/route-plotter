@@ -12,12 +12,13 @@ validated flash analyser is used here.
 ## Acceptance criteria
 
 - [ ] The contract under "What stage 1 must settle" is written and backed by
-  counterexample tests, and Codex has read it (a third round, `plan-flash`)
-  before any builder starts on the rule.
+  counterexample tests, and Codex has read it (its stage check, as the owner
+  accepted) before any builder starts on the rule.
 - [ ] The rule is pure, in src/core/flashing/: at most three beginnings and
-  three endings in any closed window of a second at any place. Tests hold the
-  edge of exactly three and windows that cross a whole second; order and
-  repetition do not change the answer; a planted fourth fails.
+  three endings in any closed window, of the length it is given, so that no real
+  second as painted holds a fourth, at any place. Tests hold the edge of exactly
+  three and windows that cross a whole second; order and repetition do not
+  change the answer; a planted fourth fails.
 - [ ] Three counterexamples are tests that fail without the rule's counting: a
   shape moving within one place; a dip that does not reach nothing; an edge
   crossing a pixel again by the camera's motion.
@@ -25,10 +26,10 @@ validated flash analyser is used here.
   cases (several areas over one another, stops 0.05 widths apart, no pauses, the
   lead at its usual 0.2 image widths a second, "at arrival", fades of 100 ms:
   five in the first second, nine at 2×; at 0.08 apart, three and six) and
-  effects at close stops give at most three. A scene with nothing added, one
-  area alone and one effect alone draw as before. A fade of 0 ms in a
-  hand-written project obeys. A changed setting changes the answer at the next
-  frame.
+  effects at close stops give at most three. A scene with nothing added draws as
+  before; one area alone and one effect alone draw as before where they keep the
+  limit. A fade of 0 ms in a hand-written project obeys. A changed setting
+  changes the answer at the next frame.
 - [ ] Reveals, with places on the screen: the recorded case (a lead going by
   turns between two places 0.15 widths apart, 14 stops, no pauses, 1 width a
   second, a hard spotlight of the usual size, 60 frames a second on 1920 by
@@ -59,10 +60,13 @@ validated flash analyser is used here.
 - [ ] It changes only these paths: src/core/flashing/**;
   `src/core/feature/contract.ts`; `src/player/compose.ts`;
   src/player/transport/**; src/features/{highlighted-areas,arrival-effects,
-  reveal-background}/**; `src/editor/shell/previewLogic.ts`; the video's
+  reveal-background}/**; src/features/camera/**; src/features/line-glow/**;
+  src/features/markers/{model/markers,draw/markers}.ts;
+  `src/features/catalogue.ts`; `src/editor/shell/previewLogic.ts`; the video's
   `src/editor/export/exportJob.ts` and `src/adapters/video/framePlan.ts`;
   src/exported/**; tests/a11y/** and `project/a11y/coverage.json`; and their
-  tests. Each stage's brief completes its own list first.
+  tests, the player's tests of them included. Each stage's brief completes its
+  own list first.
 - [ ] Its pull request has a `## What to try` section for the owner, and its
   merge, which publishes, leaves the published page working (PLAN-7's line, wish
   PLAN-7.2).
@@ -85,10 +89,10 @@ Tick a stage in the commit that lands it on main.
 
 What follows is the settled design, not yet built. It was made from three
 readers' drafts on the code, the orchestrator's decisions, Codex's blind draft
-and four plan reviews, and the owner's answers of 27 and 28 Dec. The proof
-belongs to stages 2 to 5; a counterexample test holds part of a clause now only
-where the clause says `Held by:`. The clauses run C, F, W, P and O. The earlier
-questions are mapped to them at the section's end.
+and four plan reviews, and the owner's answers of 27 and 28 Dec and of 1 Jan
+2027. The proof belongs to stages 2 to 5; a counterexample test holds part of a
+clause now only where the clause says `Held by:`. The clauses run C, F, W, P and
+O. The earlier questions are mapped to them at the section's end.
 
 **Counting**
 
@@ -97,13 +101,18 @@ questions are mapped to them at the section's end.
   new event, even after a dip that does not reach nothing. What is lit in the
   first frame begins at time 0. Held by: the example of such a dip in
   `src/core/flashing/counterexamples.test.ts`. To prove: stage 2, by the rule.
-- C2. An area is one event while its fill and edge share one opacity; a form
-  that times them apart makes two elements. A ripple is three events, one a
-  ring; a glow is one. Pop and grow are one rise each. Pulse is one for each
-  renewed growth, its last partial growth included; at zero amplitude it has
+- C2. An area's fill and edge take one rise together while they share one fade;
+  either alone takes that rise, and neither showing takes none. Parts timed
+  apart are separate elements; footprints are checked apart wherever movement
+  can renew the strength at a place (C4). A ripple is three events, one a ring;
+  a glow is one. Pop, grow and pulse are counted by the passages of the marker's
+  edge, for each shape, over each fixed point: out and back are two, the last
+  partial growth and a shrink to nothing included; at zero amplitude there are
   none. Rests on: `src/features/highlighted-areas/draw/areas.ts`;
   `src/features/arrival-effects/model/shapes.ts`; `swells.ts`, 43 to 97, on the
-  held branch. To prove: stage 3; pop, grow and pulse, FEAT-10's stage 2.
+  held branch. Held by: the examples of a pulse on a square and of a pop on a
+  flag, in `src/core/flashing/counterexamples.test.ts`. To prove: stage 3; pop,
+  grow and pulse, FEAT-10's stage 2.
 - C3. A reveal is one event for each stretch (C4) of each head's travel, for a
   spotlight and an angle of view alike. Softness moves its edge, not the count.
   Rests on: `leadAt` in `src/core/timing/timeline.ts`, which answers for any
@@ -119,23 +128,32 @@ questions are mapped to them at the section's end.
 - C5. Places. At stage 3 the whole frame is one place and every event touches
   it. At stage 4 a fixed grid, in shares of the frame, replaces it: an event
   touches each cell its whole swept footprint meets, through the camera. That
-  errs only toward softening. Author sees: at stage 3, areas far apart soften
-  each other. Held by: the example of a shape moving within one place. To prove:
-  stages 3 and 4. Open: the grid's fineness, by measurement in stage 4.
+  errs only toward softening or leaving out. Stage 3's expected values are
+  replaced at stage 4, never weakened. Author sees: at stage 3, areas far apart
+  soften each other. Held by: the example of a shape moving within one place. To
+  prove: stages 3 and 4. Open: the grid's fineness, by measurement in stage 4.
   (CORE-24.A2)
-- C6. Only the author's own zoom and pan of the preview are outside the count,
-  and `project/a11y/coverage.json` is to say so; today's preview supplies
-  neither. The scene's camera and the background's placement are counted. Rests
-  on: `src/editor/shell/previewLogic.ts`, 30 to 35. To prove: stage 4.
-  (CORE-24.A2)
+- C6. The scene's view is itself a counted element, with nothing else added too:
+  its pan, its zoom and a change of the background's placement can give every
+  place a beginning and an ending, and are charged at every place unless a
+  smaller bound is proved. A view that does not change takes nothing. A speed or
+  a distance alone proves no bound for an arbitrary picture. Only the author's
+  own zoom and pan of the preview are outside the count, and `coverage.json`
+  says so. Rests on: `src/editor/shell/previewLogic.ts`, 30 to 35. Held by: the
+  examples of the view alone over a still picture, in the same test file. To
+  prove: stage 4. (CORE-24.A2)
 - C7. Areas over one another are measured twice: in the recorded first second,
   the first area counted at 0, and in the worst closed second of at least eleven
-  stops. A reveal has two measures, kept apart: flashes drawn at an end place
-  (the recorded four, and seven at 2×) and stretches charged. The held branch's
-  growing intro is measured apart from both. Author sees: a reveal softened more
-  than its drawn flashes need. Rests on: `reveal.ts` at d1772747, 162 to 169 and
-  242 to 259. To prove: stages 3 and 4. Open: the count of stretches, for
-  stage 4.
+  stops. The recorded five and nine, three and six agree with one showing for
+  each area, the first at 0; how they were counted is not on record. Stage 3
+  measures the first and the worst closed second with the fill alone, the edge
+  alone, both, and both in different colours over one another, through both
+  halves of the fade. A reveal has two measures, kept apart: flashes drawn at an
+  end place (at the starting place the recorded four, and seven at 2×; at the
+  other three, and six at 2×) and stretches charged. The held branch's growing
+  intro is measured apart from both. Author sees: a reveal softened more than
+  its drawn flashes need. Rests on: `reveal.ts` at d1772747, 162 to 169 and 242
+  to 259. To prove: stages 3 and 4. Open: the count of stretches, for stage 4.
 - C8. The pass sits in `compose`: built once a scene, after `contentStage`, and
   applied each frame before `viewStage`, the markers' scales included. The
   result is kept for the same inputs (O1), so a changed one builds it again; no
@@ -149,22 +167,50 @@ questions are mapped to them at the section's end.
   effects. Rests on: `src/features/highlighted-areas/model/areas.ts`, 94 to 99;
   `src/features/arrival-effects/model/arrivalEffects.ts`, 142 to 146. To prove:
   stage 3; reveals, stage 4.
+- C10. The flash limit takes the proposed cues, their events at each place and
+  the window. It returns one schedule and the reason for each change or refusal.
+  It reads no clock and draws nothing. The kept cover (P9) and the allowance
+  (P5) are not in it. To prove: stage 2.
+- C11. A line's added edge counts wherever its drawn strength rises again:
+  passages of each trail, returns on one route, round ends, the inner edge
+  beside the line, the outer fade, and what shows through the moving gaps of a
+  dotted or dashed line, on one straight trail too. The line actually drawn is
+  followed, with its widths, the view and the preview's least widths. Strokes
+  that make one fade are one drawing. Held by, in part: the examples of an added
+  edge, on trails that follow one another and under one dotted line, in the same
+  test file. To prove: stage 4.
 
 **The fourth cue**
 
 - F1. Softening comes first, within one element only, and is then fixed: a
   ripple's joined rings are drawn as one swelling disc, and an element is held
   lit rather than falling and rising again. Elements at different spots are
-  never joined: that shows a later point early. The lead, the stops, the camera,
-  the route and the scene's length never move. Author sees: rings as one disc,
-  or a cue held lit. Held by, in part: the adjustments chosen by hand in
-  `src/core/flashing/counterexamples.test.ts`. To prove: stages 2 to 4.
+  never joined: that shows a later point early. The lead, the stops, the route
+  and the scene's length never move. A pulse that would break the limit is held
+  at its size between neighbouring swells, as few as pass, at the most from its
+  first peak to its last; its ending, the lead's times and the scene's end stay.
+  Author sees: rings as one disc, or a cue held lit. The view is settled first.
+  Its own count comes first: a continuous sweep is a succession of changes, not
+  one. The authored view is kept where that count passes in both directions;
+  else the scene is drawn with the camera centred at zoom 1, in all three
+  outputs, the camera's share of the scene's length kept. The background's own
+  placement, the camera's settings and every authored time stay. Every other cue
+  is then counted through the view chosen; another view means the whole count
+  again. Author sees: the camera stays still for that scene, and a note. (The
+  owner, 1 Jan 2027: still for the whole scene, not counted jumps.) Held by, in
+  part: the adjustments chosen by hand, and the pulse held from its first peak
+  to its last, in `src/core/flashing/counterexamples.test.ts`. To prove: stages
+  2 to 4; the pulse, stage 3 with FEAT-10's stage 2; the view, stage 4;
+  FEAT-06's zoom stage proves it again.
 - F2. Step one, the owner's decision. A cue is an area's whole showing, one
   effect at one stop (its joined rings or softened swells included) or one
   opening of a reveal. One that, softened, would still be a fourth beginning or
   ending within one window (W1), at any place it touches, is left out, whole:
-  never early, never moved, never cut short. Author sees: a fourth quick cue
-  missing, not late. To prove: stages 2 to 4.
+  never early, never moved, never cut short. An effect or area that alone still
+  fails, or cannot be proved, is left out, its settings kept. A route's added
+  edge is one cue. Where it cannot keep the limit, it is left out for the whole
+  route and the line stays as authored. (The owner, 1 Jan 2027.) Author sees: a
+  fourth quick cue missing, not late. To prove: stages 2 to 4.
 - F3. Cues are admitted in the order of their authored first light; ties go by
   the project's own order of scenes, features and elements, a stored key carried
   with each cue, never the order a list arrives in. Later cues are counted
@@ -176,16 +222,19 @@ questions are mapped to them at the section's end.
 - F4. Four areas set to show always, or until arrival, in one part of the
   picture are four beginnings at once. The owner chose: "the first three show,
   the rest are left out with a note, and a reveal that would be unsafe stays
-  covered". First means F3's order. One area alone draws as before, the
-  criterion's own promise. This clause qualifies it in one case: where the
-  camera carries the area's edges across one place a fourth time within a
-  window, the area is left out (F2). To prove: stage 3; with the camera,
-  stage 4. Open: the owner, on that one case.
+  covered". First means F3's order. One area alone draws as before where it
+  keeps the limit, the criterion's own promise. Where the camera carries the
+  area's edges across one place a fourth time within a window, the area is left
+  out (F2). (The owner, 1 Jan 2027.) To prove: stage 3; with the camera,
+  stage 4.
 - F5. The rule yields, with the timetable, a report of each cue left out: which
   stop, which element and why. The silence accepted under CORE-24.A1 covers
   softening only. Author sees: a note saying which stop and why, due when
-  authors can first meet such a project. To prove: stage 2; the note, FEAT-08's
-  stage 2. Open: the note's design, for the owner, by then.
+  authors can first meet such a project. It names the stop, or the route or the
+  scene where no single stop is the cause; it says what was changed and what the
+  author can try; it is announced as a must-hear message (`UI-STANDARDS.md`,
+  System status, Error prevention and recovery). To prove: stage 2; the note,
+  FEAT-08's stage 2. Open: the note's design, for the owner, by then.
 - F6. A reveal is one element whose drawing is replaced as a whole, never added
   to. It starts with nothing uncovered. After each admitted opening it draws
   those admitted so far, as softened, and from then on the cover as it then was,
@@ -277,18 +326,25 @@ questions are mapped to them at the section's end.
 
 **Presentation**
 
-- P1. A counted feature is an area, an effect or a reveal. A picture is true (as
-  ordinary play draws it), still (P2), held (nothing is painted; the last
-  picture stays, the camera too) or between: one stage of a staged return or
-  removal (F12), some counted features drawn and others not. A picture between
-  is counted as presented, each change charged like any other; the staging ends
-  at the last feature restored or refused. To prove: stage 5.
-- P2. The still form draws no area or effect, and a marker keeps its ordinary
-  size. A reveal keeps its cover (P9). All else is drawn, the camera and line
-  glow included. It lasts at least one real second from its first painted
-  picture, even if play is back at 1× sooner. Author sees: a second or more
-  without areas or effects after fast play. Rests on: `src/player/compose.ts`;
-  `src/features/catalogue.ts`. To prove: stage 5. (CORE-24.A5)
+- P1. A counted feature is an area, an effect, a reveal, the scene's view or a
+  line's added edge. The ordinary line, the lead, markers and labels, and the
+  crowd are outside the count, and can flash by themselves: an open shortfall,
+  neither claimed nor measured against WCAG 2.3.1 or 2.3.2, and `coverage.json`
+  says so (a wish under CORE-24). A picture is true (as ordinary play draws it),
+  still (P2), held (nothing is painted; the last picture stays, the camera too)
+  or between: one stage of a staged return or removal (F12), some counted
+  features drawn and others not. A picture between is counted as presented, each
+  change charged like any other; the staging ends at the last feature restored
+  or refused. Held by, for what is not counted: the examples of the lead by
+  itself and of a black ordinary line, in the same test file. To prove: stage 5.
+- P2. In the still form the camera is centred at zoom 1 and no area, effect or
+  added edge shows; a marker keeps its ordinary size and a reveal its cover
+  (P9). The change into it and out of it is charged at every place. All else is
+  drawn. It lasts at least one real second from its first painted picture, even
+  if play is back at 1× sooner. Author sees: a second or more without areas,
+  effects or a line's added edge after fast play, the camera centred. Rests on:
+  `src/player/compose.ts`; `src/features/catalogue.ts`. To prove: stage 5.
+  (CORE-24.A5)
 - P3. Play in one direction up to 2× is true, once any still form and any
   staged return (F12) are over. Play above 2×, either way, is still, the route
   moving. A seek, a drag or a change of direction is still until one real
@@ -303,9 +359,14 @@ questions are mapped to them at the section's end.
   (CORE-24.A6)
 - P4. A seek is marked at the player's `seek` operation, and the mark is kept
   until its picture is presented; the size of a step cannot tell one. Speed
-  above 2× is read from the playback. Rests on:
-  `src/player/transport/transport.ts`, 218 to 222. To prove: stage 5. Open:
-  small, repeated seeks in a drag, for stage 5. (CORE-24.A6)
+  above 2× is read from the playback. The speed and direction of an advance stay
+  with the position it produced until that position is presented; a stop, a
+  pause or a later change of speed cannot erase the protection owed for it.
+  Where several advances precede one paint, every protection due is kept. Rests
+  on: `src/player/transport/transport.ts`, 218 to 222. To prove: stage 5, with a
+  last fast step either way, a pause before the paint, a change of speed before
+  it, and small repeated seeks. Open: small, repeated seeks in a drag, for
+  stage 5. (CORE-24.A6)
 - P5. One allowance lists the beginnings and endings painted in the last closed
   real second, by place. It is written after a paint, never at a tick; a paint
   that throws is charged. Play is charged the schedule's events; any other
@@ -344,13 +405,13 @@ questions are mapped to them at the section's end.
   comes during a staged return, in the picture then shown, kept as geometry that
   does not change or as every input that rebuilds it, joins and the picture's
   dimensions included. It is the frame's fourth input, not a flag. It is drawn
-  under today's camera and size, never on a replaced picture. A reveal new since
-  then uncovers nothing; one since removed is not drawn. That seek starts the
-  staging again from the picture then shown, and the rolling allowance is kept
-  across it (see F12). Author sees: the opening stays behind as the lead moves
-  on. Rests on: `src/player/compose.ts`, 47 to 56, 318 to 319 and 520. To prove:
-  stage 5, with a replacement and a resize. Open: which of the two is kept, for
-  stage 5. (CORE-24.A9)
+  under the view actually admitted, at today's size, never on a replaced
+  picture. A reveal new since then uncovers nothing; one since removed is not
+  drawn. That seek starts the staging again from the picture then shown, and the
+  rolling allowance is kept across it (see F12). Author sees: the opening stays
+  behind as the lead moves on. Rests on: `src/player/compose.ts`, 47 to 56, 318
+  to 319 and 520. To prove: stage 5, with a replacement and a resize. Open:
+  which of the two is kept, for stage 5. (CORE-24.A9)
 - P10. Recovery. Paused, frames are booked only while a redraw is due: one paint
   for each stage of the return (see F12), when admitted, until the last feature
   is restored or refused, then none, on the page too. Playing at up to 2×, once
@@ -367,9 +428,17 @@ questions are mapped to them at the section's end.
 **The outputs and the proof**
 
 - O1. Preview, video and page share one `compose` and one schedule, built from
-  the project and the frame, never from speed or frame rate. The proof compares,
-  at the video's own moments, the schedule's joins exactly, then the counted
-  features' draw calls at one size. Rests on: `src/player/compose.ts`. To prove:
+  the project and the frame, never from speed or frame rate. The exported page
+  offers and plays at most twice normal speed: the owner's card, "Keep double
+  speed". Only a listed speed is passed on, on a change and on starting again;
+  both lists end at 2, and a test holds them equal. The one schedule allows for
+  twice normal speed whatever the viewer chooses. `project/a11y/coverage.json`
+  is to say that a viewer's own player can play a video faster. The proof
+  compares, at the video's own moments, the schedule's joins exactly, then the
+  counted features' draw calls at one size. Author sees: at normal speed,
+  softening that only double speed needs. Rests on: `src/exported/controls.ts`,
+  174 to 181 and 261; `src/exported/words.ts`, 49 to 51;
+  `src/adapters/html/page.ts`, 74 to 77; `src/player/compose.ts`. To prove:
   stage 5. Open: whether from the frame's size or its shape alone, for stage 3,
   as in C8.
 - O2. Differences that stand: the preview's least widths, which a second test
@@ -385,19 +454,28 @@ questions are mapped to them at the section's end.
   rapidly; and a mix. A seeded random walk, short seeks and real mask calls are
   added. The count is taken from painted strengths, never from the allowance.
   Rests on: `src/player/transport/transport.ts`. To prove: stage 5.
-- O4. The order: this item's stages 2 and 3; FEAT-10's stage 2; FEAT-03's stage
-  2a (its forms); this item's stages 4 and 5; FEAT-08's stage 2; FEAT-03's stage
-  2b (its test of the exported frame); FEAT-08's stage 3 and the features' own
-  sections. Rests on: the items' stages. To prove: stage 5, over every form then
-  on main. Open: FEAT-06's later zoom changes and FEAT-02's drawn shapes repeat
-  the proof, for the stages that land them.
+- O4. The order is PLAN-11's: this item's stage 2, then 3; FEAT-10's stage 2 may
+  follow stage 3; this item's stages 4 and 5; FEAT-08's stage 2; FEAT-03's stage
+  2; FEAT-08's stage 3 and the features' own sections. Stage 4 proves the
+  reveal, the camera and the added edge as they are on main then. Each later
+  form (FEAT-03's reveal forms, FEAT-06's zooms, FEAT-02's drawn shapes) repeats
+  the proof as it lands. So do CORE-23's custom markers, which scale an
+  arbitrary picture with no drawn edge. Stage 4 proves the moving head of
+  today's spotlight and angle of view. Three things stand before FEAT-08's stage
+  2 opens sharing, and its criteria name them. Rests on: the items' stages;
+  `src/features/markers/draw/markers.ts`, 71 to 82. To prove: stage 5, over
+  every form then on main. Open: the proof over each later form, for the stages
+  that land them.
 - O5. FEAT-08's stage 2 can open a hand-written project, so a minimal notice
   ships with it, before such projects open. It names each cue left out (the
   stop, the element and the reason, from F5's report) and says when a sequence
-  was softened. Author sees: that notice, in the owner's words "a note saying
-  which stop and why". Rests on: the way back for CORE-24.A1; F5. To prove:
-  FEAT-08's stage 2, with accessibility tests. Open: the notice itself, for that
-  stage.
+  was softened. It names the stop, or the route or the scene where no single
+  stop is the cause; it says what was changed and what the author can try; it is
+  announced as a must-hear message (`UI-STANDARDS.md`, System status, Error
+  prevention and recovery). Author sees: that notice, in the owner's words "a
+  note saying which stop and why". Rests on: the way back for CORE-24.A1; F5. To
+  prove: FEAT-08's stage 2, with accessibility tests. Open: the notice itself,
+  for that stage.
 
 **Where the earlier questions went**
 
@@ -406,7 +484,7 @@ sixteen from Codex at three landings, and the abstraction plan's. `Open:` names
 the clause that leaves the rest to a stage.
 
 - The mechanism chosen: C8, C9, F1 and W1. That 2× is the exported page's
-  fastest: not answered: only the criteria say so.
+  fastest: O1.
 - What is counted: C1 to C3; backwards, F3.
 - An event passes any point once at most: C4. Open: C4, for stage 4.
 - Places: C5. Open: C5, the grid's fineness, for stage 4.
@@ -432,34 +510,36 @@ the clause that leaves the rest to a stage.
 - The order of the proof: O4. Open: O4, later forms, for the stages that land
   them.
 - CORE-24.A1's way back: O5 brings the notice to FEAT-08's stage 2. An undo that
-  works: not answered: no clause states a new one.
+  works: a new decision replaces the undo alone: "hold the opening of projects
+  in FEAT-08's stage 2 until O5's notice works".
 - Codex at af7e8a8, what is drawn during a drag: P2 and P3.
 - Line glow in the still form: P2.
 - When ordinary play resumes: P2 and P3.
 - Codex at b2e3a68, the first frame: C1; the recorded counts, C7.
-- An area's fill and its edge: C2. Whether the recorded counts parted them: not
-  answered: C7 does not say.
+- An area's fill and its edge: C2. Whether the recorded counts parted them: C7,
+  which says that it is not on record; stage 3 measures each way.
 - A drag's end: P3 and P4. Open: P4, small, repeated seeks, for stage 5.
 - The permitted paths: P3 and P4, which need no word that the thumb was let go.
 - A jump made while paused: P3, P10 and F12.
 - Editing overlays in the match: O2.
-- The abstraction plan's §16.1, all eleven questions: not answered: no clause
-  takes them up.
+- The abstraction plan's §16.1, all eleven questions: stage 2's decision is to
+  hold the answers, for the rule's contract in C10; question 5 is answered for
+  the rule alone. Open: question 7, for stage 2; question 9, for stage 3;
+  question 10, for stage 5.
+
+Beyond that list, and in no clause: smooth following might come back if the app
+could read how light and dark a picture is. That is a possible design of its
+own, not promised.
 
 ## Now
 
-Updated: 2026-12-28
+Updated: 2027-01-01
 
-Next step: the counterexample tests' mends from Codex's second read. Then the
-record: the decisions, the owner's answers, the assumptions for his review and
-the wishes; Codex's stage check, which the owner accepted in place of a further
-plan review; and stage 1's close.
+Next step: the record: the decisions, the owner's answers, the assumptions for
+his review and the wishes. Then Codex's stage check, which the owner accepted in
+place of a further plan review, and stage 1's close.
 
-Open question: none on the fourth cue, which the owner answered on 28 Dec: two
-steps (F2 and F13). Four points no clause answers are the orchestrator's to
-settle: where the contract says that 2× is the exported page's fastest; an undo
-for CORE-24.A1 that works; whether the recorded area counts took an area's fill
-and its edge apart; and the abstraction plan's §16.1.
+Open question: None.
 
 ## Context and sources
 
@@ -495,3 +575,20 @@ and its edge apart; and the abstraction plan's §16.1.
   from the owner's answers of 27 and 28 Dec, the orchestrator's decisions and
   Codex's reads. The earlier questions were mapped to its clauses and their list
   removed.
+- 2027-01-01 — The owner answered stage 1's three questions, word for word: "for
+  each question, go with your recommendation, and carry this approach into the
+  new writers". Each was put to him with the option now in force marked as
+  recommended: the camera stays still for a whole scene where it cannot be
+  proved safe (F1); a route's added edge that cannot keep the limit is left out,
+  the line staying (F2); one area or one effect alone draws as before where it
+  keeps the limit, and is else softened or left out (F1, F2, F4). Sixteen more
+  examples (d800cd68), traces of numbers that build no rule, show why. The view
+  alone, panning or zooming over a still picture, flashes a place four or five
+  times in a second; quick trails with an added edge, or one straight dotted
+  line, four times; the edge of one pulse on a square passes a place five times
+  at 2×, and that of one pop on a flag four times at normal speed. Two of them
+  state what is not counted: the lead by itself and a black ordinary line. So
+  C6, C11 and P1 now count the view and the added edge, and C2 counts an effect
+  by its edge's passages. C10 states the rule's contract; C5, C7, F5, P2, P4,
+  P9, O1, O4 and O5 are brought into line. Nothing is ticked, and Codex's stage
+  check is still to come.
