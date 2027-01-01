@@ -8811,3 +8811,77 @@ Standards: WCAG 2.2 (2.3.2, three flashes: one effect meets it at normal speed
 only, as before); record-only; house conventions, 80 characters.
 **Supersedes:** none
 **Deferred:** FEAT-10
+
+## 2026-12-28 — FEAT-08 — Stage 2 waits for two named stages
+**Decision:** FEAT-08's stage 2 starts once FEAT-10's stage 1b and CORE-24's
+last stage, stage 5, are on main, because those now build the two things the
+owner said it waits for.
+**Rationale:** "Stage 2 waits for the fast ripple and the shared limit", of 27
+Dec, left open which item or stage builds the limit. Nothing in it changes; this
+names the builders. FEAT-08's Now says so, since `tools/brief.mjs` prints that
+part into the stage's brief.
+Undo: his word.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** FEAT-10, CORE-24
+
+## 2026-12-28 — CORE-24 — Protected above double speed and after jumps
+**Decision:** The limit also covers play above double speed, dragging and
+jumping: the picture may then be held or shown without added features, a narrow
+exception to the brief's rule on what a frame depends on, because the owner
+chose it by card.
+**Rationale:** His card of 27 Dec 2026, by 20:39, as it was written down
+(section 17 of the lane's JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md; the
+session writing this did not see the card): "Yes, protect those too
+(Recommended)", its text "Cost: the exception to your brief, and authors
+skimming at 4x won't see areas and effects." (not chosen: "Don't limit
+dragging"; "Full limit up to 4x").
+- The file's summary of the card, not its text: it named the exception to
+  `project/brief.md` (a frame may also depend on what was just shown); it said
+  that a reveal keeps its cover and never shows the whole picture, and that
+  ordinary play up to double speed still matches in preview, video and page. The
+  file adds that he has therefore accepted that narrow exception.
+- The exception. The brief has the scene a pure function of (timelineMs,
+  projectState, seed). Ordinary play in one direction at up to 2× keeps those
+  three inputs. Fast play, drags, jumps, reversals and edits may hold the
+  picture or show it without added features.
+- Whose. The protection above double speed and of dragging and jumping, its cost
+  and the reveal's cover are the owner's. How reversals and edits are treated,
+  the second for which the still form is held, and the one allowance are the
+  settled plan's, by the orchestrator; CORE-24's stage 1 settles them.
+- The claim, no wider: the preview, a video and an exported page show the same
+  thing at the same moment in ordinary play up to 2×. So above 2× the preview no
+  longer shows what a video shows, which qualifies his reason of 26 Dec for the
+  preview's exception to WCAG 2.3.3; that exception stands.
+- `project/brief.md` is unchanged here: CORE-24.2.
+Undo: record dragging and jumping as an exception, the person's own hand; or
+build the schedule for 4×.
+Standards: WCAG 2.2 (2.3.2, three flashes: not met where several overlap, and
+not claimed); record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** CORE-24
+
+## 2026-12-28 — CORE-24 — At the limit a sequence softens, never slows
+**Decision:** Where added features would flash more than three times in a
+second, they soften and run together; the lead is not slowed and no scene gets
+longer, because the owner chose it by card.
+**Rationale:** His card of 27 Dec 2026, by 20:39, as it was written down
+(section 17 of the lane's JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md; the
+session writing this did not see the card): "Soften it (Recommended)", its text
+"Timing stays exactly as the author set it, and no scene gets longer. Cost: in
+very quick sequences, separate flashes run together." (not chosen: "Slow the
+lead instead").
+- It settles what "The owner wants one shared limit on flashing" (26 Dec) left
+  open, how a sequence is slowed or softened. His earlier cards had said "slower
+  or softer"; this narrows them to softer.
+- An author whose sequence is softened should be told. That note has no home
+  until FEAT-08's stage 3 brings the panels: CORE-24.1.
+Undo: his word.
+Standards: WCAG 2.2 (2.3.2, three flashes: not met where several overlap, and
+not claimed); record-only; house conventions, 80 characters.
+**Assumption:** CORE-24.A1 — until FEAT-08's stage 3 brings the panels, nothing
+tells an author that the limit has softened a sequence; a temporary omission, by
+the orchestrator, owner review pending — undo: hold CORE-24's last stage until
+the note can be shown.
+**Supersedes:** none
+**Deferred:** CORE-24
