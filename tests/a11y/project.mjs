@@ -4713,25 +4713,31 @@ const helpVisits = async ({ page, open, expect }) => {
   // `before` is what a journey does on the page's arrival, with Help still shut.
   const showHelp = async (before = async () => {}) => { await visit(); await before(); await openHelp(); };
   const words = () => page.locator(HELP_VERSION).textContent();
-  // Help shut and opened once more, its answer long in: whether that opening asked for version.json, what it said, the
-  // words before it and at it, and how many requests for version.json the visit has made.
-  // `where` says, in a fault's words, where focus stood as Escape was pressed.
-  const opensAgain = async (where = '') => {
-    const was = await words();
-    await page.keyboard.press('Escape');
-    expect(await backOnHelp(page), `Help did not close back to its button${where}`).toBe(true);
+  // Help, already shut, opened once more on the page that stands, its answer long in: whether that opening asked for
+  // version.json, what it said, the words before it (`was`) and at it, and how many requests for version.json the
+  // visit has made.
+  const opensFromShut = async (was) => {
     await listens(page);
     const more = page.waitForRequest(VERSION_FILE, { timeout: 1000 }).then(() => true, () => false);
     await openHelp();
     return { asks: await more, said: (await sayings(page)).said, was, now: await words(), times: askings() };
   };
-  const neverAsksAgain = async (which, where = '') => {
-    const { asks, said, was, now, times } = await opensAgain(where);
+  // The same with Help open, which is shut first. `where` says, in a fault's words, where focus stood as Escape was
+  // pressed.
+  const opensAgain = async (where = '') => {
+    const was = await words();
+    await page.keyboard.press('Escape');
+    expect(await backOnHelp(page), `Help did not close back to its button${where}`).toBe(true);
+    return opensFromShut(was);
+  };
+  const nothingNew = (which, { asks, said, was, now, times }) => {
     expect(asks, `${which}: Help's next opening asked for version.json`).toBe(false);
     expect(said, `${which}: said at Help's next opening, its answer long in`).toEqual([]);
     expect(now, `${which}: the version at Help's next opening`).toBe(was);
     expect(times, `${which}: requests for version.json in one visit`).toBe(1);
   };
+  const neverAsksAgain = async (which, where = '') => nothingNew(which, await opensAgain(where));
+  const neverAsksFromShut = async (which, was) => nothingNew(which, await opensFromShut(was));
   // `beforeProjects` is how many requests had been made before any project was open. A journey that opens none has
   // nothing after it to compare, so there only the check by written value judges what its headers hold.
   const requestsAmiss = (beforeProjects = asked.length) => {
@@ -4764,7 +4770,8 @@ const helpVisits = async ({ page, open, expect }) => {
     expect(out, 'a request did more than read a file of the page\'s own site').toEqual([]);
     return amiss;
   };
-  return { asked, askings, visit, openHelp, showHelp, words, opensAgain, neverAsksAgain, requestsAmiss };
+  return { asked, askings, visit, openHelp, showHelp, words, opensAgain, neverAsksAgain, neverAsksFromShut,
+    requestsAmiss };
 };
 // Waits, in real time, for the browser's own copy to end, which leaves its words in `__handed`: null where it has not
 // in twelve seconds. A sound one may take some seconds, and the page's clock is held meanwhile (Codex's sixth round on
@@ -5153,12 +5160,16 @@ const COPY_WAITS = [
   { when: 'at the sixth copy of a visit, soon after the fifth, answered with focus in the box, in a window made 320 px '
     + 'high, the scroll left alone until "Copying…"', leftAlone: true, after: duringOf('made-short-wheeled') }],
 ];
+// The window heights Help is taken through while it stays open, in this order: shorter, then taller again.
+const HELP_HEIGHTS = [800, 760, 720, 680, 640, 600, 560, 520, 500, 480, 450, 420, 400, 360, 320, 450, 480, 500, 800];
 // The fade at the foot of Help, for the three journeys of it: Help open with a number, as a published page shows
 // it, then opened or resized at each browser font size and window height. `rests` is what the fade did wrong at rest,
 // which is 2.2.2's; `ends` is where Help ends and its links' size, which no row here is about.
 // Two journeys more, beside those three, read a size after Help has been through every height at the sizes before it.
 // And two beside those, which first scroll a short window to its end and hold the size before for 14 frames a height;
-// the second of them holds both sizes before, in the window 320 px high, for the 24 frames each stood when it was read.
+// both hold every size before, in the window 320 px high, for the 24 frames each stood when it was read.
+// And five beside those, `help-fade-held-…`, which hold the sizes before for those 24 frames at the other heights too,
+// a part of the heights in each: between them every size read follows every size before it, held so at every height.
 const helpFade = async ({ page, open, expect }) => {
   const { askings, visit, openHelp, words, requestsAmiss } = await helpVisits({ page, open, expect });
   const usual = page.viewportSize(), { width } = usual, rests = [], ends = [];
@@ -5194,8 +5205,7 @@ const helpFade = async ({ page, open, expect }) => {
   };
   // And with Help left open while the window is made shorter, then taller, through the heights between, or through
   // `heights`; each leaves Help scrolled to its end.
-  const holdsResized = async (root, heights = [800, 760, 720, 680, 640, 600, 560, 520, 500, 480, 450, 420, 400, 360,
-    320, 450, 480, 500, 800], measured = true, settled = 2, short = settled) => {
+  const holdsResized = async (root, heights = HELP_HEIGHTS, measured = true, settled = 2, short = settled) => {
     await wordsAt(root);
     for (const height of heights) {
       await page.setViewportSize({ width, height });
@@ -10974,7 +10984,8 @@ const PROJECT = {
       // Help open, focus on the link. The new tab is answered by the local stand-in.
       // The same run holds what About and Privacy claim. The version: with no version.json, the build alone; with one
       // that names this build, its number; with one that names another build, never that number. With a number and
-      // without, Help is also read with focus on its last link, and Escape pressed from there. Nothing uploaded: a
+      // without, Help is also read with focus on its last link, Escape pressed from there, and Help opened again on
+      // that same page, which asks for nothing and says nothing. Nothing uploaded: a
       // project opened, its page exported, saved, and every request the page made only read a file of its own site.
       // An answer that comes with Help open is `help-late-version`'s.
       name: 'help-about-and-privacy',
@@ -10982,7 +10993,7 @@ const PROJECT = {
       rows: ['2.1.1', '2.4.3', '3.2.5'],
       run: async ({ page, open, record, expect }) => {
         const context = page.context();
-        const { asked, askings, visit, openHelp, showHelp, words, neverAsksAgain, requestsAmiss } =
+        const { asked, askings, visit, openHelp, showHelp, words, neverAsksAgain, neverAsksFromShut, requestsAmiss } =
           await helpVisits({ page, open, expect });
         // What the links do and how Help's text is drawn, held with a number and without: the words differ in length,
         // so the links stand in other places, and each case has had a fault of its own (Codex on d81f06b8).
@@ -11169,13 +11180,16 @@ const PROJECT = {
         const others = await page.locator('a[target]').count() - HELP_LINKS.length;
         if (others) change.push(`${others} other link(s) open a new tab: write the check for each`);
 
-        // And read with focus on the last link, which must not keep Escape to itself with a number either. Nothing
-        // reads this opening of Help afterwards.
+        // And read with focus on the last link, which must not keep Escape to itself with a number either.
         await onLastLink('with a number');
         await page.keyboard.press('Escape');
         expect(await backOnHelp(page), 'Escape on Help\'s last link did not give focus back to "Help"').toBe(true);
         await expect(helpDialog(page), 'Escape on Help\'s last link closes Help').toBeHidden();
         expect(askings(), 'requests for version.json once Help was closed from its last link').toBe(1);
+        // Then Help opened again on that same page, its number known, with no fresh visit between: an opening that asks
+        // once more only after the links were used and Escape was pressed from the last of them is met here alone
+        // (Codex, batch 84, D1). Nothing reads Help after this opening: the next step is a fresh visit.
+        await neverAsksFromShut('with a number, left from the last link', `Version ${version}, build ${build}.`);
 
         // One with words on its stops and a picture, one with neither, since a request made only for either, or only
         // where there is none, would never be made for the other (Codex on bb07c51e and d81f06b8).
@@ -11571,19 +11585,21 @@ const PROJECT = {
       // The size between again, with the history the one journey these were gave it, which the two above leave out:
       // that Help was read and SCROLLED TO ITS END at 16 px words and 320 px high before its first resize, and each
       // height then stood for 24 frames, not two (Codex's sixth round on stage 3). Here each stands for 14 with 9 px
-      // words: what a size leaves only after twelve frames is not seen after two. The count, for the minute at 16
-      // frames a second, 960 frames: 2 and 24 at the opening, 19 heights of 14, 19 of 24: 748, or 47 s. All 65 sizes
-      // at 24 frames would take 97 s, so the whole of that journey does not come back in one.
+      // words, and the one of 320 px for 24: what a size leaves only after twelve frames is not seen after two, nor
+      // what it leaves in the short window only after twenty seen after 14 (Codex, batch 84, D1). The count, for the
+      // minute at 16 frames a second, 960 frames: 2 and 24 at the opening, 18 heights of 14, one of 24, 19 of 24: 758,
+      // or 47 s. All 65 sizes at 24 frames would take 97 s, so the whole of that journey does not come back in one:
+      // the other heights are held for 24 in parts, by the journeys `help-fade-held-…` below.
       name: 'help-fade-settled-after-one',
       method: 'j-timing',
       rows: ['2.2.2'],
       run: async ({ page, open, record, expect }) => {
         const { holdsOpened, passesResized, holdsResized, judge } = await helpFade({ page, open, expect });
         await holdsOpened(16, 320, 0);
-        await passesResized(9, 14);
+        await passesResized(9, 14, 24);
         await holdsResized(12);
         await judge(record, 'as it is resized with 12 px words, once a short window has been read and scrolled to its '
-          + 'end and every height has stood for 14 frames with 9 px words');
+          + 'end and every height has stood for 14 frames with 9 px words, and the one of 320 px for 24');
       },
     },
     {
@@ -11607,6 +11623,38 @@ const PROJECT = {
           + 'and for 24 at 320 px high with both');
       },
     },
+    // And the other heights: the one journey these were held every size at every height for 24 frames before the next
+    // size was read, and the two above hold them for 14 or for two, but at 320 px high: what a size leaves at 640 px
+    // only after twenty frames is not seen there (Codex, batch 84, D1). Here each size before stands for 24 at a part
+    // of the heights, then one later size is read at all 19. 12 px words are read after 9 px ones held at the first ten
+    // heights, and after the last nine. 16 px words are read after 9 px ones at one third of the heights and then 12 px
+    // ones at another, the order of that journey; and in the three of them each size before takes each third once. Each
+    // opens as the two above do. The count, of the minute's 960 frames at 16 a second: 2 and 24 at the opening, 24 for
+    // each height held, and 19 of 24: with 10, 9, 13, 12 and 13 heights held, 722, 698, 794, 770 and 794, so 50 s at
+    // most, the browser's own work not counted. One journey for each pair of sizes and half of the heights would make
+    // six.
+    ...[
+      // The name's end, the size read, and each size before it with the heights it is held at, from and up to which.
+      ['9px-first-half-then-12px', 12, [[9, 0, 10]]],
+      ['9px-second-half-then-12px', 12, [[9, 10, 19]]],
+      ['9px-first-third-12px-second-then-16px', 16, [[9, 0, 7], [12, 7, 13]]],
+      ['9px-second-third-12px-last-then-16px', 16, [[9, 7, 13], [12, 13, 19]]],
+      ['9px-last-third-12px-first-then-16px', 16, [[9, 13, 19], [12, 0, 7]]],
+    ].map(([name, later, before]) => ({
+      name: `help-fade-held-${name}`,
+      method: 'j-timing',
+      rows: ['2.2.2'],
+      run: async ({ page, open, record, expect }) => {
+        const { holdsOpened, holdsResized, judge } = await helpFade({ page, open, expect });
+        const held = before.map(([root, from, to]) => [root, HELP_HEIGHTS.slice(from, to)]);
+        await holdsOpened(16, 320, 0);
+        for (const [root, heights] of held) await holdsResized(root, heights, false, 24);
+        await holdsResized(later);
+        await judge(record, `as it is resized with ${later} px words, once a short window has been read and scrolled `
+          + `to its end and it has stood for 24 frames ${held.map(([root, heights]) =>
+            `with ${root} px words at each of ${heights.join(', ')} px high`).join(', then ')}`);
+      },
+    })),
     {
       // CORE-11 stage 3. 2.1.1, 2.4.3 and 3.2.5: a bug reported by the keyboard, with a project open whose label the
       // report must not hold. Enter on Help's "Report a bug" puts the report in Help's place with focus inside; Tab
@@ -24930,7 +24978,8 @@ const PROJECT = {
         + 'button "Report a bug"), content-on-hover-or-focus (the report\'s Close), help-about-and-privacy and '
         + 'open-over-changes. Written for it: report-a-bug, report-a-bug-said (the drag out of the report and the '
         + 'press outside it), report-a-bug-waits and those named after it, help-late-version, help-fade-opened, '
-        + 'help-fade-resized and those named after it, open-the-newer-file and those named after it, '
+        + 'help-fade-resized and those named after it, those named help-fade-settled and help-fade-held, '
+        + 'open-the-newer-file and those named after it, '
         + 'one-window-at-a-time, the three named one-window-replace-first, one-window-newer-file and '
         + 'one-window-with-saved-sessions. The drag out was tried on Help in Chromium and is held on the report; on '
         + 'the other two dialogs it has not been tried in a browser.' },
