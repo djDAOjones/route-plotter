@@ -1,7 +1,7 @@
 // CORE-10 stage 6: the editor's preview, the exported page and the video draw the same frame at the same moment. Each
 // side runs its own code, all three from one store: the real video job (exportJob.ts) on its stand-ins; the real page,
 // which is the HTML the exporter writes, read back from that HTML, checked by the page's own check and drawn by its own
-// player; and the preview's real parts (../shell/standins.ts). The page and the preview are given as many pixels as the
+// player; and the preview's real parts (previewStandins.ts). The page and the preview are given as many pixels as the
 // video has. A frame is compared as its instructions, in order, each with the state it is drawn under (the recorder's
 // text, to a thousandth of a pixel), and a failure names the side that is unlike the other two.
 //
@@ -14,7 +14,7 @@
 //   own, which all three draw and which stays.
 // - The preview's editing marks, after the whole frame (`holdMarks`): while it plays with nothing chosen, only the four
 //   instructions of `RECORD`, which draw nothing and note where things are for the pointer; while it stands still, the
-//   guide before them.
+//   guide before them, and nothing but the guide: each stroke and fill is known by its shape and look (`guideIn`).
 // - The preview's least line width (FINDING-272): these sizes and lines are ones it does not reach, which a test holds.
 //   Where it does, src/exported/previewFrames.test.ts holds it the only difference.
 // - The preview's delay while it plays: each animation frame shows the moment held before it (previewLogic.ts, point
@@ -29,13 +29,15 @@ import { Recorder } from '../../adapters/render/recorder';
 import { renderScale } from '../../adapters/render/scale';
 import { framePlan, type FrameSample } from '../../adapters/video/framePlan';
 import { sceneTime } from '../../core/clock/clock';
+import { calculatePath } from '../../core/geometry/path';
 import type { Size } from '../../core/geometry/transform';
 import { newLine, newPoint, newRoute, newScene, type Scene } from '../../core/model/scene';
 import { routeTimeline } from '../../core/timing/timeline';
-import { checkPage, createPlayer } from '../../exported/frame';
+import { checkPage, createPlayer, SEED } from '../../exported/frame';
+import { contentEnd } from '../../player/compose';
 import { handMade } from '../../player/transport/standins';
 import { FIRST_FRAME_MS, MAX_GAP_MS } from '../../player/transport/transport';
-import { previewOf, type Preview } from '../shell/standins';
+import { previewOf, type Preview } from './previewStandins';
 import type { Store } from '../store/store';
 import { createHtmlExporter } from './htmlExporterLogic';
 import { counter, harness, pictureOf, quick, storeOf, wide } from './standins';
@@ -51,7 +53,12 @@ interface Made {
   readonly size: Size;
   /** Whether the background picture, twice as wide as high, is shown; the scene is measured by it either way. */
   readonly shown: boolean;
+  /** The point, counted from 0, that is a bend and no stop: the lead goes round it and never waits. */
+  readonly bend?: number;
+  /** Each line's speed factor, in turn; 1 where none is given. */
+  readonly speeds?: readonly number[];
   readonly lead?: Partial<Scene['routes'][number]['settings']['lead']>;
+  readonly line?: Partial<Scene['routes'][number]['settings']['line']>;
   readonly clock?: Partial<Scene['settings']['clock']>;
   /** In reference pixels. */
   readonly thickness?: number;
@@ -66,13 +73,17 @@ function storeFor(made: Made): Store {
   const { stops, size, shown, lead = {}, clock = {}, thickness = 3, graphicsScale = 1, frameRate = 10 } = made;
   const looks = made.labelled === true ? { labelAppearance: 'on' as const } : {};
   const nextId = counter('same');
-  const points = stops.map(([x, y, pauseMs, label]) => (
-    { ...newPoint(nextId, { x, y, kind: 'stop' }), pauseMs, label, ...looks }
+  const points = stops.map(([x, y, pauseMs, label], i) => (
+    { ...newPoint(nextId, { x, y, kind: i === made.bend ? 'bend' : 'stop' }), pauseMs, label, ...looks }
   ));
-  const lines = points.slice(1).map((point, i) => newLine(nextId, points[i]?.id ?? '', point.id));
+  const lines = points.slice(1).map((point, i) => (
+    { ...newLine(nextId, points[i]?.id ?? '', point.id), speedFactor: made.speeds?.[i] ?? 1 }
+  ));
   const plain = newRoute(nextId);
   const settings = {
-    ...plain.settings, lead: { ...plain.settings.lead, ...lead }, line: { ...plain.settings.line, thickness },
+    ...plain.settings,
+    lead: { ...plain.settings.lead, ...lead },
+    line: { ...plain.settings.line, thickness, ...made.line },
   };
   const scene = quick({
     ...newScene(nextId), routes: [{ ...plain, settings, points, lines, leadStart: points[0]?.id ?? null }],
@@ -204,6 +215,36 @@ const RECORD = ['save', 'beginPath', 'beginPath', 'restore'];
 /** The dash of the guide's line, which no frame here has. */
 const GUIDE = 'lineDash=6,4';
 
+/**
+ * The guide as its overlays draw it (src/features/line/draw/overlays.ts, src/features/markers/draw/overlays.ts), read
+ * from the marks by shape and look together: its dashed line, an arrow filled and edged, a dot by its place. Whatever
+ * else is put on the canvas, or is asked of it, is a stranger.
+ */
+function guideIn(marks: readonly string[], colour: string) {
+  const plain = '@ 1 0 0 1 0 0';
+  const ink = `fill | ${plain} | fillStyle=${colour}`;
+  const found = { lines: 0, arrows: 0, edges: 0, dots: [] as string[], strangers: [] as string[] };
+  let path: string[] = [];
+  for (const call of marks) {
+    const name = call.split(' ')[0] ?? '';
+    if (name === 'save' || name === 'restore') continue;
+    if (name === 'beginPath') path = [];
+    else if (/^(?:moveTo|lineTo|closePath|arc)$/.test(name)) path.push(call);
+    else {
+      const shape = path.map((step) => step.split(' ')[0]).join(' ');
+      const arrow = shape === 'moveTo lineTo lineTo closePath';
+      const dot = /^arc (\S+ \S+) 3 0 6\.283 clockwise @ 1 0 0 1 0 0$/.exec(path.join('; '))?.[1];
+      if (/^moveTo(?: lineTo| moveTo)+$/.test(shape)
+        && call === `stroke | ${plain} | strokeStyle=${colour} lineWidth=2 lineJoin=round ${GUIDE}`) found.lines += 1;
+      else if (arrow && call === ink) found.arrows += 1;
+      else if (arrow && call === `stroke | ${plain} | strokeStyle=#ffffff lineWidth=1.5`) found.edges += 1;
+      else if (dot !== undefined && call === ink) found.dots.push(dot);
+      else found.strangers.push(`${call}, over the path: ${path.slice(0, 4).join('; ')}`);
+    }
+  }
+  return found;
+}
+
 /** What the preview drew after a frame: its record alone while it plays; before that, while it stands, the guide. */
 function holdMarks(where: string, { store, preview }: Sides, frame: Frame, playing: boolean) {
   const [marks = [], ...more] = preview.marks.splice(0);
@@ -212,12 +253,19 @@ function holdMarks(where: string, { store, preview }: Sides, frame: Frame, playi
   const guide = marks.slice(0, -RECORD.length);
   if (playing) expect(guide, `${where}: no editing mark is drawn while it plays`).toEqual([]);
   else {
-    const stops = store.getState().project.scene.routes[0]?.points.length;
-    expect(guide.filter((call) => call.includes(GUIDE)).length, `${where}: the guide’s line, over the frame`).toBe(1);
-    expect(guide.filter((call) => call.startsWith('arc ')), `${where}: the guide’s dots, a stop each`)
-      .toHaveLength(stops ?? 0);
-    expect(guide.filter((call) => /^(?:clearRect|drawImage|fillRect|fillText)/.test(call)), `${where}: no more`)
-      .toEqual([]);
+    const [route] = store.getState().project.scene.routes;
+    if (route === undefined) throw new Error('the store holds a route');
+    const { lines, arrows, edges, dots, strangers } = guideIn(guide, route.settings.line.colour);
+    expect(strangers, `${where}: an editing mark that is not the guide’s: ${strangers[0] ?? 'none'}`).toEqual([]);
+    expect(lines, `${where}: the guide’s line, over the frame`).toBe(1);
+    expect(dots, `${where}: the guide’s dots, one at each stop`)
+      .toEqual(route.points.map(({ x, y }) => placeOn(preview.canvas, x, y)));
+    // A line whose two ends share one place has no way to point, unless it curves out and back.
+    const placeBy = new Map(route.points.map(({ id, x, y }) => [id, `${String(x)} ${String(y)}`]));
+    const apart = route.lines.filter(({ from, to }) => placeBy.get(from) !== placeBy.get(to));
+    expect(arrows, `${where}: the guide’s arrows, one on each line`).toBeGreaterThanOrEqual(apart.length);
+    expect(arrows, `${where}: the guide’s arrows, no more than the lines`).toBeLessThanOrEqual(route.lines.length);
+    expect(edges, `${where}: the guide’s arrows, each edged once`).toBe(arrows);
   }
   expect(frame.calls.filter((call) => call.includes(GUIDE)), `${where}: no guide within the frame`).toEqual([]);
 }
@@ -240,6 +288,13 @@ function previewAt(sides: Sides, sceneMs: number, where = `the preview moved to 
   sides.preview.transport.seek(sceneMs);
   expect(sides.store.playback().atMs, `${where}: the moment it stands at`).toBe(sceneMs);
   return previewStep(where, sides, 0);
+}
+
+/** The page moved to a moment, and what it draws there. */
+function pageAt({ page: { transport, take } }: Sides, sceneMs: number): Frame {
+  take();
+  transport.seek(sceneMs);
+  return take();
 }
 
 /** The page and the preview moved to one of the video's moments, and the three frames held alike. */
@@ -498,7 +553,7 @@ describe('the editor’s preview, the exported page and the video, from one stor
     for (const size of [{ width: 640, height: 360 }, WIDE, TALL]) {
       const made = { ...timed, stops, size, shown: true, thickness: 12, frameRate: 60 };
       const sides = await sidesOf(made);
-      const { video: { frames }, page } = sides;
+      const { video: { frames } } = sides;
       const stop = placeOn(size, x, y);
       const after = frames.findIndex(({ sample }) => sample.sceneMs >= arrivesMs);
       const near = frames.slice(after - 1, after + 1);
@@ -512,12 +567,8 @@ describe('the editor’s preview, the exported page and the video, from one stor
         else expect(headIn(each.frame), where).toBe(stop);
       });
       // The other two can be moved anywhere, so their arrival is found from their drawings, by halving.
-      const pageAt = (atMs: number) => {
-        page.take();
-        page.transport.seek(atMs);
-        return page.take();
-      };
-      for (const [side, drawAt] of [['page', pageAt], ['preview', (atMs: number) => previewAt(sides, atMs)]] as const) {
+      for (const [side, moveTo] of [['page', pageAt], ['preview', previewAt]] as const) {
+        const drawAt = (atMs: number) => moveTo(sides, atMs);
         let [notYet, there] = [arrivesMs - 10, arrivesMs + 10];
         while (there - notYet > 0.01) {
           const atMs = (notYet + there) / 2;
@@ -615,5 +666,147 @@ describe('the editor’s preview, the exported page and the video, from one stor
     two.sizes.forEach((size, i) => {
       expect(size, `size ${String(i)}, twice as large`).toBeCloseTo((one.sizes[i] ?? 0) * 2, 2);
     });
+  });
+});
+
+/** The picture `wide`, by its size, and how many times its width it is high. */
+const WIDE_PICTURE = { width: 200, height: 100 };
+const ASPECT = WIDE_PICTURE.height / WIDE_PICTURE.width;
+
+/** The scene the store holds and the one read back out of the page's HTML, each with its one route. */
+function scenesOf({ store, page }: Sides) {
+  return ([['the editor', store.getState().project.scene], ['the page', page.page.scene]] as const)
+    .map(([side, scene]) => {
+      const [route] = scene.routes;
+      if (route === undefined) throw new Error(`${side}: no route`);
+      return { side, scene, route };
+    });
+}
+
+/** A route's whole schedule: every line's and every point's times, and the end. */
+function scheduleOf(route: Scene['routes'][number]) {
+  const { start, lines, points, endMs } = routeTimeline(route, ASPECT);
+  return { start, lines, points: [...points], endMs };
+}
+
+describe('a route’s own timing, from the editor to the exported page and the video', () => {
+  // The sums, with no timing code of the app's. The path is respaced so that the lead takes as long over each sample:
+  // 120 to the second stop, 90 on to the bend and 150 down from it, which the first lines of the test count. At twice,
+  // half and five quarters the speed the legs weigh 120 / 2 = 60, 90 / 0.5 = 180 and 150 / 1.25 = 120, 360 in all, so a
+  // walk of 1,608 ms gives them 268, 804 and 536 ms. After 134 ms of Hold at start:
+  //   the second stop: reached at 134 + 268 = 402, left 201 later at 603;
+  //   the bend: reached, and gone round, at 603 + 804 = 1,407;
+  //   the last stop: reached at 1,407 + 536 = 1,943, its wait of 536 over at 2,479, the scene's end.
+  // At sixty frames a second that is 149 frames, 2,479 / 148 = 16.75 ms apart, and every time above is a whole number
+  // of them: frames 24, 84 and 116 draw the arrivals, and the ones either side are just before and just after.
+  const bent = {
+    stops: [[0.2, 0.3, 0, ''], [0.44, 0.3, 201, 'Harbour'], [0.61, 0.3, 0, ''], [0.61, 0.896, 536, 'Quay']],
+    bend: 2, speeds: [2, 0.5, 1.25], lead: { timing: 'total time', totalTimeMs: 1608 }, clock: { holdAtStartMs: 134 },
+    size: WIDE, shown: true, frameRate: 60,
+  } as const satisfies Made;
+  const reached = [
+    { name: 'the first stop', arrivesMs: 134, leavesMs: 134, frame: 8 },
+    { name: 'the second stop', arrivesMs: 402, leavesMs: 603, frame: 24 },
+    { name: 'the bend', arrivesMs: 1407, leavesMs: 1407, frame: 84 },
+    { name: 'the last stop', arrivesMs: 1943, leavesMs: 2479, frame: 116 },
+  ] as const;
+
+  it('three legs with a bend, unequal speeds and waits: one schedule, as the sums have it, one drawing', async () => {
+    const { knots } = calculatePath(bent.stops.map(([x, y]) => ({ x, y })), ASPECT);
+    expect(knots, 'the samples to each point: has the path’s spacing changed?').toEqual([0, 120, 210, 360]);
+    const sides = await sidesOf(bent);
+    const [editor, page] = scenesOf(sides).map(({ side, route }) => {
+      const schedule = scheduleOf(route);
+      reached.forEach(({ name, arrivesMs, leavesMs }, i) => {
+        const at = schedule.points.find(([id]) => id === route.points[i]?.id)?.[1];
+        const words = `${side}: ${name}, when the lead`;
+        expect((at?.arriveMs ?? Number.NaN) + 134, `${words} arrives`).toBeCloseTo(arrivesMs, 9);
+        expect((at?.departMs ?? Number.NaN) + 134, `${words} goes on`).toBeCloseTo(leavesMs, 9);
+        const leg = schedule.lines[i - 1];
+        if (i === 0) return;
+        expect((leg?.departMs ?? Number.NaN) + 134, `${side}: the leg to ${name}, its start`)
+          .toBeCloseTo(reached[i - 1]?.leavesMs ?? Number.NaN, 9);
+        expect((leg?.arriveMs ?? Number.NaN) + 134, `${side}: the leg to ${name}, its end`).toBeCloseTo(arrivesMs, 9);
+      });
+      expect(schedule.lines, `${side}: its legs`).toHaveLength(3);
+      return schedule;
+    });
+    expect(page, 'the page’s whole schedule (received) against the editor’s').toEqual(editor);
+    const { frames } = sides.video;
+    expect(frames, 'the video’s frames').toHaveLength(149);
+    reached.slice(1).forEach(({ name, arrivesMs, frame }, i) => {
+      const [x, y] = bent.stops[i + 1] ?? [0, 0];
+      const [before, at, after] = frames.slice(frame - 1, frame + 2);
+      if (before === undefined || at === undefined || after === undefined) throw new Error(`no frames at ${name}`);
+      expect(at.sample.sceneMs, `the video’s frame ${String(frame)}: the lead’s arrival at ${name}`)
+        .toBeCloseTo(arrivesMs, 9);
+      for (const each of [before, at, after]) seekTo(sides, each);
+      expect(headIn(before.frame), `just before ${name}: the lead is not there yet`).not.toBe(placeOn(WIDE, x, y));
+      expect(headIn(at.frame), `at ${name}: the lead is there`).toBe(placeOn(WIDE, x, y));
+      if (name === 'the bend') expect(headIn(after.frame), 'just after the bend').not.toBe(placeOn(WIDE, x, y));
+      else expect(headIn(after.frame), `just after ${name}: the lead waits there`).toBe(placeOn(WIDE, x, y));
+    });
+  });
+
+  // In a line, as `timed` has it, the lead reaches the last stop, which has no wait, at 100 + 1,600 + 400 = 2,100 ms.
+  it('a hold of 0 and of 4,000 ms at the end: kept, and after the same content, its last drawing still', async () => {
+    const endMs = 2100;
+    const exported = async (holdAtEndMs: number) => {
+      const made = { ...timed, clock: { ...timed.clock, holdAtEndMs }, stops: inALine, size: SQUARE, shown: true };
+      const sides = await sidesOf(made);
+      const held = `with a hold of ${String(holdAtEndMs)} ms`;
+      const both = scenesOf(sides).map(({ side, scene, route }) => {
+        expect(scene.settings.clock.holdAtEndMs, `${side} ${held}: the hold it keeps`).toBe(holdAtEndMs);
+        const contentMs = contentEnd({ scene, seed: SEED, size: SQUARE, image: WIDE_PICTURE });
+        expect(contentMs + 100, `${side} ${held}: where its content ends`).toBeCloseTo(endMs, 9);
+        return { contentMs, schedule: scheduleOf(route) };
+      });
+      expect(both[1], `the page ${held}: its schedule (received) against the editor’s`).toEqual(both[0]);
+      const { frames } = sides.video;
+      const last = frames.at(-1);
+      if (last === undefined) throw new Error('the video has frames');
+      const lengths = [last.sample.sceneMs, sides.page.transport.length(), sides.preview.transport.length()];
+      expect(lengths, `the video, the page and the preview ${held}: their last moments`)
+        .toEqual([endMs + holdAtEndMs, endMs + holdAtEndMs, endMs + holdAtEndMs]);
+      for (const [side, drawAt] of [['the page', pageAt], ['the preview', previewAt]] as const) {
+        const words = (atMs: number) => `${side} ${held}, at ${String(atMs)} ms: its drawing against the last`;
+        expect(drawAt(sides, endMs), words(endMs)).toEqual(last.frame);
+        expect(drawAt(sides, endMs - 1), words(endMs - 1)).not.toEqual(last.frame);
+      }
+      const still = frames.findIndex(({ sample }) => sample.sceneMs >= endMs);
+      frames.slice(still - 1).reverse().forEach((each) => {
+        const words = `the video ${held}, ${frameAt(each.sample)}: its drawing against the last`;
+        if (each.sample.sceneMs < endMs) expect(each.frame, words).not.toEqual(last.frame);
+        else expect(each.frame, words).toEqual(last.frame);
+        seekTo(sides, each);
+      });
+      return { schedule: both[0], last: last.frame, still: frames.length - still };
+    };
+    const [none, long] = [await exported(0), await exported(4000)];
+    expect([none.still, long.still], 'the video’s frames from the content’s end on').toEqual([1, 40]);
+    expect(long.schedule, 'the schedule and the content’s end, with the longer hold').toEqual(none.schedule);
+    expect(long.last, 'the last drawing, with the longer hold').toEqual(none.last);
+  });
+
+  // The lead sets off 500 ms into the content, at 600, waits at the middle stop from 1,400 to 1,800 and is at the last
+  // by 2,600. A trail of half the route closes on it in half the 1,600 ms it moved, by 3,400; v3's 500 ms more end it.
+  it('a late lead with a comet’s tail: before it leaves, on its walk, as the tail closes, at the end', async () => {
+    const made = {
+      ...timed, lead: { ...timed.lead, startsAtMs: 500 }, line: { appearance: 'trail', trailLength: 0.5 },
+      stops: inALine, size: WIDE, shown: true, frameRate: 60,
+    } as const satisfies Made;
+    const sides = await sidesOf(made);
+    const { frames } = sides.video;
+    const from = (atMs: number) => frames.findIndex(({ sample }) => sample.sceneMs >= atMs);
+    const four = [from(600) - 1, from(1000), from(3000), frames.length - 1].flatMap((i) => frames[i] ?? []);
+    for (const each of four) seekTo(sides, each);
+    expect(four.map(({ sample }) => Math.round(sample.sceneMs)), 'the four moments').toEqual([586, 1004, 3013, 3900]);
+    const isTrail = (call: string) => /^stroke .*strokeStyle=#d55e00/.test(call);
+    const trails = four.map(({ frame }) => frame.calls.filter(isTrail).length);
+    expect(trails, 'the trail: none before, one on the walk and closing, none at the end').toEqual([0, 1, 1, 0]);
+    expect(new Set(four.map(({ frame }) => frame.calls.join('\n'))).size, 'drawings unlike each other').toBe(4);
+    expect([sides.page.transport.length(), sides.preview.transport.length()], 'the page’s and the preview’s lengths')
+      .toEqual([3900, 3900]);
+    playThrough(await sidesOf(made));
   });
 });

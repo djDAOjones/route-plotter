@@ -1,6 +1,7 @@
-// For tests only: the editor's preview of a store, without a browser. Its parts are the real ones (previewLogic.ts),
-// wired as the page session wires them (session.ts) and the canvas's owner draws them (mountCanvas.ts); only the canvas,
-// the decoded picture and the animation frames stand in. The app's own code never imports it.
+// For tests only: the editor's preview of a store, without a browser. Its parts are the real ones
+// (../shell/previewLogic.ts), wired as the page session wires them (../shell/session.ts) and the canvas's owner draws
+// them (../shell/mountCanvas.ts); only the canvas, the decoded picture and the animation frames stand in. The app's own
+// code never imports it.
 import { expect, vi } from 'vitest';
 import { Recorder } from '../../adapters/render/recorder';
 import type { Size } from '../../core/geometry/transform';
@@ -8,7 +9,7 @@ import { compose } from '../../player/compose';
 import { handMade } from '../../player/transport/standins';
 import { createTransport, type Transport } from '../../player/transport/transport';
 import type { Store } from '../store/store';
-import { canvasSize, createDrawer, createFrameInputs, createPictures, recordingPaint } from './previewLogic';
+import { canvasSize, createDrawer, createFrameInputs, createPictures, recordingPaint } from '../shell/previewLogic';
 
 /** A frame drawn: the moment it shows, whether it was drawn playing, and its draw calls. */
 export interface Drawn {

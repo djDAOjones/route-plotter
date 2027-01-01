@@ -1,7 +1,7 @@
 // CORE-10 stage 1b: the exported page's frames are the ones the editor's preview draws while it plays. Each side runs
 // its own code from the same project: the preview's store, inputs, picture, drawer and paint, wired as the page session
-// wires them (src/editor/shell/standins.ts), and the page's data, written out, read back, checked and played. A frame is
-// compared as its draw calls, in order, each with the styles, the transform and the clip it is made under (the
+// wires them (src/editor/export/previewStandins.ts), and the page's data, written out, read back, checked and played. A
+// frame is compared as its draw calls, in order, each with the styles, the transform and the clip it is made under (the
 // recorder's text, to a thousandth of a pixel): the same calls on a canvas of the same size are the same pixels.
 // The preview draws a moment one animation frame after the page does, since it books a frame where the page draws at
 // once, so frames are matched by the moment they show. Two things are the preview's alone. Its editing marks, drawn
@@ -15,7 +15,7 @@ import type { Size } from '../core/geometry/transform';
 import { newLine, newPoint, newRoute, newScene, type Route, type Scene } from '../core/model/scene';
 import { routeTimeline } from '../core/timing/timeline';
 import { canvasSize } from '../editor/shell/previewLogic';
-import { previewOf, type Drawn, type Side } from '../editor/shell/standins';
+import { previewOf, type Drawn, type Side } from '../editor/export/previewStandins';
 import { createStore } from '../editor/store/store';
 import { contentEnd, type Surface } from '../player/compose';
 import { handMade } from '../player/transport/standins';
