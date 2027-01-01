@@ -13,7 +13,7 @@
 - Push: the harness pushes to the project's origin after every close,
   never to an upstream the project does not own: the working branch
   with a pull request, never `main`
-- Network: listed hosts github.com, registry.npmjs.org, cdn.playwright.dev
+- Network: listed hosts github.com, registry.npmjs.org, cdn.playwright.dev, djdaojones.github.io
 - Landing checks: `test-and-build`
 - Sandbox: the gate runs outside it
 - Budget: total 4,000 words for the base set; contract 500, profile 625,

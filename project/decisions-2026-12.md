@@ -8783,3 +8783,31 @@ MODEL-01
 FEAT-10, FEAT-03, FEAT-06, FEAT-02, STACK-10, FEAT-01, CORE-22, CORE-23,
 FEAT-05, FEAT-07
 **Deferred:** CORE-24, FEAT-10
+
+## 2026-12-28 — FEAT-10 — Every ripple has three rings, in the same total time
+**Decision:** FEAT-10 gains stage 1b, "Keep a fast ripple within the flash
+limit", before its stage 2: every ripple, at every size, has three slower rings
+in the time its four take today, because the owner chose it by card.
+**Rationale:** His card of 27 Dec 2026, by 20:39, as it was written down
+(section 17 of the lane's JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md; the
+session writing this did not see the card): "Three rings (Recommended)", its
+text "Every ripple gets three slower rings. Cost: ripples no longer look exactly
+as they did in version 3, even at normal speed." (not chosen: "Keep four
+rings"). The file's summary adds that the card said stops and scene lengths do
+not change, and that a moving camera and going back over a ripple are the shared
+limit's.
+- The claim, no wider: three rings bound one ripple played straight through with
+  the view fixed. The rest is CORE-24's.
+- The time is kept, not the code as it is: `rippleMs`
+  (`src/features/arrival-effects/model/shapes.ts`) multiplies one ring's time by
+  the count of rings, so changing the count alone would shorten every ripple.
+  The stage makes the total time a value of its own.
+- Version 3's look: the item's intent brings v3's ripple, and no criterion names
+  its rings. His answer accepts the difference; no criterion is reworded.
+- FEAT-10.4 stays open until the stage proves it, and FEAT-10.5 now asks for
+  three rings.
+Undo: four rings again, the shortest ripples lasting longer.
+Standards: WCAG 2.2 (2.3.2, three flashes: one effect meets it at normal speed
+only, as before); record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** FEAT-10
