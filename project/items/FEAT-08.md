@@ -107,7 +107,9 @@ Save, Open, autosave and the exported page take the catalogue's declarations,
 the save format's version goes up once, and the check gains the 20,000 crowd
 dots in all (wish FEAT-08.4).
 
-Open question: None.
+Open question: Owner: which stage builds a reveal's form for less motion, which
+must stand before stage 2 opens sharing? Recommended: a short stage of FEAT-03,
+before this item's stage 2.
 
 ## Context and sources
 

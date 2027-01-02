@@ -25,6 +25,87 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2027-01-02 — CORE-24 — The rule that limits flashing
+**Decision:** One pure rule in `src/core/flashing/` says which flashing things a
+scene shows, and takes at most 1,000,000 a call, because one count must see them
+all, must end, and must say why each was changed or left out.
+**Rationale:** CORE-24's stage 2, on the contract's clauses C10, F1 to F3, F5,
+F10 and W1 to W3. Nothing calls it before stage 3. What follows is what the
+contract left to its builders, all of it the orchestrator's or theirs under the
+owner's word of 1 Jan 2027, "go with your recommendation", none of it his; grade
+B but where A is said.
+- Grade A: what one call may be given has a limit of its own, apart from the
+  ceiling on what the makers give (F10): 1,000,000 cues, one given again counted
+  each time. Past it no cue is read, none shows, and one report with no names
+  says `too-many-given`. Until fa277c2f such a call was told of as one cue that
+  could not be read, against C10 and F10; Codex's decision check of 2 Jan 2027
+  asked for this. Other: settle repeats first, which reads a list of any length.
+  Cost: one reason more to word. Undo: one constant and its branch.
+- A maker that throws loses its own cue alone, as `maker-failed` (c7b8653f).
+  Other: stop the scene. Cost: such a fault shows in the report alone. Undo: one
+  branch.
+- A form that proves a fourth with the last unit is told of as `ceiling`, since
+  later forms went untried (c7b8653f). Other: `fourth`. Cost: its place goes
+  untold. Undo: one branch.
+- The reason told is why the form the author made failed (c7b8653f). Other: why
+  the last one did. Cost: later failures go untold. Undo: one branch.
+- Where the last count fails, `last-count` is every cue's one reason (c7b8653f).
+  Other: keep those found before. Cost: they are lost. Undo: one branch.
+- A list inside a cue holds 1,000,000 entries at most, and a whole cue
+  10,000,000 entries and letters (ccbd3afc). Other: less. Cost: memory. Undo:
+  two constants.
+- A maker that cannot be read is `no-maker` (ccbd3afc). Other: `maker-failed`.
+  Undo: one line.
+- A time before the scene's start has a reason of its own, `before-scene`
+  (a85e9840). Other: `not-finite`, untrue of -1. Cost: one reason more to word.
+  Undo: two lines.
+- Too many cues in a wrong window are told of as `too-many-given` (fa277c2f).
+  Other: `wrong-span`. Cost: the window's fault is told only once fewer are
+  given. Undo: two lines changed about.
+- A wrong window is told of as `wrong-span` (cb82c264). Other: `wrong-window`, a
+  word that the built player's network guard takes for the browser's own. Cost:
+  a plainer name. Undo: one name.
+- Reports are compared name by name, never as one text, which could be more than
+  a text can hold (a85e9840). Other: one text, with a fallback. Undo: one
+  function.
+- Not guarded: what only code written to deceive could do, such as a list that
+  lies about its length. This app's own features alone call the rule, and
+  Codex's decision check accepted that.
+- Left to stage 3, from Codex's second reading (its points 6, 12 and 13): a
+  bound on the details of all cues together; joins that no maker changes later;
+  how often one very long change is walked past. To FEAT-08's stage 2: the words
+  an author reads for each reason.
+The abstraction plan's §16.1, for this rule. 1, yes: a flash is one idea in
+every feature. 2, yes: it changes when the limit does. 3, yes: C10 states it. 4,
+yes: a caller gives cues and makers and gets a timetable and reasons. 5, yes,
+for the rule alone: it knows no feature, no player and no screen. 6, yes: its
+tests start no app. 7, no: it has one caller, the composer, from stage 3; it
+stands apart for cohesion, as its header says, since no feature and no output
+may spend the limit alone. 8, no, which is in its favour: separate limits would
+each pass a part of one combined fourth. 9, yes: stage 3's decision will say
+why. 10: no flag today; asked again at stage 5. 11, yes: it is named for what it
+limits. So one answer alone counts against it, and the plan stops at two. Looked
+at again once stage 3 has landed (§16.4): uncalled then, it goes.
+A correction: a85e9840's message gives its chat's effort as high. It ran at
+extra high. The commit stands as it is.
+Corrections to stage 1's record, from the review that approved its landing:
+- "The acceptance lines that changed" says that none is ticked. The one on who
+  reads the contract was ticked as stage 1 closed.
+- "What is presented, and what every output shares" narrows "Protected above
+  double speed and after jumps" (2026-12-28), though it says it supersedes none:
+  advances not painted, and drawing that fails, are exceptions too. So is less
+  motion, which the exported page alone gives its viewer (O2); the matching
+  criteria of CORE-24, FEAT-08 and FEAT-10 are to be read so.
+- Stage 1 landed before CORE-11's stage 3, against PLAN-11's order.
+- Stage 1's landing commit names Opus 5.6, and an effort for the close alone: it
+  does not show that the model policy's row on design was kept.
+Not proved: anything drawn on a screen, or that real features list their flashes
+rightly (stages 3 to 5).
+Standards: WCAG 2.2 (2.3.2, claimed no further than a count of events); the core
+pure and deterministic, no clock read; JSDoc; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** CORE-24, FEAT-08
+
 ## 2027-01-02 — CORE-24 — What counts as a flash, and what a fourth cue does
 **Decision:** One element's rise and fall is what counts, at every place it
 touches; a fourth within the window softens, or is left out with a note until
