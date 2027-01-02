@@ -89,10 +89,11 @@ Tick a stage in the commit that lands it on main.
 
 What follows is the settled design, not yet built. It was made from three
 readers' drafts on the code, the orchestrator's decisions, Codex's blind draft
-and four plan reviews, and the owner's answers of 27 and 28 Dec and of 1 Jan
-2027. The proof belongs to stages 2 to 5; a counterexample test holds part of a
-clause now only where the clause says `Held by:`. The clauses run C, F, W, P and
-O. The earlier questions are mapped to them at the section's end.
+and four plan reviews, stage 2's design of 2 Jan 2027, and the owner's answers
+of 27, 28 and 29 Dec and of 1 Jan 2027. The proof belongs to stages 2 to 5; a
+counterexample test holds part of a clause now only where the clause says
+`Held by:`. The clauses run C, F, W, P and O. The earlier questions are mapped
+to them at the section's end.
 
 **Counting**
 
@@ -100,7 +101,8 @@ O. The earlier questions are mapped to them at the section's end.
   one beginning, at the rise, and one ending, at the fall. A renewed rise is a
   new event, even after a dip that does not reach nothing. What is lit in the
   first frame begins at time 0. Held by: the example of such a dip in
-  `src/core/flashing/counterexamples.test.ts`. To prove: stage 2, by the rule.
+  `src/core/flashing/counterexamples.test.ts`. To prove: stage 2, the count;
+  stage 3, the listing (C9).
 - C2. An area's fill and edge take one rise together while they share one fade;
   either alone takes that rise, and neither showing takes none. Parts timed
   apart are separate elements; footprints are checked apart wherever movement
@@ -170,7 +172,14 @@ O. The earlier questions are mapped to them at the section's end.
 - C10. The flash limit takes the proposed cues, their events at each place and
   the window. It returns one schedule and the reason for each change or refusal.
   It reads no clock and draws nothing. The kept cover (P9) and the allowance
-  (P5) are not in it. To prove: stage 2.
+  (P5) are not in it. Times are the scene's; light present at the start is
+  charged from 0 to the end of its rise. A cue carries the plain values its
+  forms are made from; each feature gives one maker of forms. They come as
+  authored first, then with the fewest gaps held, then the earlier gap; the
+  first that passes is kept. A wrong cue, or one with no proved form that
+  passes, is left out alone. A name given twice with the same values is one cue;
+  with different ones, both go. A wrong window leaves out every cue. An event is
+  known by its cue and its own name. To prove: stage 2.
 - C11. A line's added edge counts wherever its drawn strength rises again:
   passages of each trail, returns on one route, round ends, the inner edge
   beside the line, the outer fade, and what shows through the moving gaps of a
@@ -214,11 +223,14 @@ O. The earlier questions are mapped to them at the section's end.
 - F3. Cues are admitted in the order of their authored first light; ties go by
   the project's own order of scenes, features and elements, a stored key carried
   with each cue, never the order a list arrives in. Later cues are counted
-  without the ones left out. The result is counted again, whole, in each
-  direction drawn: four fade-ins that end together begin weakening together in
-  reverse. Held by, for the need to count again: two adjustments in the same
-  test file, safe at one place and not beside it. To prove: stage 2, with
-  shuffled input.
+  without the ones left out. The result is counted again, whole, for both
+  directions drawn: four fade-ins that end together begin weakening together in
+  reverse. That count is made afresh from the chosen forms; if it fails, every
+  cue is left out, each with its reason, and a reveal stays covered. Charged
+  whole (W3), one count serves both directions. A light still on at the scene's
+  end is no beginning backwards (P3, P5). Held by, for the need to count again:
+  two adjustments in the same test file, safe at one place and not beside it. To
+  prove: stage 2, with shuffled input.
 - F4. Four areas set to show always, or until arrival, in one part of the
   picture are four beginnings at once. The owner chose: "the first three show,
   the rest are left out with a note, and a reveal that would be unsafe stays
@@ -266,8 +278,8 @@ O. The earlier questions are mapped to them at the section's end.
   250 ms later, the opening is the fourth, and if it is the scene's only one the
   reveal stays covered for the scene. Stage 4 may admit several openings
   together, counted whole, to lose fewer. Author sees: a reveal that can stay
-  covered for a whole scene; this part alone awaits the owner's review. To
-  prove: stage 4. Open: the owner. (CORE-24.A3)
+  covered for a whole scene, as the owner accepted for step one on 29 Dec 2026.
+  To prove: stage 4. (CORE-24.A3)
 - F10. Why the pass is safe and ends. (i) It admits cues as counted; not shown:
   that each form lists its events rightly (C9). (ii) Events are counted by
   element, so removing a cue adds none to another; not shown: the same for the
@@ -277,8 +289,15 @@ O. The earlier questions are mapped to them at the section's end.
   finite and each admission keeps the whole within three and three; not shown:
   that each check ends, so splitting (C4) has a stated bound and a cue
   unresolved there is refused. (iv) A reveal only takes a drawing counted to the
-  scene's end; not shown: that it ever opens. To prove: stages 2 and 4. Open:
-  the bound, for stage 2.
+  scene's end; not shown: that it ever opens. The ceiling is 1,000,000 a call,
+  provisional: each charge (one event at one place), form tried and piece looked
+  at spends one as it is made, failed ones too. It is spent in F3's order, once
+  the cues' details have settled repeats and conflicts. A cue unfinished there
+  is left out whole, and so is every later one. A maker cuts a path at every
+  turn, and halves a piece a stated number of times at most. Author sees: in a
+  very large scene, later cues missing that were safe, each with a note. To
+  prove: stages 2 and 4. Open: the number of halvings, and the ceiling measured
+  again, for stage 4.
 - F11. (v) Also not shown: that the count stands for what is seen where one
   element is drawn over another; the window (W1); recovery (F12). The proof is
   of counted events and does not by itself establish the whole WCAG criterion on
@@ -303,22 +322,22 @@ O. The earlier questions are mapped to them at the section's end.
 
 **The window**
 
-- W1. The window is an obligation, not yet a figure: all the scene's time whose
-  rises or falls can be painted within one closed real second at up to 2×. It
-  runs to the last picture painted in that second from as far back as such a
-  change can have begun; in today's preview, where a paint shows the tick
-  before, that is two pictures before the first. Rests on:
+- W1. The window is all the scene's time whose rises or falls can be painted
+  within one closed real second at up to 2×: 2,400 ms, both ends counted. Each
+  change is charged whole (W3), so it runs from the picture before that second's
+  first: twice the sum of 1,000 and two of the transport's longest steps. It
+  holds in uninterrupted play, each advance painted once, in order, at most one
+  tick late on the same clock. P4 and P5 guard play begun again and advances not
+  painted. Advancing and painting stay apart. Rests on:
   `src/player/transport/transport.ts`, 181 to 184;
   `src/editor/shell/previewLogic.ts`, 54 to 57. To prove: stage 2, by hand-run
-  clock tests of rises and of falls; each output, stage 5. Open: the figure, and
-  whether advancing and painting are brought together, for stage 2. (CORE-24.A4)
-- W2. Three clock cases at 2× show 2,200 scene ms to be too small: four rises
-  in a painted second that covers 2,220; four, 749 apart, in one of 2,300; and
-  four falls begun across 2,520. With every tick painted in order, the careful
-  bound for this preview is 2,600; advancing and painting together would give
-  2,400. All are arithmetic from the drawing order; none establishes the
-  window. Held by, for the need alone: one painted second at 2× by two clocks,
-  in the same test file. To prove: as W1.
+  clock tests of rises and of falls; each output, stage 5. (CORE-24.A4)
+- W2. Three clock cases at 2× show 2,200 scene ms to be too small: four rises in
+  a painted second that covers 2,220; four, 749 apart, in one of 2,300; and four
+  falls begun across 2,520. Charged whole, 2,400 is enough for this preview, and
+  2,200 where each advance is painted at once. All are arithmetic from the
+  drawing order. Held by, for the need alone: one painted second at 2× by two
+  clocks, in the same test file. To prove: as W1.
 - W3. A peak no picture shows can hide where a fall starts. So a rise or a fall
   is charged for the whole interval in which the strength could be growing or
   weakening, continuations included. To prove: stage 2. Open: charging a moving
@@ -524,8 +543,8 @@ the clause that leaves the rest to a stage.
 - Editing overlays in the match: O2.
 - The abstraction plan's §16.1, all eleven questions: stage 2's decision is to
   hold the answers, for the rule's contract in C10; question 5 is answered for
-  the rule alone. Open: question 7, for stage 2; question 9, for stage 3;
-  question 10, for stage 5.
+  the rule alone. Question 7 is "no", justified by cohesion. Open: question 9,
+  for stage 3; question 10, for stage 5.
 
 Beyond that list, and in no clause: smooth following might come back if the app
 could read how light and dark a picture is. That is a possible design of its
