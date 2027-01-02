@@ -3,6 +3,7 @@
 import { describe, expect, test } from 'vitest';
 import { Recorder } from '../../adapters/render/recorder';
 import { playLength } from '../../core/clock/clock';
+import { LONGEST_STEP_MS } from '../../core/flashing/window';
 import type { RouteFeature, SceneFeature, Catalogue } from '../../features/catalogue';
 import { newLine, newPoint, newRoute, newScene, type Route, type Scene } from '../../core/model/scene';
 import { compose, contentEnd, type ContentRequest } from '../compose';
@@ -211,6 +212,11 @@ describe('the transport', () => {
     expect(holder.playback().atMs).toBe(2 * FIRST_FRAME_MS + MAX_GAP_MS);
     frames.run(199_000);
     expect(holder.playback().atMs).toBe(2 * FIRST_FRAME_MS + MAX_GAP_MS);
+  });
+
+  test('the longest step is the one the flash limit counts on (CORE-24, W1)', () => {
+    // The core cannot reach the player, so it states the number itself: a longer step here needs a longer window there.
+    expect(LONGEST_STEP_MS).toBe(MAX_GAP_MS);
   });
 
   test('stops exactly on the length, paused, at normal speed, with nothing booked; Play there starts again', () => {
