@@ -140,3 +140,10 @@ Open question: None.
   the ripple, glow and pulse, the marker held still, and kept pop and grow
   moving (lines 1117 to 1129). It did not settle each effect, so criterion 6
   overstates it; its rewording is wish FEAT-10.6.
+- 2026-12-29 — The note above that puts `BeaconRenderer.js:965` right says too
+  much of the marker. For less motion v3 left out the beacon, and with it the
+  beacon's own scaling; but under Hide before and Hide after the marker still
+  grew and shrank by itself (`v3/src/services/RenderingService.js`, lines 2352
+  to 2375; `v3/src/services/MotionVisibilityService.js`, 525 to 526 and 542 to
+  543). And v3 excepted video: an exported video kept every effect moving,
+  whatever the viewer had asked for (`RenderingService.js`, line 1397).

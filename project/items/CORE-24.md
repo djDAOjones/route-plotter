@@ -33,9 +33,11 @@ validated flash analyser is used here.
 - [ ] Reveals, with places on the screen: the recorded case (a lead going by
   turns between two places 0.15 widths apart, 14 stops, no pauses, 1 width a
   second, a hard spotlight of the usual size, 60 frames a second on 1920 by
-  1080, counting each time it uncovers one of the two and leaves it: four in a
-  second, seven at 2×) gives at most three; one pass of the lead alone draws as
-  before where it keeps the limit; the camera's transform is in the count.
+  1080, counting completed uncoverings, each time it uncovers a place and leaves
+  it, in the first second: four at the place it starts from, seven at 2×; three
+  and six at the other; seven and thirteen together) gives at most three; one
+  pass of the lead alone draws as before where it keeps the limit; the camera's
+  transform is in the count.
 - [ ] Scenes that mix areas, effects and reveals, with and without the camera,
   keep the limit. They are built in memory, so none waits for FEAT-08.
 - [ ] At the limit a sequence softens: the lead's timing, the stops and the

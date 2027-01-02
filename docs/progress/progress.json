@@ -1,14 +1,14 @@
 {
- "asOf": "2026-12-28T09:16:04Z",
- "commit": "c00d4aca",
+ "asOf": "2026-12-30T12:27:31Z",
+ "commit": "e474d7fe",
  "summary": {
   "v4Items": 64,
-  "v4Done": 40,
-  "v4InProgress": 11,
+  "v4Done": 42,
+  "v4InProgress": 9,
   "v4SignOff": 3,
   "v4ToDo": 10,
-  "shipped": 112,
-  "open": 28
+  "shipped": 114,
+  "open": 26
  },
  "phases": [
   {
@@ -1468,33 +1468,33 @@
     {
      "id": "CORE-07",
      "name": "The scene outline",
-     "status": "In progress",
-     "done": null,
-     "since": "2026-11-18",
+     "status": "Done",
+     "done": "2026-12-29",
+     "since": null,
      "criteria": {
-      "met": 0,
+      "met": 7,
       "total": 7,
       "shown": [
        {
         "text": "The outline lists the scene, its routes, each route's stops and, later, each added feature; its keys port v3's stable encoding.",
-        "met": false
+        "met": true
        },
        {
         "text": "Every core action (add a route, add and move a stop, set a label, marker or pause, play, save, export) can be done from the outline by keyboard alone, tested in Playwright.",
-        "met": false
+        "met": true
        },
        {
         "text": "It is mounted in the shell's outline slot.",
-        "met": false
+        "met": true
        }
       ],
       "process": {
-       "met": 0,
+       "met": 4,
        "total": 4
       }
      },
      "stages": {
-      "built": 6,
+      "built": 7,
       "total": 7,
       "list": [
        {
@@ -1523,7 +1523,7 @@
        },
        {
         "text": "Stage 7: the close: one keyboard journey to export, evidence, records",
-        "built": false
+        "built": true
        }
       ]
      }
@@ -1531,37 +1531,37 @@
     {
      "id": "CORE-08",
      "name": "Video export, end to end",
-     "status": "In progress",
-     "done": null,
-     "since": "2026-11-18",
+     "status": "Done",
+     "done": "2026-12-30",
+     "since": null,
      "criteria": {
-      "met": 0,
+      "met": 8,
       "total": 8,
       "shown": [
        {
         "text": "MP4 and WebM through WebCodecs and mediabunny, the frame plan, aspect presets, what to include and path-only, rendered through `compose.ts` with no editor overlay.",
-        "met": false
+        "met": true
        },
        {
         "text": "Nothing done in the editor during an export changes it (DEF-58); no selection box is drawn into it (DEF-99.1); the first export after open matches every later one (REL-725.2).",
-        "met": false
+        "met": true
        },
        {
         "text": "A scripted run draws a route, plays it, saves and reopens it and exports it, as the build PUB-01 may publish on the owner's call.",
-        "met": false
+        "met": true
        },
        {
         "text": "The export panel fills the shell's export slot.",
-        "met": false
+        "met": true
        }
       ],
       "process": {
-       "met": 0,
+       "met": 4,
        "total": 4
       }
      },
      "stages": {
-      "built": 4,
+      "built": 5,
       "total": 5,
       "list": [
        {
@@ -1582,7 +1582,7 @@
        },
        {
         "text": "Stage 6: the close: one scripted run to export, held lines, records",
-        "built": false
+        "built": true
        }
       ]
      }
@@ -1616,7 +1616,7 @@
       }
      },
      "stages": {
-      "built": 5,
+      "built": 6,
       "total": 7,
       "list": [
        {
@@ -1641,7 +1641,7 @@
        },
        {
         "text": "Stage 5: the exported page in a real browser, its access and its sizing",
-        "built": false
+        "built": true
        },
        {
         "text": "Stage 6: the close: editor, video and page agree, held lines, records",
@@ -1777,11 +1777,11 @@
         "met": false
        },
        {
-        "text": "Areas and effects, with the whole frame as one place: the recorded area cases (stops 0.05 widths apart, no pauses, the lead at its usual 0.2 image widths a second, \"at arrival\", fades of 100 ms: five in the first second, nine at 2×; at 0.08 apart, three and six) and effects at close stops give at most three. A scene with nothing added, one area alone and one effect alone draw as before. A fade of 0 ms in a hand-written project obeys. A changed setting changes the answer at the next frame.",
+        "text": "Areas and effects, with the whole frame as one place: the recorded area cases (several areas over one another, stops 0.05 widths apart, no pauses, the lead at its usual 0.2 image widths a second, \"at arrival\", fades of 100 ms: five in the first second, nine at 2×; at 0.08 apart, three and six) and effects at close stops give at most three. A scene with nothing added, one area alone and one effect alone draw as before. A fade of 0 ms in a hand-written project obeys. A changed setting changes the answer at the next frame.",
         "met": false
        },
        {
-        "text": "Reveals, with places on the screen: the recorded case (a lead going by turns between two places 0.15 widths apart, 14 stops, 1 width a second: four in a second, seven at 2×) gives at most three; one pass of the lead draws as before; the camera's transform is in the count.",
+        "text": "Reveals, with places on the screen: the recorded case (a lead going by turns between two places 0.15 widths apart, 14 stops, no pauses, 1 width a second, a hard spotlight of the usual size, 60 frames a second on 1920 by 1080, counting completed uncoverings, each time it uncovers a place and leaves it, in the first second: four at the place it starts from, seven at 2×; three and six at the other; seven and thirteen together) gives at most three; one pass of the lead draws as before; the camera's transform is in the count.",
         "met": false
        },
        {
@@ -1931,7 +1931,7 @@
      "done": null,
      "since": "2026-11-18",
      "criteria": {
-      "met": 0,
+      "met": 2,
       "total": 6,
       "shown": [
        {
@@ -1940,11 +1940,11 @@
        },
        {
         "text": "The privacy notice says what v3's did in words true of v4, each sentence proved (v3's says a project holds its pictures' file names; v4's holds none); help uses the glossary's words only (M6).",
-        "met": false
+        "met": true
        },
        {
         "text": "Help shows the version of the page that is open (wish PUB-01.2), not of a newer one published since; and the privacy notice can be read without opening a project.",
-        "met": false
+        "met": true
        }
       ],
       "process": {
@@ -1953,7 +1953,7 @@
       }
      },
      "stages": {
-      "built": 1,
+      "built": 2,
       "total": 4,
       "list": [
        {
@@ -1962,7 +1962,7 @@
        },
        {
         "text": "Stage 2: About and the privacy notice, in Help",
-        "built": false
+        "built": true
        },
        {
         "text": "Stage 3: Report a bug: preview, copy, download",
@@ -3217,6 +3217,16 @@
    "date": "2026-12-28",
    "open": 28,
    "shipped": 112
+  },
+  {
+   "date": "2026-12-29",
+   "open": 27,
+   "shipped": 113
+  },
+  {
+   "date": "2026-12-30",
+   "open": 26,
+   "shipped": 114
   }
  ]
 }

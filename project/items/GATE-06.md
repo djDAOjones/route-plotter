@@ -28,7 +28,7 @@ Open question: None.
 - `src/core/model/commands/graph.property.test.ts`: the graph property
 - `tests/a11y/project.mjs`: the-echo journey's checks
 - `src/player/transport/transport.ts`: the player's 100 ms cap on a frame's advance (`MAX_GAP_MS`)
-- The sweep, outside the repository: `/Users/uazjob/Code/route-plotter-prep/2026-12-03/CHANCE-SWEEP.md`, candidates 2 to 4
+- The sweep, outside the repository: `~/Code/route-plotter-prep/2026-12-03/CHANCE-SWEEP.md`, candidates 2 to 4
 
 ## Notes
 

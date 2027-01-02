@@ -1,17 +1,21 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.77",
-  "preview": 77,
-  "source": "c00d4aca7c256f3eddda09523028e7e0d1284947",
-  "published": "2026-12-28T09:56:11Z",
+  "version": "4.0.0-preview.82",
+  "preview": 82,
+  "source": "e474d7fe46082fdf2ae7f46603333c32cf64f25a",
+  "published": "2026-12-30T13:06:05Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
-    "No item has shipped since the last publish."
+    "CORE-08 — video export: an author draws a route, plays it, saves and reopens it and exports it as an MP4 or a WebM, in three shapes or a size of their own, with or without the image and the labels, by pull request (2026-12-30)"
   ],
   "whatToTry": [
-    "Nothing new shows yet from the three-ring ripple (FEAT-10 stage 1b): no screen adds an arrival effect until a later stage. These steps check that nothing was lost.",
-    "Open a project you have saved and play it: it should look and run as it did.",
-    "Export a video and an HTML page: both should be as before.",
-    "A correction to preview.76's note on PROG-04: on the progress page the item is under \"4. Features\", not \"Phase 8\"; and the line about checker warnings was no instruction."
+    "1. Under \"Video export\", set \"Video size\" to \"1080 by 1080 (1:1)\". Click the preview in two places to draw two points.",
+    "2. Press \"Play\". The line runs from the first point to the second.",
+    "3. Under \"Points\", double-click the second stop, type a name and press Enter. Press \"Play\" again: its label appears as the route arrives.",
+    "4. Turn off \"Text labels\". The label goes, and \"Label\" says \"Text labels is off under Video export, so no label shows.\" Turn it on again.",
+    "5. Press \"Save project\". Chrome or Edge on a computer opens its own Save window: choose a place and finish it, since Cancel saves nothing. Elsewhere the file goes to your downloads. Wait for \"Project saved\".",
+    "6. Reload the page, press \"Open project\" and choose that file. Your route, label and size come back; choose the route to see its points. Leave any offer of a saved session.",
+    "7. Under \"Format\" keep MP4, or choose WebM, and press \"Export video\". The file downloads when it is ready. A browser that cannot make an MP4 says so; choose WebM if it is offered.",
+    "8. Play the file. It shows your route and its label, with no selection box."
   ]
 }

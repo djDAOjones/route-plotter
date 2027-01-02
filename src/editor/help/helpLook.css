@@ -1,0 +1,37 @@
+/* CORE-11 stage 2: Help's sections of text, on Carbon's tokens. A heading looks as the panels' do (panelLook.css). */
+.help-section { margin-block-start: 2rem; }
+.help-section h3 {
+  font-size: var(--cds-heading-compact-01-font-size, 0.875rem);
+  font-weight: 600;
+  margin-block-end: 1rem;
+}
+/* 1.4.8: at most 80 characters a line, lines a line and a half apart and paragraphs one and a half times that. The
+   width is the recovery offer's, measured there in six typefaces (offerLook.css). Carbon keeps a dialog's paragraphs
+   clear of its right edge by a fifth of its width, which with text at 200% leaves a narrow window too little. */
+.help-section p { max-inline-size: 45ch; padding-inline-end: 0; line-height: 1.5; overflow-wrap: anywhere; }
+.help-section p:has(+ p) { margin-block-end: 1.5lh; }
+/* 2.5.5: a full target, on a line of its own, underlined so that it is seen to be a link. Its words wrap in a narrow
+   window. */
+.help-link.cds--link {
+  display: flex; align-items: center; inline-size: fit-content; min-block-size: max(44px, 2.75rem);
+  text-decoration: underline;
+}
+/* 2.4.12: a link brought into view by focus keeps half a rem between it and the edge of Help's scrolled content: 8
+   px at the usual font size, 4.5 px at a 9 px one. */
+.help-section a { scroll-margin-block: 0.5rem; }
+/* And the last 80 px of that content, which Carbon fades out while there is more below, count as out of view, with
+   the same half a rem for the ring: a margin alone moves nothing that the browser takes to be in view already. Not
+   in a short window, where Carbon draws no fade (--no-fade) and the strip would take a third of what is left or
+   more. */
+.cds--modal-scroll-content:not(.cds--modal-scroll-content--no-fade):has(.help-section) {
+  scroll-padding-block-end: calc(80px + 0.5rem);
+}
+/* 1.4.3: Carbon leaves the fade on at the very end too, and its own room there is in rem (3rem), so with a small
+   browser font the last line of the privacy notice stayed under it. The last section adds what that room lacks of
+   the fade's 80 px. 2.2.2: it is never padding of the scroller itself, whose height without padding is what Carbon
+   chooses the fade by: there, the fade came and went without end. */
+.cds--modal-scroll-content:not(.cds--modal-scroll-content--no-fade) .help-section:last-child {
+  padding-block-end: max(0px, calc(80px - 3rem));
+}
+/* 2.4.13: and its focus ring, drawn 5 px outside it, keeps clear of the words above the first link. */
+.help-section p + a { margin-block-start: 0.5rem; }
