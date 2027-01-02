@@ -52,8 +52,8 @@ opens, plays, exports and undoes.
 - [ ] Before stage 2 opens sharing, three things stand: a reveal has a still or
   stepped form for a viewer who asks for less motion, counted by the shared
   limit with everything drawn beside it (CORE-24); an arrival has its still sign
-  (FEAT-10's criterion); an author is warned of an area without its edge.
-  Nothing is shared unprotected without the owner's word.
+  (FEAT-10's criterion, for its stage 2); an author is warned of an area without
+  its edge. Nothing is shared unprotected without the owner's word.
 - [ ] Before stage 2 opens any project, the editor tells its author of each cue
   the shared limit softened or left out (O5, a clause of CORE-24), with no panel
   needed; proved first with a project softened and nothing left out.
@@ -96,13 +96,13 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-28
+Updated: 2027-01-02
 
 Next step: wait. Stage 2, in and out, does not start before CORE-24's last
 stage, stage 5, the shared limit on flashing over areas, effects and reveals,
-is on main. The owner, 27 Dec: "Yes, wait for both (Recommended)"; the other of
-the two, FEAT-10's stage 1b, the fast ripple's fix, landed on 28 Dec (c00d4ac).
-Then
+is on main. It waits for FEAT-10's stage 2 too, which draws the still sign of an
+arrival. The owner, 27 Dec: "Yes, wait for both (Recommended)"; the other of the
+two, FEAT-10's stage 1b, the fast ripple's fix, landed on 28 Dec (c00d4ac). Then
 Save, Open, autosave and the exported page take the catalogue's declarations,
 the save format's version goes up once, and the check gains the 20,000 crowd
 dots in all (wish FEAT-08.4).

@@ -397,3 +397,6 @@
 - CORE-24.6 — Measure what P1 leaves uncounted — (from: CORE-24, 2027-01-02)
 - CORE-24.7 — Smooth following again (map's end) — (from: CORE-24, 2027-01-02)
 - CORE-24.8 — Owner: review A2 and A4 to A10 — (from: CORE-24, 2027-01-02)
+- CORE-24.9 — For stage 3: a bound on the details of all cues together. Each cue is bounded alone, so 500 cues that share nine million characters would be copied 500 times: give each maker only the bounded details of its own stop, and test the combined size on the largest scene allowed; no refusal of a whole call may hang on the order cues come in — (from: CORE-24, 2027-01-02)
+- CORE-24.10 — For stage 3: joins that no maker changes later. The rule hands a form's joins back untouched, so a maker that uses one object for two forms changes the earlier cue's drawing: each maker returns joins of its own that nothing changes after, and a test of each maker proves it — (from: CORE-24, 2027-01-02)
+- CORE-24.11 — For stage 3: how often one very long change is walked past. It is looked at beside every kept change it overlaps, outside the ceiling's units (F10): test the number of looks on the real forms, fades of 10 seconds and ripples of 16 at most, and look again before any long form with many alternatives comes in — (from: CORE-24, 2027-01-02)

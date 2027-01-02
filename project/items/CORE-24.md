@@ -31,7 +31,8 @@ validated flash analyser is used here.
   three endings in any closed window, of the length it is given, so that no real
   second as painted holds a fourth, at any place. Tests hold the edge of exactly
   three and windows that cross a whole second; order and repetition do not
-  change the answer; a planted fourth fails.
+  change the answer, up to the most that one call may be given (F10); a planted
+  fourth fails.
 - [ ] Three counterexamples are tests that fail without the rule's counting: a
   shape moving within one place; a dip that does not reach nothing; an edge
   crossing a pixel again by the camera's motion.
@@ -122,16 +123,16 @@ are mapped to them at the section's end.
 - C2. An area's fill and edge take one rise together while they share one fade;
   either alone takes that rise, and neither showing takes none. Where the two
   overlap in unlike colours, one fade can brighten and darken a place by itself,
-  as a black edge over a white fill does on black: one rise counted, two seen.
-  Open: how that is charged, for stage 3 (C7). Parts timed apart are separate
-  elements; footprints are checked apart wherever movement can renew the
-  strength at a place (C4). A ripple is three events, one a ring; a glow is one.
-  Pop, grow and pulse are counted by the passages of the marker's edge, for each
-  shape, over each fixed point: out and back are two where an edge passes the
-  point once each way, and a shape can pass it more often (a flag's pop, four
-  times in all). The last partial growth and a shrink to nothing are included;
-  at zero amplitude there are none. Rests on:
-  `src/features/highlighted-areas/draw/areas.ts`;
+  as a black edge over a white fill does on black: over a whole fade in and out,
+  one rise is counted and two are seen. Open: how that is charged, for stage 3
+  (C7). Parts timed apart are separate elements; footprints are checked apart
+  wherever movement can renew the strength at a place (C4). A ripple is three
+  events, one a ring; a glow is one. Pop, grow and pulse are counted by the
+  passages of the marker's edge, for each shape, over each fixed point: out and
+  back are two where an edge passes the point once each way, and a shape can
+  pass it more often (a flag's pop, four times in all). The last partial growth
+  and a shrink to nothing are included; at zero amplitude there are none. Rests
+  on: `src/features/highlighted-areas/draw/areas.ts`;
   `src/features/arrival-effects/model/shapes.ts`; `swells.ts`, 43 to 97, on the
   held branch. Held by: the examples of a pulse on a square and of a pop on a
   flag, in `src/core/flashing/counterexamples.test.ts`. To prove: stage 3; pop,
@@ -728,8 +729,9 @@ the clause that leaves the rest to a stage.
 - The abstraction plan's §16.1, all eleven questions: stage 2's decision holds
   the answers, for the rule's contract in C10; question 5 is answered for the
   rule alone. Question 7 is "no", justified by cohesion. Question 9 is yes;
-  stage 3's decision will say why. Question 10: no flag today; it is asked again
-  at stage 5.
+  stage 3's decision will say why. Question 10 is "no", in its favour: each
+  feature checks its own values and joins, and the composer needs no check; it
+  is asked again at stage 5.
 
 Beyond that list, and in no clause: smooth following might come back if the app
 could read how light and dark a picture is. That is a possible design of its

@@ -61,7 +61,8 @@ and pulse.
 - [x] Stage 1: ripple and glow: timing, end, drawing
 - [x] Stage 1b, Keep a fast ripple within the flash limit: three rings in the
   same total time
-- [ ] Stage 2: pop, grow and pulse through the marker's size
+- [ ] Stage 2: pop, grow and pulse through the marker's size; the still sign of
+  an arrival, for less motion
 - [ ] Stage 3, on FEAT-08's stage 3: the stop's section, the route's values,
   the journeys; only once the flash bound holds at every playback speed
 
@@ -71,12 +72,14 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2027-01-02
 
-Next step: stage 2, pop, grow and pulse, which waits for CORE-24's stage 3. Its
-draft is 6fb1ec54, on the branch feat-10/stage-2-afresh, not closed. It brought
-the older branch's work (bdc34213) over by hand to a main with stages 1 and 1b,
-the three rings among them, so that merge is not made again. The owner keeps the
-draft on a condition, by his card of 30 Dec 2026: "Keep it, after full checks",
-every line by a writer who has read everything, then Codex.
+Next step: stage 2, pop, grow and pulse, and the still sign of an arrival for a
+viewer who asks for less motion, which FEAT-08's stage 2 waits for. FEAT-10's
+stage 2 waits for CORE-24's stage 3. Its draft is 6fb1ec54, on the branch
+feat-10/stage-2-afresh, not closed. It brought the older branch's work
+(bdc34213) over by hand to a main with stages 1 and 1b, the three rings among
+them, so that merge is not made again. The owner keeps the draft on a condition,
+by his card of 30 Dec 2026: "Keep it, after full checks", every line by a writer
+who has read everything, then Codex.
 No screen adds an effect before stage 3, which waits for FEAT-08's stage 3. One
 ripple, played straight through with the view fixed, in either direction, now
 keeps within three flashes a second at any speed. The owner, 26 Dec: effects

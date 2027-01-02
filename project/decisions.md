@@ -41,24 +41,27 @@ B but where A is said.
   could not be read, against C10 and F10; Codex's decision check of 2 Jan 2027
   asked for this. Other: settle repeats first, which reads a list of any length.
   Cost: one reason more to word. Undo: one constant and its branch.
-- A maker that throws loses its own cue alone, as `maker-failed` (c7b8653f).
+- A maker that throws loses its own cue, as `maker-failed` (c7b8653f). What it
+  had spent of the ceiling stays spent, so a later cue can go untried for it.
   Other: stop the scene. Cost: such a fault shows in the report alone. Undo: one
   branch.
 - A form that proves a fourth with the last unit is told of as `ceiling`, since
   later forms went untried (c7b8653f). Other: `fourth`. Cost: its place goes
   untold. Undo: one branch.
-- The reason told is why the form the author made failed (c7b8653f). Other: why
-  the last one did. Cost: later failures go untold. Undo: one branch.
+- The reason told is why the form the author made failed, unless a fault or a
+  spent ceiling ended the trying: then it is that (c7b8653f). Other: why the
+  last one did. Cost: later failures go untold. Undo: one branch.
 - Where the last count fails, `last-count` is every cue's one reason (c7b8653f).
   Other: keep those found before. Cost: they are lost. Undo: one branch.
 - A list inside a cue holds 1,000,000 entries at most, and a whole cue
-  10,000,000 entries and letters (ccbd3afc). Other: less. Cost: memory. Undo:
-  two constants.
+  10,000,000 entries and letters, its own eight entries and their names apart
+  (ccbd3afc). Other: less. Cost: memory. Undo: two constants.
 - A maker that cannot be read is `no-maker` (ccbd3afc). Other: `maker-failed`.
   Undo: one line.
 - A time before the scene's start has a reason of its own, `before-scene`
-  (a85e9840). Other: `not-finite`, untrue of -1. Cost: one reason more to word.
-  Undo: two lines.
+  (a85e9840), at either end of a span, looked at before whether it ends before
+  it starts (7ee6e7e7). Other: `not-finite`, untrue of -1. Cost: one reason more
+  to word. Undo: two lines.
 - Too many cues in a wrong window are told of as `too-many-given` (fa277c2f).
   Other: `wrong-span`. Cost: the window's fault is told only once fewer are
   given. Undo: two lines changed about.
@@ -68,24 +71,48 @@ B but where A is said.
 - Reports are compared name by name, never as one text, which could be more than
   a text can hold (a85e9840). Other: one text, with a fallback. Undo: one
   function.
+- One event's changes at one place are made one while each is in reach of the
+  last, before the tally walks them (7ee6e7e7); every one is still charged.
+  Other: a ceiling on the walk. Cost: one function. Undo: take it out.
+- Makers are looked up in the order of their features' names (7ee6e7e7). Other:
+  say that one look-up must not hang on another. Cost: one function. Undo: take
+  it out.
 - Not guarded: what only code written to deceive could do, such as a list that
-  lies about its length. This app's own features alone call the rule, and
-  Codex's decision check accepted that.
-- Left to stage 3, from Codex's second reading (its points 6, 12 and 13): a
-  bound on the details of all cues together; joins that no maker changes later;
-  how often one very long change is walked past. To FEAT-08's stage 2: the words
-  an author reads for each reason.
-The abstraction plan's §16.1, for this rule. 1, yes: a flash is one idea in
-every feature. 2, yes: it changes when the limit does. 3, yes: C10 states it. 4,
-yes: a caller gives cues and makers and gets a timetable and reasons. 5, yes,
-for the rule alone: it knows no feature, no player and no screen. 6, yes: its
-tests start no app. 7, no: it has one caller, the composer, from stage 3; it
-stands apart for cohesion, as its header says, since no feature and no output
-may spend the limit alone. 8, no, which is in its favour: separate limits would
-each pass a part of one combined fourth. 9, yes: stage 3's decision will say
-why. 10: no flag today; asked again at stage 5. 11, yes: it is named for what it
-limits. So one answer alone counts against it, and the plan stops at two. Looked
-at again once stage 3 has landed (§16.4): uncalled then, it goes.
+  lies about its length. The composer alone will call the rule, with makers that
+  this app's own features give; Codex's decision check accepted that.
+- Left to stage 3, from Codex's second reading (its points 6, 12 and 13), each a
+  wish: a bound on the details of all cues together (CORE-24.9); joins that no
+  maker changes later (CORE-24.10); how often one very long change is walked
+  past (CORE-24.11). To FEAT-08's stage 2: the words an author reads for each
+  reason.
+- The order of landing: stages 1 and 2 go before CORE-11's stage 3, where "Phase
+  8 in landing order" (PLAN-11, 2026-12-31) has this item follow it. That stage
+  has waited since 07:23 on 2 Jan 2027 for the owner's word on an accessibility
+  exception; this rule changes nothing a viewer sees. Codex agreed that stage
+  1's record need not wait for it. The rest of that order stands. Other: wait
+  too. Cost: that stage takes main in again. Undo: a later PLAN entry, for the
+  stages still to come.
+The abstraction plan's §16.1, for this rule. 1, yes: areas, ripples and reveals
+were compared (C2, C7, C9). Each is charged the same thing, a rise and a fall at
+a place in the scene's time, against the same three in the same window. They
+differ in who lists it, each feature's own maker, and in what a refusal leaves:
+an area or a ripple is not drawn, a reveal stays covered. 2, yes, by the
+contract's history, as no code has one yet: b1b26d4d gave every feature one
+length of window, and dce5b95a, which counts the forms for less motion too,
+changed this item, FEAT-08 and FEAT-10 together. 3, yes: C10 states it. 4, yes:
+a caller gives cues and makers and gets a timetable and reasons. 5, yes, for the
+rule alone: it knows no feature, no player and no screen. 6, yes: its tests
+start no app. 7, no: it has one caller, the composer, from stage 3; it stands
+apart for cohesion, as its header says, since no feature and no output may spend
+the limit alone. 8, no, which is in its favour: separate limits would each pass
+a part of one combined fourth. 9, yes: stage 3's decision will say why. 10, no,
+in its favour: the composer needs no flag, mode, type check or special case. It
+hands each kept form's joins back to the feature they came from, unread. Each
+feature checks the type of its own values and joins, where its maker and its
+drawing read them. Stage 3 shows it on real features; asked again at stage 5.
+11, yes: it is named for what it limits. So one answer alone counts against it,
+and the plan stops at two. Looked at again once stage 3 has landed (§16.4):
+uncalled then, it goes.
 A correction: a85e9840's message gives its chat's effort as high. It ran at
 extra high. The commit stands as it is.
 Corrections to stage 1's record, from the review that approved its landing:
@@ -95,16 +122,20 @@ Corrections to stage 1's record, from the review that approved its landing:
   double speed and after jumps" (2026-12-28), though it says it supersedes none:
   advances not painted, and drawing that fails, are exceptions too. So is less
   motion, which the exported page alone gives its viewer (O2); the matching
-  criteria of CORE-24, FEAT-08 and FEAT-10 are to be read so.
-- Stage 1 landed before CORE-11's stage 3, against PLAN-11's order.
+  criteria of CORE-24, FEAT-08 and FEAT-10 are to be read so. The line
+  "Supersedes" below names that entry for this part alone; the rest of it
+  stands.
+- Stage 1 landed before CORE-11's stage 3, against PLAN-11's order (the order of
+  landing, above).
 - Stage 1's landing commit names Opus 5.6, and an effort for the close alone: it
   does not show that the model policy's row on design was kept.
 Not proved: anything drawn on a screen, or that real features list their flashes
 rightly (stages 3 to 5).
 Standards: WCAG 2.2 (2.3.2, claimed no further than a count of events); the core
 pure and deterministic, no clock read; JSDoc; house conventions, 80 characters.
-**Supersedes:** none
-**Deferred:** CORE-24, FEAT-08
+**Supersedes:** 2026-12-28 — CORE-24 — Protected above double speed and after
+jumps
+**Deferred:** CORE-24, FEAT-08, FEAT-10
 
 ## 2027-01-02 — CORE-24 — What counts as a flash, and what a fourth cue does
 **Decision:** One element's rise and fall is what counts, at every place it
