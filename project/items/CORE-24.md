@@ -89,11 +89,11 @@ Tick a stage in the commit that lands it on main.
 
 What follows is the settled design, not yet built. It was made from three
 readers' drafts on the code, the orchestrator's decisions, Codex's blind draft
-and four plan reviews, stage 2's design of 2 Jan 2027, and the owner's answers
-of 27, 28 and 29 Dec and of 1 Jan 2027. The proof belongs to stages 2 to 5; a
-counterexample test holds part of a clause now only where the clause says
-`Held by:`. The clauses run C, F, W, P and O. The earlier questions are mapped
-to them at the section's end.
+and four plan reviews, stage 2's and stage 3's designs of 2 Jan 2027, and the
+owner's answers of 27, 28 and 29 Dec and of 1 Jan 2027. The proof belongs to
+stages 2 to 5; a counterexample test holds part of a clause now only where the
+clause says `Held by:`. The clauses run C, F, W, P and O. The earlier questions
+are mapped to them at the section's end.
 
 **Counting**
 
@@ -158,31 +158,43 @@ to them at the section's end.
   intro is measured apart from both. Author sees: a reveal softened more than
   its drawn flashes need. Rests on: `reveal.ts` at d1772747, 162 to 169 and 242
   to 259. To prove: stages 3 and 4. Open: the count of stretches, for stage 4.
-- C8. The pass sits in `compose`: built once a scene, after `contentStage`, and
-  applied each frame before `viewStage`, the markers' scales included. The
-  result is kept for the same inputs (O1), so a changed one builds it again; no
-  renderer keeps state. Rests on: `src/player/compose.ts`. To prove: stage 3.
-  Open: whether the frame counts among them by its size or by its shape alone,
-  for stage 3; the cost at 1,000 and 10,000 stops, of a build, a frame and an
-  edit, not yet measured, for stage 5 at the latest.
+- C8. The pass sits in `compose`, straight after `contentStage` and before any
+  feature is evaluated, so the markers' scales are limited too. Its answer is
+  built once for a scene frozen through, for each case of less motion, and read
+  at every frame; asking a scene's length builds none, and no renderer keeps
+  state. It hangs on the scene, the picture's shape, the content's end, that
+  case, and what the catalogue's features declare, their waits included, in
+  order; from stage 4 on the frame's shape too, as the export settings give it,
+  never on pixels. Rests on: `src/player/compose.ts`. To prove: stage 3. Open:
+  the cost in a browser at 1,000 and 10,000 stops, of a build, a frame and an
+  edit, for stage 5.
 - C9. Each counted form has two halves: it lists its events, and it draws the
   joined ones held. A test removes each half and must fail. Holding needs the
   prepared shapes, since the evaluated value omits invisible areas and expired
-  effects. Rests on: `src/features/highlighted-areas/model/areas.ts`, 94 to 99;
+  effects. Every added feature declares its flashes, or the stage that will
+  count it. A cue with no kept form is not drawn. Where a listing fails, the
+  feature is not drawn on that route, and that is reported. Rests on:
+  `src/features/highlighted-areas/model/areas.ts`, 94 to 99;
   `src/features/arrival-effects/model/arrivalEffects.ts`, 142 to 146. To prove:
   stage 3; reveals, stage 4.
 - C10. The flash limit takes the proposed cues, their events at each place and
   the window. It returns one schedule and the reason for each change or refusal.
   It reads no clock and draws nothing. The kept cover (P9) and the allowance
   (P5) are not in it. Times are the scene's; light present at the start is
-  charged from 0 to the end of its rise. A cue carries the plain values its
-  forms are made from; each feature gives one maker of forms. They come as
-  authored first, then with the fewest gaps held, then the earlier gap; the
-  first that passes is kept. A wrong cue, or one with no proved form that
-  passes, is left out alone. A name given more than once is one cue where every
-  detail is the same; where any differs, its place in the order included, all of
-  them go. A wrong window leaves out every cue. An event is known by its cue and
-  its own name. To prove: stage 2.
+  charged from 0 to the end of its rise. The composer alone turns the content's
+  times into the scene's. What is drawn at the content's first moment rises
+  from 0. Any other change begins at its own moment: a fall at the first stop,
+  when the lead really leaves it, even where it takes no time. A change that
+  begins at the last moment shown, or later, is listed only if its own drawing
+  shows it there; one under way is charged up to it. A cue that never draws is
+  not listed. A time before the scene's start is wrong, as `before-scene`. A cue
+  carries the plain values its forms are made from; each feature gives one maker
+  of forms. They come as authored first, then with the fewest gaps held, then
+  the earlier gap; the first that passes is kept. A wrong cue, or one with no
+  proved form that passes, is left out alone. A name given more than once is one
+  cue where every detail is the same; where any differs, its place in the order
+  included, all of them go. A wrong window leaves out every cue. An event is
+  known by its cue and its own name. To prove: stage 2; the times, stage 3.
 - C11. A line's added edge counts wherever its drawn strength rises again:
   passages of each trail, returns on one route, round ends, the inner edge
   beside the line, the outer fade, and what shows through the moving gaps of a
@@ -224,23 +236,24 @@ to them at the section's end.
   route and the line stays as authored. (The owner, 1 Jan 2027.) Author sees: a
   fourth quick cue missing, not late. To prove: stages 2 to 4.
 - F3. Cues are admitted in the order of their authored first light; ties go by
-  the project's own order of scenes, features and elements, a stored key carried
-  with each cue, and last by its own name, never the order a list arrives in.
-  Later cues are counted without the ones left out. The result is counted again,
-  whole, for both directions drawn: four fade-ins that end together begin
-  weakening together in reverse. That count is made afresh from the chosen
-  forms, outside the ceiling (F10); if it fails, every cue is left out, each
-  with its reason, and a reveal stays covered. Charged whole (W3), one count is
-  safe for both directions: whatever it lets through holds no four within the
-  window, played either way, in a scene of up to a day (W1). It rounds the time
-  between two moments to seven decimals of a millisecond, then to whole
-  microseconds, so its answer is the same both ways for times of up to seven
-  decimals. Times an author sets are whole milliseconds; a time reckoned from a
-  length and a speed can have more decimals, and there, about half a microsecond
-  past the window's end, the two ways can differ, harmlessly. A light still on
-  at the scene's end is no beginning backwards (P3, P5). Held by, for the need
-  to count again: two adjustments in the same test file, safe at one place and
-  not beside it. To prove: stage 2, with shuffled input.
+  the project's own order, the feature's place in the catalogue, the route's in
+  the scene and the stop's on its route, a stored key carried with each cue, and
+  last by its own name, never the order a list arrives in. Later cues are
+  counted without the ones left out. The result is counted again, whole, for
+  both directions drawn: four fade-ins that end together begin weakening
+  together in reverse. That count is made afresh from the chosen forms, outside
+  the ceiling (F10); if it fails, every cue is left out, each with its reason,
+  and a reveal stays covered. Charged whole (W3), one count is safe for both
+  directions: whatever it lets through holds no four within the window, played
+  either way, in a scene of up to a day (W1). It rounds the time between two
+  moments to seven decimals of a millisecond, then to whole microseconds, so its
+  answer is the same both ways for times of up to seven decimals. Times an
+  author sets are whole milliseconds; a time reckoned from a length and a speed
+  can have more decimals, and there, about half a microsecond past the window's
+  end, the two ways can differ, harmlessly. A light still on at the scene's end
+  is no beginning backwards (P3, P5). Held by, for the need to count again: two
+  adjustments in the same test file, safe at one place and not beside it. To
+  prove: stage 2, with shuffled input.
 - F4. Four areas set to show always, or until arrival, in one part of the
   picture are four beginnings at once. The owner chose: "the first three show,
   the rest are left out with a note, and a reveal that would be unsafe stays
@@ -349,13 +362,16 @@ to them at the section's end.
   it runs from the picture before that second's first: twice the sum of 1,000
   and two of the transport's longest steps. It holds in uninterrupted play, each
   advance painted once, in order, at most one tick late on the same clock. P4
-  and P5 guard play begun again and advances not painted. The arithmetic here
-  and in F3 is promised for a scene of up to a day, 86,400,000 ms: in a longer
-  one the moments themselves are rounded, the count promises nothing, and what
-  holds is P5's admission, which counts what is painted. Two cases near
-  9,174,926,078,203,100 ms, with no test, since no one makes such a scene: a
-  span of 2,401 ms is 2,400 when turned about, and an advance of 7.143 ms is 8.
-  Advancing and painting stay apart. Rests on:
+  and P5 guard play begun again and advances not painted. Save for a clock's
+  rounded steps, told of below, the arithmetic here and in F3 is promised for a
+  scene of up to a day, 86,400,000 ms: in a longer one the moments themselves
+  are rounded, the count promises nothing, and what holds is P5's admission,
+  which counts what is painted. Two cases near 9,174,926,078,203,100 ms, with no
+  test, since no one makes such a scene: a span of 2,401 ms is 2,400 when turned
+  about, and an advance of 7.143 ms is 8. Within a day too, a clock's many small
+  steps can each be rounded up and together carry the scene further in one
+  second than is reckoned here, though none is too long: P5's admission catches
+  that before it is painted. Advancing and painting stay apart. Rests on:
   `src/player/transport/transport.ts`, 181 to 184;
   `src/editor/shell/previewLogic.ts`, 54 to 57. Held by, only for any four and
   for the length given: the two examples of five spans in
@@ -364,9 +380,10 @@ to them at the section's end.
 - W2. Three clock cases at 2× show 2,200 scene ms to be too small: four rises in
   a painted second that covers 2,220; four, 749 apart, in one of 2,300; and four
   falls begun across 2,520. Charged whole, 2,400 is enough for this preview, in
-  a scene of up to a day (W1), and 2,200 where each advance is painted at once.
-  All are arithmetic from the drawing order. Held by, for the need alone: one
-  painted second at 2× by two clocks, in the same test file. To prove: as W1.
+  a scene of up to a day, a clock's rounded steps apart (W1), and 2,200 where
+  each advance is painted at once. All are arithmetic from the drawing order.
+  Held by, for the need alone: one painted second at 2× by two clocks, in the
+  same test file. To prove: as W1.
 - W3. A peak no picture shows can hide where a fall starts. So a rise or a fall
   is charged for the whole interval in which the strength could be growing or
   weakening, continuations included. To prove: stage 2. Open: charging a moving
@@ -454,26 +471,31 @@ to them at the section's end.
   picture is held. In play a true picture is admitted only if what it changes,
   the last second and the schedule's next keep the limit together. This
   admission, not the schedule's count, is what holds a change the schedule
-  cannot know of. The list keeps which way each element's strength last went at
-  each place, through a pause and after ordinary play is joined again (P1): a
-  rise that begins again there after a fall is charged (C1), within one
-  scheduled event too. The still form may end on a scheduled beginning, the two
-  rises being one where they are one element's (F1). Rests on:
-  `src/player/compose.ts`, 443 to 446 and 556 to 565; `createDrawer` in
-  `src/editor/shell/previewLogic.ts`; `src/exported/frame.ts`. To prove: stage
-  5, with advances left unpainted, as on the exported page fitted to no size
-  from dark to 9,000 ms and then restored; a part that fails and recovers; and
-  two cases on a drawing surface fixed at 960 by 540 of its own pixels, not in a
-  box of that size on the page, where the pixel ratio goes from three to one.
-  Over a dotted line, areas are admitted at 3,000, 3,300 and 3,600 ms and it
-  changes at 3,700, in play and while paused; today's drawing key (`keyNow`, 341
-  to 345) misses that, so the next redraw would paint it uncounted. Beside a
-  white line of thickness 2, growing from (0.3125, 0.5) to (0.9125, 0.5) over
-  19,200 ms, its black edge reaching 10 reference pixels at softness 100, areas
-  begin at 3,000 and 3,300 ms, the ratio changes while paused at 3,600, and play
-  goes on: four of each at (412.5, 270), where either ratio alone gives three.
-  Open: whether a resume that changes nothing counted is free, for stage 5.
-  (CORE-24.A7)
+  cannot know of. It also holds, within a day as in a longer scene, a second in
+  which the scene's clock has gone further than W1 reckons, by one step or by
+  the sum of many, and it looks before the picture is painted. The list keeps
+  which way each element's strength last went at each place, through a pause and
+  after ordinary play is joined again (P1): a rise that begins again there after
+  a fall is charged (C1), within one scheduled event too. The still form may end
+  on a scheduled beginning, the two rises being one where they are one element's
+  (F1). Rests on: `src/player/compose.ts`, 443 to 446 and 556 to 565;
+  `createDrawer` in `src/editor/shell/previewLogic.ts`; `src/exported/frame.ts`.
+  To prove: stage 5, with advances left unpainted, as on the exported page
+  fitted to no size from dark to 9,000 ms and then restored; a part that fails
+  and recovers; a clock driven by hand from 80,000,000 ms at 2×, two advances of
+  100 ms and then one each microsecond, with lights due 0.001, 800, 1,600 and
+  2,400.002 ms later, which would paint four beginnings, at 0, 200.001, 600 and
+  1,000 ms; and two cases on a drawing surface fixed at 960 by 540 of its own
+  pixels, not in a box of that size on the page, where the pixel ratio goes from
+  three to one. Over a dotted line, areas are admitted at 3,000, 3,300 and 3,600
+  ms and it changes at 3,700, in play and while paused; today's drawing key
+  (`keyNow`, 341 to 345) misses that, so the next redraw would paint it
+  uncounted. Beside a white line of thickness 2, growing from (0.3125, 0.5) to
+  (0.9125, 0.5) over 19,200 ms, its black edge reaching 10 reference pixels at
+  softness 100, areas begin at 3,000 and 3,300 ms, the ratio changes while
+  paused at 3,600, and play goes on: four of each at (412.5, 270), where either
+  ratio alone gives three. Open: whether a resume that changes nothing counted
+  is free, for stage 5. (CORE-24.A7)
 - P6. Every affected place is admitted apart: a scheduled beginning in one
   cannot pay for a feature restored in another, and each keeps its own count and
   the way it last went (P5). A kept opening that moves with the camera is
@@ -545,9 +567,8 @@ to them at the section's end.
   joins exactly, then the counted features' draw calls at one size. Author sees:
   at normal speed, softening that only double speed needs. Rests on:
   `src/exported/controls.ts`, 173 and 258; `src/exported/words.ts`, 49 to 51;
-  `src/adapters/html/page.ts`, 72 to 75; `src/player/compose.ts`. To prove:
-  stage 5. Open: whether from the frame's size or its shape alone, for stage 3,
-  as in C8.
+  `src/adapters/html/page.ts`, 72 to 75; `src/player/compose.ts`. It hangs on
+  the frame's shape alone, never its size (C8). To prove: stage 5.
 - O2. Differences that stand: the preview's least widths, which a second test
   shows are the only ones; its selection rings and guides, left out; the white
   behind the picture, the page's coming from its stylesheet; and less motion,
@@ -635,8 +656,8 @@ the clause that leaves the rest to a stage.
 - Editing overlays in the match: O2.
 - The abstraction plan's §16.1, all eleven questions: stage 2's decision is to
   hold the answers, for the rule's contract in C10; question 5 is answered for
-  the rule alone. Question 7 is "no", justified by cohesion. Open: question 9,
-  for stage 3; question 10, for stage 5.
+  the rule alone. Question 7 is "no", justified by cohesion. Question 9 is yes,
+  in stage 3's decision. Open: question 10, for stage 5.
 
 Beyond that list, and in no clause: smooth following might come back if the app
 could read how light and dark a picture is. That is a possible design of its
