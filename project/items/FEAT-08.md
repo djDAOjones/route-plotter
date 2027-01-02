@@ -50,8 +50,9 @@ opens, plays, exports and undoes.
   an added feature the same as the preview; it refuses one its player does not
   know in words.
 - [ ] Before stage 2 opens sharing, three things stand: a reveal has a still or
-  stepped form for a viewer who asks for less motion; an arrival has its still
-  sign (FEAT-10's criterion); an author is warned of an area without its edge.
+  stepped form for a viewer who asks for less motion, counted by the shared
+  limit with everything drawn beside it (CORE-24); an arrival has its still sign
+  (FEAT-10's criterion); an author is warned of an area without its edge.
   Nothing is shared unprotected without the owner's word.
 - [ ] It is proved with a feature made for the tests alone, never listed in the
   catalogues; `npm run measures` counts no file beyond the two catalogues that

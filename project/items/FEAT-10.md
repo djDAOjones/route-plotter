@@ -30,7 +30,9 @@ and pulse.
 - [ ] Where the effect is a stop's only sign, a viewer who asks for less motion
   sees a still sign of the arrival; every wait and end time stays. It is drawn
   only where it passes with everything already admitted; where it is itself the
-  fourth, it is left out and the author is told (F5). F5 is a clause of CORE-24.
+  fourth, it is left out and the author is told (F5), in the editor, which
+  counts the project with less motion and without (O5), since a viewer may ask
+  for it where the author did not. F5 and O5 are clauses of CORE-24.
 - [x] Stage 1b: every ripple has three rings, at every size, in the total time
   it has today. The two recorded fast cases (500% at 2×, the default 1000% at
   4×) fail before and pass after; every legal size at every speed the transport
