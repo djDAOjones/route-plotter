@@ -6,8 +6,15 @@
 // Nothing here is the rule. The counter is slow and plain so that it can be checked by eye, and it lives in this file,
 // unexported, so that no other code can come to rely on it. The adjustments are examples, not a policy: how the product
 // softens a sequence, and what it does with a fourth cue, are left open here.
+//
+// Stage 2, part 5 adds the blocks named "the rule, judged by this counter", after the clocks, and one on play begun
+// again: the finished rule is given cues, and this counter, which knows nothing of it, counts what it lets through.
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { sceneTime, type ClockSettings } from '../clock/clock';
+import type { Charge } from './count';
+import { flashLimit, type Made } from './flashLimit';
+import { WINDOW_MS } from './window';
 
 /** What one element shows at one place in one painted frame: real milliseconds, and strength from 0 (not lit) to 1. */
 interface Sample {
@@ -875,6 +882,371 @@ describe('one painted second at double speed', () => {
     expect(eventsOf(probe)).toEqual({ beginnings, endings });
     expect(within(beginnings, 0, SECOND_MS)).toBe(4);
     expect(worst({ probe })).toEqual({ beginnings: 4, endings: 3 });
+  });
+});
+
+// From here to the next such note this counter judges the finished rule (stage 2; C10, W1 to W3). The counter knows
+// nothing of cues, charges or the window: it sees painted frames in real time, and asks for no fourth in a closed
+// second. Each test first shows the four that are painted when nothing is left out. The clocks are still lists, and
+// each maker is a small one written here, its charges listed by hand: that the features' own list theirs rightly is for
+// stages 3 and 4 to prove, and each output for stage 5.
+
+/** One thing a maker charges, its cue's name still to be added by the rule. */
+type Charged = Omit<Charge, 'cue'>;
+
+/** A cue to try: when it first lights, and for each of its forms, as authored first, what that is charged. */
+interface Tried {
+  readonly id: string;
+  readonly firstLightMs: number;
+  readonly forms: readonly (readonly Charged[])[];
+}
+
+/** Gives a cue's forms to the rule, one thing at a time. */
+function* made(forms: Tried['forms']): Generator<Made, void, undefined> {
+  for (const charges of forms) {
+    for (const charge of charges) yield { kind: 'charge', ...charge };
+    yield { kind: 'form', joins: null, proved: true };
+  }
+}
+
+/** What the rule keeps: each cue's name, and which of its forms. Each cue is its own feature, so has its own maker. */
+function keptBy(cues: readonly Tried[], windowMs = WINDOW_MS): ReadonlyMap<string, number> {
+  const { schedule } = flashLimit({
+    cues: cues.map(({ id, firstLightMs }, index) => ({
+      id, feature: id, element: id, route: null, stop: null, firstLightMs, order: [index], values: {},
+    })),
+    makers: new Map(cues.map(({ id, forms }) => [id, () => made(forms)])),
+    windowMs,
+  });
+  return new Map(schedule.map(({ id, form }) => [id, form]));
+}
+
+/** A change that takes no time. */
+function instant(atMs: number): NonNullable<Charge['rise']> {
+  return { fromMs: atMs, toMs: atMs };
+}
+
+/** A light with one form: how strong it is, and the one rise and the one fall it is charged. */
+interface Light {
+  readonly id: string;
+  /** Its event's name; the light's own where none is given. */
+  readonly event?: string;
+  /** Its strength at moments of the scene, straight between them. Two at one moment are a jump to the second. */
+  readonly points: readonly (readonly [sceneMs: number, strength: number])[];
+  readonly rise: Charge['rise'];
+  readonly fall: Charge['fall'];
+}
+
+/** A light on at once, and off at once. */
+function pulse(id: string, fromMs: number, lengthMs: number): Light {
+  const toMs = fromMs + lengthMs;
+  return { id, points: [[fromMs, 1], [toMs, 1], [toMs, 0]], rise: instant(fromMs), fall: instant(toMs) };
+}
+
+/** How strong a light is at a moment: nothing before its first point, and its last one's strength ever after. */
+function strengthOf({ points }: Light, sceneMs: number): number {
+  const before = points.filter(([atMs]) => atMs <= sceneMs).at(-1);
+  const after = points.find(([atMs]) => atMs > sceneMs);
+  if (!before) return 0;
+  if (!after) return before[1];
+  return before[1] + ((after[1] - before[1]) * (sceneMs - before[0])) / (after[0] - before[0]);
+}
+
+/** One painted frame: when it is seen, in real milliseconds, and the moment of the scene it shows. */
+interface Painted {
+  readonly atMs: number;
+  readonly sceneMs: number;
+}
+
+/** What the preview paints: at each tick, the scene's moment at the tick before. The first tick paints nothing. */
+function preview(ticks: readonly number[], sceneAt: (tickMs: number) => number): readonly Painted[] {
+  return ticks.slice(1).map((atMs, index) => ({ atMs, sceneMs: sceneAt(ticks[index] ?? Number.NaN) }));
+}
+
+/** A tick every so often, both ends included. */
+function every(stepMs: number, fromMs: number, toMs: number): readonly number[] {
+  return Array.from({ length: Math.floor((toMs - fromMs) / stepMs) + 1 }, (_, index) => fromMs + index * stepMs);
+}
+
+/** What one place sees of some lights, each an element of its own, so that none can hide in another. */
+function drawn(lights: readonly Light[], paints: readonly Painted[]): readonly Sample[] {
+  return lights.flatMap((light, order) =>
+    paints.map(({ atMs, sceneMs }) => ({ atMs, strength: strengthOf(light, sceneMs), element: light.id, order })),
+  );
+}
+
+/** The lights the rule keeps, all of them seen at one place. */
+function keptLights(lights: readonly Light[], windowMs = WINDOW_MS): readonly Light[] {
+  const kept = keptBy(
+    lights.map(({ id, event = id, points, rise, fall }) => ({
+      id, firstLightMs: points[0]?.[0] ?? Number.NaN, forms: [[{ event, place: 'probe', rise, fall }]],
+    })),
+    windowMs,
+  );
+  return lights.filter(({ id }) => kept.has(id));
+}
+
+describe('the rule, judged by this counter: one painted second at double speed', () => {
+  const SPEED = 2;
+
+  /** The scene runs from 0 at the first tick, at double speed. */
+  const fromFirst = (ticks: readonly number[]): readonly Painted[] =>
+    preview(ticks, (tickMs) => (tickMs - (ticks[0] ?? Number.NaN)) * SPEED);
+
+  const clocks = [
+    {
+      name: 'rises 735 ms apart',
+      ticks: [-200, -100, 0, 100, 190, 280, 370, 460, 550, 640, 730, 820, 910, 1000],
+      offsets: [5, 740, 1475, 2210],
+    },
+    {
+      name: 'rises 749 ms apart',
+      ticks: [-200, -100, 0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950, 1000],
+      offsets: [5, 754, 1503, 2252],
+    },
+  ];
+
+  it.each(clocks)('keeps three where four would be painted: $name', ({ ticks, offsets }) => {
+    const lights = offsets.map((offset) => pulse(`from ${String(offset)}`, offset, 200));
+    const paints = fromFirst(ticks);
+    expect(worst({ probe: drawn(lights, paints) })).toEqual({ beginnings: 4, endings: 3 });
+
+    const kept = keptLights(lights);
+    expect(worst({ probe: drawn(kept, paints) })).toEqual({ beginnings: 3, endings: 3 });
+    expect(kept).toEqual(lights.slice(0, 3));
+  });
+
+  it('keeps three whose fourth would begin 2,391 ms after the first, and would not with a window of 2,390', () => {
+    const lights = [5, 802, 1599, 2396].map((offset) => pulse(`from ${String(offset)}`, offset, 200));
+    const paints = fromFirst([...every(100, -200, 900), 999, 1000]);
+    expect(eventsOf(drawn(lights, paints)).beginnings).toEqual([0, 400, 700, 1000]);
+    expect(worst({ probe: drawn(lights, paints) }).beginnings).toBe(4);
+
+    const kept = keptLights(lights);
+    expect(worst({ probe: drawn(kept, paints) }).beginnings).toBe(3);
+    expect(kept).toEqual(lights.slice(0, 3));
+    expect(worst({ probe: drawn(keptLights(lights, 2390), paints) }).beginnings).toBe(4);
+  });
+
+  it('keeps three of four that each call their event "rise": an event is known by its cue as well', () => {
+    const lights = [5, 740, 1475, 2210].map((offset) => ({
+      ...pulse(`from ${String(offset)}`, offset, 200),
+      event: 'rise',
+    }));
+    const paints = fromFirst(clocks[0]?.ticks ?? []);
+    expect(worst({ probe: drawn(lights, paints) }).beginnings).toBe(4);
+
+    const kept = keptLights(lights);
+    expect(worst({ probe: drawn(kept, paints) }).beginnings).toBe(3);
+    expect(kept).toHaveLength(3);
+  });
+});
+
+describe('the rule, judged by this counter: falls, each charged whole', () => {
+  // Judged by their endings alone: to the counter, whatever is lit in the first frame begins there.
+  const SPEED = 2;
+
+  it('keeps three of four fades, though they begin across 2,520 ms', () => {
+    // W2's third case, all of it 6,000 ms later so that no light is on before the scene is. The scene is at 6,000 at
+    // tick -300. On the two clocks above these falls never come to four, so they have a clock of their own.
+    const LATER_MS = 6000;
+    const fade = (id: string, onMs: number, fromMs: number): Light => ({
+      id,
+      points: [[LATER_MS + onMs, 1], [LATER_MS + fromMs, 1], [LATER_MS + fromMs + 300, 0]],
+      rise: instant(LATER_MS + onMs),
+      fall: { fromMs: LATER_MS + fromMs, toMs: LATER_MS + fromMs + 300 },
+    });
+    const lights = [
+      fade('fades from 20', 20, 20),
+      fade('fades from 850', -5000, 850),
+      fade('fades from 1,650', -5400, 1650),
+      fade('fades from 2,540', -5800, 2540),
+    ];
+    const paints = preview([...every(100, -300, 900), 980, 1000], (tickMs) => LATER_MS + (tickMs + 300) * SPEED);
+    expect(eventsOf(drawn(lights, paints)).endings).toEqual([0, 300, 700, 1000]);
+    expect(worst({ probe: drawn(lights, paints) }).endings).toBe(4);
+
+    const kept = keptLights(lights);
+    expect(worst({ probe: drawn(kept, paints) }).endings).toBe(3);
+    // Taken by first light, so the one that lights last is the one left out.
+    expect(kept).toEqual(lights.slice(1));
+  });
+
+  it('keeps three where a fall starts at a peak no picture shows, then lies flat for 3,590 ms', () => {
+    // All of it 5,000 ms later. Half on from the scene's start, the first light is full and back at half between two
+    // pictures, so what is seen to fall at 0 began to weaken 3,980 ms of the scene before.
+    const LATER_MS = 5000;
+    const rest: Light = {
+      id: 'flat',
+      points: [
+        [0, 0.5],
+        [LATER_MS - 3990, 0.5],
+        [LATER_MS - 3980, 1],
+        [LATER_MS - 3970, 0.5],
+        [LATER_MS - 380, 0.5],
+        [LATER_MS - 200, 0],
+      ],
+      rise: { fromMs: LATER_MS - 3990, toMs: LATER_MS - 3980 },
+      fall: { fromMs: LATER_MS - 3980, toMs: LATER_MS - 200 },
+    };
+    const others = [450, 1250, 1950].map((fromMs): Light => ({
+      id: `out from ${String(fromMs)}`,
+      points: [[0, 1], [LATER_MS + fromMs, 1], [LATER_MS + fromMs + 9, 0]],
+      rise: null,
+      fall: { fromMs: LATER_MS + fromMs, toMs: LATER_MS + fromMs + 9 },
+    }));
+    const lights = [rest, ...others];
+    const paints = preview([...every(100, -2300, 900), 980, 1000], (tickMs) => LATER_MS + tickMs * SPEED);
+    const flat = drawn([rest], paints);
+    expect(Math.max(...flat.map(({ strength }) => strength))).toBe(0.5);
+    expect(eventsOf(drawn(lights, paints)).endings).toEqual([0, 400, 800, 1000]);
+    expect(worst({ probe: drawn(lights, paints) }).endings).toBe(4);
+
+    const kept = keptLights(lights);
+    expect(worst({ probe: drawn(kept, paints) }).endings).toBe(3);
+    expect(kept).toHaveLength(3);
+
+    // Charged at its first instant alone, four pass a longer window too: that is why a fall is charged whole.
+    const atFirst = lights.map((light) => ({ ...light, fall: light.fall && instant(light.fall.fromMs) }));
+    expect(worst({ probe: drawn(keptLights(atFirst, 2600), paints) }).endings).toBe(4);
+  });
+
+  it('keeps three where a fade is half done through Hold at start, and the scene is drawn backwards', () => {
+    // Backwards a rise is painted as a fall, so the rule's count of rises is what holds these endings (F3).
+    const content = 3000;
+    const clock: ClockSettings = { length: 'from content', fixedLengthMs: 6000, holdAtStartMs: 3000, holdAtEndMs: 0 };
+    const shown = (contentMs: number): number => sceneTime(clock, content, contentMs);
+    expect([0, 250, 900, 1500, 2300].map(shown)).toEqual([3000, 3250, 3900, 4500, 5300]);
+
+    const half: Light = {
+      id: 'half done',
+      points: [[0, 0.5], [shown(0), 0.5], [shown(250), 1]],
+      rise: { fromMs: 0, toMs: shown(250) },
+      fall: null,
+    };
+    const others = [900, 1500, 2300].map((contentMs): Light => ({
+      id: `on from ${String(shown(contentMs))}`,
+      points: [[shown(contentMs), 1]],
+      rise: instant(shown(contentMs)),
+      fall: null,
+    }));
+    const lights = [half, ...others];
+    const paints = preview(every(50, 0, 3400), (tickMs) => Math.max(0, 6000 - tickMs * SPEED));
+    expect(eventsOf(drawn(lights, paints)).endings).toEqual([450, 850, 1150, 1450]);
+    expect(worst({ probe: drawn(lights, paints) }).endings).toBe(4);
+
+    const kept = keptLights(lights);
+    expect(worst({ probe: drawn(kept, paints) }).endings).toBe(3);
+    expect(kept).toEqual(lights.slice(0, 3));
+
+    // The hold is long enough to part the two: charged at 0 alone, the fade is over before the others' window.
+    const atStart = [{ ...half, rise: instant(0) }, ...others];
+    expect(worst({ probe: drawn(keptLights(atStart), paints) }).endings).toBe(4);
+  });
+});
+
+describe('the rule, judged by this counter: every place a form is charged at', () => {
+  /** A form: its frames, and the crossings it is charged, place by place, the probe's first. */
+  interface Form {
+    readonly frames: readonly Drawn[];
+    readonly crossings: readonly (readonly [place: number, crossings: readonly Crossing[]])[];
+  }
+
+  // The frames and crossings are those of the moving shape and the narrow edge, near the top, whose tests explain them.
+  const shape = FRAMES.map((atMs): Drawn => {
+    const centre = toAndFro(atMs, 20, 80);
+    return { atMs, left: centre - 8, right: centre + 8, strength: 1, cameraX: 0 };
+  });
+  const edge = FRAMES.map((atMs): Drawn => ({
+    atMs, left: 49, right: 51, strength: atMs === 0 ? 0 : 1, cameraX: toAndFro(atMs, -30, 30),
+  }));
+  const cases: readonly { name: string; forms: readonly [authored: Form, looksSafe: Form, safe: Form] }[] = [
+    {
+      name: 'one shape, which jumps to its whole spread, or stays spread to where it turned',
+      forms: [
+        { frames: shape, crossings: [[50, [[80, 140], [280, 340], [480, 540], [680, 740]]]] },
+        {
+          frames: shape.map((frame) =>
+            frame.atMs >= 280 && frame.atMs < 540 ? { ...frame, left: 12, right: 88 } : frame,
+          ),
+          crossings: [
+            [50, [[80, 140], [280, 540], [680, 740]]],
+            [71, [[160, 200], [220, 260], [280, 540], [560, 600], [620, 660]]],
+          ],
+        },
+        {
+          frames: shape.map((frame) => (frame.atMs >= 200 && frame.atMs < 600 ? { ...frame, right: 88 } : frame)),
+          crossings: [
+            [50, [[80, 140], [280, 540], [680, 740]]],
+            [71, [[160, 200], [220, 600], [620, 660]]],
+          ],
+        },
+      ],
+    },
+    {
+      name: 'a narrow edge, widened in the scene, or held on the screen',
+      forms: [
+        { frames: edge, crossings: [[50, [[100, 120], [300, 320], [500, 520], [700, 720]]]] },
+        {
+          frames: edge.map((frame) => (frame.atMs >= 300 && frame.atMs < 520 ? { ...frame, left: 19 } : frame)),
+          crossings: [
+            [50, [[100, 120], [300, 520], [700, 720]]],
+            [44, [[120, 140], [280, 400], [420, 540], [680, 700]]],
+            [38, [[140, 160], [260, 280], [300, 380], [440, 520], [540, 560], [660, 680]]],
+          ],
+        },
+        {
+          frames: projected(edge).map((frame) =>
+            frame.atMs >= 200 && frame.atMs < 600 ? { ...frame, left: 19 } : frame,
+          ),
+          crossings: [
+            [50, [[100, 120], [300, 520], [700, 720]]],
+            [44, [[120, 140], [280, 540], [680, 700]]],
+            [38, [[140, 160], [260, 560], [660, 680]]],
+          ],
+        },
+      ],
+    },
+  ];
+
+  it.each(cases)('refuses the form that is safe at 50 alone, and takes the next: $name', ({ name, forms }) => {
+    // What is charged is what is painted.
+    for (const { frames, crossings } of forms) {
+      for (const [place, listed] of crossings) expectCrossings(onScreen(place, frames), listed);
+    }
+    const [authored, looksSafe] = forms;
+    expect(worstAnywhere(authored.frames)).toEqual({ beginnings: 4, endings: 4 });
+    expect(worst({ probe: onScreen(50, looksSafe.frames) })).toEqual({ beginnings: 3, endings: 3 });
+    expect(worstAnywhere(looksSafe.frames).beginnings).toBeGreaterThan(3);
+
+    // These times are real ones, so the window is a real second.
+    const charges = forms.map(({ crossings }) =>
+      crossings.flatMap(([place, listed]) =>
+        listed.map(([fromMs, toMs], index): Charged => ({
+          event: `crossing ${String(index)}`, place: String(place), rise: instant(fromMs), fall: instant(toMs),
+        })),
+      ),
+    );
+    const form = keptBy([{ id: name, firstLightMs: 0, forms: charges }], SECOND_MS).get(name) ?? 0;
+    const kept = forms[form - 1];
+    expect(kept && worstAnywhere(kept.frames)).toEqual({ beginnings: 3, endings: 3 });
+    expect(form).toBe(3);
+  });
+});
+
+describe('play begun again, which the rule does not hold', () => {
+  it('paints four of the four that the rule rightly keeps, when it is paused and played every 10 ms', () => {
+    // The window holds in uninterrupted play alone (W1). Each play begun again takes a first step of a sixtieth of a
+    // second however soon it comes, so here the scene runs more than three times as fast as real time, and a second
+    // shows more of it than the window is long. P4 guards this, at stage 5; advances not painted are P5's.
+    const lights = [31, 832, 1633, 2434].map((fromMs) => pulse(`from ${String(fromMs)}`, fromMs, 100));
+    const firstStepMs = (2 * SECOND_MS) / 60;
+    const paints = preview(every(10, 0, 1000), (tickMs) => (tickMs / 10) * firstStepMs);
+
+    const kept = keptLights(lights);
+    expect(kept).toEqual(lights);
+    expect(eventsOf(drawn(kept, paints)).beginnings).toEqual([20, 260, 500, 750]);
+    expect(worst({ probe: drawn(kept, paints) }).beginnings).toBe(4);
   });
 });
 
