@@ -1,7 +1,7 @@
 // CORE-24, stage 1: the counterexamples that come before the rule. The first three groups each show a count that looks
-// reasonable passing a sequence that flashes four times in a second, then one adjustment, chosen by hand, that brings it
-// to three. The later ones hold the edges of the count, or show a sequence alone: four or five crossings, most with no
-// adjustment.
+// reasonable passing a sequence that flashes four times in a second, then one adjustment, chosen by hand, that brings
+// it to three. The later ones hold the edges of the count, or show a sequence alone: four or five crossings, most with
+// no adjustment.
 //
 // Nothing here is the rule. The counter is slow and plain so that it can be checked by eye, and it lives in this file,
 // unexported, so that no other code can come to rely on it. The adjustments are examples, not a policy: how the product
@@ -99,10 +99,11 @@ function eventsOf(samples: readonly Sample[]): Events {
 /**
  * A length of time in whole microseconds. Frames at 60 a second fall on thirds of a millisecond, and adding a second to
  * one can land just short of the frame a second later (3116.667 + 1000 is 4116.6669999999995). Rounding is chosen over
- * an allowance because then both ends of the window follow one rule and no margin has to be picked. It is the time
- * elapsed that is rounded, never each instant on its own: 128.0245 and 1128.0245 would come out 1,000,001 apart. What is
- * over before a window starts is outside it however near, and is left out before anything is rounded: a time 0.0004 ms
- * early would round to no time at all, and the window would be that much longer than it says.
+ * an allowance because then no margin has to be picked. It is the time elapsed that is rounded, never each instant on
+ * its own: 128.0245 and 1128.0245 would come out 1,000,001 apart. So the window's two ends follow different rules. What
+ * is over before it starts is out however near, and is left out before anything is rounded: a time 0.0004 ms early
+ * would round to no time at all, and the window would be that much longer than it says. What begins within half a
+ * microsecond past its end is in.
  */
 function toMicros(ms: number): number {
   return Math.round(ms * 1000);
@@ -768,7 +769,7 @@ describe('the windows a count has to try', () => {
     expect(mostCharged(spans)).toBe(3);
   });
 
-  it('compares any four spans, where neighbours by their starts, or a window from the first to finish, miss four', () => {
+  it('compares any four spans, where neighbours by their starts, or a window from the first to end, miss four', () => {
     // The window the contract settles (W1), in the scene's own time. The first span lasts through all the others.
     const WINDOW_MS = 2400;
     const rises: readonly Span[] = [
@@ -789,6 +790,28 @@ describe('the windows a count has to try', () => {
     expect(mostCharged([...falls].reverse(), WINDOW_MS)).toBe(4);
     // Without the long one no window holds more than the last three.
     expect(mostCharged(rises.slice(1), WINDOW_MS)).toBe(3);
+  });
+
+  it('tries windows of the length it is given, where one of a second finds two of the four', () => {
+    // The contract's window again (W1). The fifth span begins just as it closes, then a microsecond too late.
+    const WINDOW_MS = 2400;
+    const before: readonly Span[] = [
+      [0, 6000, 'long', 'rise'],
+      [100, 110, 'early', 'rise'],
+      [3000, 3010, 'third', 'rise'],
+      [4200, 4210, 'fourth', 'rise'],
+    ];
+    const inTime: readonly Span[] = [...before, [5410, 5420, 'fifth', 'rise']];
+    const late: readonly Span[] = [...before, [5410.001, 5420, 'fifth', 'rise']];
+    const backwards = (rises: readonly Span[]): readonly Span[] =>
+      rises.map(([startMs, endMs, cue]) => [6000 - endMs, 6000 - startMs, cue, 'fall']);
+    const most = [inTime, late, backwards(inTime), backwards(late)].map((spans) => mostCharged(spans, WINDOW_MS));
+    expect(most).toEqual([4, 3, 4, 3]);
+    const reversed = [inTime, late, backwards(inTime), backwards(late)].map((spans) =>
+      mostCharged([...spans].reverse(), WINDOW_MS),
+    );
+    expect(reversed).toEqual([4, 3, 4, 3]);
+    expect(mostCharged(inTime)).toBe(2);
   });
 });
 
@@ -1015,7 +1038,7 @@ describe('the view alone, moving over a still picture', () => {
       zooms.map((zoom, index) => ({ atMs: index * 100, left: 0, right: boundaryAt(zoom), strength: 1, cameraX: 0 }));
     const inAndOut = zoomed(Array.from({ length: 11 }, (_, index) => (index % 2 === 0 ? 1 : 1.125)));
 
-    it('moves its centre nowhere, its boundary five sixteenths of the frame in all, and flashes a place five times', () => {
+    it('moves its centre nowhere, its boundary 5/16 of the frame in all, and flashes a place five times', () => {
       expect([1, 1.125].map(boundaryAt)).toEqual([768, 800]);
       const boundaries = inAndOut.map(({ right }) => right);
       expect(sweeps(inAndOut.map(() => 512))).toBe(0);
@@ -1068,7 +1091,10 @@ function strokeCovers({ tail, head }: Trail, halfWidth: number, [along, off]: Be
 /** Trails that follow one another along one way: 384 px in 200 ms each, the last 0.2 of it showing. */
 const ROUTE = { from: 768, to: 1152, lastsMs: 200, trail: 0.2 };
 
-/** Where a trail that set out at a time is. Once it has arrived it is left at the end, far from the places asked. */
+/**
+ * Where a trail that set out at a time is. Once it has arrived it is left at the end, far from the places asked. Its
+ * very start is not modelled: there the app draws no stroke, and it limits the early tail; here an edge shows at once.
+ */
 function trailAt(atMs: number, startMs: number): Trail | undefined {
   if (atMs < startMs) return undefined;
   const length = ROUTE.to - ROUTE.from;
@@ -1082,8 +1108,8 @@ const EDGE_HALF = LINE_HALF + 14;
 
 /**
  * What a place shows of the black edges added to white lines on white, one element for each trail: lit where a trail's
- * edge covers the place and its own line, drawn over the edge, does not. A trail is known by its place in the list, since
- * two can set out at one time.
+ * edge covers the place and its own line, drawn over the edge, does not. A trail is known by its place in the list,
+ * since two can set out at one time.
  */
 function edgesAt(place: Beside, starts: readonly number[], times: readonly number[]): readonly Sample[] {
   return starts.flatMap((startMs, order) =>
@@ -1266,12 +1292,13 @@ function flagEdgeAt([x, y]: Point, atMs: number, size: number): Sample {
 
 /**
  * The inadequate count of an effect that changes a marker's size: one each time it begins to grow, at the first frame
- * that is larger than the one before. The size it starts at is not a growth.
+ * that is larger than the one before. The size it starts at is not a growth, and a frame given twice is one frame.
  */
 function growths(times: readonly number[], sizeAt: PlaceAt): readonly number[] {
-  const sizes = times.map(sizeAt);
+  const frames = [...new Set(times)];
+  const sizes = frames.map(sizeAt);
   const grew = (index: number): boolean => (sizes[index] ?? Number.NaN) > (sizes[index - 1] ?? Number.NaN);
-  return times.filter((_, index) => grew(index) && !grew(index - 1));
+  return frames.filter((_, index) => grew(index) && !grew(index - 1));
 }
 
 describe('one effect alone on a black marker with a white edge, on black', () => {
@@ -1322,6 +1349,11 @@ describe('one effect alone on a black marker with a white edge, on black', () =>
 
   describe('a pop, at normal speed', () => {
     const everyFour = Array.from({ length: 251 }, (_, index) => index * 4);
+
+    it('grows once where a frame is given twice, as where it is given once', () => {
+      expect(growths([0, 4, 8], popSize)).toEqual([4]);
+      expect(growths([0, 4, 4, 8], popSize)).toEqual([4]);
+    });
 
     it('grows once, while the edges of a flag pass a place four times and those of a square twice', () => {
       expect(growths(everyFour, popSize)).toEqual([4]);
