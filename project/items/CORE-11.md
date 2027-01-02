@@ -35,11 +35,16 @@ The brief's decided foundations keep "previewable redacted diagnostics" for best
   the build's mark (CORE-11.A1); `src/editor/kit/Dialog.tsx`, for one fix in
   stage 3 and two in stage 3b, each of one fault alone (CORE-11.69 and
   CORE-11.100); a new file beside it, `dialogLook.css`, with its test, for the
-  second of them; `src/editor/shell/ReplaceQuestion.tsx` and its test, in stage
-  3b, for its buttons past the edge alone (CORE-11.104);
-  `src/editor/kit/Dialog.test.ts`; and `UI-STANDARDS.md`, for its two changes on
-  how the report is reached and heard. Each addition is the owner's, in the
-  Notes of 2026-12-30 and 2027-01-02. Open: stages 3b and 4 are to come.
+  second of them and for the label of "Close" over a heading (CORE-11.106) and
+  the last line of a heading under the content in a low window (CORE-11.108)
+  alone; `src/editor/help/helpLook.css`, in stage 3b, for what goes from it to
+  that file (CORE-11.106 and CORE-11.108);
+  `src/editor/shell/ReplaceQuestion.tsx` and its test, in stage 3b, for its
+  buttons past the edge (CORE-11.104) and a long file name past its edge
+  (CORE-11.107) alone; `src/editor/kit/Dialog.test.ts`; and `UI-STANDARDS.md`,
+  for its two changes on how the report is reached and heard. Each addition is
+  the owner's, in the Notes of 2026-12-30 and 2027-01-02. Open: stages 3b and 4
+  are to come.
 - [ ] Its pull request has a `## What to try` section for the owner; whatever screen or control it adds is covered in `tests/a11y/project.mjs` and `project/a11y/coverage.json`, shared files where it may add its own entries beyond its own paths; and its merge, which publishes, leaves the published page working (PLAN-7).
 
   Met so far, by stage 3: the section, in its commit's message, and the report's
@@ -69,18 +74,27 @@ Updated: 2027-01-02
 Next step: stage 3b, straight after stage 3: mend `src/editor/kit/Dialog.tsx` so
 that a press outside an open window leaves the keyboard inside it (CORE-11.69);
 show the focus that the page's other two dialogs hide (CORE-11.100); keep the
-buttons of "Replace your route?" inside it (CORE-11.104); and bring the records
-of P09 and P10 in `tests/a11y/project.mjs` into step; then stage 4. Of the
-keyboard journeys of Save, CORE-11.43 to CORE-11.48, CORE-11.50 to CORE-11.52,
-CORE-11.55, CORE-11.64 and CORE-11.65 stay open. CORE-11.4, the four missing
-scans, is due before Phase 8 closes. CORE-11.42, saving while a window is open,
-and CORE-11.66, once both its cases are proved by planting, wait for the owner's
-choice. CORE-11.100, a Tab stop that shows no focus in the page's other two
-dialogs in a tall, narrow window with large text (2.4.7, AA), is the owner's
-exception of 2 January 2027, until stage 3b mends it; "Replace" past the edge of
-the first at 320 px wide (1.4.10, AA; CORE-11.104) is his exception of 2 January
-2027. CORE-11.A19, an exception to 2.5.5 (AAA) for "Close", awaits the owner's
-review. The next free one is CORE-11.A20.
+buttons of "Replace your route?" inside it (CORE-11.104); keep the label of
+"Close" off the headings of both questions (CORE-11.106); break a long file name
+inside the first (CORE-11.107); let the whole heading of both be reached in a
+low window (CORE-11.108); and bring the records of P09 and P10 in
+`tests/a11y/project.mjs` into step; then stage 4. Of the keyboard journeys of
+Save, CORE-11.43 to CORE-11.48, CORE-11.50 to CORE-11.52, CORE-11.55, CORE-11.64
+and CORE-11.65 stay open. CORE-11.4, the four missing scans, is due before Phase
+8 closes. CORE-11.42, saving while a window is open, and CORE-11.66, once both
+its cases are proved by planting, wait for the owner's choice. CORE-11.100, a
+Tab stop that shows no focus in the page's other two dialogs in a tall, narrow
+window with large text (2.4.7, AA), is the owner's exception of 2 January 2027,
+until stage 3b mends it; "Replace" past the edge of the first at 320 px wide
+(1.4.10, AA; CORE-11.104) is his exception of 2 January 2027. The label of
+"Close" over a heading in "Replace your route?" and "Discard this saved
+session?" (1.4.13, AA; CORE-11.106) is his exception of 2 January 2027 too. A
+long file name past its edge in "Replace your route?" (1.4.10, AA; CORE-11.107)
+is his exception of 2 January 2027 too. The last line of a heading under the
+content in a low window in "Replace your route?" and "Discard this saved
+session?" (1.4.4, AA, open to doubt; CORE-11.108) is his exception of 2 January
+2027 too. CORE-11.A19, an exception to 2.5.5 (AAA) for "Close", awaits the
+owner's review. The next free one is CORE-11.A20.
 
 Open question: None.
 
@@ -270,7 +284,7 @@ Open question: None.
   twelfth. The eleventh found two faults more, met when the text or the window
   changes while Help or the report is open (1.4.4 and 2.4.7, AA). The mends are
   3189581c, 8a7e00f1, f215459f, 68a2b230, bc68504a, f5884090 and 8096bcc6; the
-  stage's decision tells how. What stays is in CORE-11.97 to CORE-11.105. Half
+  stage's decision tells how. What stays is in CORE-11.97 to CORE-11.108. Half
   of CORE-11.78 is paid. The ticks above stand.
 - 2027-01-02 — The owner's exceptions, and criterion 3. The page's other two
   dialogs show no focus on their own content in a tall, narrow window with large
@@ -282,3 +296,23 @@ Open question: None.
   wrote "Yes to both". So that stage may change `src/editor/kit/Dialog.tsx` for
   the first as well, add `dialogLook.css` beside it, and change
   `src/editor/shell/ReplaceQuestion.tsx` for the second, each with its test.
+- 2027-01-02 — The stage was closed a second time at 39cfc827, and the landing's
+  review, round 2 of 7, asked for one mend: in "Replace your route?" and
+  "Discard this saved session?" the label of "Close" covers the heading (1.4.13,
+  AA). A sweep of both windows found two more, one of them open to doubt: in
+  "Replace your route?" a long file name with no space or hyphen runs past the
+  edge, and the question scrolls sideways (1.4.10, AA); in "Replace your route?"
+  and "Discard this saved session?" the last line of the heading lies under the
+  content and cannot be reached (1.4.4, AA, open to doubt). Each is so on `main`
+  too. Asked on 2 January 2027 whether they may stand until stage 3b
+  (CORE-11.106, CORE-11.107, CORE-11.108), the owner chose "Yes, all three
+  (Recommended)". Asked on 2 January 2027 whether criterion 3 may let that stage
+  mend them too, he chose "Yes, all three (Recommended)". These three are a
+  second answer: his first, of 2 January 2027, named only CORE-11.100 and
+  CORE-11.104, and he was asked again once the landing's review had stopped the
+  close at 39cfc827. One more is no exception: with a long file name the focus
+  on "Replace" can be lost in the fade at the foot of the content (2.4.7).
+  `main` does not lose it, nor is it in this stage: the wrap of that button,
+  which stage 3b brings, causes it, so stage 3b mends it before it lands.
+  Nothing else of the stage has changed. CORE-05.13 stays open: no journey
+  measures the two windows yet, and stage 3b is to write it.

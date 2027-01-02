@@ -719,15 +719,30 @@ which blocks. Help had it at 320 px. Nothing was covered at the usual font size.
   from the same change seen here. Both pictures now have their letters drawn
   alike, with the threshold as it was, and no letter may be cut at a side
   wherever the content is scrolled.
+- 39cfc827 closed this record a second time, and the landing's review of it
+  (round 2 of 7, 2 January 2027) said revise, for one finding: in the page's
+  other two dialogs, "Replace your route?" and "Discard this saved session?",
+  the label of "Close" covers the heading too (1.4.13, AA), which this record
+  had left unmeasured (CORE-05.13). A sweep of both for every criterion of A and
+  AA found two more, one of them open to doubt. These three are a second answer:
+  his first, of 2 January 2027, named only CORE-11.100 and CORE-11.104, and he
+  was asked again once the landing's review had stopped the close at 39cfc827.
+  One more is no exception: with a long file name the focus on "Replace" can be
+  lost in the fade at the foot of the content (2.4.7). `main` does not lose it,
+  nor is it in this stage: the wrap of that button, which stage 3b brings,
+  causes it, so stage 3b mends it before it lands. Nothing of the app is changed
+  for them in this stage: what is known stands below, among what the last mend
+  leaves open.
 The page tests are `close-label-in-large-text`, and `help-changed-while-open`
 and `report-changed-while-open`, which take each dialog, opened once, through
 nine sizes of window and text; `report-a-bug-said` holds the late "Copy". The
 owner had allowed the readings, the ninth to the twelfth, in these words: "can
 do up to another 4 readings" (1 January 2027).
 
-**Exceptions and limits that stay with "Close" and large text, all AAA.** The
-supported range is windows from 320 px wide and text from 9 to 32 px, made
-larger by the browser's font or on the page alone, spaced or not.
+**Exceptions and limits that stay with "Close" and large text in Help and the
+report, all AAA.** The supported range is windows from 320 px wide and text from
+9 to 32 px, made larger by the browser's font or on the page alone, spaced or
+not.
 - 2.5.5, Target Size (Enhanced): a named exception, for "Close". It is 3rem wide
   and high, so it is under 44 px where the browser's font is under 15 px: 27 px
   at 9, 36 at 12, 42 at 14, measured; 48 at 16. 2.5.8's 24 px (AA) holds at
@@ -778,6 +793,40 @@ is lost. It is Carbon's own, and on `main` before this stage: CORE-11.97.
   8096bcc6; `main` measures the same. Asked on 2 January 2027 whether it too may
   stand until stage 3b, he wrote "Yes to both". The cure was tried: the row
   wraps (CORE-11.104).
+- In "Replace your route?" and "Discard this saved session?" the label of
+  "Close" covers letters of the heading at 320 px wide with ordinary text; with
+  a 32 px browser font in windows up to 632 px wide (the first) and 760 (the
+  second); and with the page's text alone made as large, up to 1,320 and 1,400,
+  the widest tried: seen in 10,722 of 26,304 cases inside the supported range,
+  by the pointer and by Shift+Tab alike; at most 8 letters, "session?" at 632 by
+  800 px with 32 px text; with ordinary text at 320 by 800 px the same word, and
+  the "?" of the first by 2.2 px. One Escape closes the whole window (D206), so
+  the label cannot be put away alone. That is a failure of 1.4.13 (AA), proved
+  in Chromium on 39cfc827; `main` measures the same. Asked on 2 January 2027
+  whether it too may stand until stage 3b, he chose "Yes, all three
+  (Recommended)". The cure was tried: a heading ends where the label begins and
+  wraps there, and the row above it that Help and the report have in a narrow
+  dialog becomes the kit's own; then no letter is covered in any of the cases
+  tried, and Help and the report look as before; its cost is that the second
+  scrolls by 36 px at 320 by 256 px with ordinary text (CORE-11.106).
+- In "Replace your route?" a long file name with no space or hyphen runs past
+  the edge, and the question scrolls sideways at 320 px wide with ordinary text:
+  from 36 characters on, and a name of 57 by 167 px. That is a failure of 1.4.10
+  (AA), proved in Chromium on `main`. Asked on 2 January 2027 whether it too may
+  stand until stage 3b, he chose "Yes, all three (Recommended)". The cure was
+  tried: the name breaks where it must (`overflow-wrap: anywhere` on its
+  paragraph), and nothing runs past (CORE-11.107).
+- In "Replace your route?" and "Discard this saved session?" the last line of
+  the heading lies under the content and cannot be reached at 320 px wide with
+  32 px text, in windows under about 360 px high: 54 px of it at 260 px high.
+  Whether that fails 1.4.4 (AA) is open: the heading is whole at 320 by 256 px
+  with ordinary text, which is 400% zoom, and at 672 by 400 px with 32 px text,
+  and CORE-11.78, as first filed at 04a15c3d, judged the like in the report to
+  be no A or AA failure for that reason; it is told as found, proved in Chromium
+  on `main`. Asked on 2 January 2027 whether it too may stand until stage 3b, he
+  chose "Yes, all three (Recommended)". A cure is being tried: in a low window
+  the dialog scrolls as one, "Close" with its heading, as Help and the report do
+  (CORE-11.108).
 - Help opened by a key and, before any Tab, read to the far side of its tables,
   with 48 px spaced text in a window 320 px wide, outside the range: the ring
   round its text, which is no Tab stop, is out of sight until the next Tab. It
@@ -809,33 +858,35 @@ window is made short after the fourth. 22b70e40 says too much twice: that at
 and not of W4 and W9, which it names among its faults; and "another met briefly"
 tells of the fault, not of the journey, which holds that size for 24 frames too.
 
-**Departures in how the work was done.** Of the stage's 81 commits before this
-record that are no merge, 42, the last 64fff33e, name no harness or effort in
-`Verify:`, as `project/model-policy.md` asks; every piece was built by Opus and
-none by Fable. Several pieces were written by one chat and committed by another,
-each on the exact tree the orchestrator had tried. One writer ended at 165,330
-tokens uncommitted, and two starts were lost to the size of the reading. A
-reader (173,686), U1's second chat (172,294), U3's (170,419) and a judge
-(170,197) passed the 170,000 at which a chat then handed over; the owner raised
-it to 220,000 by card that evening. Some measurements of a chat's size were
-missed or joined with another step, and some readings were made twice. A writer
-of this record passed 220,000 inside one long step (162,445, then 222,351: by
-2,351), for which the orchestrator's brief had asked no measurement half-way. A
-later one, writer 75, ended at 236,649 under its limit of 260,000 (prompt v3,
-which the owner approved on 31 December 2026, "Approve both"). It missed step
-3's middle measurement and was released to continue; step 4's measurement of
-210,303 went with edits instead of separately. On 1 January 2027 the
-orchestrator started three chats, 76 to 78, on one reading of the usage. U1's
-committer ran the script handed over and checked its tree without reading the
-change; the judges reviewed it afterwards. The writer of this record staged and
-committed the last test piece in the stage's other worktree, a path the brief's
-list did not name; no other chat was near, and the tree was the one tried.
-Reader 4 missed two half-way measurements. Two lists of what may overlap were
-wrong. Trials that a brief asked for were left out and made later. The writers
-of T1, T1b and T2 did not make the two look-ups in version 3 that the rules ask
-for; made since, they found nothing to reuse. For U2 the orchestrator sent a
-finished script, against the rule that a writer does the reading; a writer who
-had read made it afresh, and so with the one name in `newerFile`. A claim of the
+**Departures in how the work was done.** Of the stage's commits that are no
+merge, 81 came before this record's first close (04a15c3d), 89 before its second
+(39cfc827) and 90 before this one. Of the 81, 26, the last 64fff33e, name no
+harness or effort in `Verify:`, as `project/model-policy.md` asks, and 16 more
+give both without the word "Harness"; every piece was built by Opus and none by
+Fable. Several pieces were written by one chat and committed by another, each on
+the exact tree the orchestrator had tried. One writer ended at 165,330 tokens
+uncommitted, and two starts were lost to the size of the reading. A reader
+(173,686), U1's second chat (172,294), U3's (170,419) and a judge (170,197)
+passed the 170,000 at which a chat then handed over; the owner raised it to
+220,000 by card that evening. Some measurements of a chat's size were missed or
+joined with another step, and some readings were made twice. A writer of this
+record passed 220,000 inside one long step (162,445, then 222,351: by 2,351),
+for which the orchestrator's brief had asked no measurement half-way. A later
+one, writer 75, ended at 236,649 under its limit of 260,000 (prompt v3, which
+the owner approved on 31 December 2026, "Approve both"). It missed step 3's
+middle measurement and was released to continue; step 4's measurement of 210,303
+went with edits instead of separately. On 1 January 2027 the orchestrator
+started three chats, 76 to 78, on one reading of the usage. U1's committer ran
+the script handed over and checked its tree without reading the change; the
+judges reviewed it afterwards. The writer of this record staged and committed
+the last test piece in the stage's other worktree, a path the brief's list did
+not name; no other chat was near, and the tree was the one tried. Reader 4
+missed two half-way measurements. Two lists of what may overlap were wrong.
+Trials that a brief asked for were left out and made later. The writers of T1,
+T1b and T2 did not make the two look-ups in version 3 that the rules ask for;
+made since, they found nothing to reuse. For U2 the orchestrator sent a finished
+script, against the rule that a writer does the reading; a writer who had read
+made it afresh, and so with the one name in `newerFile`. A claim of the
 orchestrator's about what `main`'s server gives for `version.json` was wrong,
 and U7's words put it right.
 
