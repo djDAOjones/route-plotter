@@ -31,27 +31,6 @@
   scroll-padding-block-end: calc(80px + 0.5rem);
 }
 .cds--modal-scroll-content--no-fade:has(.help-section) { scroll-padding-block: min(0.5rem, 8px); }
-/* 2.4.7: Carbon makes content that scrolls a Tab stop, and keeps that stop when a resize, or larger text, has given the
-   scrolling to the dialog itself (at the end of this file). The page's ring, drawn outside the content, is lost
-   wherever Carbon draws the fade: the mask that makes the fade takes the ring too. Drawn inside the content, it would
-   scroll away with the text where the dialog scrolls. So the dialog's own box wears it, whole whatever scrolls, over
-   the content for as long as that has focus. 2.4.13: it is 4 px wide, not the page's 3. Its outermost px lies on the
-   dialog's border line, which it changes by less than 3:1, and words that scroll under it take a little more: at 320 by
-   240 px, after Page Down, 3 px changed 2,168 px in Help and 2,033 in the report, where a line 2 px wide round the
-   inside of the dialog has 2,208. In forced colours every dialog shows Carbon's own outline, 3 px wide: there the ring
-   is 6 px, so that 3 px of it are new. */
-.cds--modal-container:has(.help-section):has(> .cds--modal-content:focus-visible) {
-  outline: 4px solid var(--cds-focus, #0f62fe);
-  outline-offset: -4px;
-  isolation: isolate;
-}
-.cds--modal-container:has(.help-section) > .cds--modal-content:focus-visible { outline: none !important; z-index: -1; }
-@media (forced-colors: active) {
-  .cds--modal-container:has(.help-section):has(> .cds--modal-content:focus-visible) {
-    outline: 6px solid Highlight;
-    outline-offset: -6px;
-  }
-}
 /* 1.4.3: Carbon leaves the fade on at the very end too, and its own room there is in rem (3rem), so with a small
    browser font the last line of the privacy notice stayed under it. The last section adds what that room lacks of
    the fade's 80 px. 2.2.2: it is never padding of the scroller itself, whose height without padding is what Carbon

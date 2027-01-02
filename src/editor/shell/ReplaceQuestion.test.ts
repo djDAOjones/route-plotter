@@ -90,4 +90,18 @@ describe('ReplaceQuestion, as it draws (point 3)', () => {
       ['primary', OPEN_WORDS.replace],
     ]);
   });
+
+  it('its buttons go one under the other, and wrap their words, before they pass the dialog’s edge (1.4.10)', () => {
+    // CORE-11.104: at 320 px wide "Replace" ran 18.8 px past it, and with 32 px text "Keep my route" 56 px. Only a
+    // browser shows where they lie; this holds the two styles that keep them in.
+    const asker = createReplaceAsker();
+    void asker.ask('walk.zip');
+    const html = draw(asker);
+    expect(html).toMatch(/<div style="display:flex;flex-wrap:wrap;[^"]*"><button type="button" class="cds--btn /);
+    const widths = [...html.matchAll(/class="cds--btn cds--btn--(\w+)" style="([^"]*)"/g)].map((m) => [m[1], m[2]]);
+    expect(widths).toEqual([
+      ['secondary', 'max-inline-size:min(20rem, 100%)'],
+      ['primary', 'max-inline-size:min(20rem, 100%)'],
+    ]);
+  });
 });

@@ -1,0 +1,22 @@
+/* CORE-11 stage 3b: the ring of a dialog's own content, in every dialog of the kit. 2.4.7: Carbon makes content that
+   scrolls a Tab stop, and keeps that stop when a resize, or larger text, has given the scrolling to the dialog itself
+   (as Help's and the report's look does in a short window, help/helpLook.css). The page's ring, drawn outside the
+   content, is lost wherever Carbon draws the fade: the mask that makes the fade takes the ring too. Drawn inside the
+   content, it would scroll away with the text where the dialog scrolls. So the dialog's own box wears it, whole
+   whatever scrolls, over the content for as long as that has focus. 2.4.13: it is 4 px wide, not the page's 3. Its
+   outermost px lies on the dialog's border line, which it changes by less than 3:1, and words that scroll under it take
+   a little more: at 320 by 240 px, after Page Down, 3 px changed 2,168 px in Help and 2,033 in the report, where a line
+   2 px wide round the inside of the dialog has 2,208. In forced colours every dialog shows Carbon's own outline, 3 px
+   wide: there the ring is 6 px, so that 3 px of it are new. */
+.cds--modal-container:has(> .cds--modal-content:focus-visible) {
+  outline: 4px solid var(--cds-focus, #0f62fe);
+  outline-offset: -4px;
+  isolation: isolate;
+}
+.cds--modal-container > .cds--modal-content:focus-visible { outline: none !important; z-index: -1; }
+@media (forced-colors: active) {
+  .cds--modal-container:has(> .cds--modal-content:focus-visible) {
+    outline: 6px solid Highlight;
+    outline-offset: -6px;
+  }
+}

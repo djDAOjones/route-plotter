@@ -42,7 +42,9 @@
 // - It does not fade: Carbon's `.cds--modal` fades out over 240 ms with `visibility 0s linear 0.24s`, so for that time
 //   after Escape it is still visible to a reader and to the accessibility run's dialog check. Its own transition is
 //   switched off here (one rule, `NO_FADE`, on the element Carbon spreads the rest of its props onto, Modal.js 481), so
-//   it shows and hides at once; nothing else of Carbon's is changed.
+//   it shows and hides at once.
+// - While its content itself has focus, as a scrollable region, the dialog's own box wears the ring (dialogLook.css,
+//   CORE-11 stage 3b; WCAG 2.4.7): on the content, Carbon's other fade, the mask at the foot of what scrolls, took it.
 // Closed, it draws nothing: Carbon would keep a closed modal mounted and hidden, and the accessibility run counts a
 // control hidden so as one it cannot find again (its state-cue check). Should one be drawn closed, the shell's listener
 // still counts it open only by Carbon's `is-visible` (keydown.ts, `isOpen`).
@@ -57,6 +59,7 @@ import { FeatureFlags, Modal } from '@carbon/react';
 import { useRef } from 'react';
 import { flushSync } from 'react-dom';
 import type { CSSProperties, ReactNode, RefObject } from 'react';
+import './dialogLook.css';
 
 export interface DialogProps {
   /** The element that opened it: focus goes back to it on close, however the dialog was opened. */

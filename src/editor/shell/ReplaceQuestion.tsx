@@ -95,12 +95,16 @@ export interface ReplaceQuestionProps {
   readonly opener: RefObject<HTMLElement | null>;
 }
 
-/** The two buttons side by side under the text, Keep first. */
+/** The two buttons side by side under the text, Keep first; one under the other where they do not both fit (1.4.10). */
 const BUTTONS: CSSProperties = {
   display: "flex",
+  flexWrap: "wrap",
   gap: "1rem",
   marginTop: "1.5rem",
 };
+
+/** Carbon's own greatest width, 20rem, but never more than the dialog has: with large text the words wrap (1.4.10). */
+const BUTTON: CSSProperties = { maxInlineSize: "min(20rem, 100%)" };
 
 /** "Replace your route?": the kit's dialog with "Keep my route" and "Replace", focus on "Keep my route". */
 export function ReplaceQuestion({ asker, opener }: ReplaceQuestionProps) {
@@ -130,6 +134,7 @@ export function ReplaceQuestion({ asker, opener }: ReplaceQuestionProps) {
           ref={keep}
           type="button"
           className="cds--btn cds--btn--secondary"
+          style={BUTTON}
           onClick={() => {
             settle(false);
           }}
@@ -139,6 +144,7 @@ export function ReplaceQuestion({ asker, opener }: ReplaceQuestionProps) {
         <button
           type="button"
           className="cds--btn cds--btn--primary"
+          style={BUTTON}
           onClick={() => {
             settle(true);
           }}
