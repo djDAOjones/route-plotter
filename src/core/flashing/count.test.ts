@@ -186,6 +186,39 @@ describe('the time between two moments', () => {
     );
     expect(passed).toBeGreaterThan(1000);
   });
+
+  /** The time between two moments to the last digit: all the numbers used here are whole ones over 2 ** 100. */
+  const exactly = (fromMs: number, toMs: number) => BigInt(toMs * 2 ** 100) - BigInt(fromMs * 2 ** 100);
+  const WINDOW = exactly(0, LENGTH_MS);
+
+  it('is over the window, to the last digit, for any four let through in a scene of any length', () => {
+    let passed = 0;
+    const scenes = fc.constantFrom(DAY_MS, 1e10, 1e13, Number.MAX_SAFE_INTEGER);
+    fc.assert(
+      fc.property(scenes, share, share, (sceneMs, along, past) => {
+        const firstMs = along * (sceneMs - 2410);
+        // As near the window's end as the numbers this far into a scene can come, and up to four steps past it.
+        const step = Math.max(Number.EPSILON * firstMs, 0.0005);
+        const lastMs = firstMs + LENGTH_MS + (past * 5 - 1) * step;
+        if (countAfresh(four(firstMs, lastMs), LENGTH_MS) !== null) return;
+        passed += 1;
+        // Played backwards the clock counts down through the same two moments, so this is the time between them still.
+        expect(exactly(firstMs, lastMs) > WINDOW).toBe(true);
+      }),
+      { numRuns: 5000, seed: 24 },
+    );
+    expect(passed).toBeGreaterThan(1000);
+  });
+
+  it('is not to be had from a very long scene turned about, whose moments are then other moments', () => {
+    const points = four(0, 2400.0006);
+    expect(countAfresh(points, LENGTH_MS)).toBeNull();
+    expect(exactly(0, 2400.0006) > WINDOW).toBe(true);
+    // Taken from the far end of 10,000,000,000,000 ms, where numbers stand 0.002 apart, the last comes out 0.0006 off.
+    const [, , , last] = turned(points, 1e13);
+    expect(1e13 - (last?.fall?.fromMs ?? 0)).toBe(2400);
+    expect(countAfresh(turned(points, 1e13), LENGTH_MS)).not.toBeNull();
+  });
 });
 
 describe('what counts as one', () => {
@@ -238,6 +271,22 @@ describe('the running tally', () => {
     // Had any of it stayed, this would be the fourth, here or there.
     expect(tally.admit([...form.slice(0, 1), rise([5000, 5010], 'far')])).toBeNull();
     expect(tally.admit([rise([700, 710], 'another')])).toEqual({ place: 'here', atMs: 700 });
+  });
+
+  it.each([1, 2, 8, 9, 30])('keeps its list in order where forms of %i come among what is kept', (size) => {
+    // Each 3,000 ms from the next, so all are kept; the latest first, each form reaching from one end to the other.
+    const slots = Array.from({ length: 60 }, (_, index) => rise([index * 3000, index * 3000], `slot ${String(index)}`));
+    const forms = Math.ceil(slots.length / size);
+    const tally = createTally(LENGTH_MS);
+    for (let form = forms - 1; form >= 0; form -= 1) {
+      expect(tally.admit(slots.filter((_, index) => index % forms === form))).toBeNull();
+    }
+    slots.forEach((_, index) => {
+      const near = [1, 2, 3].map((ms) => rise([index * 3000 + ms, index * 3000 + ms], `near ${String(ms)}`));
+      const expected = { place: 'here', atMs: index * 3000 + 3 };
+      expect(countAfresh([...slots, ...near], LENGTH_MS)).toEqual(expected);
+      expect(tally.admit(near)).toEqual(expected);
+    });
   });
 });
 

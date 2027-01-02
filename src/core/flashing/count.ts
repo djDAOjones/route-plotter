@@ -51,16 +51,22 @@ interface Change extends Span {
  * The time from one moment to another in whole microseconds, less than nothing where the other is earlier. It is the
  * time elapsed that is rounded, never a moment: 128.0245 and 2,528.0245 would come out 2,400,001 apart.
  *
- * Played backwards, the same time elapsed comes out up to 0.000000015 ms different in a scene of a day, as a number
- * that large has no finer steps. Wherever an answer turns, two such readings can fall on either side of it, so no
- * rounding gives one answer both ways for every time. What holds is this:
- * - Whatever is let through is longer than the window both ways: the answer turns half a microsecond past the window's
- *   end, far more than the two readings differ by.
- * - For times of up to seven decimals of a millisecond, in a scene of up to a day, the answer is the same both ways.
- *   Rounding to the seventh decimal first puts the turn midway between two such times. Those an author sets are whole
- *   milliseconds (`integer` in `src/core/config/settings.ts`). When the lead arrives is a length over a speed, with as
- *   many decimals as a number holds (`scheduleLead` in `src/core/timing/timeline.ts`): there, at the turn itself, the
- *   two ways can differ, and harmlessly.
+ * Whatever is let through is longer than the window, played either way, in a scene of any length. Played backwards the
+ * clock counts down through the same moments (a speed below 0, in `src/player/transport/transport.ts`) and reckons none
+ * from the scene's end, so the time between two is the same time. One subtraction gives it to sixteen figures, however
+ * large the two are, and the answer turns half a microsecond past the window's end, which is far more.
+ *
+ * That the answer is the same where each moment is taken from the scene's end, as the tests turn a scene about, has
+ * bounds, since there the moments are rounded themselves:
+ * - In a scene of up to a day the time elapsed comes out up to 0.000000015 ms different, as a number that large has no
+ *   finer steps. Wherever an answer turns, two such readings can fall on either side of it, so no rounding gives one
+ *   answer for every time. For times of up to seven decimals of a millisecond it is the same. Rounding to the seventh
+ *   decimal first puts the turn midway between two such times. Those an author sets are whole milliseconds (`integer`
+ *   in `src/core/config/settings.ts`). When the lead arrives is a length over a speed, with as many decimals as a
+ *   number holds (`scheduleLead` in `src/core/timing/timeline.ts`): there, at the turn itself, the two ways can differ,
+ *   and harmlessly.
+ * - In a longer scene nothing is promised of it. At 10,000,000,000,000 ms, some 300 years, numbers stand 0.002 apart:
+ *   2,400.0006 ms turned about is 2,400, and is refused, as it should be for the moments it then has.
  */
 function microsBetween(fromMs: number, toMs: number): number {
   return Math.round(Math.round((toMs - fromMs) * 1e7) / 1e4);
@@ -185,9 +191,23 @@ function plan(list: Kept[], changes: readonly Change[], lengthUs: number): Plan 
   return walk(Infinity) ?? { list, added, reached };
 }
 
-/** Puts a plan into its list. Most forms begin after all that is kept, so only what begins after them is moved. */
+/** The most changes put into a list one by one: past it, one pass over the list moves less. */
+const FEW = 8;
+
+/**
+ * Puts a plan into its list. Most forms begin after all that is kept, so only what begins after them is moved.
+ *
+ * What is moved is outside the ceiling's units (F10), and where each form begins before the last it grows as the square
+ * of how many are kept at the place. A few are put in one by one, as the machine then moves the rest of the list in one
+ * block: 10,000 rises whose falls come latest first, some 50,000,000 moves, took 17 to 29 ms where this was written,
+ * and 56 the first time, where a pass over the list for each took 250.
+ */
 function keep({ list, added, reached }: Plan): void {
   for (const [kept, inReach] of reached) kept.inReach = inReach;
+  if (added.length <= FEW) {
+    for (const one of added) list.splice(countTo(list, one.change.fromMs), 0, one);
+    return;
+  }
   const [first] = added;
   if (!first) return;
   const after = list.splice(countTo(list, first.change.fromMs));

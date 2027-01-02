@@ -204,6 +204,12 @@ describe('a wrong thing a maker gives', () => {
       throw new Error('planted');
     }],
     ['no generator', 'maker-failed', new Proxy(drawn, { apply: () => undefined })],
+    ['an event whose name is no text', 'maker-failed', giving(broken(charge(fine), 'event', 7), end)],
+    ['an event named by an object', 'maker-failed', giving(broken(charge(fine), 'event', Object('a')), end)],
+    ['a place named by an object', 'maker-failed', giving(broken(charge(fine), 'place', Object('here')), end)],
+    ['a place that is a symbol', 'maker-failed', giving(broken(charge(fine), 'place', Symbol('here')), end)],
+    ['a proof that is a word', 'maker-failed', giving(charge(fine), broken({ ...end }, 'proved', 'false'))],
+    ['a proof that is an object', 'maker-failed', giving(charge(fine), broken({ ...end }, 'proved', Object(false)))],
   ];
 
   it.each(cases)('%s: that cue alone goes', (_, reason, odd) => {
@@ -217,6 +223,68 @@ describe('a wrong thing a maker gives', () => {
     const limited = limit([at('a', 0), { ...at('b', 1), feature: 'unknown' }]);
     expect(keptIn(limited)).toEqual([['a', 1]]);
     expect(limited.reports).toMatchObject([{ id: 'b', change: 'left-out', reason: 'no-maker', fourth: null }]);
+  });
+
+  it('takes no four charges for good because each names its one place by an object of its own', () => {
+    const four = [0, 1, 2, 3].map((ms): Made =>
+      broken({ kind: 'charge', event: String(ms), ...rise(ms) }, 'place', Object('here')));
+    const limited = limit([{ ...at('odd', 0), feature: 'odd' }], { odd: giving(...four, end) });
+    expect(toldIn(limited)).toEqual([['odd', 'left-out', 'maker-failed']]);
+  });
+
+  /** The rule, given what its types would refuse. */
+  const limitAny = (scene: unknown): Limited => {
+    const asked = { scene: { cues: two, makers, windowMs: WINDOW_MS } };
+    Reflect.set(asked, 'scene', scene);
+    return flashLimit(asked.scene);
+  };
+  const makers = new Map([['drawn', drawn]]);
+  const two = [at('a', 0), at('b', 1)];
+  const notToBeRead = () => {
+    throw new Error('not to be read');
+  };
+
+  const noWindows = [1n, Symbol('2400'), '2400', {}, null, NaN, Infinity];
+  it.each(noWindows)('counts nothing in a window given as %o', (windowMs) => {
+    const limited = limitAny({ cues: two, makers, windowMs });
+    expect(limited.schedule).toEqual([]);
+    expect(toldIn(limited)).toEqual([['a', 'left-out', 'wrong-window'], ['b', 'left-out', 'wrong-window']]);
+    expect(given.things).toBe(0);
+  });
+
+  it('reports each cue alone where the makers cannot be read, or its own cannot', () => {
+    for (const unreadable of [new Proxy(makers, {}), null, undefined, {}, new Proxy(makers, { get: notToBeRead })]) {
+      const limited = limitAny({ cues: two, makers: unreadable, windowMs: WINDOW_MS });
+      expect(limited.schedule).toEqual([]);
+      expect(toldIn(limited)).toEqual([['a', 'left-out', 'no-maker'], ['b', 'left-out', 'no-maker']]);
+    }
+    const some = { get: (feature: string) => (feature === 'drawn' ? drawn : notToBeRead()) };
+    const cues = [two[0], { ...at('odd', 1), feature: 'odd' }];
+    const limited = limitAny({ cues, makers: some, windowMs: WINDOW_MS });
+    expect(keptIn(limited)).toEqual([['a', 1]]);
+    expect(toldIn(limited)).toEqual([['odd', 'left-out', 'no-maker']]);
+  });
+
+  it('has no maker for a feature where what stands for it cannot be called', () => {
+    const limited = limitAny({
+      cues: [...two, { ...at('odd', 2), feature: 'odd' }], makers: new Map<string, unknown>([...makers, ['odd', {}]]),
+      windowMs: WINDOW_MS,
+    });
+    expect(keptIn(limited)).toEqual([['a', 1], ['b', 1]]);
+    expect(toldIn(limited)).toEqual([['odd', 'left-out', 'no-maker']]);
+  });
+
+  it('throws nothing where the scene cannot be read: none, or any one thing of it', () => {
+    const scene = { cues: two, makers, windowMs: WINDOW_MS };
+    for (const none of [undefined, null, 7, {}]) expect(limitAny(none).schedule).toEqual([]);
+    const reasons = {
+      cues: ['wrong-detail'], makers: ['no-maker', 'no-maker'], windowMs: ['wrong-window', 'wrong-window'],
+    };
+    for (const [key, expected] of Object.entries(reasons)) {
+      const limited = limitAny(Object.defineProperty({ ...scene }, key, { get: notToBeRead }));
+      expect(limited.schedule, key).toEqual([]);
+      expect(limited.reports.map(({ reason }) => reason), key).toEqual(expected);
+    }
   });
 
   it('leaves out every cue where the window is wrong, and asks no maker', () => {

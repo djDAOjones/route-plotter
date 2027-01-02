@@ -1,7 +1,7 @@
 // CORE-24 stage 2, part 3: the cues' details, their order and their repeats (the item's C10 and F3; D7 and D8 of the
 // settled design). Every order and every reason is written by hand; the last test shuffles and repeats.
 import fc from 'fast-check';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readCues, type Cue, type LeftOut } from './cue';
 
 /** The window the contract settles, in the scene's own time (W1). */
@@ -148,6 +148,115 @@ describe('a wrong cue', () => {
   it('never throws: no list of cues, no features', () => {
     expect(readAny(null, FEATURES, LENGTH_MS)).toEqual({ kept: [], leftOut: [NAMELESS] });
     expect(readAny([cue('a')], null, LENGTH_MS)).toEqual({ kept: [], leftOut: [report('a', 'no-maker')] });
+  });
+});
+
+/** A list with this put in place of something of its own, as no plain list has it. */
+function oddList(items: readonly unknown[], key: PropertyKey, descriptor: PropertyDescriptor): readonly unknown[] {
+  return Object.defineProperty([...items], key, { configurable: true, ...descriptor });
+}
+
+const throwing: PropertyDescriptor = {
+  get: () => {
+    throw new Error('not to be read');
+  },
+};
+
+/** A list that gives this for its length: a plain one cannot lie about it, and a proxy can. */
+function withLength(items: readonly unknown[], length: unknown): readonly unknown[] {
+  return new Proxy([...items], {
+    get: (target, key): unknown => (key === 'length' ? length : Reflect.get(target, key)),
+  });
+}
+
+/** What no list is as long as, or what would take too long to read. */
+const NO_LENGTHS = [-1, 1.5, NaN, Infinity, 1_000_001, 2 ** 40, '2', null, undefined];
+
+describe('a list', () => {
+  const good = [cue('a'), cue('b'), cue('c')] as const;
+  const [a, b, c] = good;
+
+  it('of cues loses only the entry that cannot be read', () => {
+    expect(read(oddList([a, null, b], 1, throwing))).toEqual({ kept: [a, b], leftOut: [NAMELESS] });
+    expect(read(oddList([null, c, null], 0, throwing))).toEqual({ kept: [c], leftOut: [NAMELESS] });
+  });
+
+  it('is read by its places, whatever its iterator would give', () => {
+    const short = { value: () => [a, c].values() };
+    expect(read(oddList(good, Symbol.iterator, short))).toEqual({ kept: good, leftOut: [] });
+    expect(read(oddList(good, Symbol.iterator, throwing))).toEqual({ kept: good, leftOut: [] });
+    const none = { value: () => [].values() };
+    const order = oddList([0, NaN], Symbol.iterator, none);
+    const values = { deep: oddList([1, undefined], Symbol.iterator, none) };
+    expect(read([a, { ...cue('wrong'), order }])).toEqual({ kept: [a], leftOut: [report('wrong', 'not-finite')] });
+    expect(read([a, { ...cue('wrong'), values }])).toEqual({ kept: [a], leftOut: [report('wrong', 'wrong-detail')] });
+  });
+
+  it.each(NO_LENGTHS)('whose length is given as %o is none: of cues, in a key, in values', (length) => {
+    expect(read(withLength(good, length))).toEqual({ kept: [], leftOut: [NAMELESS] });
+    const order = withLength([0, 1], length);
+    const values = { deep: withLength([0, 1], length) };
+    for (const odd of [{ ...cue('wrong'), order }, { ...cue('wrong'), values }]) {
+      expect(read([a, odd, b])).toEqual({ kept: [a, b], leftOut: [report('wrong', 'wrong-detail')] });
+    }
+  });
+
+  it('that cannot be looked at is none, and throws nothing', () => {
+    const { proxy, revoke } = Proxy.revocable([a], {});
+    revoke();
+    expect(read(proxy)).toEqual({ kept: [], leftOut: [NAMELESS] });
+  });
+
+  it('with an entry that cannot be read takes its own cue alone, where it is a key or a value', () => {
+    const order = oddList([0, 1], 0, throwing);
+    const values = { deep: oddList([0, 1], 1, throwing) };
+    for (const odd of [{ ...cue('wrong'), order }, { ...cue('wrong'), values }]) {
+      expect(read([a, odd, b])).toEqual({ kept: [a, b], leftOut: [report('wrong', 'wrong-detail')] });
+    }
+  });
+});
+
+describe('a cue that holds too much', () => {
+  const [a, b] = [cue('a'), cue('b')];
+  const goesAlone = (wrong: unknown, told: Partial<LeftOut> = {}) => {
+    expect(read([a, wrong, b])).toEqual({ kept: [a, b], leftOut: [report('wrong', 'wrong-detail', told)] });
+  };
+
+  it('goes alone where one text, held many times, would come to more than a string can hold', () => {
+    goesAlone(cue('wrong', { values: { texts: new Array<string>(8192).fill('x'.repeat(65_536)) } }));
+  });
+
+  it('goes alone where one list is held many times over, or one object', () => {
+    const list = new Array<number>(1000).fill(0);
+    goesAlone(cue('wrong', { values: { lists: new Array<number[]>(10_001).fill(list) } }));
+    const record = Object.fromEntries(list.map((value, index) => [`a key of some length ${String(index)}`, value]));
+    goesAlone(cue('wrong', { values: { records: new Array<typeof record>(500).fill(record) } }));
+  });
+
+  it('is measured by all of it together, and is good just short of ten million', () => {
+    const half = 'x'.repeat(4_999_900);
+    const full = cue('full', { element: half, values: { text: half } });
+    expect(read([full])).toEqual({ kept: [full], leftOut: [] });
+    const element = `${half}${'x'.repeat(200)}`;
+    goesAlone(cue('wrong', { element, values: { text: half } }), { element });
+    goesAlone(cue('wrong', { order: new Array<number>(200).fill(0), element: half, values: { text: half } }), {
+      element: half,
+    });
+  });
+
+  it('goes alone where a name alone is longer than that, and has no such name in its report', () => {
+    goesAlone({ ...cue('wrong'), route: 'x'.repeat(10_000_001) }, { route: null });
+  });
+
+  it('goes alone where its text cannot be made', () => {
+    const encode = vi.spyOn(JSON, 'stringify').mockImplementationOnce(() => {
+      throw new RangeError('Invalid string length');
+    });
+    try {
+      expect(read([cue('wrong'), a, b])).toEqual({ kept: [a, b], leftOut: [report('wrong', 'wrong-detail')] });
+    } finally {
+      encode.mockRestore();
+    }
   });
 });
 
