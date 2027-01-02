@@ -1,14 +1,14 @@
 {
- "asOf": "2026-12-30T12:27:31Z",
- "commit": "e474d7fe",
+ "asOf": "2027-01-02T09:19:28Z",
+ "commit": "66e304cd",
  "summary": {
-  "v4Items": 64,
+  "v4Items": 66,
   "v4Done": 42,
-  "v4InProgress": 9,
+  "v4InProgress": 10,
   "v4SignOff": 3,
-  "v4ToDo": 10,
+  "v4ToDo": 11,
   "shipped": 114,
-  "open": 26
+  "open": 28
  },
  "phases": [
   {
@@ -1755,176 +1755,6 @@
      "stages": null
     },
     {
-     "id": "CORE-24",
-     "name": "One shared limit on flashing",
-     "status": "To do",
-     "done": null,
-     "since": "2026-12-28",
-     "criteria": {
-      "met": 0,
-      "total": 15,
-      "shown": [
-       {
-        "text": "The contract under \"What stage 1 must settle\" is written and backed by counterexample tests, and Codex has read it (a third round, `plan-flash`) before any builder starts on the rule.",
-        "met": false
-       },
-       {
-        "text": "The rule is pure, in src/core/flashing/: at most three beginnings and three endings in any closed window of a second at any place. Tests hold the edge of exactly three and windows that cross a whole second; order and repetition do not change the answer; a planted fourth fails.",
-        "met": false
-       },
-       {
-        "text": "Three counterexamples are tests that fail without the rule's counting: a shape moving within one place; a dip that does not reach nothing; an edge crossing a pixel again by the camera's motion.",
-        "met": false
-       },
-       {
-        "text": "Areas and effects, with the whole frame as one place: the recorded area cases (several areas over one another, stops 0.05 widths apart, no pauses, the lead at its usual 0.2 image widths a second, \"at arrival\", fades of 100 ms: five in the first second, nine at 2×; at 0.08 apart, three and six) and effects at close stops give at most three. A scene with nothing added, one area alone and one effect alone draw as before. A fade of 0 ms in a hand-written project obeys. A changed setting changes the answer at the next frame.",
-        "met": false
-       },
-       {
-        "text": "Reveals, with places on the screen: the recorded case (a lead going by turns between two places 0.15 widths apart, 14 stops, no pauses, 1 width a second, a hard spotlight of the usual size, 60 frames a second on 1920 by 1080, counting completed uncoverings, each time it uncovers a place and leaves it, in the first second: four at the place it starts from, seven at 2×; three and six at the other; seven and thirteen together) gives at most three; one pass of the lead draws as before; the camera's transform is in the count.",
-        "met": false
-       },
-       {
-        "text": "Scenes that mix areas, effects and reveals, with and without the camera, keep the limit. They are built in memory, so none waits for FEAT-08.",
-        "met": false
-       },
-       {
-        "text": "At the limit a sequence softens: the lead's timing, the stops and the scene's length do not change (the owner, 27 Dec).",
-        "met": false
-       },
-       {
-        "text": "Above 2×, during a drag, and after a drag or a jump, the picture is held or shown without added features, and a reveal keeps the cover it had, never the whole picture (the owner's card of 27 Dec on double speed, dragging and jumping). A reversal is treated so too, by the orchestrator, for stage 1 to settle. The transport's whole accepted range, 0.1 to 16 in both directions, is tested, with seeks, drags, reversals, repeated pause and resume, and changes of mode.",
-        "met": false
-       },
-       {
-        "text": "The preview, a video and an exported page show the same thing at the same moment in ordinary play up to 2×. The page cannot be set faster; a second of video never covers more of the scene's time than the top speed allows.",
-        "met": false
-       },
-       {
-        "text": "A test fails when a feature is left out of the pass, when the camera's transform is, and when the rule above 2× is removed.",
-        "met": false
-       },
-       {
-        "text": "A browser test on real canvases shows that the features were drawn; the cost is measured on a long scene; `project/a11y/coverage.json` says what is and is not measured. WCAG 2.3.2 is claimed no further than that evidence.",
-        "met": false
-       },
-       {
-        "text": "The pull request that brings the shared rule answers the abstraction plan's §16, and a decision holds the answers.",
-        "met": false
-       }
-      ],
-      "process": {
-       "met": 0,
-       "total": 3
-      }
-     },
-     "stages": {
-      "built": 0,
-      "total": 5,
-      "list": [
-       {
-        "text": "Stage 1: Scoping: the contract for what is counted and what is presented, on paper and by counterexample tests, read by Codex",
-        "built": false
-       },
-       {
-        "text": "Stage 2: the rule, pure, in src/core/flashing/",
-        "built": false
-       },
-       {
-        "text": "Stage 3: the contract's member, the composer's pass, areas and effects, the whole frame as one place; after FEAT-10's stage 1b",
-        "built": false
-       },
-       {
-        "text": "Stage 4: reveals, and places on the screen",
-        "built": false
-       },
-       {
-        "text": "Stage 5: above the top speed, every output path, and the proof",
-        "built": false
-       }
-      ]
-     }
-    },
-    {
-     "id": "FEAT-08",
-     "name": "The place added features are kept, checked and drawn",
-     "status": "In progress",
-     "done": null,
-     "since": "2026-12-24",
-     "criteria": {
-      "met": 0,
-      "total": 14,
-      "shown": [
-       {
-        "text": "The scene, a route, a point and a line can each hold settings for added features, keyed by the feature's id. A feature that is not added has no key: the file holds nothing for it.",
-        "met": false
-       },
-       {
-        "text": "A feature declares its own settings in its own `model/`, never in `src/core/config/settings.ts`. The core and the adapters never import a feature: whoever may read the catalogue (the editor, the player, the exported page) hands its declarations in. A caller that hands in none refuses a file holding a feature; it never drops one.",
-        "met": false
-       },
-       {
-        "text": "Open checks every added setting as it checks the core's: a missing field takes its default, a value out of range or a field not known is refused by name, and a feature this build does not know is refused by name. The save format's version goes up once, here, for the whole phase; every file an earlier preview saved still opens.",
-        "met": false
-       },
-       {
-        "text": "The composer evaluates, draws and times an added module only on a route (or scene) that has it, in catalogue order. A project with no added feature draws every recorded frame exactly as before.",
-        "met": false
-       },
-       {
-        "text": "The contract gives an added module what the phase's features need and nothing more: its own settings on each point and line; the route's core settings, to read (the edge reads the line's, an arrival effect the markers'); the picture's shape, height over width (the crowd's distances); whether the viewer asked for less motion, passed in and never read from the browser; for a scene module, the route it follows with its whole timeline, so it knows the main head's order of stops, when each is reached and when left; and a way for one route module to say how large a stop's marker is drawn (FEAT-10's pop, grow and pulse).",
-        "met": false
-       },
-       {
-        "text": "The drawing surface gains a radial gradient, which v3's glow, reveal and soft edges are drawn with and v4's `DrawContext` lacks; the recorder writes it down.",
-        "met": false
-       },
-       {
-        "text": "Editing a route keeps the added settings right: a duplicated point takes a copy, a split line gives both halves its own, a deleted one takes its settings with it; Undo and Redo restore them. Proved as a property over the real commands.",
-        "met": false
-       },
-       {
-        "text": "A setting made by the editor for an added feature is scoped to that feature, one gesture one undo step, and is the same object at every draw, as the core's are.",
-        "met": false
-       },
-       {
-        "text": "In ordinary play up to double speed the exported page plays a scene with an added feature the same as the preview; it refuses one its player does not know in words.",
-        "met": false
-       },
-       {
-        "text": "It is proved with a feature made for the tests alone, never listed in the catalogues; `npm run measures` counts no file beyond the two catalogues that names an added feature (M1) and no feature importing another (M2).",
-        "met": false
-       },
-       {
-        "text": "The abstraction plan's §16 is answered for each new shared part, the optional members counted.",
-        "met": false
-       }
-      ],
-      "process": {
-       "met": 0,
-       "total": 3
-      }
-     },
-     "stages": {
-      "built": 1,
-      "total": 3,
-      "list": [
-       {
-        "text": "Stage 1: the shape: the declarations, the contract, the check, the fill and the composer; every feature's builder starts from this commit",
-        "built": true
-       },
-       {
-        "text": "Stage 2: in and out: Save, Open, autosave, the exported page; the viewer's wish for less motion handed in by the preview and the exported page",
-        "built": false
-       },
-       {
-        "text": "Stage 3: the editor's half: commands, scoped settings, the panels drawing an added section where its feature is",
-        "built": false
-       }
-      ]
-     }
-    },
-    {
      "id": "CORE-11",
      "name": "Help, diagnostics and the privacy notice",
      "status": "In progress",
@@ -1970,6 +1800,164 @@
        },
        {
         "text": "Stage 4: how to draw, in Help, after CORE-07's stage 5, which changes what it describes",
+        "built": false
+       }
+      ]
+     }
+    },
+    {
+     "id": "CORE-24",
+     "name": "One shared limit on flashing",
+     "status": "In progress",
+     "done": null,
+     "since": "2026-12-28",
+     "criteria": {
+      "met": 1,
+      "total": 15,
+      "shown": [
+       {
+        "text": "The contract under \"What stage 1 must settle\" is written and backed by counterexample tests, and Codex has read it (its stage check, as the owner accepted) before any builder starts on the rule.",
+        "met": true
+       },
+       {
+        "text": "The rule is pure, in src/core/flashing/: at most three beginnings and three endings in any closed window, of the length it is given, so that no real second as painted holds a fourth, at any place. Tests hold the edge of exactly three and windows that cross a whole second; order and repetition do not change the answer; a planted fourth fails.",
+        "met": false
+       },
+       {
+        "text": "Three counterexamples are tests that fail without the rule's counting: a shape moving within one place; a dip that does not reach nothing; an edge crossing a pixel again by the camera's motion.",
+        "met": false
+       },
+       {
+        "text": "Areas and effects, with the whole frame as one place: the recorded area cases (several areas over one another, stops 0.05 widths apart, no pauses, the lead at its usual 0.2 image widths a second, \"at arrival\", fades of 100 ms: five in the first second, nine at 2×; at 0.08 apart, three and six) and effects at close stops give at most three. A scene with nothing added draws as before; one area alone and one effect alone draw as before where they keep the limit. A fade of 0 ms in a hand-written project obeys. A changed setting changes the answer at the next frame.",
+        "met": false
+       },
+       {
+        "text": "Reveals, with places on the screen: the recorded case (a lead going by turns between two places 0.15 widths apart, 14 stops, no pauses, 1 width a second, a hard spotlight of the usual size, 60 frames a second on 1920 by 1080, counting completed uncoverings, each time it uncovers a place and leaves it, in the first second: four at the place it starts from, seven at 2×; three and six at the other; seven and thirteen together) gives at most three; one pass of the lead alone draws as before where it keeps the limit; the camera's transform is in the count, and so is a line's added edge.",
+        "met": false
+       },
+       {
+        "text": "Scenes that mix areas, effects and reveals, with and without the camera, keep the limit. They are built in memory, so none waits for FEAT-08.",
+        "met": false
+       },
+       {
+        "text": "At the limit a sequence softens: the lead's timing, the stops and the scene's length do not change (the owner, 27 Dec).",
+        "met": false
+       },
+       {
+        "text": "Above 2×, during a drag, and after a drag or a jump, the picture is held or shown without added features, which go and return in counted stages (F12), and a reveal keeps the cover it had, never the whole picture (the owner's card of 27 Dec on double speed, dragging and jumping). A reversal is treated so too, by the orchestrator, for stage 1 to settle. The transport's whole accepted range, 0.1 to 16 in both directions, is tested, with seeks, drags, reversals, repeated pause and resume, and changes of mode.",
+        "met": false
+       },
+       {
+        "text": "The preview, a video and an exported page show the same thing at the same moment in ordinary play up to 2×. The page cannot be set faster; a second of video never covers more of the scene's time than the top speed allows.",
+        "met": false
+       },
+       {
+        "text": "A test fails when a feature is left out of the pass, when the camera's transform is, and when the rule above 2× is removed.",
+        "met": false
+       },
+       {
+        "text": "A browser test on real canvases shows that the features were drawn; the cost is measured on a long scene; `project/a11y/coverage.json` says what is and is not measured. WCAG 2.3.2 is claimed no further than that evidence.",
+        "met": false
+       },
+       {
+        "text": "The pull request that brings the shared rule answers the abstraction plan's §16, and a decision holds the answers.",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 3
+      }
+     },
+     "stages": {
+      "built": 1,
+      "total": 5,
+      "list": [
+       {
+        "text": "Stage 1: Scoping: the contract for what is counted and what is presented, on paper and by counterexample tests, read by Codex",
+        "built": true
+       },
+       {
+        "text": "Stage 2: the rule, pure, in src/core/flashing/",
+        "built": false
+       },
+       {
+        "text": "Stage 3: the contract's member, the composer's pass, areas and effects, the whole frame as one place; after FEAT-10's stage 1b",
+        "built": false
+       },
+       {
+        "text": "Stage 4: reveals, the scene's view, a line's added edge, and places on the screen",
+        "built": false
+       },
+       {
+        "text": "Stage 5: above the top speed, every output path, and the proof",
+        "built": false
+       }
+      ]
+     }
+    },
+    {
+     "id": "FEAT-06",
+     "name": "The camera",
+     "status": "In progress",
+     "done": null,
+     "since": "2026-11-18",
+     "criteria": {
+      "met": 0,
+      "total": 11,
+      "shown": [
+       {
+        "text": "The camera follows a lead's main head, with zoom stops on that route's stops, or a crowd's centre at one zoom (the plan's §5).",
+        "met": false
+       },
+       {
+        "text": "Its smoothing is the average of the target over a window of scene time, so play, scrub and export agree and a still view queues no frame (DEF-07, DEF-44.1, TST-09.1).",
+        "met": false
+       },
+       {
+        "text": "A camera edit is one undo step and settles while paused; an unreachable zoom is said on screen (DEF-19, DEF-68, DEF-69).",
+        "met": false
+       },
+       {
+        "text": "A lead it follows stays in view at every zoom and speed the settings allow (the owner, 2026-12-25).",
+        "met": false
+       },
+       {
+        "text": "A \"Camera movement\" setting gives a flat preview and video and keeps every zoom (the owner, 2026-12-25).",
+        "met": false
+       },
+       {
+        "text": "Removing what it follows names the camera first (`refersTo`).",
+        "met": false
+       },
+       {
+        "text": "One folder and one line in each catalogue (M1).",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 4
+      }
+     },
+     "stages": {
+      "built": 1,
+      "total": 4,
+      "list": [
+       {
+        "text": "Stage 1: the view at a moment, following the lead: pure, smoothed over scene time",
+        "built": true
+       },
+       {
+        "text": "Stage 2: zoom at stops, with v3's choices, and the zoom it cannot reach in time",
+        "built": false
+       },
+       {
+        "text": "Stage 3, on FEAT-08's stage 3: the scene's section and the zoom in the stop panel",
+        "built": false
+       },
+       {
+        "text": "Stage 4: following a crowd's centre, after FEAT-04's stage 3; the reveal and the camera together",
         "built": false
        }
       ]
@@ -2055,33 +2043,139 @@
      }
     },
     {
-     "id": "FEAT-09",
-     "name": "Line glow",
-     "status": "In progress",
+     "id": "STACK-10",
+     "name": "Vite 8.3.8, clearing its development server's advisories",
+     "status": "To do",
+     "done": null,
+     "since": "2026-12-25",
+     "criteria": {
+      "met": 0,
+      "total": 7,
+      "shown": [
+       {
+        "text": "`package.json` and `package-lock.json` pin Vite at 8.3.8 exactly, from 8.2.2; no other package named in `package.json` changes its version. What the lock file moves with it is listed in the pull request.",
+        "met": false
+       },
+       {
+        "text": "Vite's row in `THIRD_PARTY_NOTICES.md` and its pin in `project/app/set1.json` say 8.3.8, and that file's line on 8.2.2's advisories goes.",
+        "met": false
+       },
+       {
+        "text": "`npm audit` no longer lists the six advisories; any it still lists for Vite is named in the pull request.",
+        "met": false
+       },
+       {
+        "text": "`npm run dev` serves the editor, and `npm run build` makes the app and the exported player, each seen to work.",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 3
+      }
+     },
+     "stages": null
+    },
+    {
+     "id": "TST-19",
+     "name": "One journey file for each screen",
+     "status": "To do",
+     "done": null,
+     "since": "2026-12-31",
+     "criteria": {
+      "met": 0,
+      "total": 6,
+      "shown": [
+       {
+        "text": "Its design, settled before any code, names the files, what each holds and the largest size a file may reach.",
+        "met": false
+       },
+       {
+        "text": "Every journey that ran before runs after, under the same name, its checks unchanged: proved by the list of journeys before and after, and by every planted fault still being caught.",
+        "met": false
+       },
+       {
+        "text": "No test is deleted, skipped or weakened.",
+        "met": false
+       },
+       {
+        "text": "It starts only when no lane holds an unlanded change to the file.",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 2
+      }
+     },
+     "stages": null
+    },
+    {
+     "id": "WISH-01",
+     "name": "The wish list's triage",
+     "status": "To do",
+     "done": null,
+     "since": "2026-12-31",
+     "criteria": {
+      "met": 0,
+      "total": 6,
+      "shown": [
+       {
+        "text": "Every wish line whose origin item has shipped (245 on 2026-12-31) and every line from a plan or the intake (12) carries one disposition: promoted, retired or kept. The commit body or the decisions entry traces each as \"ORIGIN.N — disposition — reason\", as the wish list's own heading asks.",
+        "met": false
+       },
+       {
+        "text": "A line is retired as satisfied only where the commit or the test that satisfies it is named, and as a duplicate only where the line or item that holds it is named. Codex (gpt-6.3-astra, max) has read every such claim against its evidence, read-only.",
+        "met": false
+       },
+       {
+        "text": "No line is promoted, and none is retired as no longer wanted, without the owner's word: these are put to him as one card for each origin, the largest first (CORE-12, CORE-07, CORE-08).",
+        "met": false
+       },
+       {
+        "text": "The lines whose origin item is still open (114 on 2026-12-31) are left as they are.",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 2
+      }
+     },
+     "stages": null
+    },
+    {
+     "id": "CORE-22",
+     "name": "The core's missing controls",
+     "status": "To do",
      "done": null,
      "since": "2026-12-24",
      "criteria": {
       "met": 0,
-      "total": 8,
+      "total": 9,
       "shown": [
        {
-        "text": "It meets the owner's requirement of 2026-11-20 (D161), in his words, typed: \"plain is fine, but the glow effect needs to provide a setting that has clean lines like in \"casing\" used it map graphics. perhaps rename glow to casing but allow a parameter to soften into a glow i.e roll-off or gradient or fade\"",
+        "text": "Line: shape (plain, wavy, randomised), and the wave's height and frequency only where the shape uses them; where the stop panel shows one line, that line's own shape, colour, width and dash, each \"as the route\" until set: all four are saved and drawn on main with no control (wish CORE-12.13).",
         "met": false
        },
        {
-        "text": "The edge follows the line exactly as it is drawn at that moment: revealed, hidden, as a trail, wavy, with each line's own width, and nothing under a line that is hidden.",
+        "text": "Lead: the head's size, whether it turns along the route, and its further turn (wish CORE-12.14, all but the picture, which is CORE-23's).",
         "met": false
        },
        {
-        "text": "It is drawn beneath its own route's line. The line's own drawing, every recorded frame included, does not change.",
+        "text": "Scene: the size of everything drawn (`graphics.scale`), and with one stop chosen, how fast the lead takes each line out of it (`speedFactor`).",
         "met": false
        },
        {
-        "text": "Settings: colour, width beyond the line, softness from none (a clean edge) to a full glow. A casing and a glow at once, which v3 could draw, are one edge with one softness here, as his words ask. Its name in the app is the item's to weigh and put to the owner.",
+        "text": "Labels: Auto-position places the chosen stops' labels clear of the line and of each other, as one undo step, by v3's rule or a better one, named (wish CORE-04.14).",
         "met": false
        },
        {
-        "text": "In ordinary play up to double speed the preview, a video and an exported page show the same edge.",
+        "text": "A new route still shows at most fifteen controls (M5): what an author rarely needs stands under a More, closed at first, as the stop panel's does.",
+        "met": false
+       },
+       {
+        "text": "Every new control at its limits saves and opens again (the architecture plan's §15, rule 6).",
         "met": false
        }
       ],
@@ -2091,15 +2185,19 @@
       }
      },
      "stages": {
-      "built": 1,
-      "total": 2,
+      "built": 0,
+      "total": 3,
       "list": [
        {
-        "text": "Stage 1: the drawn line's shape moved to the core, and the casing and glow drawn from it",
-        "built": true
+        "text": "Stage 1: the line's shape and the head's size and turn",
+        "built": false
        },
        {
-        "text": "Stage 2, on FEAT-08's stage 3: the panel's section, the goldens, the browser journey",
+        "text": "Stage 2: the size of everything and a line's own speed",
+        "built": false
+       },
+       {
+        "text": "Stage 3: Auto-position for labels",
         "built": false
        }
       ]
@@ -2113,7 +2211,7 @@
      "since": "2026-12-24",
      "criteria": {
       "met": 1,
-      "total": 11,
+      "total": 12,
       "shown": [
        {
         "text": "Each stop can have one of ripple, glow, pop, grow or pulse, or none, with the settings v3 gave each; the route holds the values a stop takes when it sets none of its own.",
@@ -2137,6 +2235,10 @@
        },
        {
         "text": "No effect flashes more than three times in any second at any setting (WCAG 2.3.2). Held now: one ripple, played straight through with the view fixed, at any speed. Still open: going back over an effect, a moving view, and effects that overlap, which the shared limit on flashing will cover (CORE-24). A viewer who asks for less motion sees each effect settled, never moving, in the preview and the exported page, as v3 did; a video never changes with its author's computer. FEAT-08 hands the wish in.",
+        "met": false
+       },
+       {
+        "text": "Where the effect is a stop's only sign, a viewer who asks for less motion sees a still sign of the arrival; every wait and end time stays. It is drawn only where it passes with everything already admitted; where it is itself the fourth, it is left out and the author is told (F5), in the editor, which counts the project with less motion and without (O5) while its preview goes on moving as the video does, since a viewer may ask for it where the author did not. F5 and O5 are clauses of CORE-24.",
         "met": false
        },
        {
@@ -2171,6 +2273,93 @@
        },
        {
         "text": "Stage 3, on FEAT-08's stage 3: the stop's section, the route's values, the journeys; only once the flash bound holds at every playback speed",
+        "built": false
+       }
+      ]
+     }
+    },
+    {
+     "id": "FEAT-08",
+     "name": "The place added features are kept, checked and drawn",
+     "status": "In progress",
+     "done": null,
+     "since": "2026-12-24",
+     "criteria": {
+      "met": 0,
+      "total": 16,
+      "shown": [
+       {
+        "text": "The scene, a route, a point and a line can each hold settings for added features, keyed by the feature's id. A feature that is not added has no key: the file holds nothing for it.",
+        "met": false
+       },
+       {
+        "text": "A feature declares its own settings in its own `model/`, never in `src/core/config/settings.ts`. The core and the adapters never import a feature: whoever may read the catalogue (the editor, the player, the exported page) hands its declarations in. A caller that hands in none refuses a file holding a feature; it never drops one.",
+        "met": false
+       },
+       {
+        "text": "Open checks every added setting as it checks the core's: a missing field takes its default, a value out of range or a field not known is refused by name, and a feature this build does not know is refused by name. The save format's version goes up once, here, for the whole phase; every file an earlier preview saved still opens.",
+        "met": false
+       },
+       {
+        "text": "The composer evaluates, draws and times an added module only on a route (or scene) that has it, in catalogue order. A project with no added feature draws every recorded frame exactly as before.",
+        "met": false
+       },
+       {
+        "text": "The contract gives an added module what the phase's features need and nothing more: its own settings on each point and line; the route's core settings, to read (the edge reads the line's, an arrival effect the markers'); the picture's shape, height over width (the crowd's distances); whether the viewer asked for less motion, passed in and never read from the browser; for a scene module, the route it follows with its whole timeline, so it knows the main head's order of stops, when each is reached and when left; and a way for one route module to say how large a stop's marker is drawn (FEAT-10's pop, grow and pulse).",
+        "met": false
+       },
+       {
+        "text": "The drawing surface gains a radial gradient, which v3's glow, reveal and soft edges are drawn with and v4's `DrawContext` lacks; the recorder writes it down.",
+        "met": false
+       },
+       {
+        "text": "Editing a route keeps the added settings right: a duplicated point takes a copy, a split line gives both halves its own, a deleted one takes its settings with it; Undo and Redo restore them. Proved as a property over the real commands.",
+        "met": false
+       },
+       {
+        "text": "A setting made by the editor for an added feature is scoped to that feature, one gesture one undo step, and is the same object at every draw, as the core's are.",
+        "met": false
+       },
+       {
+        "text": "In ordinary play up to double speed the exported page plays a scene with an added feature the same as the preview; it refuses one its player does not know in words.",
+        "met": false
+       },
+       {
+        "text": "Before stage 2 opens sharing, three things stand: a reveal has a still or stepped form for a viewer who asks for less motion, counted by the shared limit with everything drawn beside it (CORE-24); an arrival has its still sign (FEAT-10's criterion); an author is warned of an area without its edge. Nothing is shared unprotected without the owner's word.",
+        "met": false
+       },
+       {
+        "text": "Before stage 2 opens any project, the editor tells its author of each cue the shared limit softened or left out (O5, a clause of CORE-24), with no panel needed; proved first with a project softened and nothing left out.",
+        "met": false
+       },
+       {
+        "text": "It is proved with a feature made for the tests alone, never listed in the catalogues; `npm run measures` counts no file beyond the two catalogues that names an added feature (M1) and no feature importing another (M2).",
+        "met": false
+       },
+       {
+        "text": "The abstraction plan's §16 is answered for each new shared part, the optional members counted.",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 3
+      }
+     },
+     "stages": {
+      "built": 1,
+      "total": 3,
+      "list": [
+       {
+        "text": "Stage 1: the shape: the declarations, the contract, the check, the fill and the composer; every feature's builder starts from this commit",
+        "built": true
+       },
+       {
+        "text": "Stage 2: in and out: Save, Open, autosave, the exported page; the viewer's wish for less motion handed in by the preview and the exported page",
+        "built": false
+       },
+       {
+        "text": "Stage 3: the editor's half: commands, scoped settings, the panels drawing an added section where its feature is",
         "built": false
        }
       ]
@@ -2236,67 +2425,51 @@
      }
     },
     {
-     "id": "FEAT-06",
-     "name": "The camera",
+     "id": "FEAT-09",
+     "name": "Line glow",
      "status": "In progress",
      "done": null,
-     "since": "2026-11-18",
+     "since": "2026-12-24",
      "criteria": {
       "met": 0,
-      "total": 11,
+      "total": 8,
       "shown": [
        {
-        "text": "The camera follows a lead's main head, with zoom stops on that route's stops, or a crowd's centre at one zoom (the plan's §5).",
+        "text": "It meets the owner's requirement of 2026-11-20 (D161), in his words, typed: \"plain is fine, but the glow effect needs to provide a setting that has clean lines like in \"casing\" used it map graphics. perhaps rename glow to casing but allow a parameter to soften into a glow i.e roll-off or gradient or fade\"",
         "met": false
        },
        {
-        "text": "Its smoothing is the average of the target over a window of scene time, so play, scrub and export agree and a still view queues no frame (DEF-07, DEF-44.1, TST-09.1).",
+        "text": "The edge follows the line exactly as it is drawn at that moment: revealed, hidden, as a trail, wavy, with each line's own width, and nothing under a line that is hidden.",
         "met": false
        },
        {
-        "text": "A camera edit is one undo step and settles while paused; an unreachable zoom is said on screen (DEF-19, DEF-68, DEF-69).",
+        "text": "It is drawn beneath its own route's line. The line's own drawing, every recorded frame included, does not change.",
         "met": false
        },
        {
-        "text": "A lead it follows stays in view at every zoom and speed the settings allow (the owner, 2026-12-25).",
+        "text": "Settings: colour, width beyond the line, softness from none (a clean edge) to a full glow. A casing and a glow at once, which v3 could draw, are one edge with one softness here, as his words ask. Its name in the app is the item's to weigh and put to the owner.",
         "met": false
        },
        {
-        "text": "A \"Camera movement\" setting gives a flat preview and video and keeps every zoom (the owner, 2026-12-25).",
-        "met": false
-       },
-       {
-        "text": "Removing what it follows names the camera first (`refersTo`).",
-        "met": false
-       },
-       {
-        "text": "One folder and one line in each catalogue (M1).",
+        "text": "In ordinary play up to double speed the preview, a video and an exported page show the same edge.",
         "met": false
        }
       ],
       "process": {
        "met": 0,
-       "total": 4
+       "total": 3
       }
      },
      "stages": {
       "built": 1,
-      "total": 4,
+      "total": 2,
       "list": [
        {
-        "text": "Stage 1: the view at a moment, following the lead: pure, smoothed over scene time",
+        "text": "Stage 1: the drawn line's shape moved to the core, and the casing and glow drawn from it",
         "built": true
        },
        {
-        "text": "Stage 2: zoom at stops, with v3's choices, and the zoom it cannot reach in time",
-        "built": false
-       },
-       {
-        "text": "Stage 3, on FEAT-08's stage 3: the scene's section and the zoom in the stop panel",
-        "built": false
-       },
-       {
-        "text": "Stage 4: following a crowd's centre, after FEAT-04's stage 3; the reveal and the camera together",
+        "text": "Stage 2, on FEAT-08's stage 3: the panel's section, the goldens, the browser journey",
         "built": false
        }
       ]
@@ -2366,40 +2539,6 @@
      }
     },
     {
-     "id": "STACK-10",
-     "name": "Vite 8.3.8, clearing its development server's advisories",
-     "status": "To do",
-     "done": null,
-     "since": "2026-12-25",
-     "criteria": {
-      "met": 0,
-      "total": 7,
-      "shown": [
-       {
-        "text": "`package.json` and `package-lock.json` pin Vite at 8.3.8 exactly, from 8.2.2; no other package named in `package.json` changes its version. What the lock file moves with it is listed in the pull request.",
-        "met": false
-       },
-       {
-        "text": "Vite's row in `THIRD_PARTY_NOTICES.md` and its pin in `project/app/set1.json` say 8.3.8, and that file's line on 8.2.2's advisories goes.",
-        "met": false
-       },
-       {
-        "text": "`npm audit` no longer lists the six advisories; any it still lists for Vite is named in the pull request.",
-        "met": false
-       },
-       {
-        "text": "`npm run dev` serves the editor, and `npm run build` makes the app and the exported player, each seen to work.",
-        "met": false
-       }
-      ],
-      "process": {
-       "met": 0,
-       "total": 3
-      }
-     },
-     "stages": null
-    },
-    {
      "id": "FEAT-01",
      "name": "The Add feature list, with arrival effects and line glow",
      "status": "To do",
@@ -2445,65 +2584,6 @@
        },
        {
         "text": "Stage 3: the outline's entry for each added feature, after CORE-07's stages 5 and 6",
-        "built": false
-       }
-      ]
-     }
-    },
-    {
-     "id": "CORE-22",
-     "name": "The core's missing controls",
-     "status": "To do",
-     "done": null,
-     "since": "2026-12-24",
-     "criteria": {
-      "met": 0,
-      "total": 9,
-      "shown": [
-       {
-        "text": "Line: shape (plain, wavy, randomised), and the wave's height and frequency only where the shape uses them; where the stop panel shows one line, that line's own shape, colour, width and dash, each \"as the route\" until set: all four are saved and drawn on main with no control (wish CORE-12.13).",
-        "met": false
-       },
-       {
-        "text": "Lead: the head's size, whether it turns along the route, and its further turn (wish CORE-12.14, all but the picture, which is CORE-23's).",
-        "met": false
-       },
-       {
-        "text": "Scene: the size of everything drawn (`graphics.scale`), and with one stop chosen, how fast the lead takes each line out of it (`speedFactor`).",
-        "met": false
-       },
-       {
-        "text": "Labels: Auto-position places the chosen stops' labels clear of the line and of each other, as one undo step, by v3's rule or a better one, named (wish CORE-04.14).",
-        "met": false
-       },
-       {
-        "text": "A new route still shows at most fifteen controls (M5): what an author rarely needs stands under a More, closed at first, as the stop panel's does.",
-        "met": false
-       },
-       {
-        "text": "Every new control at its limits saves and opens again (the architecture plan's §15, rule 6).",
-        "met": false
-       }
-      ],
-      "process": {
-       "met": 0,
-       "total": 3
-      }
-     },
-     "stages": {
-      "built": 0,
-      "total": 3,
-      "list": [
-       {
-        "text": "Stage 1: the line's shape and the head's size and turn",
-        "built": false
-       },
-       {
-        "text": "Stage 2: the size of everything and a line's own speed",
-        "built": false
-       },
-       {
-        "text": "Stage 3: Auto-position for labels",
         "built": false
        }
       ]
@@ -3226,6 +3306,16 @@
   {
    "date": "2026-12-30",
    "open": 26,
+   "shipped": 114
+  },
+  {
+   "date": "2026-12-31",
+   "open": 28,
+   "shipped": 114
+  },
+  {
+   "date": "2027-01-02",
+   "open": 28,
    "shipped": 114
   }
  ]
