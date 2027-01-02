@@ -32,6 +32,13 @@
 //   link or button is its own. Each press is noted afresh: one let go outside the window leaves nothing to the next.
 //   Only the primary button's press is noted, as only its click closes: another button pressed outside while text is
 //   being dragged says nothing of where the drag began.
+// - A press outside it leaves focus, and any selection, where they were in it (CORE-11 stage 3b; WCAG 2.4.3). Not every
+//   such press closes it: a right or middle one does not, nor a left one let go beyond the browser window's edge. A
+//   press on what cannot take focus gives it to the page's body, and Carbon brings focus back only from another element
+//   (Modal.js 131 on), so Shift+Tab then reached a control behind the dialog, and Enter worked it. So the press on the
+//   backdrop is refused its default, whichever button, also while text is being dragged. Only `mousedown` is refused:
+//   the click still follows and closes as above, a touch's too, and the browser's menu comes by its own event. A press
+//   inside keeps its default: a field takes focus, text is selected, a scrollbar is dragged.
 // - It does not fade: Carbon's `.cds--modal` fades out over 240 ms with `visibility 0s linear 0.24s`, so for that time
 //   after Escape it is still visible to a reader and to the accessibility run's dialog check. Its own transition is
 //   switched off here (one rule, `NO_FADE`, on the element Carbon spreads the rest of its props onto, Modal.js 481), so
@@ -111,6 +118,16 @@ export function keepOpen(
   if (beganInside && !isInside(click.target)) click.preventDefault();
 }
 
+/**
+ * A press on the backdrop, refused its default so that focus and any selection stay where they were in the dialog (see
+ * the header): whichever button it is, as each would move them. A press inside goes on as before.
+ */
+export function holdFocus(
+  press: { readonly target: { closest(selector: string): unknown } | null; preventDefault(): void },
+): void {
+  if (!isInside(press.target)) press.preventDefault();
+}
+
 /** A dialog with a heading, a close button and its content; no buttons of its own beyond closing. */
 export function Dialog({ opener, heading, open, onClose, children }: DialogProps) {
   const beganInside = useRef(false);
@@ -129,9 +146,13 @@ export function Dialog({ opener, heading, open, onClose, children }: DialogProps
         launcherButtonRef={opener}
         onRequestClose={close}
         onMouseDownCapture={(event) => {
-          beganInside.current = notePress(beganInside.current, {
-            button: event.button,
-            target: event.target instanceof Element ? event.target : null,
+          const target = event.target instanceof Element ? event.target : null;
+          beganInside.current = notePress(beganInside.current, { button: event.button, target });
+          holdFocus({
+            target,
+            preventDefault: () => {
+              event.preventDefault();
+            },
           });
         }}
         onClick={(event) => {

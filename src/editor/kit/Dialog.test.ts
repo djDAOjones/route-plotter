@@ -4,7 +4,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { Dialog, isInside, keepOpen, notePress, takeEscape } from './Dialog';
+import { Dialog, holdFocus, isInside, keepOpen, notePress, takeEscape } from './Dialog';
 import { Switch } from './Switch';
 
 const opener = { current: null };
@@ -76,7 +76,9 @@ describe('the kit’s dialog takes Escape on Close (D206)', () => {
 });
 
 // CORE-11 stage 3: text dragged out of a dialog closed it. Proved here on stand-in events only; the drag itself, with a
-// real mouse on the page, is for the accessibility run, in the report's own journey.
+// real mouse on the page, is for the accessibility run, in the report's own journey. Stage 3b: a press on the backdrop
+// that did not close it put focus on the page behind. That the open dialog calls `holdFocus`, and where focus and a
+// selection then are, needs a page and a real mouse too.
 describe('the kit’s dialog and a press outside it', () => {
   const inside = { closest: (selector: string) => (selector === '.cds--modal-container' ? {} : null) };
   const backdrop = { closest: () => null };
@@ -110,6 +112,21 @@ describe('the kit’s dialog and a press outside it', () => {
 
   it('never cancels a click that ends inside: a link still opens, a switch still turns', () => {
     for (const began of [true, false]) expect(cancelled(began, inside)).toBe(false);
+  });
+
+  const held = (button: number, target: typeof inside | typeof backdrop | null) => {
+    let prevented = false;
+    const press = { button, target, preventDefault: () => { prevented = true; } };
+    holdFocus(press);
+    return prevented;
+  };
+
+  it('refuses a press on the backdrop its default, whichever button, so focus and a selection stay', () => {
+    for (const button of [0, 1, 2, 3, 4]) expect(held(button, backdrop), `button ${String(button)}`).toBe(true);
+  });
+
+  it('leaves a press inside its default, whichever button: a field takes focus, text is selected', () => {
+    for (const button of [0, 1, 2, 3, 4]) expect(held(button, inside), `button ${String(button)}`).toBe(false);
   });
 });
 
