@@ -1,21 +1,15 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.82",
-  "preview": 82,
-  "source": "e474d7fe46082fdf2ae7f46603333c32cf64f25a",
-  "published": "2026-12-30T13:06:05Z",
+  "version": "4.0.0-preview.83",
+  "preview": 83,
+  "source": "66e304cdff092fdc7ca64755f53d46fdd387e531",
+  "published": "2027-01-02T10:01:30Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
-    "CORE-08 — video export: an author draws a route, plays it, saves and reopens it and exports it as an MP4 or a WebM, in three shapes or a size of their own, with or without the image and the labels, by pull request (2026-12-30)"
+    "No item has shipped since the last publish."
   ],
   "whatToTry": [
-    "1. Under \"Video export\", set \"Video size\" to \"1080 by 1080 (1:1)\". Click the preview in two places to draw two points.",
-    "2. Press \"Play\". The line runs from the first point to the second.",
-    "3. Under \"Points\", double-click the second stop, type a name and press Enter. Press \"Play\" again: its label appears as the route arrives.",
-    "4. Turn off \"Text labels\". The label goes, and \"Label\" says \"Text labels is off under Video export, so no label shows.\" Turn it on again.",
-    "5. Press \"Save project\". Chrome or Edge on a computer opens its own Save window: choose a place and finish it, since Cancel saves nothing. Elsewhere the file goes to your downloads. Wait for \"Project saved\".",
-    "6. Reload the page, press \"Open project\" and choose that file. Your route, label and size come back; choose the route to see its points. Leave any offer of a saved session.",
-    "7. Under \"Format\" keep MP4, or choose WebM, and press \"Export video\". The file downloads when it is ready. A browser that cannot make an MP4 says so; choose WebM if it is offered.",
-    "8. Play the file. It shows your route and its label, with no selection box."
+    "Nothing changes on the page, in an exported page or in a video. This adds a written plan, and tests of it, for a limit on flashing.",
+    "To check that nothing was lost, open a project you have saved and play it. It looks and runs as it did."
   ]
 }
