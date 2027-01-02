@@ -13,14 +13,15 @@
 //
 // It holds in uninterrupted play: each advance painted once, in order, at most one tick late, on the same clock. Play
 // begun again is P4's to guard, and advances not painted are P5's, both at stage 5. Play faster than the top speed,
-// which the transport allows, is not counted at all: its picture is held still (P3).
+// which the transport allows, is not what this length is for: its picture takes the still form, in which no area, no
+// effect and no added edge shows and the camera rests, and the route moves on in that (P2, P3).
 //
 // It holds for a scene of up to a day, 86,400,000 ms (W1). In a longer one the moments themselves are rounded, and a
 // step can come out longer than it is here: what holds there is P5's, which counts what is painted. Within a day there
 // is one exception: a clock's many small steps can each be rounded up, and together carry the scene further in one
 // second than is reckoned here, though none is too long. P5 catches that before it is painted.
 
-/** The fastest play the limit counts at, as a multiple of normal speed (the owner's word): P3 holds anything faster. */
+/** The fastest play the limit counts at, as a multiple of normal speed (the owner's word). Anything faster is P3's. */
 const TOP_SPEED = 2;
 
 /** The length WCAG 2.3.2 counts flashes in, in real milliseconds. */

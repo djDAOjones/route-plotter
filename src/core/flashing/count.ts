@@ -160,6 +160,29 @@ function countTo(list: readonly Kept[], atMs: number): number {
   return low;
 }
 
+/**
+ * A form's changes at one place, in the order they begin, with each event's made one for as long as it stays in reach.
+ * The answer is the same, as an event is counted once until it is out of reach. But one given again and again would be
+ * walked past each time by every later form, which the ceiling's units do not count (F10).
+ */
+function joined(changes: readonly Change[], lengthUs: number): readonly Change[] {
+  const one: { cue: string; event: string; fromMs: number; toMs: number }[] = [];
+  const latest = new Map<string, Map<string, (typeof one)[number]>>();
+  for (const change of changes) {
+    const events = latest.get(change.cue) ?? new Map<string, (typeof one)[number]>();
+    latest.set(change.cue, events);
+    const before = events.get(change.event);
+    if (before && microsBetween(before.toMs, change.fromMs) <= lengthUs) {
+      before.toMs = Math.max(before.toMs, change.toMs);
+    } else {
+      const next = { ...change };
+      events.set(change.event, next);
+      one.push(next);
+    }
+  }
+  return one;
+}
+
 /** What adding these changes to a list would do, or the moment the first fourth begins. The list is left as it is. */
 function plan(list: Kept[], changes: readonly Change[], lengthUs: number): Plan | number {
   const fresh = new Set(changes);
@@ -245,7 +268,7 @@ export function createTally(lengthMs: number): Tally {
       let found: Fourth | null = null;
       const plans: (() => void)[] = [];
       for (const { place, kind, changes } of sorted(charges)) {
-        const outcome = plan(places[kind].get(place) ?? [], changes, lengthUs);
+        const outcome = plan(places[kind].get(place) ?? [], joined(changes, lengthUs), lengthUs);
         if (typeof outcome === 'number') found = earlier(found, { place, atMs: outcome });
         else {
           plans.push(() => {

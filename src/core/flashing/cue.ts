@@ -13,9 +13,10 @@
 // not end; and there is a most that one call may be given, and that a list in a cue, and all of one cue together, may
 // hold, as a small thing held many times over can be a very large one to copy.
 //
-// Only this app's own features will call the rule, with plain details out of a project: so what a mistake in a maker or
-// a strange project could do is guarded, and what only code written to deceive could do (a proxy that gives a likely
-// but false length, a planted prototype, a generator with another's iterator) is not.
+// Only the composer will call the rule, with plain details out of a project and the makers this app's own features
+// give: so what a mistake in a maker or a strange project could do is guarded, and what only code written to deceive
+// could do (a proxy that gives a likely but false length, a planted prototype, a generator with another's iterator) is
+// not.
 //
 // Each detail is read once, into a plain copy with its keys in one order, and only the copy is used after that. So the
 // input is never changed, two that hold the same are the same text, and a maker that goes through its values key by key
@@ -73,17 +74,19 @@ const DEEPEST = 64;
  */
 const MOST_GIVEN = 1_000_000;
 
-/** All that is reported where more are given: no cue was read, so there are no names to tell. */
-const TOO_MANY: LeftOut = {
+/** All that is reported where more are given: no cue was read, so there are no names to tell. Each call has its own. */
+const tooMany = (): LeftOut => ({
   id: null, feature: null, element: null, route: null, stop: null, reason: 'too-many-given',
-};
+});
 
 /** The longest a list in a cue may be. Its length is looked at before any entry is; past it, it cannot be read. */
 const LONGEST = 1_000_000;
 
 /**
  * The most one cue may hold, all its details together: each entry of a list or an object counts one, and each letter of
- * a text or of an entry's name one more. It is far past any real cue, and its text is still one a string can hold.
+ * a text or of an entry's name one more. What the cue's own eight details hold is counted; the eight themselves and
+ * their names, the same for every cue, are not. It is far past any real cue, and its text is still one a string can
+ * hold.
  */
 const MOST_HELD = 10_000_000;
 
@@ -165,6 +168,11 @@ interface Given {
   readonly text: string;
 }
 
+/** A cue left out, and why. */
+function wrong(names: Names, reason: Reason): Given {
+  return { names, found: reason, text: reason };
+}
+
 /** Whether more cues are given than one call may be. Only their number is looked at. */
 function areTooMany(cues: unknown): boolean {
   return attempt(() => Array.isArray(cues) && Number.isInteger(cues.length) && cues.length > MOST_GIVEN, false);
@@ -175,7 +183,7 @@ function areTooMany(cues: unknown): boolean {
  * wrong window only its names are read, for the report: nothing will be counted, so nothing more is copied or looked
  * up.
  */
-function readCue(cue: unknown, features: Features, isWindowGood: boolean): Given {
+function readCue(cue: unknown, isWindowGood: boolean): Given {
   const detail = (key: keyof Cue): unknown => attempt(() => (isPlain(cue) ? cue[key] : undefined), undefined);
   const room: Room = { left: MOST_HELD };
   /** A name there is still room for. The report repeats the names, so together they too are held to the cue's most. */
@@ -209,16 +217,28 @@ function readCue(cue: unknown, features: Features, isWindowGood: boolean): Given
     if (![firstLightMs, ...order].every(Number.isFinite)) return 'not-finite';
     // The scene starts at 0. A time before it would put the cue ahead of every other.
     if (firstLightMs < 0) return 'before-scene';
-    const made: unknown = attempt(() => features.has(feature), false);
-    if (made !== true) return 'no-maker';
     const numbers = order.map((number) => number + 0);
     return { ...names, id, feature, element, firstLightMs: firstLightMs + 0, order: numbers, values };
   };
-  const wrong = (reason: Reason): Given => ({ names, found: reason, text: reason });
   return attempt(() => {
     const found = find();
-    return typeof found === 'string' ? wrong(found) : { names, found, text: JSON.stringify(found) };
-  }, wrong('wrong-detail'));
+    return typeof found === 'string' ? wrong(names, found) : { names, found, text: JSON.stringify(found) };
+  }, wrong(names, 'wrong-detail'));
+}
+
+/**
+ * Each cue as it is, or wrong where its feature has no maker. Each feature is asked about once, and in the order of
+ * their names, so that where one answer hangs on those before it, how the cues arrived does not show.
+ */
+function withMakers(given: readonly Given[], features: Features): readonly Given[] {
+  const named = new Set<string>();
+  for (const { found } of given) if (typeof found !== 'string') named.add(found.feature);
+  const made = new Set([...named].sort(byCharacters).filter((feature) => {
+    const has: unknown = attempt(() => features.has(feature), false);
+    return has === true;
+  }));
+  return given.map((one) =>
+    (typeof one.found === 'string' || made.has(one.found.feature) ? one : wrong(one.names, 'no-maker')));
 }
 
 /** By its characters, never by a language's rules, which differ from one machine to another. */
@@ -273,9 +293,10 @@ export function readCues(
   features: Features,
   lengthMs: number,
 ): { readonly kept: readonly Cue[]; readonly leftOut: readonly LeftOut[] } {
-  if (areTooMany(cues)) return { kept: [], leftOut: [TOO_MANY] };
+  if (areTooMany(cues)) return { kept: [], leftOut: [tooMany()] };
   const isWindowGood = Number.isFinite(lengthMs) && lengthMs > 0;
-  const given = (readList(cues, MOST_GIVEN) ?? [UNREAD]).map((cue) => readCue(cue, features, isWindowGood));
+  const read = (readList(cues, MOST_GIVEN) ?? [UNREAD]).map((cue) => readCue(cue, isWindowGood));
+  const given = withMakers(read, features);
 
   /** What each name was given with: one text, or null once two differ. */
   const texts = new Map<string, string | null>();

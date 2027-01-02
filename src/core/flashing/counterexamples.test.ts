@@ -1089,6 +1089,8 @@ describe('the rule, judged by this counter: falls, each charged whole', () => {
     expect(eventsOf(drawn(lights, paints)).endings).toEqual([0, 300, 700, 1000]);
     expect(worst({ probe: drawn(lights, paints) }).endings).toBe(4);
 
+    // In a window of 2,200 ms the rule lets all four through (W2).
+    expect(worst({ probe: drawn(keptLights(lights, 2200), paints) }).endings).toBe(4);
     const kept = keptLights(lights);
     expect(worst({ probe: drawn(kept, paints) }).endings).toBe(3);
     // Taken by first light, so the one that lights last is the one left out.
@@ -1251,7 +1253,8 @@ describe('the rule, judged by this counter: every place a form is charged at', (
         })),
       ),
     );
-    const form = keptBy([{ id: name, firstLightMs: 0, forms: charges }], SECOND_MS).get(name) ?? 0;
+    const firstLightMs = authored.frames.find(({ strength }) => strength > 0)?.atMs ?? Number.NaN;
+    const form = keptBy([{ id: name, firstLightMs, forms: charges }], SECOND_MS).get(name) ?? 0;
     const kept = forms[form - 1];
     expect(kept && worstAnywhere(kept.frames)).toEqual({ beginnings: 3, endings: 3 });
     expect(form).toBe(3);
@@ -1281,7 +1284,8 @@ describe('the rule, judged by this counter: a dip that does not reach nothing', 
         event: `rise ${String(index)}`, place: 'probe', rise: instant(fromMs), fall: instant(toMs),
       })),
     );
-    expect(keptBy([{ id: 'dips', firstLightMs: 0, forms: charges }], SECOND_MS).get('dips')).toBe(2);
+    const firstLightMs = authored.samples.find(({ strength }) => strength > 0)?.atMs ?? Number.NaN;
+    expect(keptBy([{ id: 'dips', firstLightMs, forms: charges }], SECOND_MS).get('dips')).toBe(2);
   });
 });
 

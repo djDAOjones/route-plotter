@@ -98,7 +98,7 @@ function copySpan(span: Charge['rise']): Charge['rise'] {
 function faultIn(span: Charge['rise']): Fault | null {
   if (span === null) return null;
   if (!Number.isFinite(span.fromMs) || !Number.isFinite(span.toMs)) return 'not-finite';
-  if (span.fromMs < 0) return 'before-scene';
+  if (span.fromMs < 0 || span.toMs < 0) return 'before-scene';
   return span.toMs < span.fromMs ? 'ends-before-start' : null;
 }
 

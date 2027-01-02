@@ -1,7 +1,7 @@
 // CORE-24 stage 2, part 2: the count of what shares a window (the item's C1 and W1 to W3). Every example is asked of
 // the running tally and of the count made afresh, which must agree, and its numbers are written by hand.
 import fc from 'fast-check';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { countAfresh, createTally, type Charge, type Fourth } from './count';
 
 /** The window the contract settles, in the scene's own time (W1). */
@@ -314,6 +314,25 @@ describe('the running tally', () => {
     expect(tally.admit([rise([100, 100], 'before'), ...far])).toBeNull();
     expect(tally.admit([rise([700, 700], 'third')])).toBeNull();
     expect(tally.admit([rise([800, 800], 'fourth')])).toEqual({ place: 'here', atMs: 800 });
+  });
+
+  it.each([
+    ['given again and again', () => 1],
+    ['that begins again a little later each time', (index: number) => 1 + index / 10_000],
+  ])('walks past an event once, however many changes it has: one %s', (_, beginsAt) => {
+    const tally = createTally(LENGTH_MS);
+    const times = Array.from({ length: 1000 }, (_, index) => beginsAt(index));
+    const many = times.map((ms) => rise([ms, ms], 'kept', { event: 'x' }));
+    const kept = [...many, rise([2, 2], 'kept', { event: 'y' }), rise([3, 3], 'kept', { event: 'z' })];
+    expect(tally.admit(kept)).toBeNull();
+    // The times reckoned are counted, and not the time taken, which differs from one machine to another.
+    const reckoned = vi.spyOn(Math, 'round');
+    for (let form = 0; form < 100; form += 1) {
+      expect(tally.admit([rise([0, 0], 'tried')])).toEqual({ place: 'here', atMs: 3 });
+    }
+    const reckonings = reckoned.mock.calls.length;
+    reckoned.mockRestore();
+    expect(reckonings).toBeLessThan(100 * 20);
   });
 
   it.each([1, 2, 8, 9, 30])('keeps its list in order where forms of %i come among what is kept', (size) => {

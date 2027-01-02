@@ -232,6 +232,9 @@ describe('a list', () => {
     expect(read(most)).toEqual({ kept: [], leftOut: [TOO_MANY] });
     expect(read(most, 0), 'in a wrong window too').toEqual({ kept: [], leftOut: [TOO_MANY] });
     expect(read(new Array<Cue>(1_000_001).fill(a)), 'one good cue').toEqual({ kept: [], leftOut: [TOO_MANY] });
+    const over = new Array<Cue>(1_000_001).fill(a);
+    Reflect.set(read(over).leftOut[0] ?? {}, 'reason', 'spoiled');
+    expect(read(over), 'after one report was spoiled').toEqual({ kept: [], leftOut: [TOO_MANY] });
   });
 
   it('that cannot be looked at is none, and throws nothing', () => {

@@ -234,6 +234,9 @@ describe('a wrong thing a maker gives', () => {
     ['a fall before the scene starts', 'before-scene', giving(charge({ fromMs: -3000, toMs: 1 }), end)],
     ['a rise before the scene starts', 'before-scene',
       giving({ kind: 'charge', event: '', ...rise(-3000) }, end)],
+    ['a rise that ends before the scene starts', 'before-scene',
+      giving({ kind: 'charge', event: '', ...rise(0, -1) }, end)],
+    ['a fall that ends before the scene starts', 'before-scene', giving(charge({ fromMs: 0, toMs: -1 }), end)],
     ['a span undefined, which is not "none"', 'maker-failed', giving(broken(charge(fine), 'fall', undefined), end)],
     ['a thing of no known kind', 'maker-failed', giving(broken(charge(fine), 'kind', 'other'), end)],
     ['nothing at all', 'no-form', giving()],
@@ -283,6 +286,15 @@ describe('a wrong thing a maker gives', () => {
   it('is not a form whose joins are null: it has nothing to join, and says so', () => {
     const limited = limit([{ ...at('odd', 0), feature: 'odd' }], { odd: giving(charge(fine), end) });
     expect(limited).toEqual({ schedule: [{ id: 'odd', form: 1, joins: null }], reports: [] });
+  });
+
+  it('is told of before why the first form failed, which a later form might have put right', () => {
+    const odd: Maker = function* () {
+      yield* [charge(fine), { ...end, proved: false }];
+      throw new Error('planted');
+    };
+    const limited = limit([{ ...at('odd', 0), feature: 'odd' }], { odd });
+    expect(toldIn(limited)).toEqual([['odd', 'left-out', 'maker-failed']]);
   });
 
   it('tells of the cues that were wrong before any maker was asked', () => {
@@ -355,6 +367,17 @@ describe('a wrong thing a maker gives', () => {
       const late = { get: () => (asked++ === 1 ? notToBeRead() : drawn) };
       const none = limitAny({ cues: given, makers: late, windowMs: WINDOW_MS });
       expect(toldIn(none)).toEqual([['a', 'left-out', 'no-maker'], ['b', 'left-out', 'no-maker']]);
+    }
+  });
+
+  it('looks up the makers in an order of its own, so two features fare alike in whatever order their cues come', () => {
+    const cues = [at('a', 0), { ...at('b', 1), feature: 'other' }];
+    for (const given of [cues, [...cues].reverse()]) {
+      let asked = 0;
+      const once = { get: () => (asked++ === 0 ? drawn : notToBeRead()) };
+      const limited = limitAny({ cues: given, makers: once, windowMs: WINDOW_MS });
+      expect(keptIn(limited)).toEqual([['a', 1]]);
+      expect(toldIn(limited)).toEqual([['b', 'left-out', 'no-maker']]);
     }
   });
 
@@ -454,6 +477,15 @@ describe('the ceiling', () => {
     ]);
     expect(keptIn(limited).map(([id]) => id)).toEqual(ids);
     expect(given.things).toBe(CEILING);
+  });
+
+  it('does not give back what a maker spent before it threw, so a good cue after it can go too', () => {
+    const spends: Maker = function* () {
+      for (let piece = 0; piece < CEILING - 1; piece += 1) yield { kind: 'piece' };
+      throw new Error('planted');
+    };
+    const limited = limit([{ ...at('a', 0), feature: 'spends' }, at('b', 1)], { spends });
+    expect(toldIn(limited)).toEqual([['a', 'left-out', 'maker-failed'], ['b', 'left-out', 'ceiling']]);
   });
 
   it('makes a repeated cue once, however many charges it has', () => {
@@ -563,6 +595,29 @@ describe('the last count', () => {
     expect(limited.schedule).toEqual([]);
     expect(toldIn(limited)).toEqual([['a', 'left-out', 'last-count'], ['b', 'left-out', 'last-count']]);
     expect(limited.reports.map(({ fourth }) => fourth)).toEqual(Array(2).fill({ place: 'here', atMs: 2500 }));
+  });
+
+  it('counts a fall whose charge has a rise as well', () => {
+    tally.blind = true;
+    const both = (id: string, riseMs: number, fromMs: number, toMs = fromMs) =>
+      cue(id, riseMs, form({ place: 'here', rise: { fromMs: riseMs, toMs: riseMs }, fall: { fromMs, toMs } }));
+    const limited = limit([
+      both('a', 0, 10_000, 10_100), both('b', 3000, 10_500), both('c', 6000, 10_900), both('d', 9000, 12_500),
+    ]);
+    expect(toldIn(limited)).toEqual(['a', 'b', 'c', 'd'].map((id) => [id, 'left-out', 'last-count']));
+    expect(limited.reports.map(({ fourth }) => fourth)).toEqual(Array(4).fill({ place: 'here', atMs: 12_500 }));
+  });
+
+  it('counts at every place, each rise to its end, in the window given', () => {
+    tally.blind = true;
+    const cues = [
+      cue('a', 0, form(rise(0, 0, 'there'))), cue('b', 0, form(rise(0, 100))),
+      at('c', 500), at('d', 900), at('e', 2600),
+    ];
+    const limited = flashLimit({ cues, makers: new Map([['drawn', drawn]]), windowMs: 2500 });
+    expect(limited.schedule).toEqual([]);
+    expect(limited.reports.map(({ reason }) => reason)).toEqual(Array(5).fill('last-count'));
+    expect(limited.reports.map(({ fourth }) => fourth)).toEqual(Array(5).fill({ place: 'here', atMs: 2600 }));
   });
 
   it('is made where the ceiling is spent to the last unit too', () => {
