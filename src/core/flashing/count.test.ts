@@ -100,6 +100,16 @@ describe('four that share a window', () => {
     expect(fourth([...two].reverse())).toEqual({ place: 'here', atMs: 300 });
     expect(fourth(two.slice(0, 4))).toEqual({ place: 'there', atMs: 4300 });
   });
+
+  it('are named by the first place by name where two fourths begin at once, whichever came first', () => {
+    const times: readonly Times[] = [[0, 10], [100, 110], [200, 210], [300, 310]];
+    const at = (place: string) => times.map((time, index) => rise(time, `${place} ${String(index)}`, { place }));
+    const falling = at('a').map((charge): Charge => ({ ...charge, rise: null, fall: charge.rise }));
+    for (const first of [at('a'), falling]) {
+      expect(fourth([...at('z'), ...first])).toEqual({ place: 'a', atMs: 300 });
+      expect(fourth([...first, ...at('z')])).toEqual({ place: 'a', atMs: 300 });
+    }
+  });
 });
 
 describe('the time between two moments', () => {
@@ -232,6 +242,14 @@ describe('what counts as one', () => {
     expect(tooMany(run.map(([cue, event]) => rise([0, 10], cue, { event })))).toBe(true);
   });
 
+  const marks = ['/', ':', '.', ',', ' ', '-', '|', '\n', '\0'];
+  it.each(marks)('is two where %j in a name would make one of them', (mark) => {
+    const two = [rise([0, 10], `a${mark}b`, { event: 'c' }), rise([300, 310], 'a', { event: `b${mark}c` })];
+    const four = [...two, ...rises([600, 610], [900, 910])];
+    expect(plainly(four)).toEqual({ place: 'here', atMs: 900 });
+    expect(fourth(four)).toEqual({ place: 'here', atMs: 900 });
+  });
+
   it('is an event once, however often it is given', () => {
     const three = rises(...times.slice(0, 3));
     expect(tooMany([...three, ...three, ...three])).toBe(false);
@@ -268,9 +286,24 @@ describe('the running tally', () => {
     const form = late.map((time, index) => rise(time, `late ${String(index)}`));
     const elsewhere = rise([600, 610], 'elsewhere', { place: 'there' });
     expect(tally.admit([elsewhere, ...form])).toEqual({ place: 'here', atMs: 900 });
-    // Had any of it stayed, this would be the fourth, here or there.
+    // What is given again is the same event, so this is the third here, and the next the fourth.
     expect(tally.admit([...form.slice(0, 1), rise([5000, 5010], 'far')])).toBeNull();
     expect(tally.admit([rise([700, 710], 'another')])).toEqual({ place: 'here', atMs: 700 });
+  });
+
+  it('has room for as many new events after a form that does not fit as before it, here and there', () => {
+    const tally = createTally(LENGTH_MS);
+    const there = { place: 'there' };
+    expect(tally.admit(rises([0, 10], [300, 310]))).toBeNull();
+    const refused = [rise([600, 610], 'x', there), rise([600, 610], 'y'), rise([900, 910], 'z')];
+    expect(tally.admit(refused)).toEqual({ place: 'here', atMs: 900 });
+    // Had any of it stayed, the third at its place would now be the fourth.
+    expect(tally.admit([rise([1000, 1010], 'third here')])).toBeNull();
+    for (const ms of [1000, 1100, 1200]) {
+      expect(tally.admit([rise([ms, ms], `there ${String(ms)}`, there)]), `there at ${String(ms)}`).toBeNull();
+    }
+    expect(tally.admit([rise([1300, 1310], 'fourth here')])).toEqual({ place: 'here', atMs: 1300 });
+    expect(tally.admit([rise([1300, 1310], 'fourth there', there)])).toEqual({ place: 'there', atMs: 1300 });
   });
 
   it.each([1, 2, 8, 9, 30])('keeps its list in order where forms of %i come among what is kept', (size) => {
@@ -297,7 +330,7 @@ function plainly(charges: readonly Charge[]): Fourth | null {
     for (const place of ['here', 'there']) {
       const all = charges.flatMap((charge) => {
         const span = charge[kind];
-        return span && charge.place === place ? [{ name: `${charge.cue}/${charge.event}`, ...span }] : [];
+        return span && charge.place === place ? [{ cue: charge.cue, event: charge.event, ...span }] : [];
       });
       const pick = (from: number, four: typeof all): void => {
         if (four.length === 4) {
@@ -308,7 +341,9 @@ function plainly(charges: readonly Charge[]): Fourth | null {
           return;
         }
         all.forEach((span, index) => {
-          if (index >= from && !four.some(({ name }) => name === span.name)) pick(index + 1, [...four, span]);
+          // The two names apart, never joined: joined, two events could pass for one.
+          const taken = four.some(({ cue, event }) => cue === span.cue && event === span.event);
+          if (index >= from && !taken) pick(index + 1, [...four, span]);
         });
       };
       pick(0, []);

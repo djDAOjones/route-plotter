@@ -1074,7 +1074,8 @@ describe('the rule, judged by this counter: falls, each charged whole', () => {
 
   it('keeps three where a fall starts at a peak no picture shows, then lies flat for 3,590 ms', () => {
     // All of it 5,000 ms later. Half on from the scene's start, the first light is full and back at half between two
-    // pictures, so what is seen to fall at 0 began to weaken 3,980 ms of the scene before.
+    // pictures, so what is seen to fall at 0 began to weaken 3,980 ms of the scene before. Light there at the start is
+    // charged from 0 (C10), so its rise is over at 1,020; the others light at 4,000, past the window from there.
     const LATER_MS = 5000;
     const rest: Light = {
       id: 'flat',
@@ -1086,13 +1087,13 @@ describe('the rule, judged by this counter: falls, each charged whole', () => {
         [LATER_MS - 380, 0.5],
         [LATER_MS - 200, 0],
       ],
-      rise: { fromMs: LATER_MS - 3990, toMs: LATER_MS - 3980 },
+      rise: { fromMs: 0, toMs: LATER_MS - 3980 },
       fall: { fromMs: LATER_MS - 3980, toMs: LATER_MS - 200 },
     };
     const others = [450, 1250, 1950].map((fromMs): Light => ({
       id: `out from ${String(fromMs)}`,
-      points: [[0, 1], [LATER_MS + fromMs, 1], [LATER_MS + fromMs + 9, 0]],
-      rise: null,
+      points: [[LATER_MS - 1000, 1], [LATER_MS + fromMs, 1], [LATER_MS + fromMs + 9, 0]],
+      rise: instant(LATER_MS - 1000),
       fall: { fromMs: LATER_MS + fromMs, toMs: LATER_MS + fromMs + 9 },
     }));
     const lights = [rest, ...others];
@@ -1235,18 +1236,22 @@ describe('the rule, judged by this counter: every place a form is charged at', (
 });
 
 describe('play begun again, which the rule does not hold', () => {
-  it('paints four of the four that the rule rightly keeps, when it is paused and played every 10 ms', () => {
+  it('paints four of the four that the rule rightly keeps, when it is paused and played at 2× every 10 ms', () => {
     // The window holds in uninterrupted play alone (W1). Each play begun again takes a first step of a sixtieth of a
     // second however soon it comes, so here the scene runs more than three times as fast as real time, and a second
     // shows more of it than the window is long. P4 guards this, at stage 5; advances not painted are P5's.
+    // A pause puts the speed back to 1×, so each time it is three things: pause, play, and the speed set to 2× again.
     const lights = [31, 832, 1633, 2434].map((fromMs) => pulse(`from ${String(fromMs)}`, fromMs, 100));
-    const firstStepMs = (2 * SECOND_MS) / 60;
-    const paints = preview(every(10, 0, 1000), (tickMs) => (tickMs / 10) * firstStepMs);
+    const againAt = (speed: number) =>
+      preview(every(10, 0, 1000), (tickMs) => (tickMs / 10) * ((speed * SECOND_MS) / 60));
+    const paints = againAt(2);
 
     const kept = keptLights(lights);
     expect(kept).toEqual(lights);
     expect(eventsOf(drawn(kept, paints)).beginnings).toEqual([20, 260, 500, 750]);
     expect(worst({ probe: drawn(kept, paints) }).beginnings).toBe(4);
+    // Left at the 1× a pause gives, the same second shows half as much of the scene, and three.
+    expect(worst({ probe: drawn(kept, againAt(1)) }).beginnings).toBe(3);
   });
 });
 

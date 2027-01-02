@@ -2,7 +2,7 @@
 // by hand, so a wrong number in the code cannot make itself right here. The video's is run through the real frame plan:
 // a test of the core may reach an adapter, where the core's own code may not (`.dependency-cruiser.cjs`).
 import { describe, expect, it } from 'vitest';
-import { framePlan } from '../../adapters/video/framePlan';
+import { framePlan, type FramePlan } from '../../adapters/video/framePlan';
 import { EXPORT_SETTINGS } from '../config/settings';
 import { WINDOW_MS } from './window';
 
@@ -17,15 +17,7 @@ const RATES = Array.from({ length: FASTEST_RATE - SLOWEST_RATE + 1 }, (_, index)
  * The most of the scene, in milliseconds, that one closed second of a video can cover. A change is charged whole, so a
  * second's first frame brings with it all that changed since the frame before it, where there is one.
  */
-function mostInOneSecond(frameRate: number, frameCount: number): number {
-  // The longest scene that gives this many frames. Where the division rounds up, the plan makes one frame more, so the
-  // longest is the next number down.
-  const lengthMs = (frameCount * 1000) / frameRate;
-  const whole = framePlan({ frameRate, lengthMs });
-  const plan = whole.frameCount === frameCount
-    ? whole
-    : framePlan({ frameRate, lengthMs: lengthMs * (1 - Number.EPSILON) });
-  expect(plan.frameCount).toBe(frameCount);
+function mostShown(plan: FramePlan): number {
   const frames = [...plan.samples()];
   let most = 0;
   frames.forEach((first, index) => {
@@ -36,6 +28,19 @@ function mostInOneSecond(frameRate: number, frameCount: number): number {
     }
   });
   return most;
+}
+
+/** The same for the longest scene that a video of this many frames can show. */
+function mostInOneSecond(frameRate: number, frameCount: number): number {
+  // The longest scene that gives this many frames. Where the division rounds up, the plan makes one frame more, so the
+  // longest is the next number down.
+  const lengthMs = (frameCount * 1000) / frameRate;
+  const whole = framePlan({ frameRate, lengthMs });
+  const plan = whole.frameCount === frameCount
+    ? whole
+    : framePlan({ frameRate, lengthMs: lengthMs * (1 - Number.EPSILON) });
+  expect(plan.frameCount).toBe(frameCount);
+  return mostShown(plan);
 }
 
 describe('the window flashes are counted in', () => {
@@ -64,5 +69,12 @@ describe('the window flashes are counted in', () => {
     // 12 frames over 1,200 ms: the second from the second frame to the last, and the step before it.
     expect(reached).toEqual(['12 frames at 10 a second']);
     expect(WINDOW_MS).toBeGreaterThanOrEqual(1200);
+  });
+
+  it('is measured on a frame plan that rounds up: a scene a millisecond too long for 12 frames has 13', () => {
+    // At 10 frames a second. Twelve would spread 1,201 ms over 11 steps, all of it within one closed second.
+    const plan = framePlan({ frameRate: 10, lengthMs: 1201 });
+    expect(plan.frameCount).toBe(13);
+    expect(mostShown(plan)).toBeLessThanOrEqual(1200);
   });
 });

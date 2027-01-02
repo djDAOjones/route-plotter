@@ -112,6 +112,25 @@ describe('a cue beside those already kept', () => {
   it('takes cues by first light, never as they arrive', () => {
     expect(toldIn(limit([at('d', 3), at('c', 2), at('b', 1), at('a', 0)]))).toEqual([['d', 'left-out', 'fourth']]);
   });
+
+  it('takes cues that first light together by their stored key, and not by name', () => {
+    // By name the one left out would be d.
+    const keyed = ['d', 'c', 'b', 'a'].map((id, index) => ({ ...at(id, 0), order: [index] }));
+    for (const cues of [keyed, [...keyed].reverse()]) {
+      const limited = limit(cues);
+      expect(keptIn(limited)).toEqual([['d', 1], ['c', 1], ['b', 1]]);
+      expect(toldIn(limited)).toEqual([['a', 'left-out', 'fourth']]);
+    }
+  });
+
+  it('keeps neither of two different cues given under one name, whichever came last', () => {
+    const [early, late, other] = [at('twin', 0), at('twin', 5000), at('other', 1)];
+    for (const cues of [[early, other, late], [late, other, early]]) {
+      const limited = limit(cues);
+      expect(keptIn(limited)).toEqual([['other', 1]]);
+      expect(toldIn(limited)).toEqual([['twin', 'left-out', 'name-conflict']]);
+    }
+  });
 });
 
 describe('the forms of a cue', () => {
@@ -136,6 +155,12 @@ describe('the forms of a cue', () => {
   it('passes over a form not proved for the next, without its charges', () => {
     const limited = limit([cue('a', 0, unproved(rise(0), rise(1), rise(2)), form(rise(3))), at('b', 4), at('c', 5)]);
     expect(keptIn(limited)).toEqual([['a', 2], ['b', 1], ['c', 1]]);
+    expect(toldIn(limited)).toEqual([['a', 'softened', 'unproved']]);
+  });
+
+  it('tells of a cue softened to its third form as of one softened to its second', () => {
+    const limited = limit([cue('a', 0, unproved(rise(0)), unproved(rise(1)), form(rise(2)))]);
+    expect(keptIn(limited)).toEqual([['a', 3]]);
     expect(toldIn(limited)).toEqual([['a', 'softened', 'unproved']]);
   });
 
@@ -217,6 +242,22 @@ describe('a wrong thing a maker gives', () => {
     const limited = limit([at('a', 0), { ...at('odd', 1), feature: 'odd' }, ends('x'), ends('y'), ends('z')], { odd });
     expect(keptIn(limited).map(([id]) => id)).toEqual(['a', 'x', 'y', 'z']);
     expect(limited.reports).toMatchObject([{ id: 'odd', change: 'left-out', reason, fourth: null }]);
+  });
+
+  it.each<[string, Maker]>([
+    ['a time that is not a number', giving(charge({ fromMs: NaN, toMs: 1 }), end)],
+    ['a span that ends before it starts', giving(charge({ fromMs: 2, toMs: 1 }), end)],
+    ['a span undefined', giving(broken(charge(fine), 'fall', undefined), end)],
+    ['a thing of no known kind', giving(broken(charge(fine), 'kind', 'other'), end)],
+  ])('spends one of the ceiling all the same: %s', (_, odd) => {
+    const after = (units: number) => limit(
+      [cue('a', 0, costing(units)), { ...at('odd', 1), feature: 'odd' }, at('b', 2)], { odd },
+    );
+    // The good cue takes two, and has one: what is wrong gives nothing back.
+    const short = after(CEILING - 2);
+    expect(keptIn(short)).toEqual([['a', 1]]);
+    expect(short.reports).toMatchObject([{ id: 'odd' }, { id: 'b', change: 'left-out', reason: 'ceiling' }]);
+    expect(keptIn(after(CEILING - 3)), 'with one unit more').toEqual([['a', 1], ['b', 1]]);
   });
 
   it('tells of the cues that were wrong before any maker was asked', () => {
@@ -424,8 +465,11 @@ describe('any scene', () => {
       return value;
     };
     function* greedy(values: Cue['values']): Generator<Made, void, undefined> {
-      yield* drawn(values);
+      // All made first, and the values spoiled before any is given: after a form that passes nothing more is asked for.
+      const all = [...drawn(values)];
+      for (const one of formsOf(values)) Reflect.set(one, 'changes', []);
       Reflect.set(values, 'forms', []);
+      yield* all;
     }
     fc.assert(fc.property(scene, (cues) => {
       const before = structuredClone(cues);
@@ -446,6 +490,15 @@ describe('the last count', () => {
     expect(limited.schedule).toEqual([]);
     expect(toldIn(limited).sort()).toEqual(['a', 'b', 'c', 'd', 'e'].map((id) => [id, 'left-out', 'last-count']));
     expect(limited.reports.map(({ fourth }) => fourth)).toEqual(Array(5).fill({ place: 'here', atMs: 3 }));
+  });
+
+  it('is made where the ceiling is spent to the last unit too', () => {
+    tally.blind = true;
+    const three = [at('a', 0), at('b', 600), at('c', 1200)];
+    const limited = limit([...three, cue('d', 1800, costing(CEILING - 3 * 2, rise(1800)))]);
+    expect(given.things).toBe(CEILING);
+    expect(limited.schedule).toEqual([]);
+    expect(toldIn(limited)).toEqual(['a', 'b', 'c', 'd'].map((id) => [id, 'left-out', 'last-count']));
   });
 
   it('changes nothing where the tally was right', () => {
