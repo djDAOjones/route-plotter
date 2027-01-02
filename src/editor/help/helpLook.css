@@ -67,10 +67,13 @@
 /* 1.4.13: where large text leaves a narrow window no room, the label of "Close" covered words of the heading, and one
    Escape closes the whole window (D206), so the label cannot be put away alone. There "Close" has a low row of its own
    above the heading, and its label stays on its left. With WCAG's text spacing (1.4.12) the report's heading, 9.4rem,
-   and the label's room, 8.2rem, meet in a window under about 18.6rem wide. The window's box is asked, not the screen: a
-   rem there is the text as it is shown, whether the browser's font or the page's text was made larger. 320 px at the
-   usual font size is 20rem: it does not move. */
-.cds--modal:has(.help-section) { container: help-dialog / size; }
+   and the label's room, 8.2rem, meet in a dialog under about 18.6rem wide. The dialog's own box is asked, never the
+   window: from 42rem of window Carbon makes the dialog 84% of it and then less, and counts those rems by the browser's
+   font alone. A rem here is the text as it is shown, whether the browser's font or the page's text was made larger.
+   320 px at the usual font size leaves 19.9rem inside the dialog's border: it does not move. How high there is room
+   for, only the window can say: Carbon's outer box, which fills it, is asked that. */
+.cds--modal:has(.help-section) { container: help-window / size; }
+.cds--modal-container:has(.help-section) { container: help-dialog / inline-size; }
 /* The row is a full target high (2.5.5) or, with a larger font, as high as the icon or the label needs; 8 px more keep
    the heading clear of the ring, drawn 5 px outside. It is the header's margin, not its padding, which scrolled away
    with the heading in a short window and left the label over it. Carbon's buttons have a least height in rem, which
@@ -88,11 +91,13 @@
     padding-block: 0;
   }
 }
-/* 1.4.10, 2.4.12: where such a window is short as well, the row and the heading left the content less than a control's
-   height. There the dialog scrolls as one, "Close" and its label with the heading, so that each can be seen whole. 256
-   px at the usual font size is 16rem: it does not move. */
-@container help-dialog (max-width: 19.5rem) and (max-height: 15rem) {
-  .cds--modal-container:has(.help-section) { display: block; overflow-y: auto; }
+/* 1.4.10, 2.4.12: in a short window the row and the heading left the content less than a control's height. There the
+   dialog scrolls as one, "Close" and its label with the heading, and may fill the window, not Carbon's 90% of it, so
+   that a control that fits the window can be seen whole. A narrow window does so up to a greater height, since there
+   the heading and the controls wrap onto more lines. 320 by 256 px at the usual font size is 20 by 16rem: it does not
+   move. */
+@container help-window (max-height: 15rem) or ((max-width: 19.5rem) and (max-height: 19rem)) {
+  .cds--modal-container:has(.help-section) { display: block; max-block-size: 100%; overflow-y: auto; }
   .cds--modal-container:has(.help-section) .cds--modal-header { max-block-size: none; overflow: visible; }
   .cds--modal-container:has(.help-section) .cds--modal-content {
     block-size: auto;

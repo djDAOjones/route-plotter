@@ -8,7 +8,7 @@ import { reportOf, type TechnicalFacts } from '../../adapters/diagnostics/report
 import { RETIRED_WORDS } from '../../adapters/io/fixtures';
 import { holdForVisit } from '../shell/held';
 import { About } from './About';
-import { BugReport, isAwaited, isInSight } from './BugReport';
+import { BugReport, isAwaited, isInSight, whatScrolls } from './BugReport';
 import {
   answerLine, copyReport, downloadReport, REPORT_ANSWERS, REPORT_WORDS, reportName, type ReportParts,
 } from './reportLogic';
@@ -48,6 +48,16 @@ describe('an answer, and who waits for it', () => {
     expect(isInSight({ top: 200, bottom: 248 }, view)).toBe(false);
     expect(isInSight({ top: 0, bottom: 48 }, view)).toBe(false);
     expect(isInSight({ top: 300, bottom: 348 }, view)).toBe(false);
+  });
+
+  it('is looked for in the box that really scrolls: the content, or the dialog where that scrolls as one', () => {
+    const scroller = (content: string, dialog: string) =>
+      whatScrolls(['content', 'dialog'], (box) => (box === 'content' ? content : dialog));
+    expect(scroller('auto', 'visible')).toBe('content');
+    expect(scroller('visible', 'auto')).toBe('dialog');
+    // Both may scroll: the nearer is asked, as the one the button lies in.
+    expect(scroller('auto', 'auto')).toBe('content');
+    expect(scroller('visible', 'visible')).toBeUndefined();
   });
 });
 

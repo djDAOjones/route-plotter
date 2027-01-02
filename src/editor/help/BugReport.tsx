@@ -16,6 +16,15 @@ export function isAwaited(asked: object | null, focused: object | null): boolean
   return asked !== null && asked === focused;
 }
 
+/**
+ * The first of `boxes`, from the button outwards, that scrolls what it holds, by its `overflow-y`: the dialog's
+ * content, or the dialog itself where it scrolls as one in a short window (helpLook.css). There the content is as high
+ * as all it holds, so a button in it would always seem in sight, and a late answer would pull the reader back.
+ */
+export function whatScrolls<B>(boxes: readonly B[], overflowOf: (box: B) => string): B | undefined {
+  return boxes.find((box) => overflowOf(box) !== 'visible');
+}
+
 /** Where something starts and ends down the window, as `getBoundingClientRect` tells it. */
 interface Extent {
   readonly top: number;
@@ -23,7 +32,7 @@ interface Extent {
 }
 
 /**
- * Whether any of `button` is within `view`, the scrolled content it is in: with none of it there, the reader has
+ * Whether any of `button` is within `view`, the scrolled box it is in: with none of it there, the reader has
  * scrolled away. Part of it is enough, since a button half under the edge can still be pressed, and wants its answer.
  */
 export function isInSight(button: Extent, view: Extent): boolean {
@@ -36,8 +45,9 @@ export function isInSight(button: Extent, view: Extent): boolean {
  * nothing for a button already out of sight. Its place is read before anything moves.
  */
 function bringUp(line: HTMLElement, button: HTMLElement): void {
-  const view = button.closest('.cds--modal-content');
-  if (view !== null && !isInSight(button.getBoundingClientRect(), view.getBoundingClientRect())) return;
+  const boxes = ['.cds--modal-content', '.cds--modal-container'].flatMap((box) => button.closest(box) ?? []);
+  const view = whatScrolls(boxes, (box) => getComputedStyle(box).overflowY);
+  if (view !== undefined && !isInSight(button.getBoundingClientRect(), view.getBoundingClientRect())) return;
   line.scrollIntoView({ block: 'nearest' });
   button.scrollIntoView({ block: 'nearest' });
 }
