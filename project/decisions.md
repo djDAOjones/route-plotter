@@ -522,8 +522,8 @@ list and stops nothing; a fault of the app still would.
 Round 8 (89d45822 to 22b70e40, those four alone): all four mended, "nothing that
 would stop a landing", no fault of the app, no lost check and no further order
 missing; 0, 2 and 1. Of the three, one is CORE-11.96 and two are put right in
-this entry. So everything named here stands on 22b70e40's tree and not on an
-earlier one.
+this entry. So everything named so far stands on 22b70e40's tree and not on an
+earlier one; what came after the landing's first review is told further down.
 
 Our own fresh readers, who had written none of it, found more. Reader 1 found
 the site with no `version.json`. Judge 1 checked U1's counts, and judge 2 found
@@ -648,9 +648,154 @@ leave the keyboard behind it (CORE-11.69, a failure of 2.4.3). It is older than
 this stage, and the owner allowed it by card on 30 December 2026 until its own
 fix, stage 3b: "Fix it straight after (Recommended)" (not chosen: "Fix it with
 Report a bug"; "Leave it as a wish"). Stage 3b follows stage 3 immediately, by
-that card; CORE-24 is the next different item under PLAN-11.
+that card.
 
-**Corrections to messages that stand.** bc0b3076 says "45 characters" for
+**After the landing's first review: the label of "Close".** This record was
+first closed at 04a15c3d. Codex's landing review of it (round 1 of 7, 1 January
+2027) said revise, for one finding: at 400 px wide with a 32 px browser font the
+label of "Close" covered "bug" in "Report a bug". One Escape closes the whole
+window (D206), so the label cannot be put away alone: a failure of 1.4.13 (AA),
+which blocks. Help had it at 320 px. Nothing was covered at the usual font size.
+- 3189581c gave "Close" a row of its own above the heading in a narrow window.
+  Codex's ninth reading: 2, 3 and 4 (would stop a landing, should be mended,
+  small). The label still covered a word with text spaced as 1.4.12 asks, and in
+  a very short window once the heading was scrolled.
+- 8a7e00f1 mended both. Its tenth reading: 1, 6 and 2. From 672 to 704 px the
+  dialog is narrower than its window, and the label covered "bug" again.
+- That was the third revise, so the repair was planned again, not mended again,
+  and tried by sweeping widths and heights in place of chosen sizes. f215459f
+  asks how wide the dialog itself is, and a short window scrolls as one.
+- Two designs of the same thing were then written blind, by Fable 5.2 and by
+  Codex, and compared with f215459f in fifteen points, which Codex read twice (7
+  agree, 7 change; then 11 and 4; all taken). Its width, its heights, its row
+  and its place for "Close" stayed. They changed these: every control that fits
+  its room is whole by Tab as by Shift+Tab, the last with its ring; the page
+  test walks them all by name, and judges the sides of a ring by pictures where
+  the room is short; a late answer to "Copy" moves no reader who sees none of
+  the button. Codex's second look added two rules, the first made stricter at
+  its next reading: in a dialog up to 9rem wide the label of "Close" has 8 px at
+  each side of its word, since with 24 px text doubled part of the word was past
+  the window's edge, at 320 to 332 px beside a 15 px scrollbar, and at 320 px
+  with WCAG's spacing (1.4.4, 1.4.12; AA); and the ring of the report's last
+  link is 11 px at its sides in the lowest windows (2.4.13).
+- 68a2b230 and bc68504a make those changes. Codex's eleventh reading: 2, 11 and
+  2. It found no further case of a word covered, or of a last control out of
+  reach. But with Help or the report already open, larger text or a smaller
+  window cut the ends of the longest keys in Help's tables, and no scrolling
+  brought them back (1.4.4, AA); and one Tab stop, the dialog's own content,
+  showed no focus (2.4.7, AA).
+- Both had one cause, and not the label's: Carbon never takes back the mask and
+  the Tab stop it gave content that scrolled, after our look has given the
+  scrolling to the dialog itself. The plan had said that one more "revise" would
+  park the stage. With the cause known, Codex agreed to one more mend and to the
+  last of the readings.
+- f5884090 is that mend, for these two dialogs alone. Where the dialog scrolls
+  as one, its content has no mask. While the content has focus, the dialog's own
+  box wears the ring, whole whatever scrolls: 4 px wide, or 6 in forced colours,
+  so that its area is enough after Page Down too: 3,230 px in Help and 3,062 in
+  the report at 320 by 240 px, where 2.4.13 asks 2,208. A window 144 px high no
+  longer ends in blank with 32 px text. Of the reading's thirteen smaller points
+  nine are mended there too, and four only in the case it told of (CORE-11.103).
+  The unseen focus is older than the stage: `main` has it in Help, in the
+  ordinary window. On f5884090 itself, in Chromium, 56 of 56 dialog journeys
+  passed, no sweep found a word covered, and five planted faults, the mask kept
+  and the page's own ring among them, were each red.
+- Codex's twelfth reading, of f5884090, the last the owner had allowed: 0, 18
+  and 3, nothing that would stop a landing. Two are mended since, in 8096bcc6;
+  the rest are not. Three are of the dialogs, each in a narrow state
+  (CORE-11.102). Fifteen are of the page tests: fourteen say how a wrong page
+  could still pass, one how a slow scroll could fail a sound one, and four of
+  them are what is left of the eleventh's smaller points (CORE-11.103). Of the
+  three small ones two are there too; the third is of the words of a trial's
+  log. One of the fifteen is told here because no commit's message tells it:
+  `close-label-in-large-text` once turned the wheel by 10,000 px; since f215459f
+  it turns to the end as measured, 11,270 px in Help at 320 x 256 with 32 px
+  text, so the place where it used to stop is no longer looked at.
+- 8096bcc6 mends `help-changed-while-open` and `report-changed-while-open`
+  alone. GitHub had failed both on f5884090, twice with the same figures, and
+  the page was sound: they compare a picture with Carbon's fade and one without,
+  and without it the browser can smooth the letters in another way, so letters
+  that were all there counted as lost. That this is GitHub's cause is inferred,
+  from the same change seen here. Both pictures now have their letters drawn
+  alike, with the threshold as it was, and no letter may be cut at a side
+  wherever the content is scrolled.
+The page tests are `close-label-in-large-text`, and `help-changed-while-open`
+and `report-changed-while-open`, which take each dialog, opened once, through
+nine sizes of window and text; `report-a-bug-said` holds the late "Copy". The
+owner had allowed the readings, the ninth to the twelfth, in these words: "can
+do up to another 4 readings" (1 January 2027).
+
+**Exceptions and limits that stay with "Close" and large text, all AAA.** The
+supported range is windows from 320 px wide and text from 9 to 32 px, made
+larger by the browser's font or on the page alone, spaced or not.
+- 2.5.5, Target Size (Enhanced): a named exception, for "Close". It is 3rem wide
+  and high, so it is under 44 px where the browser's font is under 15 px: 27 px
+  at 9, 36 at 12, 42 at 14, measured; 48 at 16. 2.5.8's 24 px (AA) holds at
+  each. The reason: the button is Carbon's, through the kit, in every dialog of
+  the page. A rule in Help's look could give it 44 px there, and would leave the
+  same button short in "Replace your route?" and "Discard this saved session?".
+  Its place is the kit: CORE-11.98.
+- 2.4.12, Focus Not Obscured (Enhanced): a control taller than its room is not
+  seen whole. At 320 px wide with 32 px spaced text that is the report's last
+  link in a window under 170 px high, and its text box under 294. With 48 px
+  spaced text, outside the range, the last link needs a scroll in windows 913 to
+  about 958 px high (CORE-11.99).
+- 2.4.13, Focus Appearance: where a ring does not fit its room, its top and
+  bottom are lost. The report's text box then has too little of it: 852 square
+  px of the 2,264 asked at 320 by 144 px, and 780 of 3,384 at 700 by 132. By
+  reckoning, not measured, so has a link in a window over 4.5rem high
+  (CORE-11.99).
+- Two things more, which fail no criterion: after a window is made smaller
+  Carbon keeps one more Tab stop, whose focus shows since f5884090; and in the
+  lowest windows the heading is read by scrolling.
+A press of the mouse on a control partly in view can move it, so that the click
+is lost. It is Carbon's own, and on `main` before this stage: CORE-11.97.
+
+**What the last mend leaves open.**
+- Not tried: Firefox, Safari and the browser's zoom (CORE-11.70); and two states
+  of Help and the report that Codex's twelfth reading named by reading alone
+  (CORE-11.102).
+- Scrollbars shown while the window or the text changes were tried once, in
+  Chromium. One thing was lost: at 320 by 640 px with 32 px text Carbon's fade
+  hides Help's own sideways scrollbar (CORE-11.105).
+- The page's other two dialogs, "Replace your route?" and "Discard this saved
+  session?", lose the same ring where Carbon draws its fade over their content,
+  which takes a tall, narrow window and large text. None of it is seen, by Tab
+  or after Page Down, in both at 320 by 640 and 320 by 800 px with 32 px text,
+  and in the first at 320 by 800 with 48 px as well. That is a failure of 2.4.7
+  (AA), and with 32 px text it is inside the supported range. It was proved in
+  Chromium on f5884090, after that commit was made; `main` measures the same, so
+  it is older than this stage. An accessibility failure at AA blocks a landing,
+  and an exception is the owner's. Asked on 2 January 2027 whether this one may
+  stand until stage 3b, which follows at once, he wrote "Yes to both". Where
+  their content scrolls with no fade, one line of the ring is seen, less than
+  2.4.13 asks (AAA). The cure was tried: the ring's rule, moved to the kit's
+  dialog, shows the ring at every size measured. It is not in this stage but in
+  stage 3b, for which criterion 3 now makes room (CORE-11.100).
+- At 320 px of width, with ordinary text, the two buttons of the first of them
+  do not wrap: "Replace" runs 18.8 px past the dialog's edge, and the question
+  scrolls sideways. That is a failure of 1.4.10 (AA), proved in Chromium on
+  8096bcc6; `main` measures the same. Asked on 2 January 2027 whether it too may
+  stand until stage 3b, he wrote "Yes to both". The cure was tried: the row
+  wraps (CORE-11.104).
+- Help opened by a key and, before any Tab, read to the far side of its tables,
+  with 48 px spaced text in a window 320 px wide, outside the range: the ring
+  round its text, which is no Tab stop, is out of sight until the next Tab. It
+  is so on `main` too. A cure was tried and left (CORE-11.101).
+
+**Corrections to messages that stand.** f215459f names two limits, both AAA, and
+only where the room is short. In truth a link that fitted was cut by Tab, a ring
+lost its foot with ample room, at the usual font size too, and the label lost
+part of its word, which is AA (1.4.4): 68a2b230 mends all three. 68a2b230 tells
+as a limit that the word loses 5.6 px when it is spaced too, 20.6 beside a
+scrollbar: bc68504a mended that, and its message says so. 68a2b230 says too that
+no criterion fails by Carbon's one more Tab stop: it showed no focus, which
+fails 2.4.7 (AA), and f5884090 mends it. f5884090 says that the other dialogs
+"probably" have the same unseen ring: they have, as told above. It says too that
+the last control is held to the window less the dialog's border "again": it is
+held to the window less a fixed 2 px, where the older check measured the border
+(CORE-11.103).
+bc0b3076 says "45 characters" for
 `45ch`, which is 45 widths of the font's "0", and "that help stood in one line
 of 126": the longest line had 126 characters, of a help of 242. 53112272 says
 that a brief "Copying…" before a fast copy's answer is caught: it was caught
@@ -719,6 +864,9 @@ the report on a press and say it there.
 a state the accessibility pack scans, since the pack's Tab walk counts the
 controls behind an open dialog as ones Tab must reach, as CORE-09.A24 found of
 another dialog — undo: add the state once the walk skips them (CORE-11.4).
+**Assumption:** CORE-11.A19 — "Close" keeps Carbon's 3rem, so it is under 44 px
+with a browser font under 15 px: a named exception to 2.5.5 (AAA) until the kit
+gives it a floor — undo: the floor of CORE-11.98.
 **Assumption:** CORE-11.A18 — only `help-fade-long-visit` gets 180 seconds, to
 preserve the uninterrupted visit — undo: restore 60 seconds when the same
 uninterrupted checks fit.
@@ -3095,67 +3243,4 @@ Standards: record-only; house conventions, 80 characters.
 **Items:** CORE-24, FEAT-08, LAND-01, MODEL-01, CORE-11, FEAT-04, FEAT-09,
 FEAT-10, FEAT-03, FEAT-06, FEAT-02, STACK-10, PROG-04, FEAT-01, CORE-22,
 CORE-23, FEAT-05, FEAT-07
-**Deferred:** none
-
-## 2026-12-28 — PLAN-10 — Codex's twenty-one points on the flashing plan
-**Decision:** Each of the twenty-one points Codex named when the flashing plan's
-record landed (ad25ba1) is mended, listed for CORE-24's first stage or tracked
-by a line, because the landing tool asks that each be written into the record.
-**Rationale:** From `LAND-plan-10-record-8.log` in the lane folder, "Named
-limits", each checked at source; numbered in its order.
-- Mended in `project/items/CORE-24.md`: 1, the video's speed bound; 4, what
-  `lessMotion` does to the camera; 10, whose the treatment of reversals is; 14,
-  the second measured case of FEAT-02.2; 19, the open question in its Now.
-- Mended in `project/items/FEAT-10.md`: 11, the day reveals joined the limit;
-  12, what the held stage 2 branch holds; 20, its next step in one paragraph;
-  21, its one long line.
-- Listed in CORE-24 under "What stage 1 must settle", none answered: 2, the way
-  back of CORE-24.A1, which cannot be used as written until stage 1 gives one
-  that works; 3, the camera; 5, a held picture and a change; 6, a held picture
-  and a press; 7, the flag; 8, the match up to 2×; 13, the proof's order.
-- By an entry below: 9, the three criteria; 15, the count of rings.
-- 16, how the plan was made. The log beside each report gives the model and the
-  effort, whatever the blind draft's own foot says: the draft and both reviews
-  ran on gpt-6-astra at max, on 27 Dec 2026, started at 12:53, 18:59 and 19:08.
-  That is before MODEL-01's merge, at 02:21 on 28 Dec. The effort of the
-  orchestrator's own draft (Claude Fable 5.2) is not shown, and the orchestrator
-  does not know its setting.
-- 17, the same sentence in `project/architecture.md`: CORE-24.2, widened.
-- 18, standards: "At the limit a sequence softens, never slows" leaves out
-  Nielsen's rule 1, visibility of system status, which CORE-24.A1 leaves unmet
-  until the author is told: CORE-24.1.
-- 21, the long one-line entries: PLAN-10.4, widened.
-Undo: none needed; corrections of fact.
-Standards: record-only; Nielsen rule 1 (not met yet, as above); house
-conventions, 80 characters.
-**Supersedes:** none
-**Deferred:** CORE-24
-
-## 2026-12-28 — CORE-24 — The match holds for ordinary play up to double speed
-**Decision:** The criteria of FEAT-02, FEAT-08 and FEAT-10 that the preview, a
-video and an exported page match now say "in ordinary play up to double speed",
-because the owner's card on flashing keeps the match for that play.
-**Rationale:** His card of 27 Dec 2026, by 20:39 (section 17, fourth bullet, of
-the lane's JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md; the session
-writing this did not see the card): "Yes, protect those too (Recommended)". The
-file's summary says the card said "that ordinary play up to double speed still
-matches in preview, video and page". The label and the card's other words are in
-"Protected above double speed and after jumps". Nothing else in the three
-criteria changes, and none is ticked.
-Undo: the old words, if that exception goes.
-Standards: record-only; house conventions, 80 characters.
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-28 — FEAT-10 — Three rings replace version 3's count of four
-**Decision:** Of stage 1's entry, which gives the ripple version 3's shapes, the
-count of rings alone is replaced: three, not four, because the owner chose three
-by card and the entry that records it names nothing it supersedes.
-**Rationale:** His answer is in "Every ripple has three rings, in the same total
-time". All else in the entry superseded stands. The code draws four until stage
-1b lands.
-Undo: with that entry's.
-Standards: record-only; house conventions, 80 characters.
-**Supersedes:** 2026-12-24 — FEAT-10 — Stage 1's ripple and glow built, not in
-use yet
 **Deferred:** none

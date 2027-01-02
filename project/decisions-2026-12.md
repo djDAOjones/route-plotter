@@ -8986,3 +8986,66 @@ the orchestrator, owner review pending — undo: hold CORE-24's last stage until
 the note can be shown.
 **Supersedes:** none
 **Deferred:** CORE-24
+
+## 2026-12-28 — PLAN-10 — Codex's twenty-one points on the flashing plan
+**Decision:** Each of the twenty-one points Codex named when the flashing plan's
+record landed (ad25ba1) is mended, listed for CORE-24's first stage or tracked
+by a line, because the landing tool asks that each be written into the record.
+**Rationale:** From `LAND-plan-10-record-8.log` in the lane folder, "Named
+limits", each checked at source; numbered in its order.
+- Mended in `project/items/CORE-24.md`: 1, the video's speed bound; 4, what
+  `lessMotion` does to the camera; 10, whose the treatment of reversals is; 14,
+  the second measured case of FEAT-02.2; 19, the open question in its Now.
+- Mended in `project/items/FEAT-10.md`: 11, the day reveals joined the limit;
+  12, what the held stage 2 branch holds; 20, its next step in one paragraph;
+  21, its one long line.
+- Listed in CORE-24 under "What stage 1 must settle", none answered: 2, the way
+  back of CORE-24.A1, which cannot be used as written until stage 1 gives one
+  that works; 3, the camera; 5, a held picture and a change; 6, a held picture
+  and a press; 7, the flag; 8, the match up to 2×; 13, the proof's order.
+- By an entry below: 9, the three criteria; 15, the count of rings.
+- 16, how the plan was made. The log beside each report gives the model and the
+  effort, whatever the blind draft's own foot says: the draft and both reviews
+  ran on gpt-6-astra at max, on 27 Dec 2026, started at 12:53, 18:59 and 19:08.
+  That is before MODEL-01's merge, at 02:21 on 28 Dec. The effort of the
+  orchestrator's own draft (Claude Fable 5.2) is not shown, and the orchestrator
+  does not know its setting.
+- 17, the same sentence in `project/architecture.md`: CORE-24.2, widened.
+- 18, standards: "At the limit a sequence softens, never slows" leaves out
+  Nielsen's rule 1, visibility of system status, which CORE-24.A1 leaves unmet
+  until the author is told: CORE-24.1.
+- 21, the long one-line entries: PLAN-10.4, widened.
+Undo: none needed; corrections of fact.
+Standards: record-only; Nielsen rule 1 (not met yet, as above); house
+conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** CORE-24
+
+## 2026-12-28 — CORE-24 — The match holds for ordinary play up to double speed
+**Decision:** The criteria of FEAT-02, FEAT-08 and FEAT-10 that the preview, a
+video and an exported page match now say "in ordinary play up to double speed",
+because the owner's card on flashing keeps the match for that play.
+**Rationale:** His card of 27 Dec 2026, by 20:39 (section 17, fourth bullet, of
+the lane's JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md; the session
+writing this did not see the card): "Yes, protect those too (Recommended)". The
+file's summary says the card said "that ordinary play up to double speed still
+matches in preview, video and page". The label and the card's other words are in
+"Protected above double speed and after jumps". Nothing else in the three
+criteria changes, and none is ticked.
+Undo: the old words, if that exception goes.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-28 — FEAT-10 — Three rings replace version 3's count of four
+**Decision:** Of stage 1's entry, which gives the ripple version 3's shapes, the
+count of rings alone is replaced: three, not four, because the owner chose three
+by card and the entry that records it names nothing it supersedes.
+**Rationale:** His answer is in "Every ripple has three rings, in the same total
+time". All else in the entry superseded stands. The code draws four until stage
+1b lands.
+Undo: with that entry's.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** 2026-12-24 — FEAT-10 — Stage 1's ripple and glow built, not in
+use yet
+**Deferred:** none

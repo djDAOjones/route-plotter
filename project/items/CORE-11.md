@@ -33,10 +33,13 @@ The brief's decided foundations keep "previewable redacted diagnostics" for best
   `src/editor/shell/Help.test.ts`; `src/editor/App.tsx` for the wiring;
   `vite.config.mjs`, for the line that lets the diagnostics' tests run and for
   the build's mark (CORE-11.A1); `src/editor/kit/Dialog.tsx`, for one fix in
-  stage 3 and one more, of one fault alone, in stage 3b;
+  stage 3 and two in stage 3b, each of one fault alone (CORE-11.69 and
+  CORE-11.100); a new file beside it, `dialogLook.css`, with its test, for the
+  second of them; `src/editor/shell/ReplaceQuestion.tsx` and its test, in stage
+  3b, for its buttons past the edge alone (CORE-11.104);
   `src/editor/kit/Dialog.test.ts`; and `UI-STANDARDS.md`, for its two changes on
-  how the report is reached and heard. Each addition is the owner's, in the Note
-  of 2026-12-30. Open: stages 3b and 4 are to come.
+  how the report is reached and heard. Each addition is the owner's, in the
+  Notes of 2026-12-30 and 2027-01-02. Open: stages 3b and 4 are to come.
 - [ ] Its pull request has a `## What to try` section for the owner; whatever screen or control it adds is covered in `tests/a11y/project.mjs` and `project/a11y/coverage.json`, shared files where it may add its own entries beyond its own paths; and its merge, which publishes, leaves the published page working (PLAN-7).
 
   Met so far, by stage 3: the section, in its commit's message, and the report's
@@ -61,17 +64,23 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2027-01-01
+Updated: 2027-01-02
 
-Next step: stage 3b, straight after stage 3 lands: mend
-`src/editor/kit/Dialog.tsx` so that a press outside an open window leaves the
-keyboard inside it (CORE-11.69), and bring the records of P09 and P10 in
-`tests/a11y/project.mjs` into step; then stage 4. Of the keyboard journeys of
-Save, CORE-11.43 to CORE-11.48, CORE-11.50 to CORE-11.52, CORE-11.55, CORE-11.64
-and CORE-11.65 stay open. CORE-11.4, the four missing scans, is due before Phase
-8 closes. CORE-11.42, saving while a window is open, and CORE-11.66, once both
-its cases are proved by planting, wait for the owner's choice. No assumption of
-this item awaits the owner. The next free one is CORE-11.A19.
+Next step: stage 3b, straight after stage 3: mend `src/editor/kit/Dialog.tsx` so
+that a press outside an open window leaves the keyboard inside it (CORE-11.69);
+show the focus that the page's other two dialogs hide (CORE-11.100); keep the
+buttons of "Replace your route?" inside it (CORE-11.104); and bring the records
+of P09 and P10 in `tests/a11y/project.mjs` into step; then stage 4. Of the
+keyboard journeys of Save, CORE-11.43 to CORE-11.48, CORE-11.50 to CORE-11.52,
+CORE-11.55, CORE-11.64 and CORE-11.65 stay open. CORE-11.4, the four missing
+scans, is due before Phase 8 closes. CORE-11.42, saving while a window is open,
+and CORE-11.66, once both its cases are proved by planting, wait for the owner's
+choice. CORE-11.100, a Tab stop that shows no focus in the page's other two
+dialogs in a tall, narrow window with large text (2.4.7, AA), is the owner's
+exception of 2 January 2027, until stage 3b mends it; "Replace" past the edge of
+the first at 320 px wide (1.4.10, AA; CORE-11.104) is his exception of 2 January
+2027. CORE-11.A19, an exception to 2.5.5 (AAA) for "Close", awaits the owner's
+review. The next free one is CORE-11.A20.
 
 Open question: None.
 
@@ -253,3 +262,23 @@ Open question: None.
   nothing; a fault of the app still would.
 - 2027-01-01 — By 20:08, on CORE-11.A18 (one test with 180 seconds, where his
   card of 17 December kept 60), the owner wrote "go. change justifired".
+- 2027-01-02 — The stage was first closed at 04a15c3d. The landing's review,
+  round 1 of 7, asked for one mend: the label of "Close" covered a word of the
+  heading with a large browser font in a narrow window (1.4.13, AA). Asked on 1
+  January, after 22:30, for one more reading of that repair, the owner wrote
+  "can do up to another 4 readings". All four were used, the ninth to the
+  twelfth. The eleventh found two faults more, met when the text or the window
+  changes while Help or the report is open (1.4.4 and 2.4.7, AA). The mends are
+  3189581c, 8a7e00f1, f215459f, 68a2b230, bc68504a, f5884090 and 8096bcc6; the
+  stage's decision tells how. What stays is in CORE-11.97 to CORE-11.105. Half
+  of CORE-11.78 is paid. The ticks above stand.
+- 2027-01-02 — The owner's exceptions, and criterion 3. The page's other two
+  dialogs show no focus on their own content in a tall, narrow window with large
+  text (2.4.7, AA; CORE-11.100). Asked on 2 January 2027 whether that may stand
+  until stage 3b, the owner wrote "Yes to both". At 320 px wide "Replace" runs
+  past the edge of the first of them (1.4.10, AA; CORE-11.104). Asked on 2
+  January 2027 whether that too may stand until then, he wrote "Yes to both".
+  Asked on 2 January 2027 whether criterion 3 may let stage 3b mend both, he
+  wrote "Yes to both". So that stage may change `src/editor/kit/Dialog.tsx` for
+  the first as well, add `dialogLook.css` beside it, and change
+  `src/editor/shell/ReplaceQuestion.tsx` for the second, each with its test.

@@ -26239,7 +26239,7 @@ const PROJECT = {
   // Route Plotter's, written by STACK-03 with the first run. The item that changes a shared component or the environment
   // the run uses, or finds a failure, updates them, with the date.
   records: {
-    date: '2026-12-30',
+    date: '2027-01-02',
     rows: {
       P09: { state: 'pass', note:
         'STACK-03 made the first run, against the shell, its baseline; no shared component or environment had '
@@ -26289,7 +26289,8 @@ const PROJECT = {
         + 'open-over-changes. Written for it: report-a-bug, report-a-bug-said (the drag out of the report and the '
         + 'press outside it), report-a-bug-waits and those named after it, help-late-version, help-fade-opened, '
         + 'help-fade-resized and those named after it, those named help-fade-settled and help-fade-held, '
-        + 'help-fade-long-visit, open-over-changes-older-order, '
+        + 'help-fade-long-visit, close-label-in-large-text, help-changed-while-open, report-changed-while-open, '
+        + 'open-over-changes-older-order, '
         + 'open-the-newer-file and those named after it, '
         + 'one-window-at-a-time, the three named one-window-replace-first, one-window-newer-file and '
         + 'one-window-with-saved-sessions. The drag out was tried on Help in Chromium and is held on the report; on '
@@ -26303,8 +26304,14 @@ const PROJECT = {
         + 'keyboard could reach the wrong one (one-window-at-a-time); when a newer file was refused, focus was left '
         + 'on the page\'s body (open-over-changes); with a large browser font in a small window, the answer to '
         + '"Copy" or "Download" scrolled the pressed button, which has focus, out of sight, the focus ring was cut '
-        + 'in a very short window, and at 320 px wide the report scrolled sideways (all three report-a-bug-said). '
-        + 'Open, two. First, the keyboard behind an open window: after a press outside a window that does not close '
+        + 'in a very short window, and at 320 px wide the report scrolled sideways (all three report-a-bug-said); '
+        + 'with large text in a narrow dialog the label of "Close" covered a word of the heading, a failure of '
+        + '1.4.13, and by Tab a control that fitted, or its focus ring, was seen in part (close-label-in-large-text); '
+        + 'with text made larger, or the window smaller, while Help or the report was open, the ends of the longest '
+        + 'keys in Help\'s tables were cut, a failure of 1.4.4, and the Tab stop on the dialog\'s own content '
+        + 'showed no focus, a failure of 2.4.7 that Help had in the ordinary window too (help-changed-while-open and '
+        + 'report-changed-while-open). '
+        + 'Open, four. First, the keyboard behind an open window: after a press outside a window that does not close '
         + 'it, someone who goes on by keyboard is on the page behind it, not in it. That is a failure of 2.4.3, '
         + 'Focus Order, and stays one until it is mended; the owner allowed it by card on 2026-12-30 until its own '
         + 'fix, "Fix it straight after (Recommended)", and stage 3b is due to mend and retest it. His card covers '
@@ -26312,11 +26319,19 @@ const PROJECT = {
         + 'as it does for a mouse: someone using touch with a keyboard finds the timeline left where the finger '
         + 'took it. That is a fault of cancellation, not a failure of 2.5.7 or 2.5.2: a tap sets the timeline '
         + 'anywhere, without dragging, and takes a drag back (measured on 2026-12-30 with touch emulated, not on a '
-        + 'device). Its mend is due by its wish, which names the repair. Not findings: the touch trials also gave '
+        + 'device). Its mend is due by its wish, which names the repair. Third, the other two dialogs, "Replace your '
+        + 'route?" and "Discard this saved session?", show no focus on their own content, a Tab stop while it '
+        + 'scrolls, where Carbon fades its end: both at 320 by 640 and 320 by 800 px with 32 px text, and the '
+        + 'first at 320 by 800 with 48 px too (Chromium, 2027-01-02). That is a failure of 2.4.7, older than the '
+        + 'stage and the same on main. The owner excepted it on 2 January 2027, until stage 3b, whose work it is. A '
+        + 'cure was tried, and showed the focus at every size measured; its wish names it. Fourth, at 320 px wide '
+        + 'with ordinary text the button "Replace" runs past the edge of "Replace your route?", which then scrolls '
+        + 'sideways (Chromium, 2027-01-02). That is a failure of 1.4.10, the same on main. The owner excepted it on '
+        + '2 January 2027, until stage 3b; its wish names a cure that was tried. Not findings: the touch trials '
+        + 'also gave '
         + 'results on several controls that nobody has explained; they are no confirmed failure, and are to be '
-        + 'looked into. Seen, and no A or AA failure: at 320 px wide with the browser\'s font doubled as well, '
-        + 'Help\'s table of shortcuts scrolls sideways, and in a window 256 px high with 32 px words the second '
-        + 'line of the report\'s heading is cut; both are wishes.' },
+        + 'looked into. Seen, and no A or AA failure: in a narrow window with a large browser font '
+        + 'Help\'s table of shortcuts scrolls sideways, which is a wish (2027-01-02).' },
     },
   },
 };
