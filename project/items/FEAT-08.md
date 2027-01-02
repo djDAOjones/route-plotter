@@ -54,6 +54,9 @@ opens, plays, exports and undoes.
   limit with everything drawn beside it (CORE-24); an arrival has its still sign
   (FEAT-10's criterion); an author is warned of an area without its edge.
   Nothing is shared unprotected without the owner's word.
+- [ ] Before stage 2 opens any project, the editor tells its author of each cue
+  the shared limit softened or left out (O5, a clause of CORE-24), with no panel
+  needed; proved first with a project softened and nothing left out.
 - [ ] It is proved with a feature made for the tests alone, never listed in the
   catalogues; `npm run measures` counts no file beyond the two catalogues that
   names an added feature (M1) and no feature importing another (M2).

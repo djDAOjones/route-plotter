@@ -31,8 +31,9 @@ and pulse.
   sees a still sign of the arrival; every wait and end time stays. It is drawn
   only where it passes with everything already admitted; where it is itself the
   fourth, it is left out and the author is told (F5), in the editor, which
-  counts the project with less motion and without (O5), since a viewer may ask
-  for it where the author did not. F5 and O5 are clauses of CORE-24.
+  counts the project with less motion and without (O5) while its preview goes on
+  moving as the video does, since a viewer may ask for it where the author did
+  not. F5 and O5 are clauses of CORE-24.
 - [x] Stage 1b: every ripple has three rings, at every size, in the total time
   it has today. The two recorded fast cases (500% at 2×, the default 1000% at
   4×) fail before and pass after; every legal size at every speed the transport
@@ -70,12 +71,12 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2027-01-02
 
-Next step: stage 2, pop, grow and pulse, which waits for CORE-24's stage 3. It
-is built on the branch feat-10/stage-2 and held. Its tip, bdc34213, is older
-than stages 1 and 1b as they landed: it took in stage 1 at 19da4401, so it lacks
-what stage 1 landed with (2a9a6bb2), the change to
-`src/core/timing/sceneLength.ts` for one, and it lacks the three rings. Expect
-to merge by hand in the feature's folder.
+Next step: stage 2, pop, grow and pulse, which waits for CORE-24's stage 3. Its
+draft is 6fb1ec54, on the branch feat-10/stage-2-afresh, not closed. It brought
+the older branch's work (bdc34213) over by hand to a main with stages 1 and 1b,
+the three rings among them, so that merge is not made again. The owner keeps the
+draft on a condition, by his card of 30 Dec 2026: "Keep it, after full checks",
+every line by a writer who has read everything, then Codex.
 No screen adds an effect before stage 3, which waits for FEAT-08's stage 3. One
 ripple, played straight through with the view fixed, in either direction, now
 keeps within three flashes a second at any speed. The owner, 26 Dec: effects

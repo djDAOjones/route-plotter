@@ -111,9 +111,11 @@ are mapped to them at the section's end.
   apart are separate elements; footprints are checked apart wherever movement
   can renew the strength at a place (C4). A ripple is three events, one a ring;
   a glow is one. Pop, grow and pulse are counted by the passages of the marker's
-  edge, for each shape, over each fixed point: out and back are two, the last
-  partial growth and a shrink to nothing included; at zero amplitude there are
-  none. Rests on: `src/features/highlighted-areas/draw/areas.ts`;
+  edge, for each shape, over each fixed point: out and back are two where an
+  edge passes the point once each way, and a shape can pass it more often (a
+  flag's pop, four times in all). The last partial growth and a shrink to
+  nothing are included; at zero amplitude there are none. Rests on:
+  `src/features/highlighted-areas/draw/areas.ts`;
   `src/features/arrival-effects/model/shapes.ts`; `swells.ts`, 43 to 97, on the
   held branch. Held by: the examples of a pulse on a square and of a pop on a
   flag, in `src/core/flashing/counterexamples.test.ts`. To prove: stage 3; pop,
@@ -168,21 +170,27 @@ are mapped to them at the section's end.
   state. It hangs on the scene, the picture's shape, the content's end, that
   case, and what the catalogue's features declare, their waits included, in
   order; from stage 4 on the frame's shape too, as the export settings give it,
-  never on pixels. Rests on: `src/player/compose.ts`. To prove: stage 3. Open:
-  the cost in a browser at 1,000 and 10,000 stops, of a build, a frame and an
-  edit, for stage 5.
+  never on pixels. So what it charges must hold at every size a picture is drawn
+  at: an added edge's fade has a stroke for each pixel it spans, 32 at most, so
+  a place that stays level at one size can fall and rise at another (C11). Rests
+  on: `src/player/compose.ts`. To prove: stage 3. Open: the cost in a browser at
+  1,000 and 10,000 stops, of a build, a frame and an edit, for stage 5.
 - C9. Each counted form has two halves: it lists its events, and it draws the
   joined ones held. A test removes each half and must fail. Holding needs the
   prepared shapes, since the evaluated value omits invisible areas and expired
   effects. Every added feature declares its flashes, or the stage that will
-  count it. A cue with no kept form is not drawn. Where a listing fails, the
-  feature is not drawn on that route, and that is reported; a reveal stays
-  covered instead (F6, F8). A pure function of the feature's says whether its
-  drawing shows at a moment, and is taken off before the rule is called; where
-  it fails, the cue is left out, and that is reported. Rests on:
+  count it, or that it is not counted, with the wish that holds it; the last is
+  for what P1 leaves out alone, the crowd among the added features (CORE-24.6).
+  A cue with no kept form is not drawn. Where a listing fails, the feature is
+  not drawn on that route, and that is reported; a reveal stays covered instead
+  (F6, F8). A pure function of the feature's says whether its drawing shows at a
+  moment, and is taken off before the rule is called; where it fails, the cue is
+  left out, and that is reported. Rests on:
   `src/features/highlighted-areas/model/areas.ts`, 94 to 99;
   `src/features/arrival-effects/model/arrivalEffects.ts`, 142 to 146. To prove:
-  stage 3; reveals, stage 4.
+  stage 3, in its part 2 that a crowd so declared passes, that a feature that
+  declares nothing fails, and that a counted feature claiming the crowd's
+  exclusion fails too; reveals, stage 4.
 - C10. The flash limit takes the proposed cues, their events at each place and
   the window. It returns one schedule and the reason for each change or refusal.
   It reads no clock and draws nothing. The kept cover (P9) and the allowance
@@ -208,7 +216,14 @@ are mapped to them at the section's end.
   followed, with its widths, the view and the preview's least widths (O1).
   Strokes that make one fade are one drawing. Held by, in part: the examples of
   an added edge, on trails that follow one another and under one dotted line, in
-  the same test file. To prove: stage 4.
+  the same test file. To prove: stage 4, with one scene drawn at 960 by 540 and
+  at 1920 by 1080, sampled at 25 frames a second without preview width
+  adjustments: a solid white trail of length 0.04 and thickness 2, its black
+  edge reaching 10 reference pixels at softness 100, whose lead goes in 800 ms,
+  with no pauses, between nine stops by turns 6.5 and 5.5 from a place.
+  Unlimited, it gives that place one beginning at the smaller size, four
+  beginnings and four endings at the larger. The same safe schedule is required
+  at both sizes.
 
 **The fourth cue**
 
@@ -264,14 +279,17 @@ are mapped to them at the section's end.
   picture are four beginnings at once. The owner chose: "the first three show,
   the rest are left out with a note, and a reveal that would be unsafe stays
   covered". First means F3's order among every cue there, not among areas alone:
-  each event admitted earlier at that place, an effect's first glow with a still
-  view too, takes one of the three; a cue can hold several (C2). One area alone
-  draws as before where it keeps the limit, the criterion's own promise. Where
-  the camera's view moves, its changes are counted first (F1), and even one move
-  can take the third area's place. Where the camera carries the area's edges
-  across one place a fourth time within a window, the area is left out (F2).
-  (The owner, 1 Jan 2027.) To prove: stage 3, with an effect's first glow
-  ordered before four areas always lit; with the camera, stage 4.
+  each event admitted earlier at that place and within one window of theirs
+  (W1), an effect's first glow with a still view too, takes one of the three,
+  beginnings and endings apart; a cue can hold several (C2). Beside an effect
+  that rises at 0, 4,000 and 8,000 ms, two areas lit from 0 show; beside one
+  that rises at 0, 1,200 and 2,400, none. One area alone draws as before where
+  it keeps the limit, the criterion's own promise. Where the camera's view
+  moves, its changes are counted first (F1), and even one move can take the
+  third area's place. Where the camera carries the area's edges across one place
+  a fourth time within a window, the area is left out (F2). (The owner, 1 Jan
+  2027.) To prove: stage 3, with an effect's first glow, then each of those two
+  effects, ordered before four areas always lit; with the camera, stage 4.
 - F5. The rule yields, with the timetable, a report of each cue left out: which
   stop, which element and why. The silence accepted under CORE-24.A1 covers
   softening only. Author sees: a note saying which stop and why, due when
@@ -349,13 +367,15 @@ are mapped to them at the section's end.
   geometry shown is current and safe. Author sees: features returning in steps;
   now and then, a refused press. Rests on: `src/editor/canvas/dom.ts`, 133 to
   139 and 434 to 457. To prove: stage 5.
-- F13. Step two, "later", is not built by these stages and not proved. A cue
-  left out by step one would show whole at the first moment with room, never
-  early and at most 3 seconds of timeline late, the owner's figure; if later
-  still, or unable to finish inside the scene, it is left out with a note. A
-  delayed opening is dark until its shifted start. One timetable serves every
-  speed up to 2×. Open: its design, after these stages, with Codex's blind
-  draft and up to three reviews.
+- F13. Step two, "later", is not built by these stages and not proved. Before it
+  is built, a delayed cue is first proved safe at every place, in both
+  directions and at every speed up to 2×, and proved to finish inside the scene.
+  A cue left out by step one would show whole at the first moment with room,
+  never early and at most 3 seconds of timeline late, the owner's figure; if
+  later still, or unable to finish inside the scene, it is left out with a note.
+  A delayed opening is dark until its shifted start. One timetable serves every
+  speed up to 2×. Open: its design, after these stages, with Codex's blind draft
+  and up to three reviews.
 
 **The window**
 
@@ -401,21 +421,22 @@ are mapped to them at the section's end.
   line's added edge. The ordinary line, the lead, markers and labels, and the
   crowd are outside the count, and can flash by themselves: an open shortfall,
   neither claimed nor measured against WCAG 2.3.1 or 2.3.2, and `coverage.json`
-  is to say so (a wish under CORE-24). A picture is true (as ordinary play draws
-  it), still (P2), held (nothing is painted; the last picture stays, the camera
-  too) or between: some counted features drawn and others not, as at one stage
-  of a staged return or removal (F12). A picture between is counted as
-  presented, each change charged like any other; the staging ends at the last
-  feature restored or refused. One refused stays out of every later picture
-  until its return is admitted (P5). A picture that lacks it stays between,
-  after the staging ends too; it is true again once every difference from
-  ordinary play has gone (P10), each missing feature admitted or no longer drawn
-  there. Ordinary play is W1's uninterrupted play: it is left at the first
-  advance not painted, or part that fails to draw, and joined again at the first
-  true picture, with nothing then left to restore. Joining it again forgets
-  nothing: what was painted keeps its count, and the way it last went (P5). Held
-  by, for what is not counted: the examples of the lead by itself and of a black
-  ordinary line, in the same test file. To prove: stage 5.
+  is to say so (CORE-24.6: measure them, then count them or record an
+  exception). A picture is true (as ordinary play draws it), still (P2), held
+  (nothing is painted; the last picture stays, the camera too) or between: some
+  counted features drawn and others not, as at one stage of a staged return or
+  removal (F12). A picture between is counted as presented, each change charged
+  like any other; the staging ends at the last feature restored or refused. One
+  refused stays out of every later picture until its return is admitted (P5). A
+  picture that lacks it stays between, after the staging ends too; it is true
+  again once every difference from ordinary play has gone (P10), each missing
+  feature admitted or no longer drawn there. Ordinary play is W1's uninterrupted
+  play: it is left at the first advance not painted, or part that fails to draw,
+  and joined again at the first true picture, with nothing then left to restore.
+  Joining it again forgets nothing: what was painted keeps its count, and the
+  way it last went (P5). Held by, for what is not counted: the examples of the
+  lead by itself and of a black ordinary line, in the same test file. To prove:
+  stage 5.
 - P2. In the still form the camera is centred at zoom 1 and no area, effect or
   added edge shows; a marker keeps its ordinary size and a reveal its cover
   (P9). The change into it and out of it is charged at every place. All else is
@@ -426,16 +447,23 @@ are mapped to them at the section's end.
   it, until one is, however long that takes. A hold that only an act of the
   author's or the viewer's can end stays, but is told of: a status, seen and
   announced, says so and offers a way back to a request that is safe
-  (`UI-STANDARDS.md`, System status, User control and freedom). The still form
-  then lasts at least one real second from its first painted picture, the first
-  with none of those features, even if play is back at 1× sooner. Author sees: a
+  (`UI-STANDARDS.md`, System status, User control and freedom). That way back
+  cancels what was asked and not yet painted: the playhead returns to the
+  picture shown, paused, at normal speed. Cancellation clears only the
+  unpresented requests withdrawn, including their seek marks, and what was owed
+  for them alone. It makes no new seek or paint. The last picture, cover, counts
+  and directions stand. P5 admits the next paint. The still form, once painted,
+  lasts at least one real second from its first painted picture, the first with
+  none of those features, even if play is back at 1× sooner. Author sees: a
   second or more without areas, effects or a line's added edge after fast play,
   the camera centred; in a hold that no wait ends, that status. Rests on:
   `src/player/compose.ts`; `src/features/catalogue.ts`. To prove: stage 5,
   entering 4× with four lasting areas, admitted seconds apart, three of which
   can go at once and the fourth more than a second later; and at zoom 2 with
   four spotlights, admitted apart, that end together at the centre, entering
-  that hold and leaving it by the way back. (CORE-24.A5)
+  that hold and leaving it by the way back, with nothing painted between; and a
+  jump made while paused, held, then cancelled by the way back, with a fourth
+  change tried at once, which P5 refuses. (CORE-24.A5)
 - P3. Play in one direction up to 2× is true, once any still form and any staged
   return (F12) are over and nothing refused is still missing (P1). That is
   ordinary play's: a part that fails to draw interrupts it (P1), at 1× too, and
@@ -454,15 +482,16 @@ are mapped to them at the section's end.
   `src/player/transport/transport.ts`. To prove: stage 5, with a part that fails
   at 1× and recovers, with no seek, staged return or refused cue. (CORE-24.A6)
 - P4. A seek is marked at the player's `seek` operation, and the mark is kept
-  until its picture is presented; the size of a step cannot tell one. Speed
-  above 2× is read from the playback. The speed and direction of an advance stay
-  with the position it produced until that position is presented; a stop, a
-  pause or a later change of speed cannot erase the protection owed for it.
-  Where several advances precede one paint, every protection due is kept. Rests
-  on: `src/player/transport/transport.ts`, 218 to 222. To prove: stage 5, with a
-  last fast step either way, a pause before the paint, a change of speed before
-  it, and small repeated seeks. Open: small, repeated seeks in a drag, for
-  stage 5. (CORE-24.A6)
+  until its picture is presented, or P2's way back withdraws the seek; the size
+  of a step cannot tell one. Speed above 2× is read from the playback. The speed
+  and direction of an advance stay with the position it produced until that
+  position is presented; a stop, a pause or a later change of speed cannot erase
+  the protection owed for it; only P2's way back can, by withdrawing the advance
+  itself. Where several advances precede one paint, every protection due is
+  kept. Rests on: `src/player/transport/transport.ts`, 218 to 222. To prove:
+  stage 5, with a last fast step either way, a pause before the paint, a change
+  of speed before it, and small repeated seeks. Open: small, repeated seeks in a
+  drag, for stage 5. (CORE-24.A6)
 - P5. One allowance lists the beginnings and endings painted in the last closed
   real second, by place. It is written after a paint, never at a tick; a paint
   that throws is charged. Play is charged the schedule's events where every
@@ -578,10 +607,13 @@ are mapped to them at the section's end.
 - O2. Differences that stand: the preview's least widths, which a second test
   shows are the only ones; its selection rings and guides, left out; the white
   behind the picture, the page's coming from its stylesheet; and less motion,
-  whose case FEAT-08's stage 2 adds. Video rounds odd sides down; the page
-  rounds its fitted size. Rests on: `src/adapters/html/styles.ts`, 59;
-  `src/editor/export/exportJob.ts`, 246 to 254; `src/player/size.ts`, 23 to 29.
-  To prove: stage 5. Open: the comparison at real, unequal sizes, for stage 5.
+  which FEAT-08's stage 2 gives to a viewer of the exported page alone: the
+  owner keeps effects and the camera moving in his own preview, as in the video,
+  whatever the computer asks (his cards of 25 and 26 Dec 2026). Video rounds odd
+  sides down; the page rounds its fitted size. Rests on:
+  `src/adapters/html/styles.ts`, 59; `src/editor/export/exportJob.ts`, 246 to
+  254; `src/player/size.ts`, 23 to 29. To prove: stage 5. Open: the comparison
+  at real, unequal sizes, for stage 5.
 - O3. Eight walks, each on a dense and a calm scene at even and uneven paints:
   each speed end to end; 2×, just above, and back; reversals; seeks while
   playing; seeks while paused; pause and play by turns; a short scene restarted
@@ -610,10 +642,12 @@ are mapped to them at the section's end.
   announced as a must-hear message (`UI-STANDARDS.md`, System status, Error
   prevention and recovery). The editor counts a project both with less motion
   and without, since a viewer may ask for it where the author did not, and the
-  page can tell no author. Author sees: that notice, in the owner's words "a
-  note saying which stop and why". Rests on: the way back for CORE-24.A1; F5. To
-  prove: FEAT-08's stage 2, with accessibility tests. Open: the notice itself,
-  for that stage.
+  page can tell no author. Both counts are for its reports; what it shows is the
+  video's case (O2). Author sees: that notice, in the owner's words "a note
+  saying which stop and why". Rests on: the way back for CORE-24.A1; F5. To
+  prove: FEAT-08's stage 2, with accessibility tests, and with the preview, a
+  video and the page compared while the computer asks for less motion. Open: the
+  notice itself, for that stage.
 
 **Where the earlier questions went**
 
@@ -647,9 +681,9 @@ the clause that leaves the rest to a stage.
 - The match up to 2×: O1 and O2. Open: O2, real, unequal sizes, for stage 5.
 - The order of the proof: O4. Open: O4, later forms, for the stages that land
   them.
-- CORE-24.A1's way back: O5 brings the notice to FEAT-08's stage 2. An undo that
-  works: a new decision replaces the undo alone: "hold the opening of projects
-  in FEAT-08's stage 2 until O5's notice works".
+- CORE-24.A1's way back: O5 brings the notice, on softening too, to FEAT-08's
+  stage 2, so the silence ends there and not at its stage 3. An undo that works:
+  "hold the opening of projects in FEAT-08's stage 2 until O5's notice works".
 - Codex at af7e8a8, what is drawn during a drag: P2 and P3.
 - Line glow in the still form: P2.
 - When ordinary play resumes: P1, P2 and P3.
@@ -662,8 +696,8 @@ the clause that leaves the rest to a stage.
 - Editing overlays in the match: O2.
 - The abstraction plan's §16.1, all eleven questions: stage 2's decision is to
   hold the answers, for the rule's contract in C10; question 5 is answered for
-  the rule alone. Question 7 is "no", justified by cohesion. Question 9 is yes,
-  in stage 3's decision. Open: question 10, for stage 5.
+  the rule alone. Question 7 is "no", justified by cohesion. Question 9 is yes;
+  stage 3's decision will say why. Open: question 10, for stage 5.
 
 Beyond that list, and in no clause: smooth following might come back if the app
 could read how light and dark a picture is. That is a possible design of its
@@ -739,6 +773,7 @@ Open question: None.
   covered. Main was taken in first; its recorded counts for the reveal stand in
   the criterion, and three cited lines moved with its code. The record is seven
   decisions of this date, with nine assumptions, one of them reviewed by the
-  owner, and wishes CORE-24.4 to CORE-24.7. Stage 2's rule is built on this
-  contract, on a branch of its own, and is not landed. Nothing is ticked, and
-  Codex's stage check is still to come.
+  owner, and wishes CORE-24.4 to CORE-24.7; the number CORE-24.3 is kept for a
+  record slice that has not landed. Stage 2's rule is built on this contract, on
+  a branch of its own, and is not landed. Nothing is ticked, and Codex's stage
+  check is still to come.
