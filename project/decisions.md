@@ -25,6 +25,319 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2027-01-02 — CORE-24 — What counts as a flash, and what a fourth cue does
+**Decision:** One element's rise and fall is what counts, at every place it
+touches; a fourth within the window softens, or is left out with a note until
+step two is proved, because the owner chose two steps.
+**Rationale:** The clauses hold the words, in `project/items/CORE-24.md`: C1 to
+C11 say what counts, F1 to F13 what is done at the limit. What counts is the
+orchestrator's, from three readers' drafts, Codex's blind draft and four plan
+reviews. The owner's own answers, by card, as they were written down (the lane's
+JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md, sections 17 and 19 to 21; the
+session writing this did not see the cards):
+- At the limit: "Soften it", 27 Dec 2026, recorded in "At the limit a sequence
+  softens, never slows".
+- A fourth cue in one place: "Two steps", 28 Dec. Step one leaves it out, with a
+  note that says which stop and why; step two, "later", is added once its sums
+  are proved (F2, F5, F13). Not chosen: "Later from the start"; "Leave it out
+  for good".
+- Lasting things that crowd by themselves: "Keep the first three", 28 Dec: the
+  rest are left out with a note, and a reveal that would be unsafe stays covered
+  (F4).
+- For step two alone, 28 Dec: a cue waits 3 seconds of the timeline at the
+  longest, and one that cannot finish in the scene is left out, with a note.
+  Nothing shows early (F13).
+- Who checks: "Accept the stage check", 28 Dec: Codex reads the finished
+  contract and its tests in the check every stage gets, in place of one more
+  plan review.
+- "Accept, do it fully later", 28 Dec: an exception to the model policy's
+  Scoping row, for that day's decisions on "later". When step two is designed,
+  Codex writes a blind draft of its own and may review up to three times.
+- CORE-24.A3 was put to him on a card of 29 Dec, and he chose "Accept for step
+  one (Recommended)"; the cost it gave was that in crowded or quick scenes the
+  reveal never opens (F9).
+No rule is built by this: stages 2 to 4 build and prove it. Undo: his word, for
+his answers; for what counts, a later decision that rewords C1 to C11 before
+stage 3 builds on them.
+Standards: WCAG 2.2 (2.3.2, three flashes: a count of events stands in for
+flashing and cannot by itself close it; `project/a11y/coverage.json` leaves it
+unresolved, and no more is claimed); house conventions, 80 characters.
+**Assumption:** CORE-24.A2 — at stage 3 the whole frame is one place, and from
+stage 4 a fixed grid, each event charged to every cell its swept footprint meets
+and a moving view to all of them, so things far apart can soften each other (C5,
+C6); by the orchestrator, owner review pending — undo: a later decision rewords
+C5 and C6 to a smaller charge, with a test that proves it.
+**Assumption:** CORE-24.A3 — a reveal whose opening would be a fourth stays
+covered, for a whole scene where none can be admitted (F9) — undo: a later
+decision holds reveals back from every scene until step two is proved.
+**Reviewed:** CORE-24.A3
+**Supersedes:** none
+**Deferred:** CORE-24
+
+## 2027-01-02 — CORE-24 — The owner's three answers of 1 January 2027
+**Decision:** A view that cannot be proved safe stays still for the whole scene;
+a route's added edge that breaks the limit goes and the line stays; one area or
+effect alone draws as before where it keeps the limit, because the owner took
+each recommendation.
+**Rationale:** His words of 1 Jan 2027, typed in the orchestrator's chat (the
+same file, section 30): "for each question, go with your recommendation, and
+carry this approach into the new writers". The orchestrator read them as his
+answer to each of the three questions then open, each put to him with the option
+now in force recommended.
+- The view (C6, F1). It is counted as an element of its own, with nothing else
+  added too. Where its count fails in either direction the scene is drawn with
+  the camera centred at zoom 1, in all three outputs, for the whole scene and
+  not by counted jumps. Its settings, the camera's share of the scene's length
+  and every authored time stay, and a note says so.
+- The added edge (C11, F2). It is one cue for its route. The line stays as
+  authored, and a note says what was left out.
+- One alone (C2, F2, F4). It is softened first. One that still fails, or cannot
+  be proved, is left out with its settings kept. That closes F4's last case too,
+  an area whose edges the camera carries across one place a fourth time, so it
+  needs no assumption of its own.
+Why the three arose: sixteen examples (d800cd68), told in the item's Note of 1
+Jan 2027, show a view, an edge, a pulse and a pop each breaking the limit with
+nothing beside them.
+Undo: a later word of his, before stage 4 for the view and the edge, and before
+stage 3 for one effect or area alone.
+Standards: WCAG 2.2 (2.3.2, claimed no further than above; 2.3.3, animation from
+interactions: untouched); Nielsen 1, status visible; house conventions, 80
+characters.
+**Supersedes:** none
+**Deferred:** CORE-24, FEAT-10
+
+## 2027-01-02 — CORE-24 — The designs and readings taken into the contract
+**Decision:** The contract takes in stages 2 and 3's settled designs and every
+finding of Codex's, so that builders have one text: a window of 2,400 ms, one
+count for both directions, and every unscheduled change admitted before it is
+painted.
+**Rationale:** All of it is the orchestrator's, under the owner's word of 1 Jan
+2027, "go with your recommendation", and of grade A but where B is said. Every
+finding was taken. The clauses hold the words; "undo" names the commit whose
+words a later decision would put back.
+From stage 2's design (two blind drafts, three rounds with Codex; undo, the
+words at 2bf35810) and Codex's 27 findings on the whole contract (dce5b95a,
+f5062a16; undo, the words at b1b26d4d):
+- The window is 2,400 ms of the scene, in uninterrupted play. Any four changes
+  of a kind are compared, not neighbours alone (W1, W2).
+- One count is safe for both directions, and gives one answer both ways for
+  times of up to seven decimals of a millisecond (F3).
+- The ceiling is 1,000,000 a call, provisional: stage 4 measures it again (F10).
+  C1, C10, F9 and the map follow the design.
+- What was refused stays out until its return is admitted (P1, P5).
+From Codex's fourth reading (4: aa9ae23e; undo, the words at f5062a16) and its
+fifth (5: 0b461a47; undo, the words at aa9ae23e):
+- W1, W2, F3 (5): the count is promised for a scene of up to a day. In a longer
+  one it promises nothing, and what holds is P5's admission, which stage 5
+  builds. Stage 2's `count.ts`, on its own branch, still says "a scene of any
+  length": the contract holds, and the two differ there. Within a day too, a
+  clock's rounded steps are an exception that W1 and W2 name and P5 holds
+  (Codex's decision check, 2 Jan 2027: 520e409a; not chosen: dropping the
+  promise; undo, the words at 0b461a47).
+- F4 (4, 5): "first" is F3's order among every cue, and each event admitted
+  earlier at a place takes one of the three, an effect's glow too. So fewer than
+  three areas may show. That is the orchestrator's reading of the owner's "the
+  first three show", not his words.
+- F10 (4): a cue finished with the last unit is kept only where that form
+  passes.
+- P1, P3, P5: ordinary play is left at the first advance not painted, or part
+  that fails to draw (4), at 1× too (5). It is joined again at the first true
+  picture with nothing left to restore (4; not chosen: once all is restored),
+  and forgets nothing: counts stay, and the way each strength last went (5).
+- P1, P8, P10 (4, 5): a picture that lacks a refused feature stays "between"
+  until every difference has gone. A press on it while paused needs geometry
+  that is current and safe.
+- P2, P3, P6, P9: where no stage is admissible, the last checked picture is held
+  whole, with no promised length (4). Each picture between is admitted, then
+  held, and the still second starts at the fully stripped one (5).
+- P2, P9 (5): a hold that no wait can end stays, but is told of, seen and
+  announced, with a way back to a safe request.
+- P9 (4): the kept cover is the opening last shown, in a true picture or not.
+- P5, P7, O1: a change of drawing width is charged, while paused too (4; not
+  chosen: free while paused), before the next redraw, whatever asks for it (5).
+- P5, P6 (5): that admission, not the schedule's count, holds what the schedule
+  cannot know of.
+From stage 3's design (two blind drafts, two rounds with Codex: 520e409a; undo,
+the words at 0b461a47), none of it built:
+- Grade A: how a feature declares its flashes (C9), how its times become the
+  scene's (C10) and how ties go (F3).
+- Grade B: what the kept answer hangs on (C8, O1), and what is done where a
+  feature's answer fails (C9; its last words, from Codex's decision check of 2
+  Jan 2027, came in with this record; undo, the words at 520e409a).
+Four of stage 2's choices had another option:
+- The window is 2,400, advancing and painting kept apart. Other: joined at stage
+  5, 2,200. Undo: one constant.
+- At the ceiling, later cues are left out. Other: refuse the scene. Undo: one
+  branch of the rule.
+- A light still on at the scene's end is no beginning backwards. Other: three
+  lasting areas a scene. Undo: add the charge.
+- Different cues under one name all go. Other: keep the first given. Undo: one
+  line.
+Stage 2's rule is built on this contract, on the branch `core-24/stage-2`, and
+is not landed. What its builders chose waits for stage 2's own decision, all but
+F3's words. That decision also holds the answers to the abstraction plan's §16;
+here only its question 7 is settled, as "no", by cohesion.
+Standards: WCAG 2.2 (2.3.2, claimed no further than above); Nielsen 1 and 3, a
+hold is told of and has a way out; the core pure and deterministic, no clock
+read; house conventions, 80 characters.
+**Assumption:** CORE-24.A4 — the window is 2,400 ms of the scene for every
+output, both ends counted, so at normal speed a sequence softens sooner than one
+real second asks (W1); by the orchestrator, owner review pending — undo: a later
+decision paints each advance at once in every output and sets the one constant
+to 2,200.
+**Supersedes:** none
+**Deferred:** CORE-24
+
+## 2027-01-02 — CORE-24 — The acceptance lines that changed
+**Decision:** Seven promises in CORE-24's criteria, and the criteria of FEAT-08
+and FEAT-10, now say what the contract can keep; two follow the owner's own
+answers, the rest are the orchestrator's under his word of 1 January 2027; none
+is ticked.
+**Rationale:** Each with its old promise, its new one, and why.
+By the owner's own answers:
+- Who reads the contract. Old: "a third round". New: Codex's stage check, by his
+  "Accept the stage check" (28 Dec 2026).
+- One area or one effect alone. Old: each draws "as before". New: "where they
+  keep the limit", by his answer of 1 Jan 2027, since a single pulse or pop can
+  break it.
+By the orchestrator, grade A, under his "go with your recommendation" of 1 Jan
+2027:
+- The rule's window. Old: "any closed window of a second". New: any closed
+  window "of the length it is given", so that no real second as painted holds a
+  fourth, since at 2× more than a second of the scene is painted in one.
+- Above 2×, in a drag and after one. Old: held, or without added features. New:
+  the same, and those features "go and return in counted stages (F12)", since
+  four going or coming together are four flashes.
+- One pass of the lead alone, in the criterion on reveals. Old: "draws as
+  before". New: "where it keeps the limit", since a soft edge or the camera can
+  light a place again.
+- The same criterion's end. Old: the camera's transform is in the count. New: a
+  line's added edge is too, since stage 4 counts it (C11).
+- The paths. Added: the camera, line glow, the markers' model and drawing, the
+  features' catalogue, and the player's tests of them, since the view, the edge
+  and the markers' sizes are counted.
+- FEAT-10 gains a line: an arrival's still sign for a viewer who asks for less
+  motion, drawn only where it passes, the author told in the editor where it
+  does not.
+- FEAT-08 gains a line: three things stand before its stage 2 opens sharing, a
+  reveal's form for less motion counted by the shared limit, that still sign,
+  and a warning of an area without its edge.
+Undo: a later decision puts back the words at b1b26d4d for the line above 2× and
+the one on the lead's pass, and those at 37836e37 for the rest.
+Standards: WCAG 2.2 (2.3.2, claimed no further than above; 2.3.3, a form for
+less motion); house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** CORE-24, FEAT-08, FEAT-10
+
+## 2027-01-02 — CORE-24 — What is presented, and what every output shares
+**Decision:** Preview, video and page share one schedule; above 2×, in a drag
+and after a jump the picture is still or held, and features go and return in
+counted stages, because the owner chose to protect those and to keep double
+speed.
+**Rationale:** The clauses are P1 to P11 and O1 to O3. His own answers, by card:
+"Yes, protect those too" (27 Dec 2026, section 17 of the same file) and "Keep
+double speed" (28 Dec, section 20). The rest is the orchestrator's. What the
+last readings changed in P1 to P10 is in "The designs and readings taken into
+the contract".
+- The one schedule is built for 2×, whatever speed a viewer chooses. It must
+  pass the count with the preview's least widths and without them (O1), since
+  those widths can close gaps that the page and a video leave open.
+- The page offers and plays at most twice normal speed. A viewer's own player
+  can play a video faster, and `project/a11y/coverage.json` is to say so.
+- What the record already promises, read more narrowly. "Protected above double
+  speed and after jumps" says under "The claim, no wider" that the three outputs
+  show the same thing at the same moment in ordinary play up to 2×. "Ordinary
+  play" is now uninterrupted play: it is left at the first advance not painted,
+  or part that fails to draw, and while a picture is held or between the promise
+  does not run (P1, P2). That entry stands, and so do the same words in the
+  criteria of FEAT-02, FEAT-08, FEAT-09 and FEAT-10: none is reworded, since
+  this says what they mean.
+None of it is built: stage 5 builds and proves it, and stage 4 what P6 and P11
+leave to it. Undo: his word, for his two answers; for the rest, each
+assumption's own undo.
+Standards: WCAG 2.2 (2.3.2, claimed no further than above; 2.3.3, animation from
+interactions); Nielsen 1 and 3, a hold no wait can end is announced and has a
+way back; house conventions, 80 characters.
+**Assumption:** CORE-24.A5 — the still form has the camera centred at zoom 1 and
+no area, effect or added edge, for one real second at least (P2); by the
+orchestrator, owner review pending — undo: a later decision rewords P2 to the
+still form he asks for, its change in and out counted as any other.
+**Assumption:** CORE-24.A6 — a seek, a drag and a change of direction are still
+until one real second after the last of them, a single jump while paused
+included, and the protection owed is kept until its picture is painted (P3, P4);
+by the orchestrator, owner review pending — undo: a later decision rewords P3
+and P4 to another time, or takes reversals out, and records what is then
+unprotected as an exception to the limit.
+**Assumption:** CORE-24.A7 — one allowance lists what was painted in the last
+real second, each place admitted apart, so features return in steps and the
+picture can freeze between them (P5, P6); by the orchestrator, owner review
+pending — undo: a later decision brings the features back only where all may
+return at once, the still form staying until then.
+**Assumption:** CORE-24.A8 — with the playhead still, the limit wins over an
+edit, an undo or a redo, so a lit feature's setting, dragged, can show late
+(P7); by the orchestrator, owner review pending — undo: a later decision lets an
+author's own edit show at once and records it as an exception to the limit.
+**Assumption:** CORE-24.A9 — a reveal's kept cover is the opening last shown, in
+a true picture or not, drawn under the view then admitted (P9); by the
+orchestrator, owner review pending — undo: a later decision keeps the opening
+last shown in a true picture instead.
+**Assumption:** CORE-24.A10 — while paused, a press on a held picture is
+refused, and one on a picture between is taken only where its geometry is
+current and safe (P8); a press during play only pauses, by the owner's ruling;
+by the orchestrator, owner review pending — undo: a later decision refuses every
+press while paused until the picture is true or still.
+**Supersedes:** none
+**Deferred:** CORE-24
+
+## 2027-01-02 — CORE-24 — The note on softening comes earlier
+**Decision:** An author is told of a softened or left-out cue from FEAT-08's
+stage 2, before any project can be opened, not from its stage 3, because that is
+when authors can first meet one.
+**Rationale:** The orchestrator's choice, grade A, under the owner's word of 1
+Jan 2027, "go with your recommendation". FEAT-08's stage 2 can open a
+hand-written project, so a minimal notice ships with it (F5, O5): which stop,
+element and reason, what was changed and what the author can try, announced as a
+must-hear message.
+- The editor counts a project both with less motion and without, since a viewer
+  may ask for it where the author did not, and the page can tell no author. Its
+  cost is two counts. Not chosen: telling the viewer.
+- What this replaces is one thing, the undo of CORE-24.A1 ("hold CORE-24's last
+  stage until the note can be shown"). It now reads: hold the opening of
+  projects in FEAT-08's stage 2 until O5's notice works. The rest of the entry
+  named below stands: his answer there, that a sequence softens and never slows,
+  and his review of CORE-24.A1, "Accept for now", in "The owner's reviews of 28
+  December" (2026-12-29, PLAN-10).
+- CORE-24.1, the note in each feature's own section, stays open for FEAT-08's
+  stage 3.
+Undo: a later decision puts the old undo back and leaves the note to FEAT-08's
+stage 3.
+Standards: Nielsen 1, status visible, and 9, the cause and a way forward;
+`UI-STANDARDS.md`, System status; house conventions, 80 characters.
+**Supersedes:** 2026-12-28 — CORE-24 — At the limit a sequence softens, never
+slows
+**Deferred:** CORE-24, FEAT-08
+
+## 2027-01-02 — CORE-24 — The order the shared limit lands in
+**Decision:** CORE-24's stage 2 lands, then its stage 3; FEAT-10's stage 2 may
+follow that, and no feature reaches a viewer before CORE-24's stage 5, because
+each needs the limit that holds it.
+**Rationale:** PLAN-11's order, as O4 has it, by the orchestrator under the
+owner's word of 1 Jan 2027: CORE-24's stages 2 and 3; FEAT-10's stage 2, which
+may follow stage 3; CORE-24's stages 4 and 5; FEAT-08's stage 2; FEAT-03's stage
+2; then FEAT-08's stage 3 and the features' own sections.
+- It settles PLAN-11.2, a question raised with CORE-11's stage 3, which has not
+  landed. The December deadline, "The flash bound is owed before any route to a
+  viewer" (2026-12-25, FEAT-10), was the latest time and not a leave to land
+  earlier.
+- Stage 4 proves the reveal, the camera and the added edge as they are on `main`
+  then. Each later form repeats the proof as it lands: FEAT-03's reveals,
+  FEAT-06's zooms, FEAT-02's drawn shapes and CORE-23's custom markers.
+Undo: a later decision names another order; none may open sharing before stage 5
+without the owner's word.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** CORE-24, FEAT-10, FEAT-08, FEAT-03
+
 ## 2026-12-31 — PLAN-11 — Phase 8 in landing order; two items join it
 **Decision:** Phase 8's open lines stand in the order they land, three items
 at most marked in progress, and CORE-24 goes first after CORE-11's stage 3,

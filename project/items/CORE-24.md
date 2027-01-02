@@ -37,7 +37,7 @@ validated flash analyser is used here.
   it, in the first second: four at the place it starts from, seven at 2×; three
   and six at the other; seven and thirteen together) gives at most three; one
   pass of the lead alone draws as before where it keeps the limit; the camera's
-  transform is in the count.
+  transform is in the count, and so is a line's added edge.
 - [ ] Scenes that mix areas, effects and reveals, with and without the camera,
   keep the limit. They are built in memory, so none waits for FEAT-08.
 - [ ] At the limit a sequence softens: the lead's timing, the stops and the
@@ -82,7 +82,8 @@ validated flash analyser is used here.
 - [ ] Stage 2: the rule, pure, in src/core/flashing/
 - [ ] Stage 3: the contract's member, the composer's pass, areas and effects,
   the whole frame as one place; after FEAT-10's stage 1b
-- [ ] Stage 4: reveals, and places on the screen
+- [ ] Stage 4: reveals, the scene's view, a line's added edge, and places on the
+  screen
 - [ ] Stage 5: above the top speed, every output path, and the proof
 
 Tick a stage in the commit that lands it on main.
@@ -175,7 +176,10 @@ are mapped to them at the section's end.
   prepared shapes, since the evaluated value omits invisible areas and expired
   effects. Every added feature declares its flashes, or the stage that will
   count it. A cue with no kept form is not drawn. Where a listing fails, the
-  feature is not drawn on that route, and that is reported. Rests on:
+  feature is not drawn on that route, and that is reported; a reveal stays
+  covered instead (F6, F8). A pure function of the feature's says whether its
+  drawing shows at a moment, and is taken off before the rule is called; where
+  it fails, the cue is left out, and that is reported. Rests on:
   `src/features/highlighted-areas/model/areas.ts`, 94 to 99;
   `src/features/arrival-effects/model/arrivalEffects.ts`, 142 to 146. To prove:
   stage 3; reveals, stage 4.
@@ -568,14 +572,14 @@ are mapped to them at the section's end.
   video faster. The proof compares, at the video's own moments, the schedule's
   joins exactly, then the counted features' draw calls at one size. Author sees:
   at normal speed, softening that only double speed needs. Rests on:
-  `src/exported/controls.ts`, 173 and 258; `src/exported/words.ts`, 49 to 51;
-  `src/adapters/html/page.ts`, 72 to 75; `src/player/compose.ts`. It hangs on
+  `src/exported/controls.ts`, 174 and 261; `src/exported/words.ts`, 49 to 51;
+  `src/adapters/html/page.ts`, 74 to 77; `src/player/compose.ts`. It hangs on
   the frame's shape alone, never its size (C8). To prove: stage 5.
 - O2. Differences that stand: the preview's least widths, which a second test
   shows are the only ones; its selection rings and guides, left out; the white
   behind the picture, the page's coming from its stylesheet; and less motion,
   whose case FEAT-08's stage 2 adds. Video rounds odd sides down; the page
-  rounds its fitted size. Rests on: `src/adapters/html/styles.ts`, 55;
+  rounds its fitted size. Rests on: `src/adapters/html/styles.ts`, 59;
   `src/editor/export/exportJob.ts`, 246 to 254; `src/player/size.ts`, 23 to 29.
   To prove: stage 5. Open: the comparison at real, unequal sizes, for stage 5.
 - O3. Eight walks, each on a dense and a calm scene at even and uneven paints:
@@ -667,11 +671,11 @@ own, not promised.
 
 ## Now
 
-Updated: 2027-01-01
+Updated: 2027-01-02
 
-Next step: the record: the decisions, the owner's answers, the assumptions for
-his review and the wishes. Then Codex's stage check, which the owner accepted in
-place of a further plan review, and stage 1's close.
+Next step: Codex's stage check, which the owner accepted in place of a further
+plan review, then stage 1's close. Stage 2's rule, built on a branch of its own,
+waits for that.
 
 Open question: None.
 
@@ -726,3 +730,15 @@ Open question: None.
   by its edge's passages. C10 states the rule's contract; C5, C7, F5, P2, P4,
   P9, O1, O4 and O5 are brought into line. Nothing is ticked, and Codex's stage
   check is still to come.
+- 2027-01-02 — The contract's words for stages 2 and 3, and its record. Stage
+  2's settled design changed the clauses at b1b26d4d. Codex then read the whole
+  contract: its 27 findings are mended at dce5b95a and f5062a16, its fourth
+  reading's at aa9ae23e and its fifth's at 0b461a47. Stage 3's settled design
+  changed the clauses at 520e409a, and C9's last words came in with the record:
+  where a feature's answer fails, the cue is left out, and a reveal stays
+  covered. Main was taken in first; its recorded counts for the reveal stand in
+  the criterion, and three cited lines moved with its code. The record is seven
+  decisions of this date, with nine assumptions, one of them reviewed by the
+  owner, and wishes CORE-24.4 to CORE-24.7. Stage 2's rule is built on this
+  contract, on a branch of its own, and is not landed. Nothing is ticked, and
+  Codex's stage check is still to come.

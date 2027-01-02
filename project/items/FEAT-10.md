@@ -68,13 +68,14 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-28
+Updated: 2027-01-02
 
-Next step: stage 2, pop, grow and pulse, built on the branch feat-10/stage-2 and
-held. Its tip, bdc34213, is older than stages 1 and 1b as they landed: it took
-in stage 1 at 19da4401, so it lacks what stage 1 landed with (2a9a6bb2), the
-change to `src/core/timing/sceneLength.ts` for one, and it lacks the three
-rings. Expect to merge by hand in the feature's folder.
+Next step: stage 2, pop, grow and pulse, which waits for CORE-24's stage 3. It
+is built on the branch feat-10/stage-2 and held. Its tip, bdc34213, is older
+than stages 1 and 1b as they landed: it took in stage 1 at 19da4401, so it lacks
+what stage 1 landed with (2a9a6bb2), the change to
+`src/core/timing/sceneLength.ts` for one, and it lacks the three rings. Expect
+to merge by hand in the feature's folder.
 No screen adds an effect before stage 3, which waits for FEAT-08's stage 3. One
 ripple, played straight through with the view fixed, in either direction, now
 keeps within three flashes a second at any speed. The owner, 26 Dec: effects
