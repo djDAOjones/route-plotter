@@ -2,9 +2,11 @@
 // read with no project open, as Help can. Their words are words.ts's; the version is told by the page's one holder of
 // it (siteRecord.ts), read as the page opens, so that a version published while the page is open is never taken for it.
 // If the answer comes while Help is open, the change is heard too (heard.ts), in an empty region that is there first.
-// Each link stands on a line of its own, a full target, and says that it opens a new tab, so that no work is left.
+// Each link stands on a line of its own, a full target, and says that it opens a new tab, so that no work is left. A
+// link or the button that a key gives focus to is brought whole into view, as in the report (BugReport.tsx).
 import { Button, Link } from '@carbon/react';
 import { useCallback, useSyncExternalStore } from 'react';
+import { keepsWhole } from './BugReport';
 import { tellLateVersion } from './heard';
 import { REPORT_WORDS } from './reportLogic';
 import { ABOUT_WORDS, PRIVACY_WORDS, versionWords } from './words';
@@ -28,7 +30,7 @@ export function About({ version, onReport }: AboutProps) {
     return tellLateVersion(version, element, (callback, ms) => setTimeout(callback, ms));
   }, [version]);
   return (
-    <section className="help-section" aria-labelledby="help-about">
+    <section className="help-section" aria-labelledby="help-about" ref={keepsWhole}>
       <h3 id="help-about">{ABOUT_WORDS.heading}</h3>
       <div role="status" aria-live="polite" className="cds--visually-hidden" ref={region} />
       <p id="help-version">{versionWords(open)}</p>

@@ -8,7 +8,7 @@ import { reportOf, type TechnicalFacts } from '../../adapters/diagnostics/report
 import { RETIRED_WORDS } from '../../adapters/io/fixtures';
 import { holdForVisit } from '../shell/held';
 import { About } from './About';
-import { BugReport, isAwaited, isInSight, whatScrolls } from './BugReport';
+import { BugReport, isAwaited, isInSight, keepsWhole, placeIn, whatScrolls, whatShows } from './BugReport';
 import {
   answerLine, copyReport, downloadReport, REPORT_ANSWERS, REPORT_WORDS, reportName, type ReportParts,
 } from './reportLogic';
@@ -58,6 +58,39 @@ describe('an answer, and who waits for it', () => {
     // Both may scroll: the nearer is asked, as the one the button lies in.
     expect(scroller('auto', 'auto')).toBe('content');
     expect(scroller('visible', 'visible')).toBeUndefined();
+  });
+
+  it('has its button out of sight under the border of that box, or under the fade, though inside its outside', () => {
+    const box = { top: 100, clientTop: 1, clientHeight: 198 };
+    expect(whatShows(box, false)).toEqual({ top: 101, bottom: 299 });
+    expect(isInSight({ top: 299, bottom: 347 }, whatShows(box, false))).toBe(false);
+    expect(isInSight({ top: 53, bottom: 101 }, whatShows(box, false))).toBe(false);
+    expect(isInSight({ top: 298.9, bottom: 346.9 }, whatShows(box, false))).toBe(true);
+    // Carbon's fade leaves no ink in the last 48 px; in a short window it is not drawn.
+    expect(whatShows(box, true)).toEqual({ top: 101, bottom: 251 });
+    expect(isInSight({ top: 279, bottom: 327 }, whatShows(box, true))).toBe(false);
+    expect(isInSight({ top: 279, bottom: 327 }, whatShows(box, false))).toBe(true);
+    expect(isInSight({ top: 240, bottom: 288 }, whatShows(box, true))).toBe(true);
+  });
+});
+
+describe('a control that a key gives focus to', () => {
+  // That it is then seen whole, and that a press moves nothing, is the browser's to show (close-label-in-large-text).
+  it('goes to the nearest edge where it fits with 8 px at each end, and to the middle where it does not', () => {
+    expect(placeIn(48, 254)).toBe('nearest');
+    expect(placeIn(238, 254)).toBe('nearest');
+    expect(placeIn(239, 254)).toBe('center');
+    expect(placeIn(300, 254)).toBe('center');
+  });
+
+  it('is listened for while its section is drawn, and no longer', () => {
+    const [addEventListener, removeEventListener] = [vi.fn(), vi.fn()];
+    const stop = keepsWhole({ addEventListener, removeEventListener });
+    expect(addEventListener.mock.calls).toEqual([['focusin', expect.any(Function)]]);
+    expect(removeEventListener).not.toHaveBeenCalled();
+    stop?.();
+    expect(removeEventListener.mock.calls).toEqual(addEventListener.mock.calls);
+    expect(keepsWhole(null)).toBeUndefined();
   });
 });
 

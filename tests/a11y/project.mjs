@@ -4397,7 +4397,9 @@ const eachInk = async (page, kinds) => {
 // but for one place at each end, where rounding the ring's box outwards may put the first pixel outside the ring; and
 // all the pixels that change so are at least the area of a line 2 px thick round the element itself, unfocused
 // (2.4.13). Each is asked, as a 3 px ring has area enough to spare for a gap, a corner or a short side with none.
-const RING_SIDES = async ([shots, box, line, least]) => {
+// With `sidesOnly` the box is the ring's as far as its room shows it: its left and right are asked, and the area is
+// theirs alone.
+const RING_SIDES = async ([shots, box, line, least, sidesOnly]) => {
   const read = async (png) => {
     const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
     const g = new OffscreenCanvas(img.width, img.height).getContext('2d');
@@ -4422,7 +4424,9 @@ const RING_SIDES = async ([shots, box, line, least]) => {
     top: [left, right, (at, n) => change(at, top + n)], bottom: [left, right, (at, n) => change(at, bottom - n)],
     left: [top, bottom, (at, n) => change(left + n, at)], right: [top, bottom, (at, n) => change(right - n, at)],
   };
-  const lost = Object.entries(sides).flatMap(([side, [from, to, at]]) => {
+  const asked = sidesOnly ? ['left', 'right'] : Object.keys(sides);
+  const lost = asked.flatMap((side) => {
+    const [from, to, at] = sides[side];
     let seen = 0, all = 0;
     for (let k = from + 1; k < to; k++, all++)
       if (steps.filter((n) => at(k, n) >= 3).length >= 2) seen++;
@@ -4430,17 +4434,21 @@ const RING_SIDES = async ([shots, box, line, least]) => {
   });
   let area = 0;
   for (let y = top; y <= bottom; y++) for (let x = left; x <= right; x++) {
-    const inBand = Math.min(x - left, right - x, y - top, bottom - y) < deep;
-    if (inBand && change(x, y) >= 3) area++;
+    const across = Math.min(x - left, right - x), down = sidesOnly ? Infinity : Math.min(y - top, bottom - y);
+    if (Math.min(across, down) < deep && change(x, y) >= 3) area++;
   }
-  return area >= least ? lost : [...lost, `${area} px in all, under the ${Math.ceil(least)} of a 2 px line`];
+  if (area >= least) return lost;
+  return [...lost, `${area} px in all, under the ${Math.ceil(least)} of a 2 px line`];
 };
 // Given `within`, a width in px, the ring judged is the one drawn that wide just inside the element's own edge, in
 // place of its outline, by the same two pictures and the same measures: for a control in its dialog's corner, whose
 // outline falls partly on the backdrop and changes too little there.
-const focusRing = async (page, within = 0) => {
+// Given `room`, the top and bottom of all that can be seen where the control lies, for a room too low for the whole
+// ring: its two sides are judged by the same two pictures, as far as the room shows them, and must be area enough for
+// 2.4.13 by themselves, since its top and bottom are out of sight there, or nearly.
+const focusRing = async (page, within = 0, room = null) => {
   await keepsInPage(page, { __animationsEnd: ANIMATIONS_END });
-  const ring = await page.evaluate(async (wide) => {
+  const ring = await page.evaluate(async ([wide, seen]) => {
     await window.__animationsEnd();
     const e = document.activeElement, s = getComputedStyle(e), r = e.getBoundingClientRect();
     if (wide) {
@@ -4450,10 +4458,16 @@ const focusRing = async (page, within = 0) => {
     }
     const line = parseFloat(s.outlineWidth), out = parseFloat(s.outlineOffset) + line;
     const box = { x: r.x - out, y: r.y - out, width: r.width + 2 * out, height: r.height + 2 * out };
+    if (seen) {
+      const end = Math.min(box.y + box.height, seen.bottom);
+      box.y = Math.max(box.y, seen.top);
+      box.height = end - box.y;
+    }
     const inside = box.x >= 0 && box.y >= 0 && box.x + box.width <= innerWidth && box.y + box.height <= innerHeight;
     return { drawn: s.outlineStyle !== 'none' && line >= 2, inside, box, line, words: `outline ${s.outline}` };
-  }, within);
+  }, [within, room]);
   if (!ring.drawn) return ring.words;
+  if (!(ring.box.height > 0)) return 'none of its ring is in the room for it';
   if (!ring.inside) return 'its ring is partly outside the window';
   const clip = { x: Math.max(0, Math.floor(ring.box.x) - 1), y: Math.max(0, Math.floor(ring.box.y) - 1) };
   clip.width = Math.ceil(ring.box.x + ring.box.width) + 1 - clip.x;
@@ -4478,7 +4492,7 @@ const focusRing = async (page, within = 0) => {
   if (!left) return 'focus could not be taken off it, so its ring was not compared';
   if (!back) return 'focus did not come back to it';
   const box = { ...ring.box, x: ring.box.x - clip.x, y: ring.box.y - clip.y };
-  const lost = await page.evaluate(RING_SIDES, [[shown, bare], box, ring.line, least]);
+  const lost = await page.evaluate(RING_SIDES, [[shown, bare], box, ring.line, least, room !== null]);
   return lost.length ? `${ring.words}, seen too little: ${lost.join(', ')}` : '';
 };
 // Two of the 3 px of a Help link's ring covered all round, its style left as it was: a ring that focusRing refuses.
@@ -10860,6 +10874,10 @@ const PROJECT = {
       // and on the page alone. Measured by boxes, each cut to what is seen of it, more strictly than
       // content-on-hover-or-focus, which settles an overlap by pictures; that journey holds how long the label stays.
       // Only the dialog's words are read: nothing of the page beside it is under the label, which lies inside it.
+      // What the row and the short window take from the content is held too (2.4.12, 2.4.13): at the sizes `byKeyboard`
+      // names, Tab through the dialog shows whole every control that fits its room, and the last one, come to by Tab or
+      // by Shift+Tab, with its focus ring; and a press of the mouse on a control partly in view does not move it.
+      // And the label's own word is whole in larger text still, beside a scrollbar (1.4.4, `wordWhole`).
       name: 'close-label-in-large-text',
       method: 'j-hover',
       rows: ['1.4.13'],
@@ -10867,9 +10885,9 @@ const PROJECT = {
         const ROW_REM = 19.5, ONE_REM = 15;
         const { SPACING } = await runHelpers();
         // Width, height and browser font; then, where asked: WCAG's text spacing, the page's own text at another size,
-        // the window scrolled, `low`: no line of the content need be seen at rest, and `whole`: the last control is
-        // tried by keyboard, and fits. Each size follows straight from the one before it. The last is where Escape is
-        // tried, before any size is put back.
+        // the window scrolled, `low`: no line of the content need be seen at rest, and `whole`: the last control fits
+        // its room. Each size follows straight from the one before it. The last is where Escape is tried, before any
+        // size is put back.
         const SIZES = [
           [320, 640, 16], [320, 640, 20], [400, 800, 24], [400, 800, 24, { spaced: true }],
           [400, 800, 16, { spaced: true, text: 24 }], [ROW_REM * 24 + 1, 800, 24, { spaced: true }],
@@ -10885,9 +10903,20 @@ const PROJECT = {
           // Short windows where the last control fits: a little over 15rem high, and wide with a narrow dialog.
           [320, 500, 16, { spaced: true, text: 32, low: true, whole: true }],
           [700, 132, 16, { spaced: true, text: 32, low: true, whole: true }],
+          // And where the last control came to rest at the very edge of an ample room, the foot of its ring cut: by Tab
+          // alone, as the browser takes a control at the edge for one in view; the last of them with ordinary text.
+          [480, 608, 32, { spaced: true, low: true, whole: true }],
+          [480, 464, 32, { spaced: true, low: true, whole: true }], [320, 320, 16, { low: true, whole: true }],
           // From one short window straight to another, nothing scrolled and focus unmoved between them.
           [320, 256, 32, { low: true }], [400, 260, 32, { straight: true }],
         ];
+        // Where the dialog's controls are tried by keyboard: wherever the window is scrolled, or the last one fits.
+        const byKeyboard = ([, , , { scroll, whole } = {}]) => Boolean(scroll || whole);
+        // What Tab is to meet in each dialog after "Close", in order: known here, never read from the page, where a
+        // control left out would be missing from both.
+        const linkTo = ([, address]) => `[role=dialog] a[href="${address}"]`;
+        const HELP_STOPS = [SWITCH, ...HELP_LINKS.map(linkTo), '#report-a-bug'];
+        const REPORT_STOPS = [REPORT_TEXT, REPORT_COPY, REPORT_DOWNLOAD, ...REPORT_LINKS.map(linkTo)];
         // And the report by focus at every 16 px of width, with the text that needs the most room.
         const SWEPT = Array.from({ length: 51 }, (_, n) => [320 + 16 * n, 800, 16, { spaced: true, text: 32 }]);
         const problems = [], measured = [], swept = [];
@@ -11108,20 +11137,25 @@ const PROJECT = {
           }
           if (way === 'focus') await page.mouse.move(5, 5);
         };
-        // Shift+Tab from "Close" comes to the dialog's last control; Tab then goes back to "Close". The control is seen
+        // Focus on "Close" as a key gives it, wherever it was: given by script after a press of the mouse, it brings no
+        // label. Tab from it and Shift+Tab back come to it whatever lies next.
+        const closeByKeys = async () => {
+          await page.locator(HELP_CLOSE).focus();
+          await page.keyboard.press('Tab');
+          await page.keyboard.press('Shift+Tab');
+        };
+        // The dialog's last control, with focus on it: `way` is the press that should have brought it there. It is seen
         // whole, to a pixel. Only where it is taller than the room by no more than the dialog's own border, 2 px, may
         // it fill the room instead, and never with `fits`; its words are whole even there, by their ink. Its focus
         // ring, 5 px outside it, is seen whole, by two pictures, where the room is 10 px more than the control; where
-        // it is less, its two sides at least lie in the room (2.4.13's exception, for the record).
-        const lastByKey = async (at, fits) => {
-          const was = await tops();
-          await page.keyboard.press('Shift+Tab');
-          await rested(was);
-          const { wrong, roomy } = await page.evaluate(([s, most]) => {
+        // it is less, its two sides are, by the same pictures, from the top of the room to its bottom, and are area
+        // enough without the rest (focusRing).
+        const lastSeen = async (at, fits, way) => {
+          const { wrong, roomy, room } = await page.evaluate(([s, most, press]) => {
             const dialog = document.querySelector(s).closest('[role=dialog]'), has = document.activeElement;
             const last = [...dialog.querySelectorAll('a, button, input, select, textarea')].at(-1);
             const named = (e) => JSON.stringify(e?.textContent.trim().slice(0, 40) || e?.tagName);
-            if (has !== last) return { wrong: [`Shift+Tab from "Close" goes to ${named(has)}, not to ${named(last)}`] };
+            if (has !== last) return { wrong: [`${press} goes to ${named(has)}, not to ${named(last)}`] };
             const box = last.getBoundingClientRect(), part = window.__partSeen(last.parentElement, box);
             // The room: all that can be seen where the control lies.
             const room = window.__partSeen(last.parentElement, { left: -1e5, top: -1e5, right: 1e5, bottom: 1e5 });
@@ -11154,13 +11188,114 @@ const PROJECT = {
             if (look.outlineStyle === 'none' || !(out > 0)) wrong.push(`${who} has no focus ring`);
             else if (box.left - out < room.left - 0.5 || box.right + out > room.right + 0.5)
               wrong.push(`${who} has a side of its focus ring cut`);
-            return { wrong, roomy: room.height >= box.height + 10 };
-          }, [HELP_CLOSE, fits ? 0 : 2]);
+            const { top, bottom } = room;
+            return { wrong, roomy: room.height >= box.height + 10, room: { top, bottom } };
+          }, [HELP_CLOSE, fits ? 0 : 2, way]);
           for (const words of wrong) problems.push(`${at}: ${words}`);
-          const ring = roomy ? await focusRing(page) : '';
-          if (ring) problems.push(`${at}: the last control's focus ring is not seen whole: ${ring}`);
-          await page.keyboard.press('Tab');
-          if (!(await focusIs(page, HELP_CLOSE))) problems.push(`${at}: Tab from the last control is not on "Close"`);
+          const ring = room ? await focusRing(page, 0, roomy ? null : room) : '';
+          if (ring) {
+            problems.push(`${at}: the last control's focus ring is not seen `
+              + `${roomy ? 'whole' : 'at both its sides, in a room too low for all of it'}: ${ring}`);
+          }
+        };
+        // Tab from "Close", the content at its top as when the dialog opens, through `stops` to the last of them: each
+        // is met once, in its order, and no other control; each that fits its room is seen whole, to a pixel, and of
+        // one taller than its room some is seen, with an edge of its focus outline. Between them the
+        // content may take a press of its own (HELP_REGION). True once focus is on the last control; a walk that comes
+        // back to "Close" or leaves the dialog without it, or is not there in 20 presses, ends, and says so.
+        const tabsThrough = async (at, stops) => {
+          await page.evaluate((s) => {
+            const dialog = document.querySelector(s).closest('[role=dialog]');
+            for (const box of [dialog, dialog.querySelector('.cds--modal-content')]) box.scrollTop = 0;
+          }, HELP_CLOSE);
+          const met = [];
+          let came = false, back = false;
+          for (let n = 0; n < 20 && !came && !back; n += 1) {
+            await page.keyboard.press('Tab');
+            await twoFrames(page);
+            const stop = await page.evaluate(([s, known]) => {
+              const has = document.activeElement, dialog = document.querySelector(s).closest('[role=dialog]');
+              if (has.matches(s) || !dialog.contains(has)) return { back: true };
+              const name = known.find((one) => has.matches(one));
+              if (!name && !has.matches('a, button, input, select, textarea')) return { back: false };
+              const box = has.getBoundingClientRect(), part = window.__partSeen(has.parentElement, box);
+              const room = window.__partSeen(has.parentElement, { left: -1e5, top: -1e5, right: 1e5, bottom: 1e5 });
+              const [seen, its, high] = [part, box, room].map((b) => Math.round(b.height));
+              const met = { back: false, name: name ?? `an unknown ${has.id || has.textContent.trim().slice(0, 30)}` };
+              if (box.height <= room.height) {
+                const whole = part.height >= box.height - 1 && part.width >= box.width - 1;
+                return whole ? met
+                  : { ...met, amiss: `fits its room and is seen in part: ${seen} of its ${its} px, in one of ${high}` };
+              }
+              if (!(part.height > 1 && part.width > 1))
+                return { ...met, amiss: `is taller than its room, ${its} px in ${high}, and wholly out of sight` };
+              const look = getComputedStyle(has), out = parseFloat(look.outlineOffset) + parseFloat(look.outlineWidth);
+              const isDrawn = look.outlineStyle !== 'none' && parseFloat(look.outlineWidth) > 0;
+              const edge = box.left - out >= room.left - 0.5 || box.right + out <= room.right + 0.5
+                || box.top - out >= room.top - 0.5 || box.bottom + out <= room.bottom + 0.5;
+              return isDrawn && edge ? met
+                : { ...met, amiss: 'is taller than its room, and no edge of its focus outline is in sight' };
+            }, [HELP_CLOSE, stops]);
+            ({ back } = stop);
+            if (!stop.name) continue;
+            met.push(stop.name);
+            came = stop.name === stops.at(-1);
+            if (stop.amiss) problems.push(`${at}: ${stop.name} ${stop.amiss}`);
+          }
+          if (!came) problems.push(`${at}: Tab never came to the last control, ${stops.at(-1)}`);
+          if (met.join('|') !== stops.join('|'))
+            problems.push(`${at}: Tab did not meet every control once in order, but ${met.join(', ') || 'none'}`);
+          return came;
+        };
+        // The last control by each way a key comes to it: Shift+Tab from "Close", and Tab through all before it. Tab
+        // then goes back to "Close", whose label the next size needs.
+        const lastByKey = async (at, fits, stops) => {
+          const was = await tops();
+          await page.keyboard.press('Shift+Tab');
+          await rested(was);
+          await lastSeen(at, fits, 'Shift+Tab from "Close"');
+          const onward = async () => {
+            await page.keyboard.press('Tab');
+            if (await focusIs(page, HELP_CLOSE)) return;
+            problems.push(`${at}: Tab from the last control is not on "Close"`);
+            await closeByKeys();
+          };
+          await onward();
+          const byTab = `${at}, by Tab through the content`;
+          if (!(await tabsThrough(byTab, stops))) {
+            await closeByKeys();
+            return;
+          }
+          await lastSeen(byTab, fits, 'Tab through the content');
+          await onward();
+        };
+        // A press of the mouse on a control of the report partly in view, 16 px of it above the window's foot, where
+        // the dialog scrolls as one: the control takes focus and stays under the pointer, or its click would be lost.
+        // What brings a control whole into view answers to keys alone.
+        const pressMovesNothing = async (at) => {
+          for (const pressed of ['#report-text', REPORT_COPY]) {
+            await page.locator(HELP_CLOSE).focus();
+            const { x, y, top, inView } = await page.locator(pressed).evaluate((e) => {
+              const view = e.closest('.cds--modal-container');
+              view.scrollTop += e.getBoundingClientRect().top + 16 - innerHeight;
+              const { left, top } = e.getBoundingClientRect();
+              return { x: left + 20, y: innerHeight - 8, top, inView: innerHeight - top };
+            });
+            if (Math.abs(inView - 16) > 1)
+              problems.push(`${at}: ${inView} px of ${pressed} are in view, not 16: a press on it proves nothing`);
+            await page.mouse.move(x, y);
+            await page.mouse.down();
+            await twoFrames(page);
+            const now = await page.locator(pressed)
+              .evaluate((e) => ({ has: e === document.activeElement, top: e.getBoundingClientRect().top }));
+            await page.mouse.up();
+            if (!now.has) problems.push(`${at}: a press on ${pressed} did not give it focus`);
+            const moved = now.top - top;
+            if (Math.abs(moved) > 1)
+              problems.push(`${at}: a press on ${pressed}, 16 px of it in view, moved it ${Math.round(moved)} px`);
+            await page.mouse.move(5, 5);
+          }
+          await closeByKeys();
         };
         const opened = async (dialog, size) => {
           await sized(size);
@@ -11174,6 +11309,28 @@ const PROJECT = {
           await page.keyboard.press('Enter');
           await reportDialog(page).waitFor();
         };
+        // The label's word is whole with a 24 px font at 200% in a window 320 px wide (1.4.4), where a scrollbar takes
+        // 15 px: this browser draws none, so the dialog's border, 1 px, is made 15 px wider where one would be. The
+        // word's left is asked, as the label lies to the left of "Close"; not the label's own box, whose empty sides
+        // may be cut.
+        const wordWhole = async (called) => {
+          await sized([320, 800, 24, { text: 48 }]);
+          const lost = await page.evaluate(async (s) => {
+            const dialog = document.querySelector(s).closest('[role=dialog]'), had = dialog.style.borderInlineEndWidth;
+            dialog.style.borderInlineEndWidth = '16px';
+            await new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); });
+            const tip = document.querySelector(s).closest('.cds--popover-container').querySelector('[role=tooltip]');
+            const text = document.createTreeWalker(tip, NodeFilter.SHOW_TEXT).nextNode(), word = document.createRange();
+            word.selectNodeContents(text);
+            const edge = dialog.getBoundingClientRect().left + dialog.clientLeft;
+            const { left } = word.getBoundingClientRect();
+            dialog.style.borderInlineEndWidth = had;
+            return Math.round(10 * (edge - left)) / 10;
+          }, HELP_CLOSE);
+          const at = `${called} at 320 x 800, text at 48 px, a 15 px scrollbar`;
+          if (!(await shown())) problems.push(`${at}: no label shown`);
+          if (lost > 0) problems.push(`${at}: ${lost} px of the label's word cut`);
+        };
         for (const [called, dialog] of [['Help', helpDialog], ['the report', reportDialog]]) {
           const report = dialog === reportDialog;
           // Opened with large text already there: focus first comes to "Close" in its row, and brings the label.
@@ -11181,6 +11338,7 @@ const PROJECT = {
           await shiftTabToClose(page);
           await measure(`${called} opened at 400 x 800, text at 32 px, by focus`, 'focus',
             { size: 32, report, rest: true, read: true });
+          await wordWhole(called);
           for (const way of ['focus', 'hover']) {
             await opened(dialog, SIZES[0]);
             if (way === 'focus') await shiftTabToClose(page);
@@ -11201,7 +11359,8 @@ const PROJECT = {
               await sized(size);
               pasts.push(await measure(at, way, { ...asked, rest: true, read: !scroll && !low }));
               if (scroll) await scrolled(at, way, asked);
-              if (way === 'focus' && (scroll || whole)) await lastByKey(at, whole);
+              if (way === 'focus' && byKeyboard(size)) await lastByKey(at, whole, report ? REPORT_STOPS : HELP_STOPS);
+              if (way === 'focus' && report && scroll && spaced) await pressMovesNothing(at);
             }
             if (!pasts.some((past) => past > -1 && past <= 0) || !pasts.some((past) => past > 0 && past <= 1))
               problems.push(`${called} by ${way}: no box within 1 px of ${ROW_REM}rem was tried on each side of it`);
@@ -11217,10 +11376,15 @@ const PROJECT = {
             + 'at rest or scrolled by the wheel or by keys, each scroll held to move the dialog, to reach its end and '
             + 'to come back; "Close" has a row of its own just where the dialog\'s own box is narrow, tried within 1 '
             + 'px on both sides; at rest the label and the heading are seen whole, and nothing but Help\'s tables '
-            + 'reaches past either edge of the content; at the end of a scroll a line of the content can be seen; the '
-            + 'last control, by keyboard, is seen whole, or fills a room at most 2 px lower than it, its words whole, '
-            + 'its focus ring whole by two pictures where the room is 10 px more than the control, and otherwise its '
-            + 'two sides in the room '
+            + 'reaches past either edge of the content; at the end of a scroll a line of the content can be seen; at '
+            + `${SIZES.filter(byKeyboard).length} of these sizes Tab from "Close" meets every known control in order `
+            + 'and no other, each that fits its room seen whole, and some of a taller one with an edge of its focus '
+            + 'outline, and the last control, by Tab and by Shift+Tab, is seen whole, or '
+            + 'fills a room at most 2 px lower than it, its words whole, its focus ring whole by two pictures where '
+            + 'the room is 10 px more than the control, and otherwise its two sides, by the same pictures, as far as '
+            + 'the room shows them, and area enough by themselves; the label\'s word is whole at 320 x 800 with text '
+            + 'at 48 px and a 15 px scrollbar; at 320 x 256, spaced out, a press of the mouse on '
+            + 'the report\'s text box or on "Copy", 16 px of it in view, gives it focus and does not move it '
             + `(${measured.join('; ')}); the same label, at rest, in the report at ${swept.length} widths from 320 to `
             + '1120 px, text at 32 px on the page alone and spaced out; in the last of these windows one Escape closes '
             + 'the dialog, with focus back on "Help" (D206)');
@@ -13034,9 +13198,45 @@ const PROJECT = {
           || Math.abs(oneEnds.top - oneAt.top) > 1)
           status.push(`${asOne}, the answer scrolled the reader back: the dialog from ${oneAt.dialog} to `
             + `${oneEnds.dialog} px, the button's top from ${oneAt.top} to ${oneEnds.top} px`);
+        // And where "Copy" lies inside the outside of the box that scrolls, and yet nothing of it is seen: its top
+        // `below` px under the last line the box can show (its inner foot), or less than a pixel more. Carbon's fade
+        // leaves no ink in the last 48 px of the content. The answer moves nothing; that its status tells it is
+        // heldCopy's to hold. That the button and the line are where they should be is held too: a little of the button
+        // in sight, and the answer rightly brings it up.
+        const heldUnseen = async (when, box, below) => {
+          let leftAt;
+          await heldCopy(when, async () => {
+            const wrong = await page.locator(REPORT_COPY).evaluate(async (e, [sel, o, want]) => {
+              const view = e.closest(sel);
+              const under = (one) => one.getBoundingClientRect().top
+                - (view.getBoundingClientRect().top + view.clientTop + view.clientHeight);
+              view.scrollTop += Math.floor(under(e) - want);
+              for (let n = 0; n < 2; n += 1) await new Promise((done) => { requestAnimationFrame(done); });
+              const at = under(e), line = under(document.querySelector(o));
+              const clear = getComputedStyle(view).maskImage === 'none' ? 0 : 48;
+              const isInside = e.getBoundingClientRect().top < view.getBoundingClientRect().bottom;
+              return at >= want && at < want + 1 && at >= -clear && isInside && line >= 0 ? ''
+                : `"Copy" begins ${at} px under the foot, ${isInside ? '' : 'not '}inside the box's outside, the last `
+                  + `${clear} px of it clear of ink, and the line ${line} px under it`;
+            }, [box, REPORT_OUTCOME, below]);
+            if (wrong) status.push(`${when}: ${wrong}: the trial proves nothing`);
+            leftAt = await dialogStands();
+          });
+          const ends = await dialogStands();
+          if (ends.dialog !== leftAt.dialog || ends.content !== leftAt.content || Math.abs(ends.top - leftAt.top) > 1)
+            status.push(`${when}, the answer scrolled the reader back: the dialog from ${leftAt.dialog} to `
+              + `${ends.dialog} px, the content from ${leftAt.content} to ${ends.content} px, the button's top from `
+              + `${leftAt.top} to ${ends.top} px`);
+        };
+        await heldUnseen('at a copy held up at 320 x 256, text at 32 px, "Copy" wholly under the dialog\'s own border',
+          '.cds--modal-container', 0);
         await fonts.send('Page.setFontSizes', { fontSizes: { standard: 16, fixed: 13 } });
         await fonts.detach();
         await page.mouse.move(0, 0);
+        await page.setViewportSize({ width: 1280, height: 520 });
+        await animationsDone(page);
+        await heldUnseen('at a copy held up at 1280 x 520, 20 px of "Copy" in the content, all under its fade',
+          '.cds--modal-content', -20);
         await page.setViewportSize(usualSize);
         await animationsDone(page);
         await clearsClipboard();
@@ -13086,7 +13286,8 @@ const PROJECT = {
             + 'status is one and the same throughout, polite, neither hidden nor busy; a copy the browser holds up '
             + 'says nothing half a second after the press, then "Copying…" until it is made, then its one answer, '
             + 'which scrolls nothing in a window 320 px high where focus has gone to the box meanwhile, or where the '
-            + 'reader has scrolled away from the button, and is left there');
+            + 'reader has scrolled away from the button, or so that all of it lies under the border or the fade of '
+            + 'what scrolls, and is left there');
         expect(beside, 'what the report does wrong beside the rows').toEqual([]);
         // How the report is drawn, held here as Help's own drawing is in its journey, since no state scans it open:
         // words at 7:1, the box's line at 3:1 on each side, and the shape SECTION_SHAPE asks of text, links and
