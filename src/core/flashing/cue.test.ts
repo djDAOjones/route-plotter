@@ -36,6 +36,8 @@ function report(id: string | null, reason: LeftOut['reason'], told: Partial<Left
 
 /** What is reported of something with no names to read. */
 const NAMELESS = report(null, 'wrong-detail', { feature: null, element: null, route: null, stop: null });
+/** What is reported, and all that is, where more cues are given than one call may be. */
+const TOO_MANY: LeftOut = { ...NAMELESS, reason: 'too-many-given' };
 
 describe('the order', () => {
   it.each<[string, Cue, Cue]>([
@@ -176,8 +178,11 @@ function withLength(items: readonly unknown[], length: unknown): readonly unknow
   });
 }
 
-/** What no list is as long as, or what would take too long to read. */
-const NO_LENGTHS = [-1, 1.5, NaN, Infinity, 1_000_001, 2 ** 40, '2', null, undefined];
+/** What no list is as long as, or what would take too long to read: of cues, that has a reason of its own. */
+const NO_LENGTHS = [
+  ...[-1, 1.5, NaN, Infinity, '2', null, undefined].map((length) => ({ length, told: NAMELESS })),
+  ...[1_000_001, 2 ** 40].map((length) => ({ length, told: TOO_MANY })),
+];
 
 describe('a list', () => {
   const good = [cue('a'), cue('b'), cue('c')] as const;
@@ -199,8 +204,8 @@ describe('a list', () => {
     expect(read([a, { ...cue('wrong'), values }])).toEqual({ kept: [a], leftOut: [report('wrong', 'wrong-detail')] });
   });
 
-  it.each(NO_LENGTHS)('whose length is given as %o is none: of cues, in a key, in values', (length) => {
-    expect(read(withLength(good, length))).toEqual({ kept: [], leftOut: [NAMELESS] });
+  it.each(NO_LENGTHS)('whose length is given as $length is none: of cues, in a key, in values', ({ length, told }) => {
+    expect(read(withLength(good, length))).toEqual({ kept: [], leftOut: [told] });
     const order = withLength([0, 1], length);
     const values = { deep: withLength([0, 1], length) };
     for (const odd of [{ ...cue('wrong'), order }, { ...cue('wrong'), values }]) {
@@ -219,13 +224,14 @@ describe('a list', () => {
     expect(read([a, bareCue, b])).toEqual({ kept: [a, b], leftOut: [NAMELESS] });
   });
 
-  it('of cues may hold a million, one given again counted each time, and with one more cannot be read', () => {
+  it('of cues may hold a million, one given again counted each time, and with one more is too many', () => {
     // Nothing, again and again, as that is the quickest to read.
     const most: unknown[] = [a, ...new Array<null>(999_999).fill(null)];
     expect(read(most)).toEqual({ kept: [a], leftOut: [NAMELESS] });
     most.push(null);
-    expect(read(most)).toEqual({ kept: [], leftOut: [NAMELESS] });
-    expect(read(new Array<Cue>(1_000_001).fill(a)), 'one good cue').toEqual({ kept: [], leftOut: [NAMELESS] });
+    expect(read(most)).toEqual({ kept: [], leftOut: [TOO_MANY] });
+    expect(read(most, 0), 'in a wrong window too').toEqual({ kept: [], leftOut: [TOO_MANY] });
+    expect(read(new Array<Cue>(1_000_001).fill(a)), 'one good cue').toEqual({ kept: [], leftOut: [TOO_MANY] });
   });
 
   it('that cannot be looked at is none, and throws nothing', () => {
@@ -368,6 +374,17 @@ describe('a wrong window', () => {
       kept: [],
       leftOut: [report('a', 'wrong-window'), report('b', 'wrong-window'), report('wrong', 'wrong-window')],
     });
+  });
+
+  it('is found before a cue is read past its names, or a maker looked up', () => {
+    const asked: string[] = [];
+    const told = (what: string) => ({ get: () => asked.push(what) });
+    const a = Object.defineProperties(cue('a'), {
+      firstLightMs: told('firstLightMs'), order: told('order'), values: told('values'),
+    });
+    const features = { has: (feature: string) => asked.push(feature) > 0 };
+    expect(readCues([a], features, 0)).toEqual({ kept: [], leftOut: [report('a', 'wrong-window')] });
+    expect(asked).toEqual([]);
   });
 });
 

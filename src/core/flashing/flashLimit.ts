@@ -1,4 +1,4 @@
-// CORE-24 stage 2, part 4: the rule that limits flashing (project/items/CORE-24.md, C10, F1 to F3, F5 and F10). Given
+// CORE-24 stage 2, part 4: the rule that limits flashing (CORE-24's contract, clauses C10, F1 to F3, F5 and F10). Given
 // the cues a scene would show, it says which are shown, each in which of its forms, so that at no place do more than
 // three brighten, or three darken, within one window; and it reports each cue it changed or left out, and why.
 //
@@ -17,7 +17,8 @@
 // would be a proof. What the guard is for, and what it is not, is said in `cue.ts`.
 //
 // A charge before the scene's start is wrong: the scene has no such time, and a fourth put there could be in no window
-// with the rest. Light there as the scene starts is charged from 0 (C10), which is the maker's to do, from stage 3.
+// with the rest. Light there as the scene starts is charged from 0. The composer alone turns a feature's times into the
+// scene's (C10), from stage 3, so neither a maker nor this rule does.
 //
 // What it cannot see: whether a maker lists its charges rightly (C9, for stages 3 and 4 to prove), and a maker that
 // never gives anything, which it has no way to stop.
@@ -30,7 +31,8 @@ import { attempt, readCues, type Cue, type LeftOut } from './cue';
 
 /**
  * The most things the makers may give in one call (F10). It is provisional, and measured again at stage 4. Once it is
- * spent, later cues are left out though they may have been safe: the scene goes on without them, each reported.
+ * spent, later cues are left out though they may have been safe: the scene goes on without them, each reported. How
+ * many cues a call may be given is a limit of its own, in `cue.ts`.
  */
 const CEILING = 1_000_000;
 
@@ -199,8 +201,9 @@ function report(cue: Omit<LeftOut, 'reason'>, change: Report['change'], { reason
 
 /**
  * Limits what a scene shows to three flashes in any window. The same cues have the same answer in any order and however
- * often each is given, as long as the list can be read: it may hold 1,000,000, repeated ones counted. It reads no
- * clock, changes no cue, keeps nothing for the next call, and throws nothing: what is wrong is reported.
+ * often each is given, up to 1,000,000 given in all, repeated ones counted: past that none is shown, and one report
+ * says so, `too-many-given`. It reads no clock, changes no cue, keeps nothing for the next call, and throws nothing:
+ * what is wrong is reported.
  *
  * @param scene - The scene's cues, its makers and its window.
  * @param scene.cues - Every cue the scene would show, in any order, its times the scene's own.

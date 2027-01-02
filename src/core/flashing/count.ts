@@ -1,4 +1,4 @@
-// CORE-24 stage 2, part 2: the count of what shares a window (project/items/CORE-24.md, C1 and W1 to W3). It answers
+// CORE-24 stage 2, part 2: the count of what shares a window (CORE-24's contract, clauses C1 and W1 to W3). It answers
 // one question: at any place, would any four rises, or any four falls, share a window? Nothing calls it before stage 3.
 //
 // 1. Four share a window where the last of them to begin does so no more than the window's length after the first of
@@ -51,10 +51,12 @@ interface Change extends Span {
  * The time from one moment to another in whole microseconds, less than nothing where the other is earlier. It is the
  * time elapsed that is rounded, never a moment: 128.0245 and 2,528.0245 would come out 2,400,001 apart.
  *
- * Whatever is let through is longer than the window, played either way, in a scene of any length. Played backwards the
- * clock counts down through the same moments (a speed below 0, in `src/player/transport/transport.ts`) and reckons none
- * from the scene's end, so the time between two is the same time. One subtraction gives it to sixteen figures, however
- * large the two are, and the answer turns half a microsecond past the window's end, which is far more.
+ * In a scene of up to a day, 86,400,000 ms (W1), whatever is let through is longer than the window, played either way.
+ * Played backwards the clock counts down through the same moments (a speed below 0, in
+ * `src/player/transport/transport.ts`) and reckons none from the scene's end, so the time between two is the same time.
+ * One subtraction gives it to sixteen figures, and the answer turns half a microsecond past the window's end, which is
+ * far more. In a longer scene the moments themselves are rounded before they come here, so the count promises nothing:
+ * what holds there is P5's, which counts what is painted.
  *
  * That the answer is the same where each moment is taken from the scene's end, as the tests turn a scene about, has
  * bounds, since there the moments are rounded themselves:
@@ -65,7 +67,7 @@ interface Change extends Span {
  *   in `src/core/config/settings.ts`). When the lead arrives is a length over a speed, with as many decimals as a
  *   number holds (`scheduleLead` in `src/core/timing/timeline.ts`): there, at the turn itself, the two ways can differ,
  *   and harmlessly.
- * - In a longer scene nothing is promised of it. At 10,000,000,000,000 ms, some 300 years, numbers stand 0.002 apart:
+ * - In a longer scene it can differ by more. At 10,000,000,000,000 ms, some 300 years, numbers stand 0.002 apart:
  *   2,400.0006 ms turned about is 2,400, and is refused, as it should be for the moments it then has.
  */
 function microsBetween(fromMs: number, toMs: number): number {

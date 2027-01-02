@@ -201,7 +201,7 @@ describe('the time between two moments', () => {
   const exactly = (fromMs: number, toMs: number) => BigInt(toMs * 2 ** 100) - BigInt(fromMs * 2 ** 100);
   const WINDOW = exactly(0, LENGTH_MS);
 
-  it('is over the window, to the last digit, for any four let through in a scene of any length', () => {
+  it('is over the window, to the last digit, for any four let through in a scene of a day and in longer ones', () => {
     let passed = 0;
     const scenes = fc.constantFrom(DAY_MS, 1e10, 1e13, Number.MAX_SAFE_INTEGER);
     fc.assert(
@@ -346,7 +346,8 @@ function plainly(charges: readonly Charge[]): Fourth | null {
         if (four.length === 4) {
           const lastMs = Math.max(...four.map(({ fromMs }) => fromMs));
           const firstMs = Math.min(...four.map(({ toMs }) => toMs));
-          const apartUs = Math.round(lastMs * 1000) - Math.round(firstMs * 1000);
+          // The time elapsed is rounded, never each end.
+          const apartUs = Math.round((lastMs - firstMs) * 1000);
           if (apartUs <= LENGTH_MS * 1000) found.push({ place, atMs: lastMs });
           return;
         }
@@ -363,6 +364,12 @@ function plainly(charges: readonly Charge[]): Fourth | null {
 }
 
 describe('any charges at all', () => {
+  it('are judged plainly by the time elapsed, as the count does, where each end alone would be rounded up', () => {
+    const four = [128.0245, 900, 1600, 2528.0245].map((ms) => rise([ms, ms], `at ${String(ms)}`));
+    expect(plainly(four)).toEqual({ place: 'here', atMs: 2528.0245 });
+    expect(fourth(four)).toEqual(plainly(four));
+  });
+
   /** Whole microseconds, given in milliseconds: often a step of 800 ms and up to two microseconds, to meet the edge. */
   const momentMs = fc
     .oneof(

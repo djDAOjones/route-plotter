@@ -1,5 +1,5 @@
-// CORE-24 stage 2, part 4: the rule that limits flashing (project/items/CORE-24.md, C10, F1 to F3, F5 and F10), at the
-// window the app counts in, with small makers written here. The makers the features have come with stage 3.
+// CORE-24 stage 2, part 4: the rule that limits flashing (CORE-24's contract, clauses C10, F1 to F3, F5 and F10), at
+// the window the app counts in, with small makers written here. The makers the features have come with stage 3.
 import fc from 'fast-check';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { countAfresh, type Charge } from './count';
@@ -384,6 +384,18 @@ describe('a wrong thing a maker gives', () => {
     const limited = flashLimit({ cues: [at('a', 0), at('b', 1)], makers: new Map([['drawn', drawn]]), windowMs: 0 });
     expect(limited.schedule).toEqual([]);
     expect(toldIn(limited)).toEqual([['a', 'left-out', 'wrong-window'], ['b', 'left-out', 'wrong-window']]);
+    expect(given.things).toBe(0);
+  });
+});
+
+describe('the most one call may be given', () => {
+  it('is no part of the ceiling: past it one good cue, given again and again, is told of once, as too many', () => {
+    const limited = limit(new Array<Cue>(1_000_001).fill(at('a', 0)));
+    expect(limited.schedule).toEqual([]);
+    expect(limited.reports).toEqual([{
+      id: null, feature: null, element: null, route: null, stop: null,
+      change: 'left-out', reason: 'too-many-given', fourth: null,
+    }]);
     expect(given.things).toBe(0);
   });
 });
