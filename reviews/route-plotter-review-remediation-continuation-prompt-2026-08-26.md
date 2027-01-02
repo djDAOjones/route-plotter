@@ -11,7 +11,7 @@ drift-prone state before acting.
 
 Repository root:
 
-`/Users/joe/Library/CloudStorage/OneDrive-TheUniversityofNottingham/_Joe Bell UoN Files/2_Projects/2025-10-14 Gary Priestnall PARM Maps Encore/Route Plotter v3`
+`~/Route Plotter v3`
 
 Branch: `review-remediation`
 

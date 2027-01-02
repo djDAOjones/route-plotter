@@ -74,6 +74,8 @@
 - CORE-19 — the settings say only what is drawn: Trail length ends at 80% and Tint at 60%, saved values past them lowered on opening, Marker turns waiting for drawn pictures; every slider shows its number; a stretch of line can be hidden, as with v3's "None", by pull request (2026-12-21) — see decisions
 - CORE-20 — an author starts from their own map: Choose image makes a PNG, JPEG or WebP the background as one undo step, autosaved and recovered, refused in words when it cannot be used, by pull request (2026-12-22) — see decisions
 - CORE-21 — a project or a browser session an earlier v4 preview saved opens in a later one, each field it lacks at its default; a newer file is refused in its own words, and any file opened can be saved, by pull request (2026-12-22) — see decisions
+- CORE-07 — the scene outline: every core action done from an accessible list by keyboard alone, from the page as it opens to an exported file, by pull request (2026-12-29) — see decisions
+- CORE-08 — video export: an author draws a route, plays it, saves and reopens it and exports it as an MP4 or a WebM, in three shapes or a size of their own, with or without the image and the labels, by pull request (2026-12-30) — see decisions
 
 ## The progress page's criteria — the owner's word of 2026-12-03
 

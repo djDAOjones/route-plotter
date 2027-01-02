@@ -227,7 +227,29 @@ describe("the page's data", () => {
     const point = { ...newPoint(nextId, { x: 0.2, y: 0.3, kind: 'stop' }), label: '</script>', markerPicture: 'mine' };
     const scene: Scene = { ...newScene(nextId), routes: [{ ...route, points: [point], leadStart: point.id }] };
     const page = read(htmlOf({ scene, pictures: ['other', 'mine'] }));
-    expect(page).toEqual({ scene, background: { width: 1600, height: 900 }, language: 'en' });
+    const points = [{ ...point, markerPicture: 'picture-1' }];
+    const numbered = { ...scene, routes: [{ ...route, points, leadStart: point.id }] };
+    expect(page).toEqual({ scene: numbered, background: { width: 1600, height: 900 }, language: 'en' });
+  });
+
+  test("calls each picture by its number, so no picture's own name is anywhere in the page", () => {
+    const [ada, grace, alan] = ['ada-lovelace.png', 'grace-hopper.png', 'alan-turing.png'];
+    const points = [ada, grace].map((markerPicture, i) =>
+      ({ ...newPoint(nextId, { x: 0.2 + i / 2, y: 0.3, kind: 'stop' }), markerPicture }));
+    const { settings, ...route } = newRoute(nextId);
+    const lead = { ...settings.lead, headPicture: alan };
+    const markers = { ...settings.markers, picture: ada };
+    const leadStart = points[0]?.id ?? null;
+    const drawing = { ...route, points, leadStart, settings: { ...settings, lead, markers } };
+    const scene: Scene = { ...newScene(nextId), routes: [drawing] };
+    const html = htmlOf({ scene, pictures: [grace, 'not-used.png', alan, ada] });
+    for (const name of [ada, grace, alan, 'not-used.png']) expect(html, name).not.toContain(name);
+    expect(JSON.parse(partOf(html, PARTS.data).text))
+      .toHaveProperty('pictures', ['picture-1', 'picture-2', 'picture-3']);
+    const [drawn] = read(html).scene.routes;
+    expect(drawn?.settings.lead.headPicture).toBe('picture-2');
+    expect(drawn?.settings.markers.picture).toBe('picture-3');
+    expect(drawn?.points.map(({ markerPicture }) => markerPicture)).toEqual(['picture-3', 'picture-1']);
   });
 
   test('draws and says what the scene handed in does, hidden labels left out, over 150 scenes of many kinds', () => {

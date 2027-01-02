@@ -21,7 +21,7 @@ by you. Close each item, and each wave, in project memory. Park whatever
 needs Joe and keep going. Release once, at the end.
 
 **Repository:** `djDAOjones/route-plotter`.
-**Maintainer's working copy (OneDrive):** `/Users/joe/Library/CloudStorage/OneDrive-TheUniversityofNottingham/_Joe Bell UoN Files/2_Projects/2025-10-14 Gary Priestnall PARM Maps Encore/Route Plotter v3` — Joe's. Read it; never write it.
+**Maintainer's working copy (OneDrive):** `~/Route Plotter v3` — Joe's. Read it; never write it.
 
 The owner is Joe. Follow `AGENTS.md` (via `CLAUDE.md`). Where this prompt and
 the repository disagree, the repository wins, except on what the decision-log

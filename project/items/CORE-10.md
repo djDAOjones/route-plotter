@@ -29,18 +29,17 @@ v4's HTML export carries its own player, free of React and Carbon (Q21). This it
 - [x] Stage 2: the page's controls, keys and words
 - [x] Stage 3: the page builder
 - [x] Stage 4: Export HTML in the editor
-- [ ] Stage 5: the exported page in a real browser, its access and its sizing
+- [x] Stage 5: the exported page in a real browser, its access and its sizing
 - [ ] Stage 6: the close: editor, video and page agree, held lines, records
 
 Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-23
+Updated: 2026-12-29
 
-Next step: Stage 5, the exported page in a real browser, its access and its
-sizing: open the pages Export HTML makes in the gate's browser run. The dated
-notes for stage 5 below say what it is to cover. Stage 4 is on main.
+Next step: Stage 6, the close: a test that editor, video and page show the same
+frame, words for a page that stops (wish CORE-10.5), and the held lines.
 
 Open question: None.
 
@@ -133,3 +132,29 @@ Open question: None.
   when the switch is off, as his card said (CORE-10.A28). For stage 5: the ids
   of pictures chosen but not drawn stay in the page, and an opened project's are
   kept as they are, so one can hold a name.
+- 2026-12-25 — Stage 5 built (its decision). The owner's instructions in force
+  for it, verbatim, of 25 December: "continue development through to 08:00, I
+  am going to bed so cannot answer any questions. aim to use all the usage, so
+  use fable." So its three open choices were settled for the night, as
+  CORE-10.A40, A41 and the limits its decision names. For stage 6: `madePage`
+  and `openPage` (`tests/a11y/project.mjs`) give a real exported page, one of
+  each kind for each worker; `pageDrawn` reads its pixels, two frames after it
+  opens; and a page is best paused by the focused timeline's own keys, which
+  say nothing in the live region. Whoever adds a kind of page pays for one more
+  export in each worker that opens it. A journey that plays holds the page's
+  clock (`holdClock`); `page.clock.resume` comes before the page is opened
+  again.
+- 2026-12-29 — Stage 5 mended and closed (its decision). The owner's words in
+  force for it, verbatim, by card. Of 25 December, on A36 to A41: "Accept them
+  all (Recommended)", the card's own question saying "pictures in shared pages
+  get neutral names, so file details don't leak" (read by the orchestrator on
+  29 December in the chat where it was put, 25 December, 19:18 UTC; the answers
+  file gives only the option chosen). Of 29 December, on Firefox, Safari and a
+  real screen reader: "Land it, named untested (Recommended)", the card saying
+  "Do not promise those three work until they are tried." For stage 6: words
+  when a page stops, for A37's three cases, and for A42, when it plays on with a
+  part missing, or wish CORE-10.5 says why not. The first picture is now drawn
+  before the controls show (`src/exported/player.ts`), so the two frames' wait
+  of the note of 23 December serves only the last layout.
+  A state's interaction or function that plays holds the clock by
+  `holdOpenPage`, which `openFile` lets go before the page is opened again.

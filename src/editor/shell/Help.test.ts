@@ -44,7 +44,8 @@ describe('Help, as it draws', () => {
     expect(singleKeysShown(false)).toEqual(['K', 'J', 'L', '<', '>', ',', '.', '?']);
     expect(switchHelp(true)).toBe(
       'Turned off, K, J, L, <, >, comma, full stop and ? do nothing. Space, Home, End, Delete, Backspace, ' +
-        'Open project, Save project, Undo, Redo, Duplicate and Select all keep working.',
+        'Open project, Save project, Undo, Redo, Duplicate and Select all keep working. ' +
+        'Close Help to use these shortcuts.',
     );
   });
 

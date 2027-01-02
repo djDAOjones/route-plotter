@@ -51,6 +51,27 @@ function dataOf(html: string): { scene: Scene; background: unknown; pictures: st
 }
 const labelsOf = (scene: Scene) => scene.routes.flatMap(({ points }) => points.map(({ label }) => label));
 
+/** The pictures a scene of one route names: its head's, its markers' and each stop's own. */
+type Pictured = Readonly<{ head: string | null; marker: string | null; stops: readonly (string | null)[] }>;
+
+/** A scene of one route that names these pictures, with one stop for each of `stops`. */
+const picturing = ({ head, marker, stops }: Pictured): Scene =>
+  sceneOf(stops.map((_, i) => `Stop ${i + 1}`), ({ settings, points, ...route }) => ({
+    ...route,
+    points: points.map((point, i) => ({ ...point, markerPicture: stops[i] ?? null })),
+    settings: {
+      ...settings, lead: { ...settings.lead, headPicture: head }, markers: { ...settings.markers, picture: marker },
+    },
+  }));
+
+/** Which picture each place of the scene's one route names. */
+function picturesIn({ routes: [route] }: Scene): Pictured {
+  if (route === undefined) throw new Error('the scene has no route');
+  const { points, settings } = route;
+  const stops = points.map(({ markerPicture }) => markerPicture);
+  return { head: settings.lead.headPicture, marker: settings.markers.picture, stops };
+}
+
 /** The page's elements by name and attribute names, which nothing an author types may change. */
 const shapeOf = (html: string) =>
   tagsOf(html).map(({ name, attributes }) => [name, ...attributes.keys()].join(' '));
@@ -306,8 +327,36 @@ describe('what is left out of a page made to be shared', () => {
       },
     }));
     const html = htmlOf({ scene, pictures: ['unused-1', 'a-marker', 'a-stop', 'unused-2', 'a-head'] });
-    expect(dataOf(html).pictures).toEqual(['a-marker', 'a-stop', 'a-head']);
+    expect(dataOf(html).pictures).toEqual(['picture-1', 'picture-2', 'picture-3']);
     expect(html).not.toContain('unused');
+  });
+
+  test('pictures already called by the page\'s own names, in another order, stay each in its own places', () => {
+    const scene = picturing({ head: 'picture-1', marker: 'picture-2', stops: ['picture-2', 'picture-1'] });
+    const page = dataOf(htmlOf({ scene, pictures: ['picture-2', 'picture-1'] }));
+    expect(page.pictures).toEqual(['picture-1', 'picture-2']);
+    expect(picturesIn(page.scene))
+      .toEqual({ head: 'picture-2', marker: 'picture-1', stops: ['picture-1', 'picture-2'] });
+  });
+
+  test('a picture passes over a number whose name the route already has', () => {
+    const drawn = picturing({ head: null, marker: null, stops: ['mine', null] });
+    const scene = { ...drawn, routes: drawn.routes.map((route) => ({ ...route, id: 'picture-1' })) };
+    const page = dataOf(htmlOf({ scene, pictures: ['mine'] }));
+    expect(page.scene.routes.map(({ id }) => id)).toEqual(['picture-1']);
+    expect(page.pictures).toEqual(['picture-2']);
+    expect(picturesIn(page.scene)).toEqual({ head: null, marker: null, stops: ['picture-2', null] });
+  });
+
+  test('the project handed in keeps its own names for its pictures, while the page has the new ones', () => {
+    const named = { head: 'a-head', marker: 'a-marker', stops: ['a-stop', 'a-head'] };
+    const handed = content({ scene: picturing(named), pictures: ['a-marker', 'unused', 'a-stop', 'a-head'] });
+    const before = structuredClone(handed);
+    const page = dataOf(htmlOf(handed));
+    expect(handed).toStrictEqual(before);
+    expect(picturesIn(handed.scene)).toEqual(named);
+    expect(picturesIn(page.scene))
+      .toEqual({ head: 'picture-3', marker: 'picture-1', stops: ['picture-2', 'picture-3'] });
   });
 
   test('a label the map never draws is left blank: under labels set off, on a stop set off, and on a bend', () => {
