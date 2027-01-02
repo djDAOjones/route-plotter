@@ -4560,7 +4560,9 @@ const changedWhileOpen = async ({ page, open, record }, called, stops) => {
     (await page.screenshot({ caret: 'hide', scale: 'css', ...(clip && { clip }) })).toString('base64');
   // Where the mask takes ink: the same views with it and without. Where the dialog scrolls as one, all of it, a
   // window's height at a time, at its far side; where the content scrolls, its end, since above that Carbon's
-  // fade is there to say that more follows.
+  // fade is there to say that more follows. Both pictures are taken with the content on a layer of its own, as a mask
+  // puts it: off one, its letters can be drawn with another smoothing (GitHub's Linux), and letters that are all there
+  // would count as lost. The content's own style is put back after each pair as it was, whatever it held.
   const maskTakes = async () => {
     const views = await page.evaluate((c) => {
       const content = document.querySelector(c), dialog = content.closest('[role=dialog]');
@@ -4577,11 +4579,16 @@ const changedWhileOpen = async ({ page, open, record }, called, stops) => {
         const box = document.querySelector('[data-scrolls]');
         box.scrollTo({ top: y, left: box.scrollWidth, behavior: 'instant' });
       }, top);
+      const own = await page.locator(CONTENT).evaluate((e) => {
+        const { cssText } = e.style;
+        e.style.setProperty('will-change', 'opacity', 'important');
+        return cssText;
+      });
       await twoFrames(page);
       const masked = await picture();
       await page.locator(CONTENT).evaluate((e) => e.style.setProperty('mask-image', 'none', 'important'));
       const bare = await picture();
-      await page.locator(CONTENT).evaluate((e) => e.style.removeProperty('mask-image'));
+      await page.locator(CONTENT).evaluate((e, css) => { e.style.cssText = css; }, own);
       lost += await page.evaluate(CHANGED, [[masked, bare], 1.5]);
     }
     await page.evaluate(() => {
@@ -4591,6 +4598,40 @@ const changedWhileOpen = async ({ page, open, record }, called, stops) => {
     });
     return lost;
   };
+  // The letters of the content with a side that is cut wherever it is scrolled, from side to side and from top to end,
+  // by what the page has at the left and right edge of each, half-way up, whatever lies over it: a letter cut at its
+  // head or foot alone is not seen. A box that cuts letters cuts them from both of the pictures above, which then are
+  // alike; a fade cuts nothing here. So each of the two sees what the other cannot.
+  const cutLetters = () => page.evaluate((c) => {
+    const content = document.querySelector(c), dialog = content.closest('[role=dialog]');
+    const box = getComputedStyle(content).overflowY === 'visible' ? dialog : content;
+    const to = (left, top) => box.scrollTo({ left, top, behavior: 'instant' });
+    to(0, 0);
+    const nodes = document.createTreeWalker(content, NodeFilter.SHOW_TEXT), range = document.createRange();
+    let unseen = [];
+    for (let node = nodes.nextNode(); node; node = nodes.nextNode()) {
+      const e = node.parentElement;
+      if (e.closest('.cds--visually-hidden') || !e.checkVisibility({ visibilityProperty: true })) continue;
+      for (let at = 0; at < node.data.length; at += 1) {
+        range.setStart(node, at);
+        range.setEnd(node, at + 1);
+        const b = [...range.getClientRects()].find((r) => r.width > 0);
+        if (!b || !node.data[at].trim()) continue;
+        const inset = Math.min(1, b.width / 2);
+        for (const x of [b.left + inset, b.right - inset])
+          unseen.push({ e, letter: node.data[at], x, y: (b.top + b.bottom) / 2 });
+      }
+    }
+    const stops = (end, step) => [...Array(Math.ceil(end / step)).keys()].map((n) => n * step).concat(end);
+    for (const top of stops(box.scrollHeight - box.clientHeight, box.clientHeight / 2))
+      for (const left of stops(box.scrollWidth - box.clientWidth, box.clientWidth / 2)) {
+        to(left, top);
+        unseen = unseen.filter(({ e, x, y }) =>
+          !document.elementsFromPoint(x - box.scrollLeft, y - box.scrollTop).includes(e));
+      }
+    to(0, 0);
+    return unseen.map(({ letter }) => letter).join('');
+  }, CONTENT);
   // Whether what has focus shows it: in and just round what the window shows of it, as many pixels change by 3:1
   // as a line 2 px wide along its shorter side has, or what is wrong, in words. The switch is drawn beside its
   // own button, which is hidden, so it is judged by the box round both; the content by the dialog's box, which wears
@@ -4667,11 +4708,14 @@ const changedWhileOpen = async ({ page, open, record }, called, stops) => {
     await page.evaluate(() => document.activeElement?.blur());
     const lost = await maskTakes();
     if (lost) problems.push(`${at}: the content's mask takes ${lost} px of ink`);
+    const cut = await cutLetters();
+    if (cut) problems.push(`${at}: letters of the content are cut wherever it is scrolled: ${cut.slice(0, 40)}`);
     await walk(at);
   }
   record('2.4.3', !problems.length, problems.length ? problems.join('; ')
     : `${called}, opened once and brought through ${SIZES.length} sizes of window and text while open: at each, by `
-      + 'two pictures, the content\'s mask takes no ink, and Tab from "Close" round to it meets the content\'s own '
+      + 'two pictures, the content\'s mask takes no ink, no letter of it is cut at a side wherever it is scrolled, '
+      + 'and Tab from "Close" round to it meets the content\'s own '
       + 'stop, where Carbon keeps one, then every known control once in order and no other, each showing that it has '
       + 'focus, the content\'s own stop by at least a 2 px line round the dialog, after Page Down and at its far side '
       + 'too');
