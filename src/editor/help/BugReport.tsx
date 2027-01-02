@@ -5,7 +5,7 @@
 // from the start, so the longest one's room is kept at any width and font, and the links under it never move. In a
 // short window that line is scrolled to, but never so far that the button pressed goes out of sight, and not at all for
 // a reader who has gone from that button, by focus or by scrolling. A control that a key gives focus to is brought
-// whole into view, here and in Help's About. The words and the rules are reportLogic.ts's.
+// into view, whole where it fits the room, here and in Help's About. The words and the rules are reportLogic.ts's.
 import { Button, Link, TextArea } from '@carbon/react';
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { Dialog } from '../kit/Dialog';
@@ -94,10 +94,10 @@ export function placeIn(height: number, room: number): 'nearest' | 'center' {
 }
 
 /**
- * Brings the control that a key gave focus to whole into view (2.4.12). The browser leaves one that is partly in view
- * where it is, and cuts the end of one almost as high as the room. A control that is pressed stays where it is, or it
- * would go from under the pointer and its click be lost: `:active` tells that, where `:focus-visible` does not, since
- * a text box always matches it.
+ * Brings the control that a key gave focus to into view (2.4.12): whole, or as much of it as the room holds where it is
+ * taller. The browser leaves one that is partly in view where it is, and cuts the end of one almost as high as the
+ * room. A control that is pressed stays where it is, or it would go from under the pointer and its click be lost:
+ * `:active` tells that, where `:focus-visible` does not, since a text box always matches it.
  */
 function bringWhole({ target }: FocusEvent): void {
   if (!(target instanceof HTMLElement) || target.matches(':active')) return;

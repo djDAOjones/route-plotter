@@ -783,6 +783,25 @@ const shiftTabToClose = async (page) => {
   if (region) await page.keyboard.press('Shift+Tab');
   return region;
 };
+// What sets the window and the text of the page as it stands, whatever is open in it: width, height and the browser's
+// font, then, where asked, WCAG's text spacing and the page's own text at another size. Each call undoes the last.
+const sizesOpenPage = async (page) => {
+  const { SPACING } = await runHelpers(), cdp = await page.context().newCDPSession(page);
+  await cdp.send('Page.enable');
+  return async ([width, height, font, { spaced, text } = {}]) => {
+    await cdp.send('Page.setFontSizes', { fontSizes: { standard: font, fixed: Math.round((font * 13) / 16) } });
+    await page.setViewportSize({ width, height });
+    await page.evaluate((css) => {
+      document.querySelector('#text-tried')?.remove();
+      if (!css) return;
+      const style = document.createElement('style');
+      style.id = 'text-tried'; style.textContent = css;
+      document.head.append(style);
+    }, `${spaced ? SPACING : ''}${text ? `:root { font-size: ${text}px !important; }` : ''}`);
+    // The page hears of its new size a frame late: measured sooner, what a resize does wrong passes unseen.
+    await twoFrames(page);
+  };
+};
 // Focus goes back to "Help" when Help closes (the kit's own call, kit/Dialog.tsx; Carbon's timer does not run on unmount): wait for it all the same.
 const backOnHelp = (page) => page.waitForFunction((s) => !!document.activeElement?.matches(s), HELP, { timeout: 2000 }).then(() => true, () => false);
 // The status region holds a message about 2 s: wait for it to empty before a check that it says nothing.
@@ -4498,10 +4517,168 @@ const focusRing = async (page, within = 0, room = null) => {
 // Two of the 3 px of a Help link's ring covered all round, its style left as it was: a ring that focusRing refuses.
 const RING_COVERED = `.help-link { position: relative; } .help-link:focus::after { content: ''; position: absolute;
   inset: -5px; border: 2px solid white; z-index: 9999; pointer-events: none; }`;
+const HELP_CLOSE = '[role=dialog] .cds--modal-close';
+// What Tab is to meet in each dialog after "Close", in order: known here, never read from the page, where a control
+// left out would be missing from both.
+const linkTo = ([, address]) => `[role=dialog] a[href="${address}"]`;
+const HELP_STOPS = [SWITCH, ...HELP_LINKS.map(linkTo), '#report-a-bug'];
+const REPORT_STOPS = [REPORT_TEXT, REPORT_COPY, REPORT_DOWNLOAD, ...REPORT_LINKS.map(linkTo)];
+// What changes while a dialog is OPEN: its text made larger, by the browser's font or on the page alone, the window
+// turned or made smaller, and back. Carbon's Modal keeps what it once said of its content, a mask and a Tab stop, after
+// our look has given the scrolling to the dialog itself (helpLook.css). So each size follows from the one before, on
+// one open dialog, never opened afresh (Codex's eleventh reading of CORE-11 stage 3, 1 and 2). At each, by two pictures
+// every time: the mask takes no letter (1.4.4), and Tab from "Close" round to it meets the content's own stop, if there
+// is one, then `stops`, every known control in order, and no other, each showing that it has focus (2.4.7), the
+// content's own stop by the area 2.4.13 asks, and once more after Page Down and at its far side. A journey for each
+// dialog: the two together take three quarters of a minute.
+const changedWhileOpen = async ({ page, open, record }, called, stops) => {
+  const SIZES = [
+    [1280, 800, 16], [320, 500, 16], [320, 500, 32], [320, 500, 16, { spaced: true, text: 32 }], [320, 640, 32],
+    [640, 320, 32], [320, 800, 24, { spaced: true, text: 48 }], [1280, 600, 16], [320, 240, 16],
+  ];
+  const CONTENT = '[role=dialog] .cds--modal-content', THE_CONTENT = 'the content itself';
+  const problems = [], sized = await sizesOpenPage(page);
+  // How many pixels differ between two pictures, by a contrast of `least` to 1.
+  const CHANGED = async ([shots, least]) => {
+    const [a, b] = await Promise.all(shots.map(async (png) => {
+      const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+      const g = new OffscreenCanvas(img.width, img.height).getContext('2d');
+      g.drawImage(img, 0, 0);
+      return g.getImageData(0, 0, img.width, img.height).data;
+    }));
+    const f = (v) => { const u = v / 255; return u <= 0.03928 ? u / 12.92 : ((u + 0.055) / 1.055) ** 2.4; };
+    const light = (d, i) => 0.2126 * f(d[i]) + 0.7152 * f(d[i + 1]) + 0.0722 * f(d[i + 2]);
+    let count = 0;
+    for (let i = 0; i < a.length; i += 4) {
+      if (a[i] === b[i] && a[i + 1] === b[i + 1] && a[i + 2] === b[i + 2]) continue;
+      const [low, high] = [light(a, i), light(b, i)].sort((x, y) => x - y);
+      if ((high + 0.05) / (low + 0.05) >= least) count += 1;
+    }
+    return count;
+  };
+  const picture = async (clip) =>
+    (await page.screenshot({ caret: 'hide', scale: 'css', ...(clip && { clip }) })).toString('base64');
+  // Where the mask takes ink: the same views with it and without. Where the dialog scrolls as one, all of it, a
+  // window's height at a time, at its far side; where the content scrolls, its end, since above that Carbon's
+  // fade is there to say that more follows.
+  const maskTakes = async () => {
+    const views = await page.evaluate((c) => {
+      const content = document.querySelector(c), dialog = content.closest('[role=dialog]');
+      const asOne = getComputedStyle(content).overflowY === 'visible', box = asOne ? dialog : content;
+      box.dataset.scrolls = '';
+      const end = box.scrollHeight - box.clientHeight, all = [end];
+      for (let y = end - box.clientHeight; asOne && y > -box.clientHeight; y -= box.clientHeight)
+        all.push(Math.max(0, y));
+      return all;
+    }, CONTENT);
+    let lost = 0;
+    for (const top of views) {
+      await page.evaluate((y) => {
+        const box = document.querySelector('[data-scrolls]');
+        box.scrollTo({ top: y, left: box.scrollWidth, behavior: 'instant' });
+      }, top);
+      await twoFrames(page);
+      const masked = await picture();
+      await page.locator(CONTENT).evaluate((e) => e.style.setProperty('mask-image', 'none', 'important'));
+      const bare = await picture();
+      await page.locator(CONTENT).evaluate((e) => e.style.removeProperty('mask-image'));
+      lost += await page.evaluate(CHANGED, [[masked, bare], 1.5]);
+    }
+    await page.evaluate(() => {
+      const box = document.querySelector('[data-scrolls]');
+      box.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      delete box.dataset.scrolls;
+    });
+    return lost;
+  };
+  // Whether what has focus shows it: in and just round what the window shows of it, as many pixels change by 3:1
+  // as a line 2 px wide along its shorter side has, or what is wrong, in words. The switch is drawn beside its
+  // own button, which is hidden, so it is judged by the box round both; the content by the dialog's box, which wears
+  // its ring (helpLook.css), and by the area 2.4.13 asks: a line 2 px wide round that box inside its border, summed as
+  // `focusStep` sums it (helpers.ts).
+  const focusShows = async () => {
+    const { clip, least } = await page.evaluate(([s, content]) => {
+      const has = document.activeElement;
+      const isContent = has.matches(content);
+      const judged = has.matches(s) ? has.parentElement : isContent ? has.closest('[role=dialog]') : has;
+      const b = judged.getBoundingClientRect();
+      const x = Math.max(0, Math.floor(b.left) - 6), y = Math.max(0, Math.floor(b.top) - 6);
+      const width = Math.min(innerWidth, Math.ceil(b.right) + 6) - x;
+      const height = Math.min(innerHeight, Math.ceil(b.bottom) + 6) - y;
+      const least = isContent ? 4 * judged.clientWidth + 4 * judged.clientHeight - 16
+        : 2 * (Math.min(width, height) - 12);
+      return { clip: { x, y, width, height }, least };
+    }, [SWITCH, CONTENT]);
+    if (!(clip.width > 12 && clip.height > 12)) return 'is out of the window';
+    const on = await picture(clip);
+    const had = await page.evaluateHandle(() => { const e = document.activeElement; e.blur(); return e; });
+    await twoFrames(page);
+    const off = await picture(clip);
+    await had.evaluate((e) => e.focus({ preventScroll: true }));
+    await twoFrames(page);
+    const shows = await page.evaluate(CHANGED, [[on, off], 3]);
+    return shows >= least && shows > 0 ? '' : `shows its focus by ${shows} px, under ${least}`;
+  };
+  const walk = async (at) => {
+    await page.locator(HELP_CLOSE).focus();
+    const met = [], known = [...stops, HELP_CLOSE];
+    for (let n = 0; n < 20 && met.at(-1) !== HELP_CLOSE; n += 1) {
+      await page.keyboard.press('Tab');
+      await twoFrames(page);
+      const name = await page.evaluate(([all, content, its]) => {
+        const has = document.activeElement;
+        return has.matches(content) ? its : all.find((one) => has.matches(one))
+          ?? `an unknown ${has.id || has.textContent.trim().slice(0, 30) || has.tagName}`;
+      }, [known, CONTENT, THE_CONTENT]);
+      met.push(name);
+      const unseen = await focusShows();
+      if (unseen) problems.push(`${at}: ${name} ${unseen}`);
+      if (name !== THE_CONTENT) continue;
+      await page.keyboard.press('PageDown');
+      await page.waitForTimeout(300);
+      await page.evaluate((c) => {
+        const content = document.querySelector(c);
+        for (const box of [content, content.closest('[role=dialog]')]) box.scrollLeft = box.scrollWidth;
+      }, CONTENT);
+      await twoFrames(page);
+      const paged = await focusShows();
+      if (paged) problems.push(`${at}: ${name}, after Page Down and at its far side, ${paged}`);
+    }
+    const own = met[0] === THE_CONTENT ? met.slice(1) : met;
+    if (own.join('|') !== known.join('|'))
+      problems.push(`${at}: Tab from "Close" did not meet every control once in order, but ${met.join(', ')}`);
+  };
+  await sized(SIZES[0]);
+  await open('shell');
+  await page.mouse.move(5, 5);
+  await helpButton(page).focus();
+  await page.keyboard.press('Enter');
+  await helpDialog(page).waitFor();
+  if (called === 'the report') {
+    await reportButton(page).focus();
+    await page.keyboard.press('Enter');
+    await reportDialog(page).waitFor();
+  }
+  for (const size of SIZES) {
+    const [width, height, font, { spaced, text } = {}] = size;
+    const at = `${called}, open, brought to ${width} x ${height}, text at ${text ?? font} px`
+      + `${text ? ' on the page alone' : ''}${spaced ? ', spaced out' : ''}`;
+    await sized(size);
+    await page.evaluate(() => document.activeElement?.blur());
+    const lost = await maskTakes();
+    if (lost) problems.push(`${at}: the content's mask takes ${lost} px of ink`);
+    await walk(at);
+  }
+  record('2.4.3', !problems.length, problems.length ? problems.join('; ')
+    : `${called}, opened once and brought through ${SIZES.length} sizes of window and text while open: at each, by `
+      + 'two pictures, the content\'s mask takes no ink, and Tab from "Close" round to it meets the content\'s own '
+      + 'stop, where Carbon keeps one, then every known control once in order and no other, each showing that it has '
+      + 'focus, the content\'s own stop by at least a 2 px line round the dialog, after Page Down and at its far side '
+      + 'too');
+};
 // Help's focus wrap, crossed both ways: Tab from its last stop, the button "Report a bug", meets Close, and the next
 // Tab goes on into Help, to its scrolling region (the switch, where all of Help fits the window); Shift+Tab goes back
 // to Close, then to that button. What is wrong, in words. It leaves focus on the button when all is well.
-const HELP_CLOSE = '[role=dialog] .cds--modal-close';
 const helpWraps = async (page) => {
   const wrong = [], last = reportButton(page);
   await last.focus();
@@ -10883,7 +11060,6 @@ const PROJECT = {
       rows: ['1.4.13'],
       run: async ({ page, open, record }) => {
         const ROW_REM = 19.5, ONE_REM = 15;
-        const { SPACING } = await runHelpers();
         // Width, height and browser font; then, where asked: WCAG's text spacing, the page's own text at another size,
         // the window scrolled, `low`: no line of the content need be seen at rest, and `whole`: the last control fits
         // its room. Each size follows straight from the one before it. The last is where Escape is tried, before any
@@ -10912,16 +11088,9 @@ const PROJECT = {
         ];
         // Where the dialog's controls are tried by keyboard: wherever the window is scrolled, or the last one fits.
         const byKeyboard = ([, , , { scroll, whole } = {}]) => Boolean(scroll || whole);
-        // What Tab is to meet in each dialog after "Close", in order: known here, never read from the page, where a
-        // control left out would be missing from both.
-        const linkTo = ([, address]) => `[role=dialog] a[href="${address}"]`;
-        const HELP_STOPS = [SWITCH, ...HELP_LINKS.map(linkTo), '#report-a-bug'];
-        const REPORT_STOPS = [REPORT_TEXT, REPORT_COPY, REPORT_DOWNLOAD, ...REPORT_LINKS.map(linkTo)];
         // And the report by focus at every 16 px of width, with the text that needs the most room.
         const SWEPT = Array.from({ length: 51 }, (_, n) => [320 + 16 * n, 800, 16, { spaced: true, text: 32 }]);
         const problems = [], measured = [], swept = [];
-        const cdp = await page.context().newCDPSession(page);
-        await cdp.send('Page.enable');
         // What is seen of a box that lies in `from`: cut by the window, and by all in the dialog that scrolls or hides.
         await page.addInitScript(() => {
           window.__partSeen = (from, box) => {
@@ -10939,19 +11108,7 @@ const PROJECT = {
             return { left, top, right, bottom, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
           };
         });
-        const sized = async ([width, height, font, { spaced, text } = {}]) => {
-          await cdp.send('Page.setFontSizes', { fontSizes: { standard: font, fixed: Math.round((font * 13) / 16) } });
-          await page.setViewportSize({ width, height });
-          await page.evaluate((css) => {
-            document.querySelector('#text-tried')?.remove();
-            if (!css) return;
-            const style = document.createElement('style');
-            style.id = 'text-tried'; style.textContent = css;
-            document.head.append(style);
-          }, `${spaced ? SPACING : ''}${text ? `:root { font-size: ${text}px !important; }` : ''}`);
-          // The page hears of its new size a frame late: measured sooner, what a resize does wrong passes unseen.
-          await twoFrames(page);
-        };
+        const sized = await sizesOpenPage(page);
         const shown = () => page.waitForFunction((s) => document.querySelector(s)?.closest('.cds--popover-container')
           ?.querySelector('[role=tooltip] .cds--popover-content')
           ?.checkVisibility({ visibilityProperty: true, opacityProperty: true }), HELP_CLOSE, { timeout: 2000 })
@@ -11045,6 +11202,10 @@ const PROJECT = {
             // The content scrolls one way only. Help's tables of shortcuts alone may be wider than such a window
             // (CORE-11.78): nothing else there, neither a box nor a word, reaches past either edge of the content.
             if (report && body.scrollWidth > body.clientWidth + 1) found.push('the content scrolls sideways');
+            const stands = body.getBoundingClientRect();
+            const start = dialog.getBoundingClientRect().left + dialog.clientLeft;
+            if (stands.left < start - 1 || stands.right > start + dialog.clientWidth + 1)
+              found.push('the content itself stands past the dialog\'s edge');
             const from = body.getBoundingClientRect().left + body.clientLeft - body.scrollLeft;
             const to = from + body.clientWidth;
             for (const [side, out] of [['left', (r) => r.left < from - 1], ['right', (r) => r.right > to + 1]]) {
@@ -11094,15 +11255,30 @@ const PROJECT = {
           const dialog = document.querySelector(s).closest('[role=dialog]');
           return { top: dialog.scrollTop, end: dialog.scrollHeight - dialog.clientHeight };
         }, HELP_CLOSE);
-        const rested = async (was) => {
+        // With `moves` it is one that must come, and is waited for as long as there is, not 0.35 s.
+        const rested = async (was, moves = false) => {
           let last = was;
           for (let n = 0; n < 40; n += 1) {
             await page.waitForTimeout(50);
             const now = await tops();
-            if (now === last && (now !== was || n > 5)) return;
+            if (now === last && (now !== was || (!moves && n > 5))) return;
             last = now;
           }
         };
+        // Whether a word of the content is in sight, most of its height at least: its box alone may be empty there.
+        const seesWord = () => page.evaluate((s) => {
+          const body = document.querySelector(s).closest('[role=dialog]').querySelector('.cds--modal-content');
+          const walk = document.createTreeWalker(body, NodeFilter.SHOW_TEXT), range = document.createRange();
+          for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+            if (!n.data.trim() || !n.parentElement.checkVisibility({ visibilityProperty: true })) continue;
+            range.selectNodeContents(n);
+            for (const r of range.getClientRects()) {
+              const { width, height } = window.__partSeen(n.parentElement, r);
+              if (width > 1 && height > r.height / 2) return true;
+            }
+          }
+          return false;
+        }, HELP_CLOSE);
         // A short window, scrolled a little, to its end and back, by a real wheel over the heading and by keys from
         // where focus is. A little is less than the heading's height: there its words pass where the label was. At the
         // end a line of the content is to be seen. Each scroll is held to have moved the dialog, to have come to its
@@ -11120,18 +11296,23 @@ const PROJECT = {
             ['keys', [key('ArrowDown'), key('End'), key('Home')]],
           ]) {
             for (const [far, go, read] of [['a little', little, false], ['to the end', end, true]]) {
-              const was = await tops();
+              const was = await tops(), { top: from } = await place();
               await go();
-              await rested(was);
+              await rested(was, true);
               const now = await place();
-              if (!(now.top > 0)) problems.push(`${at}: ${means} did not move the dialog ${far}`);
+              if (!(now.top > from)) problems.push(`${at}: ${means} did not move the dialog ${far}`);
+              else if (!read && now.top >= b.height) {
+                problems.push(`${at}: ${means} moved the dialog ${now.top} px at once, past its heading`);
+                break;
+              }
               else if (read && now.top < now.end - 1)
                 problems.push(`${at}: ${means} left the dialog at ${now.top} of its ${now.end} px, short of its end`);
+              if (read && !(await seesWord())) problems.push(`${at}: at the end by ${means} no word is in sight`);
               await measure(`${at}, scrolled ${far} by ${means}`, way, { ...asked, rest: false, read });
             }
             const was = await tops();
             await back();
-            await rested(was);
+            await rested(was, true);
             const { top } = await place();
             if (top !== 0) problems.push(`${at}: ${means} left the dialog ${top} px from its top`);
           }
@@ -11161,7 +11342,8 @@ const PROJECT = {
             const room = window.__partSeen(last.parentElement, { left: -1e5, top: -1e5, right: 1e5, bottom: 1e5 });
             const wrong = [], who = `${named(last)}, the last control,`, over = box.height - room.height;
             if (over > most + 0.5) wrong.push(`${who} is ${Math.round(over)} px taller than the room for it`);
-            const whole = part.width >= box.width - 1 && part.height >= Math.min(box.height, room.height) - 1
+            const least = Math.min(box.height, most ? innerHeight - most : room.height);
+            const whole = part.width >= box.width - 1 && part.height >= least - 1
               && last.contains(document.elementFromPoint((box.left + box.right) / 2, (box.top + box.bottom) / 2));
             if (!whole) {
               wrong.push(`${who} is not seen whole with focus on it: `
@@ -11217,11 +11399,15 @@ const PROJECT = {
               const has = document.activeElement, dialog = document.querySelector(s).closest('[role=dialog]');
               if (has.matches(s) || !dialog.contains(has)) return { back: true };
               const name = known.find((one) => has.matches(one));
-              if (!name && !has.matches('a, button, input, select, textarea')) return { back: false };
+              if (!name && has.matches('.cds--modal-content[role=region]')) return { back: false };
               const box = has.getBoundingClientRect(), part = window.__partSeen(has.parentElement, box);
               const room = window.__partSeen(has.parentElement, { left: -1e5, top: -1e5, right: 1e5, bottom: 1e5 });
               const [seen, its, high] = [part, box, room].map((b) => Math.round(b.height));
               const met = { back: false, name: name ?? `an unknown ${has.id || has.textContent.trim().slice(0, 30)}` };
+              // The switch is drawn beside its own button, which is clear: the box round both is asked.
+              const drawn = has.getAttribute('role') === 'switch' ? has.parentElement : has;
+              if (!drawn.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
+                return { ...met, amiss: 'is not drawn' };
               if (box.height <= room.height) {
                 const whole = part.height >= box.height - 1 && part.width >= box.width - 1;
                 return whole ? met
@@ -11230,7 +11416,8 @@ const PROJECT = {
               if (!(part.height > 1 && part.width > 1))
                 return { ...met, amiss: `is taller than its room, ${its} px in ${high}, and wholly out of sight` };
               const look = getComputedStyle(has), out = parseFloat(look.outlineOffset) + parseFloat(look.outlineWidth);
-              const isDrawn = look.outlineStyle !== 'none' && parseFloat(look.outlineWidth) > 0;
+              const isDrawn = look.outlineStyle !== 'none' && parseFloat(look.outlineWidth) > 0
+                && !/^rgba\(.+, 0\)$/.test(look.outlineColor);
               const edge = box.left - out >= room.left - 0.5 || box.right + out <= room.right + 0.5
                 || box.top - out >= room.top - 0.5 || box.bottom + out <= room.bottom + 0.5;
               return isDrawn && edge ? met
@@ -11250,6 +11437,13 @@ const PROJECT = {
         // The last control by each way a key comes to it: Shift+Tab from "Close", and Tab through all before it. Tab
         // then goes back to "Close", whose label the next size needs.
         const lastByKey = async (at, fits, stops) => {
+          // First there and back at once: what is asked below takes focus off and puts it back between the presses.
+          await page.keyboard.press('Shift+Tab');
+          await page.keyboard.press('Tab');
+          if (!(await focusIs(page, HELP_CLOSE))) {
+            problems.push(`${at}: Shift+Tab from "Close", then Tab at once, do not come back to it`);
+            await closeByKeys();
+          }
           const was = await tops();
           await page.keyboard.press('Shift+Tab');
           await rested(was);
@@ -11275,23 +11469,26 @@ const PROJECT = {
         const pressMovesNothing = async (at) => {
           for (const pressed of ['#report-text', REPORT_COPY]) {
             await page.locator(HELP_CLOSE).focus();
-            const { x, y, top, inView } = await page.locator(pressed).evaluate((e) => {
+            const { x, y, left, top, inView } = await page.locator(pressed).evaluate((e) => {
               const view = e.closest('.cds--modal-container');
               view.scrollTop += e.getBoundingClientRect().top + 16 - innerHeight;
               const { left, top } = e.getBoundingClientRect();
-              return { x: left + 20, y: innerHeight - 8, top, inView: innerHeight - top };
+              return { x: left + 20, y: innerHeight - 8, left, top, inView: innerHeight - top };
             });
             if (Math.abs(inView - 16) > 1)
               problems.push(`${at}: ${inView} px of ${pressed} are in view, not 16: a press on it proves nothing`);
             await page.mouse.move(x, y);
             await page.mouse.down();
             await twoFrames(page);
-            const now = await page.locator(pressed)
-              .evaluate((e) => ({ has: e === document.activeElement, top: e.getBoundingClientRect().top }));
+            const now = await page.locator(pressed).evaluate((e, [px, py]) => {
+              const { left, top } = e.getBoundingClientRect(), under = e.contains(document.elementFromPoint(px, py));
+              return { has: e === document.activeElement, left, top, under };
+            }, [x, y]);
             await page.mouse.up();
+            if (!now.under) problems.push(`${at}: a press on ${pressed} left it no longer under the pointer`);
             if (!now.has) problems.push(`${at}: a press on ${pressed} did not give it focus`);
-            const moved = now.top - top;
-            if (Math.abs(moved) > 1)
+            const moved = Math.hypot(now.left - left, now.top - top);
+            if (moved > 1)
               problems.push(`${at}: a press on ${pressed}, 16 px of it in view, moved it ${Math.round(moved)} px`);
             await page.mouse.move(5, 5);
           }
@@ -11311,11 +11508,11 @@ const PROJECT = {
         };
         // The label's word is whole with a 24 px font at 200% in a window 320 px wide (1.4.4), `spaced` with WCAG's
         // text spacing too (1.4.12), where a scrollbar takes 15 px: this browser draws none, so the dialog's border,
-        // 1 px, is made 15 px wider where one would be. The word's left is asked, as the label lies to the left of
-        // "Close"; not the label's own box, whose empty sides may be cut.
+        // 1 px, is made 15 px wider where one would be. The word's two ends are asked, not the label's own box, whose
+        // empty sides may be cut; and that it is drawn then, at its full size, 0.875rem.
         const wordWhole = async (called, spaced) => {
           await sized([320, 800, 24, { spaced, text: 48 }]);
-          const lost = await page.evaluate(async (s) => {
+          const { lost, drawn } = await page.evaluate(async (s) => {
             const dialog = document.querySelector(s).closest('[role=dialog]'), had = dialog.style.borderInlineEndWidth;
             dialog.style.borderInlineEndWidth = '16px';
             await new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); });
@@ -11323,12 +11520,15 @@ const PROJECT = {
             const text = document.createTreeWalker(tip, NodeFilter.SHOW_TEXT).nextNode(), word = document.createRange();
             word.selectNodeContents(text);
             const edge = dialog.getBoundingClientRect().left + dialog.clientLeft;
-            const { left } = word.getBoundingClientRect();
+            const { left, right } = word.getBoundingClientRect(), by = text.parentElement;
+            const past = Math.max(edge - left, right - edge - dialog.clientWidth);
+            const drawn = by.checkVisibility({ visibilityProperty: true, opacityProperty: true })
+              && parseFloat(getComputedStyle(by).fontSize) >= 0.875 * 48;
             dialog.style.borderInlineEndWidth = had;
-            return Math.round(10 * (edge - left)) / 10;
+            return { lost: Math.round(10 * past) / 10, drawn };
           }, HELP_CLOSE);
           const at = `${called} at 320 x 800, text at 48 px${spaced ? ', spaced out' : ''}, a 15 px scrollbar`;
-          if (!(await shown())) problems.push(`${at}: no label shown`);
+          if (!drawn || !(await shown())) problems.push(`${at}: no label shown, or not at its size`);
           if (lost > 0) problems.push(`${at}: ${lost} px of the label's word cut`);
         };
         for (const [called, dialog] of [['Help', helpDialog], ['the report', reportDialog]]) {
@@ -11389,6 +11589,20 @@ const PROJECT = {
             + '1120 px, text at 32 px on the page alone and spaced out; in the last of these windows one Escape closes '
             + 'the dialog, with focus back on "Help" (D206)');
       },
+    },
+    {
+      // Help, its text and its window changed while it is open (`changedWhileOpen`).
+      name: 'help-changed-while-open',
+      method: 'j-order',
+      rows: ['2.4.3'],
+      run: (run) => changedWhileOpen(run, 'Help', HELP_STOPS),
+    },
+    {
+      // And "Report a bug", the same.
+      name: 'report-changed-while-open',
+      method: 'j-order',
+      rows: ['2.4.3'],
+      run: (run) => changedWhileOpen(run, 'the report', REPORT_STOPS),
     },
     {
       // 3.3.5: the shell's two fields. The timeline asks for no text: its help is its visible label, tied to it, and the
@@ -13180,6 +13394,23 @@ const PROJECT = {
             inSight: bottom > from && top < to, length: view.scrollHeight - view.clientHeight,
             side: [left + view.clientLeft + 4, (from + to) / 2] };
         });
+        // Every scroll told from here on, and what told one: a place read at the end alone would not know of a scroll
+        // that was put back.
+        const hearsScrolls = () => page.evaluate(() => {
+          window.__scrolled = [];
+          window.__scrolls = new AbortController();
+          window.addEventListener('scroll', ({ target: { id, nodeName, className } }) =>
+            window.__scrolled.push(id || `${nodeName} ${className ?? ''}`.trim()),
+          { capture: true, signal: window.__scrolls.signal });
+        });
+        const saysScrolls = async (when) => {
+          await twoFrames(page);
+          const heard = await page.evaluate(() => {
+            window.__scrolls.abort();
+            return [...new Set(window.__scrolled)];
+          });
+          if (heard.length) status.push(`${when}, the answer scrolled ${heard.join(', ')}`);
+        };
         let oneAt;
         await heldCopy(asOne, async () => {
           const before = await dialogStands();
@@ -13192,7 +13423,9 @@ const PROJECT = {
           if (!(before.dialog > 0) || oneAt.dialog !== 0 || oneAt.inSight)
             status.push(`${asOne}, the dialog went from ${before.dialog} to ${oneAt.dialog} px and "Copy" was `
               + `${oneAt.inSight ? '' : 'not '}in sight: the trial proves nothing`);
+          await hearsScrolls();
         });
+        await saysScrolls(asOne);
         const oneEnds = await dialogStands();
         if (oneEnds.dialog !== oneAt.dialog || oneEnds.content !== oneAt.content
           || Math.abs(oneEnds.top - oneAt.top) > 1)
@@ -13221,7 +13454,9 @@ const PROJECT = {
             }, [box, REPORT_OUTCOME, below]);
             if (wrong) status.push(`${when}: ${wrong}: the trial proves nothing`);
             leftAt = await dialogStands();
+            await hearsScrolls();
           });
+          await saysScrolls(when);
           const ends = await dialogStands();
           if (ends.dialog !== leftAt.dialog || ends.content !== leftAt.content || Math.abs(ends.top - leftAt.top) > 1)
             status.push(`${when}, the answer scrolled the reader back: the dialog from ${leftAt.dialog} to `
@@ -13286,8 +13521,8 @@ const PROJECT = {
             + 'status is one and the same throughout, polite, neither hidden nor busy; a copy the browser holds up '
             + 'says nothing half a second after the press, then "Copying…" until it is made, then its one answer, '
             + 'which scrolls nothing in a window 320 px high where focus has gone to the box meanwhile, or where the '
-            + 'reader has scrolled away from the button, or so that all of it lies under the border or the fade of '
-            + 'what scrolls, and is left there');
+            + 'reader has scrolled away from the button, nor, in windows 256 and 520 px high, where all of it lies '
+            + 'under the border or the fade of what scrolls, and is left there');
         expect(beside, 'what the report does wrong beside the rows').toEqual([]);
         // How the report is drawn, held here as Help's own drawing is in its journey, since no state scans it open:
         // words at 7:1, the box's line at 3:1 on each side, and the shape SECTION_SHAPE asks of text, links and
