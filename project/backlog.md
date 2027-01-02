@@ -74,9 +74,9 @@
 - [ ] FEAT-10 — Arrival effects — step: Routine build — since 2026-12-24 — (from: PLAN-6, 2026-11-18) — blocked: CORE-24's stage 3
 - [ ] FEAT-08 — The place added features are kept, checked and drawn — step: Routine build — since 2026-12-24 — (from: PLAN-6, 2026-11-18) — blocked: CORE-24's stage 5
 - [ ] FEAT-03 — Reveal background — step: Routine build — since 2026-11-18 — (from: PLAN-6, 2026-11-18) — blocked: FEAT-08's stage 2
-- [ ] FEAT-09 — Line glow — step: Routine build — since 2026-12-24 — (from: PLAN-6, 2026-11-18)
-- [ ] FEAT-02 — Highlighted areas — step: Routine build — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
-- [ ] FEAT-01 — The Add feature list — step: Routine build — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
+- [ ] FEAT-09 — Line glow — step: Routine build — since 2026-12-24 — (from: PLAN-6, 2026-11-18) — blocked: FEAT-08's stage 3
+- [ ] FEAT-02 — Highlighted areas — step: Routine build — since 2026-11-18 — (from: PLAN-6, 2026-11-18) — blocked: FEAT-08's stage 3
+- [ ] FEAT-01 — The Add feature list — step: Routine build — since 2026-11-18 — (from: PLAN-6, 2026-11-18) — blocked: FEAT-08's stage 3
 - [ ] CORE-23 — Your own pictures on heads and markers — step: Routine build — since 2026-12-24 — (from: CORE-13, 2026-12-03)
 - [ ] FEAT-05 — The crowd's extras, as v3 has them — step: Routine build — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
 - [ ] FEAT-07 — Crowd areas placed freely — step: Routine build — since 2026-11-18 — (from: PLAN-6, 2026-11-18)

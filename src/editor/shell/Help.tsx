@@ -46,7 +46,10 @@ export function switchHelp(mac: boolean): string {
   );
 }
 
-/** Help: the shortcuts, grouped as the key table groups them, and the switch for single-key shortcuts. */
+/**
+ * Help: the shortcuts, grouped as the key table groups them; the switch for single-key shortcuts; then the sections it
+ * is handed, About and Privacy.
+ */
 export function Help({ opener, open, onClose, mac, singleKeys, children }: HelpProps) {
   const on = useSyncExternalStore(singleKeys.subscribe, singleKeys.read, singleKeys.read);
   const rows = helpRows(mac);

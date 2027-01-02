@@ -61,6 +61,12 @@
 // joins it from the selected one, and Escape lets go of the selected points. pointer-cancellation reads the preview
 // while a press is held, after a press moved off and after a whole press (2.5.2).
 
+// Playwright's own module, for the one journey that sets a limit of its own (`help-fade-long-visit`). Loaded only when
+// asked for, since a tool that reads these declarations outside Playwright must load nothing more.
+const playwrightTest = () => import('@playwright/test');
+// The run's own helpers, for the one journey that sets WCAG's text spacing itself (`close-label-in-large-text`). Asked
+// for as late, since helpers.ts reads this file first.
+const runHelpers = () => import('./helpers.ts');
 // GATE-04 (D317): the run's port, 4173 unless ACCESSIBILITY_PORT names another, so two runs can pass side by side on
 // one machine. Not an A11Y_ name: tools/a11y-run.mjs's childEnv drops those, and the run's workers read this file too.
 const PORT = runPort(process.env.ACCESSIBILITY_PORT);
@@ -301,12 +307,16 @@ const centreOf = async (locator) => { const b = await locator.boundingBox(); ret
 // place is read: a place read earlier is stale once this scrolls.
 const intoWindow = (locator) => locator.evaluate((e) => e.scrollIntoView({ block: 'nearest' }));
 // Codex round 4, finding 5: the contrasts the round-3 moments measured through helpers.ts are measured here, in the
-// journeys that reach them, so CORE-12 changes no shared helper. In the page, an element's colours as drawn: its text
-// colour (its alpha times every ancestor's opacity) composited over the background it stands on, that background the
+// journeys that reach them, so CORE-12 changes no shared helper. In the page, an element's colours as drawn: the colour
+// its letters are filled with (`-webkit-text-fill-color`, whose computed value is `color`'s own where nobody sets it;
+// but `color` where colours are forced, as Chromium then paints letters in it and still computes the author's fill,
+// unless the element opts out by `forced-color-adjust: none`, whose letters are painted in their fill as ever;
+// its alpha times every ancestor's opacity) composited over the background it stands on, that background the
 // ancestors' background colours walked up from it and composited, the nearest opaque one last (white past the root);
 // with `edge` ('outline' or 'border-top'), that line's colour against its own background and against its parent's
 // (each the walked-up background), the lower of the two. WCAG's ratio, (L1 + 0.05) / (L2 + 0.05). Returns
-// { ratio, words }; ratio NaN when no colour could be read or the line is not drawn.
+// { ratio, words, bg }; ratio NaN when no colour could be read or the line is not drawn. `bg` is the background the
+// letters stand on, as rgb(), for a check of the background alone: the words may end with another colour.
 const INK = (e, edge) => {
   const parse = (v) => { const m = /rgba?\(([^)]+)\)/.exec(v ?? ''); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p[3] ?? 1]; };
   const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
@@ -321,10 +331,13 @@ const INK = (e, edge) => {
   const rgb = (c) => `rgb(${c.slice(0, 3).map(Math.round).join(', ')})`;
   const s = getComputedStyle(e);
   if (!edge) {
-    const ink = parse(s.color), bg = backdrop(e);
-    if (!ink) return { ratio: NaN, words: `no colour read (${s.color})` };
+    const forced = matchMedia('(forced-colors: active)').matches && s.forcedColorAdjust !== 'none';
+    const fill = forced ? s.color : s.webkitTextFillColor;
+    const ink = parse(fill), bg = backdrop(e);
+    if (!ink) return { ratio: NaN, words: `no colour read (${fill})`, bg: rgb(bg) };
     const drawn = over([ink[0], ink[1], ink[2], ink[3] * fade(e)], bg);
-    return { ratio: ratio(drawn, bg), words: `${rgb(drawn)} on ${rgb(bg)}` };
+    const filled = fill === s.color ? '' : `, its letters filled with ${fill}, not ${s.color}`;
+    return { ratio: ratio(drawn, bg), words: `${rgb(drawn)} on ${rgb(bg)}${filled}`, bg: rgb(bg) };
   }
   const style = s.getPropertyValue(`${edge}-style`), width = parseFloat(s.getPropertyValue(`${edge}-width`)), line = parse(s.getPropertyValue(`${edge}-color`));
   if (style === 'none' || !(width >= 1) || !line || line[3] < 1) return { ratio: NaN, words: `no ${edge} drawn (${style} ${width} px ${s.getPropertyValue(`${edge}-color`)})` };
@@ -770,6 +783,25 @@ const shiftTabToClose = async (page) => {
   if (region) await page.keyboard.press('Shift+Tab');
   return region;
 };
+// What sets the window and the text of the page as it stands, whatever is open in it: width, height and the browser's
+// font, then, where asked, WCAG's text spacing and the page's own text at another size. Each call undoes the last.
+const sizesOpenPage = async (page) => {
+  const { SPACING } = await runHelpers(), cdp = await page.context().newCDPSession(page);
+  await cdp.send('Page.enable');
+  return async ([width, height, font, { spaced, text } = {}]) => {
+    await cdp.send('Page.setFontSizes', { fontSizes: { standard: font, fixed: Math.round((font * 13) / 16) } });
+    await page.setViewportSize({ width, height });
+    await page.evaluate((css) => {
+      document.querySelector('#text-tried')?.remove();
+      if (!css) return;
+      const style = document.createElement('style');
+      style.id = 'text-tried'; style.textContent = css;
+      document.head.append(style);
+    }, `${spaced ? SPACING : ''}${text ? `:root { font-size: ${text}px !important; }` : ''}`);
+    // The page hears of its new size a frame late: measured sooner, what a resize does wrong passes unseen.
+    await twoFrames(page);
+  };
+};
 // Focus goes back to "Help" when Help closes (the kit's own call, kit/Dialog.tsx; Carbon's timer does not run on unmount): wait for it all the same.
 const backOnHelp = (page) => page.waitForFunction((s) => !!document.activeElement?.matches(s), HELP, { timeout: 2000 }).then(() => true, () => false);
 // The status region holds a message about 2 s: wait for it to empty before a check that it says nothing.
@@ -812,6 +844,15 @@ const savedProjectJson = async (buffer) => {
   const JSZip = process.getBuiltinModule('node:module').createRequire(`${root}/package.json`)('jszip');
   const zip = await JSZip.loadAsync(buffer);
   return (await zip.file('project.json')?.async('string')) ?? null;
+};
+// Every other entry of a saved file that JSZip gives: its name, with its bytes in base64. JSZip gives entries by name,
+// so two of one name read as one, and a second is not seen here.
+const savedOtherEntries = async (buffer) => {
+  const root = process.env.A11Y_ROOT || process.cwd();
+  const JSZip = process.getBuiltinModule('node:module').createRequire(`${root}/package.json`)('jszip');
+  const { files } = await JSZip.loadAsync(buffer);
+  const others = Object.values(files).filter(({ name }) => name !== 'project.json');
+  return new Map(await Promise.all(others.map(async (entry) => [entry.name, await entry.async('base64')])));
 };
 // Said when a refused text stopped a save (SAVE_WORDS.stopped, saveLogic.ts).
 const SAVE_STOPPED = 'Project not saved. Correct the value in the field, then save again.';
@@ -1214,6 +1255,9 @@ const TEXT_FILE = { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.fr
 // The same text under a name of 60 characters with no spaces: the refusal's title carries it (brief 80, step 2).
 const LONG_NAME = `${'a'.repeat(56)}.txt`;
 const LONG_TEXT_FILE = { ...TEXT_FILE, name: LONG_NAME };
+// Told at the input a chooser belongs to, before its file comes, for `listenForOpen` to know the project's own from any
+// other. By an event, since a chooser's element may be held in a world apart from the page's, which sees no variable.
+const CHOOSES = 'heard-chooser';
 // Presses "Open project" (a real click, or `key` with focus on it) and chooses `file` in the chooser it opens; false
 // when no chooser opened.
 const choose = async (page, file, key) => {
@@ -1221,15 +1265,1225 @@ const choose = async (page, file, key) => {
   const chooser = page.waitForEvent('filechooser', { timeout: 3000 }).then((c) => c, () => null);
   if (key) { await page.locator(OPEN).focus(); await page.keyboard.press(key); } else await page.locator(OPEN).click();
   const c = await chooser;
+  if (c && file) await c.element().evaluate((input, name) => input.dispatchEvent(new Event(name)), CHOOSES);
   if (c && file) await c.setFiles(file);
   return c !== null;
 };
-// Records every text the status region shows from now on, in order; the getter gives the non-empty ones.
+// Records every text the status region shows from now on, in order; the getter gives the non-empty ones. Words count
+// only while a reader could hear them there: while that region is in the page, is its status and the first one there,
+// which `saysOpened` reads, and neither it nor anything it stands in is hidden. Else that is kept as a fault,
+// `__heardLost`, which every later reading (`heardSoFar`) throws in words. The changes of one task come together, so
+// they are gone through from the last, as in `listens`, for each to be told by the words it left. They are kept once
+// the next task begins: words no longer there by then were heard by nobody, and are kept with `GONE` after them, so
+// that they pass for no message and the list still tells of them.
+// Nor do they count where a reader has no use of the region: while it, or anything it stands in, is `inert`, its live
+// setting is off, or it is no status (`unusable`). That is asked of now, and, by the record of the changes, of each
+// moment from the first word written until the next task, since what was changed and put back stands nowhere (`judge`).
+// What was so before the words, and over by then, is no fault. In Chromium the browser's accessibility tree is asked
+// too, as the listening begins and at each reading (`usableInTree`).
+const GONE = ' (gone again before the next task: heard by nobody)';
+// The texts of `hear`'s list as they were written, whether they stood or not, each at its place: for a check that words
+// were not said, or how often, or what came last. One that they were said reads the list itself, where they stood.
+const allWritten = (texts) => texts.map((text) => (text.endsWith(GONE) ? text.slice(0, -GONE.length) : text));
 const hear = async (page) => {
-  await page.evaluate((s) => { const r = document.querySelector(s); window.__heard = []; new MutationObserver(() => window.__heard.push(r.textContent ?? '')).observe(r, { childList: true, characterData: true, subtree: true }); }, STATUS);
-  return async () => (await page.evaluate(() => window.__heard)).filter(Boolean);
+  await page.evaluate(([s, gone]) => {
+    const r = document.querySelector(s), heard = [], waiting = [], channel = new MessageChannel();
+    let next = Promise.resolve(), kept = null;
+    const lost = () => { window.__heardLost = 'the page\'s status region was taken out or replaced while its words '
+      + 'were kept: what is written to the old one is heard by nobody'; };
+    // Whether the region is drawn with the classes and styles of `was` put back for the asking. Nothing is painted
+    // between, and what that writes is taken off the record again. Styles go by `cssText`, which no page's policy
+    // stops.
+    // With none to put back it is asked of the region as it stands: a class or style may hide it now, and be
+    // gone again before the next task.
+    const drawnThen = (was) => {
+      const looks = [...was].flatMap(([e, names]) => ['class', 'style']
+        .filter((name) => names.has(name) && names.get(name) !== e.getAttribute(name))
+        .map((name) => ({ e, name, then: names.get(name), now: e.getAttribute(name) })));
+      if (!looks.length) return r.checkVisibility({ visibilityProperty: true });
+      const put = (e, name, value) => {
+        if (value === null) e.removeAttribute(name);
+        else if (name === 'style') e.style.cssText = value;
+        else e.setAttribute(name, value);
+      };
+      for (const { e, name, then } of looks) put(e, name, then);
+      const drawn = r.checkVisibility({ visibilityProperty: true });
+      for (const { e, name, now } of looks) put(e, name, now);
+      watch.takeRecords();
+      return drawn;
+    };
+    // What keeps a reader from the region, in words, or undefined: now, or at the moment when the attributes in `was`,
+    // by element and name, stood as they do there. The app's own turn between polite and assertive is no fault.
+    const unusable = (was = new Map()) => {
+      const had = (e, name) => (was.get(e)?.has(name) ? was.get(e).get(name) : e.getAttribute(name));
+      const round = [];
+      for (let e = r; e; e = e.parentElement) round.push(e);
+      if (round.some((e) => had(e, 'inert') !== null)) {
+        return 'the page\'s status region, or something it stands in, was inert as its words were written or kept: '
+          + 'no reader is told of them';
+      }
+      if (had(r, 'aria-live')?.trim().toLowerCase() === 'off') {
+        return 'the live setting of the page\'s status region was off as its words were written or kept: '
+          + 'no reader is told of them';
+      }
+      if (had(r, 'role') !== 'status') {
+        return 'the page\'s status region had lost its role of a status as its words were written or kept: '
+          + 'no reader is told of them';
+      }
+      if (round.some((e) => had(e, 'hidden') !== null || had(e, 'aria-hidden') === 'true') || !drawnThen(was)) {
+        return 'the page\'s status region, or something it stands in, was hidden for a moment as its words were '
+          + 'written or kept: what is written there is heard by nobody';
+      }
+      return undefined;
+    };
+    const sound = () => {
+      if (!r.isConnected || !r.matches(s)) lost();
+      else if (document.querySelector(s) !== r) {
+        window.__heardLost ??= 'another status region came before the page\'s own while its words were kept: '
+          + 'the one written to is no longer the page\'s status';
+      } else if (r.closest('[hidden], [aria-hidden="true"]') || !r.checkVisibility({ visibilityProperty: true })) {
+        window.__heardLost ??= 'the page\'s status region, or something it stands in, was hidden while its words '
+          + 'were kept: what is written there is heard by nobody';
+      }
+      if (r.isConnected && !r.matches(s)) window.__heardLost = unusable(); // taken out by nobody: its role was
+      window.__heardLost ??= unusable();
+      return !window.__heardLost;
+    };
+    const wordsLeft = (records) => {
+      const kids = new Map(), data = new Map(), told = [];
+      const kidsOf = (node) => kids.get(node) ?? [...node.childNodes];
+      const wordsOf = (node) => (node.nodeType === Node.TEXT_NODE ? data.get(node) ?? node.data
+        : kidsOf(node).map(wordsOf).join(''));
+      const holds = (node, sought) => node === sought || kidsOf(node).some((e) => holds(e, sought));
+      for (const { target, type, addedNodes, removedNodes, previousSibling, oldValue } of [...records].reverse()) {
+        if (holds(r, target)) told.unshift(wordsOf(r));
+        if (type === 'characterData') data.set(target, oldValue);
+        else {
+          const before = kidsOf(target).filter((e) => ![...addedNodes].includes(e));
+          before.splice(before.indexOf(previousSibling) + 1, 0, ...removedNodes);
+          kids.set(target, before);
+        }
+      }
+      return told;
+    };
+    // Goes back through one task's changes, words and attributes in the order they were made, from what stands now to
+    // the first word written, or, with words already waiting, to the first change.
+    const judge = (records) => {
+      const first = waiting.length ? 0 : records.findIndex(({ type }) => type !== 'attributes');
+      if (first < 0) return;
+      const was = new Map();
+      for (const { type, target, attributeName, oldValue } of records.slice(first).reverse()) {
+        window.__heardLost ??= unusable(was);
+        if (type === 'attributes' && target.contains(r)) {
+          was.set(target, (was.get(target) ?? new Map()).set(attributeName, oldValue));
+        }
+      }
+    };
+    const watch = new MutationObserver(judge);
+    const usable = { attributes: true, attributeOldValue: true,
+      attributeFilter: ['inert', 'hidden', 'aria-hidden', 'aria-live', 'role', 'class', 'style'] };
+    watch.observe(r, { ...usable, childList: true, characterData: true, subtree: true });
+    for (let e = r.parentElement; e; e = e.parentElement) watch.observe(e, usable);
+    const keep = (records) => {
+      judge(watch.takeRecords()); // before these words wait, so that what came before them is not held against them
+      const told = records.length && sound() ? wordsLeft(records) : [];
+      if (told.length && !waiting.length) {
+        next = new Promise((done) => { kept = done; });
+        channel.port2.postMessage(null); // the shortest way to the next task: a timer could come after the page's own
+      }
+      waiting.push(...told);
+    };
+    channel.port1.onmessage = () => {
+      sound();
+      for (const text of waiting.splice(0)) heard.push(!text || text === r.textContent ? text : text + gone);
+      kept();
+    };
+    const words = new MutationObserver(keep);
+    words.observe(r, { childList: true, characterData: true, characterDataOldValue: true, subtree: true });
+    new MutationObserver((all) => {
+      if (all.some((m) => [...m.removedNodes].some((n) => n.contains(r)))) lost();
+    }).observe(document, { childList: true, subtree: true });
+    window.__heard = heard;
+    window.__heardRegion = r;
+    // How many texts have come, those still waiting for the next task too: each will stand at its place in the list.
+    window.__heardCount = () => { keep(words.takeRecords()); return heard.length + waiting.length; };
+    window.__heardRead = async () => {
+      await next;
+      sound();
+      return { texts: heard, lost: window.__heardLost };
+    };
+  }, [STATUS, GONE]);
+  await usableInTree(page);
+  return async () => (await heardSoFar(page)).filter(Boolean);
+};
+// The region `hear` listens to, as Chromium's accessibility tree has it: a status there, and not hushed, or this
+// throws.
+// One case apart: behind an open window the browser itself leaves the whole page out of the tree, and says that this is
+// why; a sound page does that too. An `inert` or `aria-hidden` of the page's own has another reason, and is a fault.
+const BEHIND_A_WINDOW = ['activeModalDialog', 'activeAriaModalDialog'];
+const usableInTree = async (page) => {
+  if (page.context().browser()?.browserType().name() !== 'chromium') return;
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    const { result } = await cdp.send('Runtime.evaluate', { expression: 'window.__heardRegion' });
+    if (!result.objectId) return; // nothing is listened to on this page
+    const { nodes: [node] } = await cdp.send('Accessibility.getPartialAXTree',
+      { objectId: result.objectId, fetchRelatives: false });
+    const why = (node.ignoredReasons ?? []).map(({ name }) => name);
+    if (node.ignored && why.some((name) => BEHIND_A_WINDOW.includes(name))) return;
+    const role = node.role?.value ?? null;
+    const live = node.properties?.find(({ name }) => name === 'live')?.value.value ?? null;
+    if (node.ignored || role !== 'status' || !live || live === 'off') {
+      throw new Error('the browser\'s accessibility tree does not give the page\'s status region as a live status: '
+        + JSON.stringify({ ignored: node.ignored, why, role, live }));
+    }
+  } finally {
+    await cdp.detach();
+  }
+};
+const heardSoFar = async (page) => {
+  const { texts, lost } = await page.evaluate(async () => (await window.__heardRead?.()) ?? {});
+  if (lost) throw new Error(lost);
+  await usableInTree(page);
+  return texts;
+};
+// The page takes its words away after `HOLD_MS`, which a slow machine can sleep through. So `listenFrom`, called before
+// an act, with `hear` begun, gives the check to make after it: whether the words were said since, still shown or not.
+const listenFrom = async (page) => {
+  const from = (await heardSoFar(page)).length;
+  return async (words) => {
+    const said = await page.waitForFunction(
+      ([n, w]) => window.__heardLost || window.__heard.slice(n).includes(w), [from, words], { timeout: 6000 },
+    ).then(() => true, () => false);
+    await heardSoFar(page);
+    return said;
+  };
+};
+// An Open is proved only by words said once its file is chosen: a press may say them and the file then be ignored. So
+// `listenForOpen`, called before the press, with `hear` begun, keeps two places in the list of texts: where it stood
+// then, and where it stood as the file input's `change` came. That second one is marked in the page, at the window on
+// the way down, since React hears `change` lower, at its root. The check it gives, made after the choice, tells what
+// was wrong, or null. It judges after its wait, since at the `change` a text may still wait to be judged itself; and it
+// goes by the list, so that words come and gone while the machine slept still count. A later call takes the place of
+// this one, whose listener then does nothing.
+// The `change` is that of the input `choose` opened a chooser for (`CHOOSES`), and of no other: the picture's chooser
+// is a file input too. The listeners end with that choice, or as a later call begins.
+const listenForOpen = async (page) => {
+  await page.evaluate((chooses) => {
+    window.__heardOpenEnds?.abort();
+    const ends = new AbortController();
+    window.__heardOpenEnds = ends;
+    let input = null;
+    window.addEventListener(chooses, ({ target }) => { input = target; }, { capture: true, signal: ends.signal });
+    const open = { from: window.__heardCount() };
+    window.__heardOpen = open;
+    window.addEventListener('change', ({ target }) => {
+      if (window.__heardOpen !== open || open.chosen !== undefined) return;
+      if (target.type === 'file' && target.files.length && target === input) open.chosen = window.__heardCount();
+      if (open.chosen !== undefined) ends.abort();
+    }, { capture: true, signal: ends.signal });
+  }, CHOOSES);
+  return async () => {
+    await page.waitForFunction((w) => {
+      const { chosen } = window.__heardOpen;
+      return window.__heardLost || (chosen !== undefined && window.__heard.slice(chosen).includes(w));
+    }, OPENED, { timeout: 6000 }).catch(() => null);
+    const texts = (await heardSoFar(page)) ?? [];
+    const { from, chosen } = (await page.evaluate(() => window.__heardOpen)) ?? {};
+    const faults = [];
+    if (texts.slice(from, chosen).some((text) => text === OPENED || text === OPENED + GONE)) {
+      faults.push(`the status region said "${OPENED}" before any file was chosen`);
+    }
+    if (chosen === undefined) faults.push('no file came to the page\'s file input after the press');
+    else if (!texts.slice(chosen).includes(OPENED)) {
+      faults.push(`the status region never said "${OPENED}" once the file was chosen`);
+    }
+    return faults.join(', and ') || null;
+  };
+};
+// The clipboard's two permissions, for the report's journeys. Firefox knows neither name and WebKit only one, so in any
+// browser but Chromium the journey fails at once, in words, rather than at an error that explains nothing.
+const allowClipboard = async (page) => {
+  const context = page.context();
+  const name = context.browser()?.browserType().name();
+  if (name !== 'chromium') {
+    const where = name ? `this browser (${name})` : 'this browser, which cannot be named: browser() gave null';
+    throw new Error('this journey reads the clipboard back and asks Chromium\'s own protocol what a reader is given, '
+      + `so what it covers is not covered in ${where}`);
+  }
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ORIGIN });
 };
 const saysOpened = (page) => page.waitForFunction(([s, w]) => document.querySelector(s)?.textContent === w, [STATUS, OPENED], { timeout: 6000 }).then(() => true, () => false);
+// CORE-11 stage 3: what the two journeys on one window at a time share. HELD_READING, an init script, holds the
+// reading of a chosen file while `__holdReading` is set, and counts the bitmaps closed; oneWindow gives the steps of a
+// question that waits behind a window, each telling `wrong` what it found amiss.
+const HELD_READING = () => {
+  window.__holdReading = false;
+  window.__heldReadings = [];
+  window.__bitmapsClosed = 0;
+  const read = Blob.prototype.arrayBuffer;
+  File.prototype.arrayBuffer = async function arrayBuffer() {
+    if (window.__holdReading) await new Promise((go) => { window.__heldReadings.push(go); });
+    return read.call(this);
+  };
+  const close = ImageBitmap.prototype.close;
+  ImageBitmap.prototype.close = function closeSeen() {
+    window.__bitmapsClosed += 1;
+    close.call(this);
+  };
+};
+// CORE-11 stage 3: a route of two points drawn over the page by real clicks. The preview's box is read afresh for each,
+// since the first point may move the page under it. Where the list has routes already, one just added must be waiting
+// with no point, and the two points must be its own: a project's route has two of its own to pass for them.
+const drawRoute = async (page) => {
+  const preview = page.locator(PREVIEW);
+  await preview.scrollIntoViewIfNeeded();
+  const before = await page.locator(ROUTE_OPTION).allTextContents();
+  const added = before.findLastIndex((text) => text.includes('(0 points)'));
+  if (before.length && added < 0) {
+    throw new Error(`no new route waited for its points before the clicks: the list read ${JSON.stringify(before)}`);
+  }
+  for (const [x, y] of TAPS) {
+    const box = await preview.boundingBox();
+    await page.mouse.click(box.x + box.width * x, box.y + box.height * y);
+    await twoFrames(page);
+  }
+  const drawn = await page.waitForFunction(
+    ([sel, own]) => [...document.querySelectorAll(sel)]
+      .some((o, i) => (own < 0 || i === own) && o.textContent?.includes('(2 points)')),
+    [ROUTE_OPTION, added], { timeout: 5000 },
+  ).then(() => true, () => false);
+  if (!drawn) {
+    const now = JSON.stringify(await page.locator(ROUTE_OPTION).allTextContents());
+    throw new Error(added < 0 ? 'two clicks on the preview drew no route of 2 points within 5 s'
+      : `two clicks on the preview left the new route without 2 points of its own within 5 s: the list reads ${now}`);
+  }
+  await quiet(page);
+};
+// CORE-11 stage 3: what the two journeys on opening over a drawn route share. twoPickers: two pickers, both open before
+// a file is chosen in either; null, said in `wrong`, when they are not two. atRest: the canvas with the page at rest,
+// the status quiet, and the pointer in the corner, where it marks nothing.
+const twoPickers = async (page, wrong, before = '') => {
+  const chooser = () => page.waitForEvent('filechooser', { timeout: 3000 }).then((c) => c, () => null);
+  const one = chooser();
+  await page.locator(OPEN).click();
+  const c1 = await one;
+  const two = chooser();
+  await page.locator(OPEN).click();
+  const c2 = await two;
+  if (c1 && c2) return [c1, c2];
+  const count = [c1, c2].filter(Boolean).length;
+  wrong.push(`${before}two presses on "Open project" opened ${count} file chooser(s), not two`);
+  return null;
+};
+const readAtRest = async (page) => {
+  await page.mouse.move(4, 4);
+  await quiet(page);
+  await twoFrames(page);
+  return pixels(page);
+};
+// The hash alone, which tells one drawing from another. It never tells a blank canvas, since a drawing can hash to 0:
+// `drawn`, the points drawn in the same reading, does.
+const atRest = async (page) => (await readAtRest(page)).hash;
+// CORE-11 stage 3: the one body of the three journeys on a newer file chosen over the older one's question. `first` is
+// what answers the page's first question, 'Replace' or 'Escape'; the other is tried after it, on the same page.
+// `left`, with 'Replace' first: that Escape is tried with focus left where the older file's question put it, on "Keep
+// my route", as an author does who presses nothing between the two files.
+const newerFile = async ({ page, open, record }, first, left = false) => {
+  await open('pen-drawn');
+  await catchChoosers(page);
+  const wrong = [];
+  // Which "Replace" a fault is about: all three try it, and could tell the same one (`left` is told below).
+  const when = first === 'Replace' ? 'on the page\'s first question' : 'after an Escape on the same page';
+  const dialogs = page.getByRole('dialog');
+  const question = page.getByRole('dialog', { name: 'Replace your route?' });
+  const names = (file) => question.filter({ hasText: file.name }).waitFor({ state: 'visible', timeout: 6000 })
+    .then(() => true, () => false);
+  const older = await projectFile();
+  const newer = { ...await projectFile(null, true), name: 'newer-route.zip' };
+  const { hash: drawn, drawn: firstPoints } = await readAtRest(page);
+  const heard = await hear(page);
+  // A canvas with no point drawn is a reading like another, and a fault, never "not read".
+  if (!firstPoints) wrong.push(`with ${first} to come first, the route first drawn left the canvas blank`);
+  // One file opened with nothing drawn since the last, and its canvas; null, and null alone, where a dialog came
+  // (told here), since an open dialog keeps the next press from the page.
+  const canvasOf = async (file, which) => {
+    const openFault = await listenForOpen(page);
+    if (!(await choose(page, file))) {
+      wrong.push(`${when} and its "Replace", the press to open the ${which} file alone opened no file chooser`);
+    }
+    const fault = await openFault();
+    if (fault) wrong.push(`${when} and its "Replace", with the ${which} file opened alone, ${fault}`);
+    if (await dialogs.count()) {
+      wrong.push(`${when} and its "Replace", the ${which} file, opened alone with nothing drawn since, `
+        + 'brought a dialog');
+      return null;
+    }
+    const { hash: route, drawn: points } = await readAtRest(page);
+    if (!points) {
+      wrong.push(`${when} and its "Replace", the ${which} file, opened alone, drew nothing: the canvas was left blank`);
+    }
+    return route;
+  };
+  // Cut to 60 characters: with focus on the page's body the text is the whole page's, and would drown the fault.
+  const focused = () => page.evaluate(() => (
+    document.activeElement?.textContent?.trim() || document.activeElement?.tagName || 'nothing').slice(0, 60));
+  const focusComesTo = (words) => page.waitForFunction(
+    (w) => document.activeElement?.textContent?.trim() === w, words, { timeout: 3000 },
+  ).then(() => true, () => false);
+  // What the status region has said since this was last asked, so that no words fall between two counts.
+  let counted = 0;
+  const newlyHeard = async () => {
+    const all = await heard();
+    const since = all.slice(counted);
+    counted = all.length;
+    return since;
+  };
+  // The newer file's question left by Escape, over the route `over` names: neither file may open. Focus is moved
+  // to "Replace" first, or the older question's own focus on "Keep my route" would pass for the newer's. True
+  // once every check was made; `opened` says which file's route a canvas is, where that is known. With `left` focus
+  // is not moved, and is held to be on "Keep my route" just before the newer file is chosen.
+  const escapeOver = async (over, asDrawn, opened) => {
+    const pickers = await twoPickers(page, wrong, `${over}, `);
+    if (!pickers) return false;
+    await pickers[0].setFiles(older);
+    if (!(await names(older))) {
+      wrong.push(`${over}, no question named ${older.name}, the older file, chosen first`);
+      return false;
+    }
+    if (!left) await page.keyboard.press('Tab');
+    const moved = await focused();
+    if (!left && moved !== 'Replace') {
+      wrong.push(`${over}, Tab in the older file's question put focus on "${moved}", not "Replace"`);
+    }
+    if (left && !(await focusComesTo('Keep my route'))) {
+      wrong.push(`${over}, the older file's question had focus on "${await focused()}", not "Keep my route", `
+        + 'as the newer file was chosen');
+    }
+    await pickers[1].setFiles(newer);
+    const named = await names(newer);
+    const texts = await dialogs.allInnerTexts();
+    if (!named || texts.length !== 1 || texts[0].includes(older.name)) {
+      wrong.push(`${over}, with the newer file chosen the dialogs read `
+        + `${JSON.stringify(texts)}, not one naming ${newer.name} alone`);
+    }
+    if (!named) return false;
+    if (!(await focusComesTo('Keep my route'))) {
+      wrong.push(`${over}, the newer file's question had focus on "${await focused()}", not "Keep my route"`);
+    }
+    const said = await listenFrom(page);
+    await page.keyboard.press('Escape');
+    if (!(await said('Open cancelled'))) {
+      wrong.push(`${over}, Escape on the question about ${newer.name} never had "Open cancelled" said`);
+    }
+    const kept = await atRest(page);
+    if (kept !== asDrawn) {
+      const now = opened(kept) ?? 'left a canvas that is not the route as drawn';
+      wrong.push(`${over}, Escape on the question about ${newer.name} ${now}`);
+    }
+    const stillOpen = await dialogs.count();
+    if (stillOpen) wrong.push(`${over}, Escape on the question about ${newer.name} left ${stillOpen} dialog(s) open`);
+    if (!(await focusOn(page, OPEN))) {
+      wrong.push(`${over}, Escape on the question about ${newer.name} did not put focus on "Open project"`);
+    }
+    const since = await newlyHeard();
+    if (JSON.stringify(since) !== JSON.stringify(['Open cancelled'])) {
+      wrong.push(`${over}, by the end of Escape the status region had said `
+        + `${JSON.stringify(since)}, not "Open cancelled" once`);
+    }
+    return true;
+  };
+  // Set once Escape has been tried to its last check: a trial that stopped sooner, for any reason, is a fault.
+  let tried = false;
+  // The Escape that comes after "Replace", over a route drawn again. The words are counted from before the pickers,
+  // so that one said as the newer file took the question over is told.
+  const escaped = async (olderRoute, newerRoute) => {
+    // A route of its own first: a project is open by now, and two clicks alone would add to its route, so that
+    // none of 2 points came. "Add route" stands in the outline and again in the lists; the outline's is first.
+    const addRoute = page.getByRole('button', { name: 'Add route', exact: true }).first();
+    if (!(await addRoute.click({ timeout: 5000 }).then(() => true, () => false))) {
+      wrong.push('"Add route" could not be pressed over the opened project: Escape was not tried');
+      return;
+    }
+    await twoFrames(page);
+    await drawRoute(page);
+    const { hash: redrawn, drawn: points } = await readAtRest(page);
+    if (!points) wrong.push('the route drawn again left the canvas blank');
+    if (redrawn === olderRoute || redrawn === newerRoute) {
+      wrong.push('the route drawn again reads on the canvas as a file\'s own, so what Escape kept is not shown');
+      return;
+    }
+    await newlyHeard();
+    tried = await escapeOver('over the route drawn again', redrawn, (kept) => (
+      kept === newerRoute ? 'opened the newer file\'s route'
+        : kept === olderRoute ? 'opened the older file\'s route' : null));
+  };
+  // The trial, ended at the first step without which the next would mean nothing.
+  const trial = async () => {
+    // Escape first, over the route first drawn, with nothing opened yet. A dialog it left would hold the page. What
+    // follows is on this same page, never one loaded afresh, which would hide a choice the Escape had left behind.
+    if (first === 'Escape') {
+      tried = await escapeOver('over the route first drawn', drawn, () => null);
+      if (await dialogs.count()) return;
+    }
+    const pickers = await twoPickers(page, wrong, `${when}, over the drawn route, `);
+    if (!pickers) return;
+    await pickers[0].setFiles(older);
+    if (!(await names(older))) {
+      wrong.push(`${when}, no question named ${older.name}, the older file, chosen first`);
+      return;
+    }
+    await pickers[1].setFiles(newer);
+    const named = await names(newer);
+    const texts = await dialogs.allInnerTexts();
+    if (!named || texts.length !== 1 || texts[0].includes(older.name)) {
+      wrong.push(`${when}, with the newer file chosen the dialogs read ${JSON.stringify(texts)}, `
+        + `not one naming ${newer.name} alone`);
+    }
+    if (!named) return;
+    const said = await listenFrom(page);
+    await question.getByRole('button', { name: 'Replace', exact: true }).click();
+    if (!(await said(OPENED))) wrong.push(`${when}, "Replace" for ${newer.name} never had "${OPENED}" said`);
+    if (await dialogs.count()) {
+      wrong.push(`${when}, "Replace" for ${newer.name} left a dialog open`);
+      return;
+    }
+    const { hash: byReplace, drawn: points } = await readAtRest(page);
+    if (!points) wrong.push(`${when}, "Replace" for ${newer.name} left the canvas blank`);
+    if (byReplace === drawn) wrong.push(`${when}, "Replace" for ${newer.name} left the drawn route on the canvas`);
+    if (!(await focusOn(page, OPEN))) {
+      wrong.push(`${when}, "Replace" for ${newer.name} did not put focus on "Open project"`);
+    }
+    const texts2 = await newlyHeard();
+    if (JSON.stringify(texts2) !== JSON.stringify([OPENED])) {
+      wrong.push(`${when}, by the end of "Replace" for ${newer.name} the status region had said `
+        + `${JSON.stringify(texts2)}, not "${OPENED}" once`);
+    }
+    const olderRoute = await canvasOf(older, 'older');
+    if (olderRoute === null) return;
+    const newerRoute = await canvasOf(newer, 'newer');
+    if (newerRoute === null) return;
+    if (newerRoute === olderRoute) {
+      wrong.push(`${when}, the older file and the newer read alike on the canvas, so which "Replace" opened is not `
+        + 'shown');
+    } else if (byReplace === olderRoute) {
+      wrong.push(`${when}, "Replace" on the question about ${newer.name} opened the older file's route`);
+    } else if (byReplace !== newerRoute) {
+      wrong.push(`${when}, "Replace" on the question about ${newer.name} left a canvas that is neither file's route`);
+    }
+    if (first === 'Replace') await escaped(olderRoute, newerRoute);
+  };
+  await trial();
+  if (!tried) {
+    wrong.push(`over the route ${first === 'Replace' ? 'drawn again' : 'first drawn'}, Escape on the newer file's `
+      + 'question was never tried to its end');
+  }
+  // Said once, before the faults: without it they would read as those of the journey that presses Tab.
+  if (left && wrong.length) wrong[0] = `in the trial with focus left on "Keep my route", ${wrong[0]}`;
+  const [confirmed, whole] = left ? [
+    'with two files of different routes chosen one after the other over a route drawn again, and focus left on "Keep '
+      + 'my route" in the older one\'s question, Escape on the newer one\'s kept that route as drawn',
+    'over a route drawn again, with focus left on "Keep my route" in the older file\'s question, the newer file '
+      + 'chosen left one question, naming it alone, with focus on "Keep my route", and Escape on it kept that route, '
+      + 'opened neither file, said "Open cancelled" once and put focus back on "Open project"; before it, on the '
+      + 'same page, "Replace" for the newer file opened that file\'s route, and each file, opened alone with nothing '
+      + 'drawn since, asked nothing and drew its own route',
+  ] : first === 'Replace' ? [
+    'with a newer file chosen over the question about an older one, the page\'s first, the route drawn went on '
+      + '"Replace", to the route of the file its question named, not the older one\'s; and Escape on that question, '
+      + 'over a route drawn after an Open, kept that route as drawn',
+    'on the page\'s first question, both files chosen over the route first drawn left one question, naming the newer '
+      + `alone, and "Replace" in it opened the newer one's route, not the older one's, said "${OPENED}" once and put `
+      + 'focus back on "Open project"; each file, opened alone with nothing drawn since, asked nothing and drew its '
+      + 'own route; and over a route drawn again, with focus moved by Tab to "Replace" in the older file\'s question, '
+      + 'the newer file chosen left one question, naming it alone, with focus on "Keep my route", and Escape on it '
+      + 'kept that route, said "Open cancelled" once and put focus back on "Open project"',
+  ] : [
+    'with a newer file chosen over the question about an older one, Escape kept the route first drawn; and on the '
+      + 'same page, both files chosen again, that route went on "Replace", to the route of the file its question '
+      + 'named, not the older one\'s',
+    'over the route first drawn, with focus moved by Tab to "Replace" in the older file\'s question, the newer file '
+      + 'chosen left one question, naming it alone, with focus on "Keep my route", and Escape on it kept that route, '
+      + 'said "Open cancelled" once and put focus back on "Open project"; after it, on the same page, both files '
+      + 'chosen again left one question, naming the newer alone, and "Replace" in it opened the newer one\'s route, '
+      + `not the older one's, said "${OPENED}" once and put focus back on "Open project"; and each file, opened alone `
+      + 'with nothing drawn since, asked nothing and drew its own route',
+  ];
+  record('3.3.6', !wrong.length, wrong.length ? wrong.join('; ') : confirmed);
+  record('3.3.4', !wrong.length, wrong.length ? wrong.join('; ') : whole);
+};
+// CORE-11 stage 3: a file that must not open, under a name and with a route of its own: the golden's second stop moved
+// to (`x`, `y`), a place that neither the golden nor `upright` has, so the outline and the canvas tell whose it is.
+const keptBackFile = async (name, x, y) => ({
+  file: await routesFile(name, (golden) => { Object.assign(golden.scene.routes[0].points[1], { x, y }); }),
+  place: `${Math.round(x * 100)}% across, ${Math.round(y * 100)}% down`,
+});
+// CORE-11 stage 3: "Replace" with two files of different routes once every other answer has been given on the same page
+// (after Codex's fifth round): "Keep my route", Close, a press outside, a newer file that is refused, and Escape. Each
+// of the first four keeps back a file with a route no other has, so a choice left behind by any is told by name.
+// `newerFile` above has only Escape before its "Replace"; `open-over-changes` has all of them, and there the newer file
+// holds the older one's bytes. `open-over-changes-older-order` has them all with a newer file of another route, a
+// second ask for one file among them, and no outline pressed or refusal closed between: what neither trial here has.
+// With `standing`, another trial over the same page, in an older order: the refusal is left open, not closed by hand.
+const newerFileAfterAnswers = async ({ page, open, record }, standing = false) => {
+  await open('pen-drawn');
+  await catchChoosers(page);
+  const wrong = [];
+  const dialogs = page.getByRole('dialog');
+  const question = page.getByRole('dialog', { name: 'Replace your route?' });
+  const button = (name) => question.getByRole('button', { name, exact: true });
+  const names = (file) => question.filter({ hasText: file.name }).waitFor({ state: 'visible', timeout: 6000 })
+    .then(() => true, () => false);
+  const answers = [
+    { how: '"Keep my route"', act: () => button('Keep my route').click(),
+      ...await keptBackFile('kept-by-its-button.zip', 0.75, 0.9) },
+    { how: 'the question\'s Close', act: () => button('Close').click(),
+      ...await keptBackFile('kept-by-close.zip', 0.5, 0.9) },
+    { how: 'a press outside the question', act: () => page.mouse.click(4, 4),
+      ...await keptBackFile('kept-by-a-press-outside.zip', 0.5, 0.2) },
+  ];
+  const setAside = { how: 'a newer file that was refused', ...await keptBackFile('set-aside.zip', 0.75, 0.2) };
+  const older = await projectFile();
+  const newer = { ...await projectFile(null, true), name: 'newer-route.zip' };
+  // Where `upright` has its two stops, as the outline says it.
+  const newerStops = ['25% across, 50% down', '25% across, 100% down'];
+  const { hash: drawn, drawn: firstPoints } = await readAtRest(page);
+  if (!firstPoints) wrong.push('before every answer, the route first drawn left the canvas blank');
+  const heard = await hear(page);
+  // What the status region has said since this was last asked, held to `want`.
+  let counted = 0;
+  const saidSince = async (when, want) => {
+    const all = await heard();
+    const since = all.slice(counted);
+    counted = all.length;
+    if (JSON.stringify(since) !== JSON.stringify(want)) {
+      wrong.push(`${when} the status region had said ${JSON.stringify(since)}, not ${JSON.stringify(want)}`);
+    }
+  };
+  // The older file, then the newer over its question; true once the question names the newer.
+  const bothChosen = async (before) => {
+    const pickers = await twoPickers(page, wrong, `${before}, `);
+    if (!pickers) return false;
+    await pickers[0].setFiles(older);
+    if (!(await names(older))) {
+      wrong.push(`${before}, no question named ${older.name}, the older file, chosen first`);
+      return false;
+    }
+    await pickers[1].setFiles(newer);
+    const named = await names(newer);
+    const texts = await dialogs.allInnerTexts();
+    if (!named || texts.length !== 1 || texts[0].includes(older.name)) {
+      wrong.push(`${before}, with the newer file chosen the dialogs read ${JSON.stringify(texts)}, `
+        + `not one naming ${newer.name} alone`);
+    }
+    return named;
+  };
+  // Where the outline says the stops of its first route are, or, in words, the step that kept them from being read. An
+  // Open closes the outline whole, so the scene's row is opened first, then the route's; each is pressed only if it is
+  // closed. A press on the route selects it, which the canvas shows: the canvas is read before this.
+  const stopsListed = async () => {
+    for (const [level, whose] of [[1, 'scene'], [2, 'route']]) {
+      const row = page.locator(`${OUTLINE_ROW}[aria-level="${level}"]`).first();
+      if (!(await row.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false))) {
+        return { fault: `the outline showed no row for the ${whose}` };
+      }
+      if ((await row.getAttribute('aria-expanded')) === 'false'
+        && !(await row.click({ timeout: 3000 }).then(() => true, () => false))) {
+        return { fault: `the outline's closed row for the ${whose} could not be pressed` };
+      }
+    }
+    const stops = page.locator(`${OUTLINE_ROW}[aria-level="3"]`);
+    if (!(await stops.first().waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false))) {
+      return { fault: 'the outline showed no stop under the route, its row opened' };
+    }
+    const words = await stops.allTextContents();
+    return { stops: words.map((text) => /[\d.]+% across, [\d.]+% down/.exec(text)?.[0] ?? text) };
+  };
+  // One file opened with nothing drawn since the last, and its canvas; null where a dialog came, which is told.
+  const canvasOf = async (file, which) => {
+    const openFault = await listenForOpen(page);
+    if (!(await choose(page, file))) {
+      wrong.push(`after every answer, the press to open the ${which} file alone opened no file chooser`);
+    }
+    const fault = await openFault();
+    if (fault) wrong.push(`after every answer, with the ${which} file opened alone, ${fault}`);
+    if (await dialogs.count()) {
+      wrong.push(`after every answer, the ${which} file, opened alone with nothing drawn since, brought a dialog`);
+      return null;
+    }
+    const { hash: route, drawn: points } = await readAtRest(page);
+    if (!points) wrong.push(`after every answer, the ${which} file, opened alone, left the canvas blank`);
+    return route;
+  };
+  // True at its end; a step without which the next would mean nothing ends it sooner, and is told.
+  const trial = async () => {
+    // (1) A file kept back by each of the three answers of the question's own.
+    for (const { how, file, act } of answers) {
+      if (!(await choose(page, file))) {
+        wrong.push(`for ${how}, a press on "Open project" opened no file chooser`);
+        return false;
+      }
+      if (!(await names(file))) {
+        wrong.push(`for ${how}, no question named ${file.name}`);
+        return false;
+      }
+      const said = await listenFrom(page);
+      await act();
+      if (!(await said('Open cancelled'))) wrong.push(`${how}, for ${file.name}, never had "Open cancelled" said`);
+      if (await dialogs.count()) {
+        wrong.push(`${how}, for ${file.name}, left a dialog open`);
+        return false;
+      }
+      await quiet(page);
+    }
+    // (2) An older file's question taken away, unsaid, by a newer file that is refused.
+    const pickers = await twoPickers(page, wrong, 'for the newer file that is refused, ');
+    if (!pickers) return false;
+    await pickers[0].setFiles(setAside.file);
+    if (!(await names(setAside.file))) {
+      wrong.push(`for the newer file that is refused, no question named ${setAside.file.name}, the older one`);
+      return false;
+    }
+    await pickers[1].setFiles(await projectFile(headerOnlyPng()));
+    await alerts(page).first().waitFor({ timeout: 6000 }).catch(() => undefined);
+    const shown = (await alerts(page).allTextContents()).map((words) => words.replace(/\s+/g, ' '));
+    if (shown.length !== 1 || !shown[0].includes('Could not open with-image.zip') || !shown[0].includes(NOT_SHOWN)) {
+      wrong.push(`the newer file that is refused, over the question about ${setAside.file.name}, showed the alerts `
+        + `${JSON.stringify(shown)}, not its refusal alone`);
+    }
+    if (await dialogs.count()) {
+      wrong.push(`the newer file that is refused left the question about ${setAside.file.name} open`);
+      return false;
+    }
+    // Closed, since an alert takes room from the canvas, which would then read as another route.
+    if (shown.length) await alerts(page).getByRole('button', { name: 'Close' }).first().click();
+    if ((await atRest(page)) !== drawn) {
+      wrong.push('after "Keep my route", Close, a press outside and a refused newer file, the canvas was not the route '
+        + 'as drawn');
+    }
+    await saidSince('after "Keep my route", Close, a press outside and a refused newer file',
+      answers.map(() => 'Open cancelled'));
+    // (3) Two good files of different routes, and Escape on the newer one's question.
+    if (!(await bothChosen('before Escape, with those answers given'))) return false;
+    if (!(await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Keep my route', null,
+      { timeout: 3000 }).then(() => true, () => false))) {
+      wrong.push(`with those answers given, the question about ${newer.name} did not put focus on "Keep my route"`);
+    }
+    const cancelled = await listenFrom(page);
+    await page.keyboard.press('Escape');
+    if (!(await cancelled('Open cancelled'))) {
+      wrong.push(`with those answers given, Escape on the question about ${newer.name} never had `
+        + '"Open cancelled" said');
+    }
+    if (await dialogs.count()) {
+      wrong.push(`with those answers given, Escape on the question about ${newer.name} left a dialog open`);
+      return false;
+    }
+    if ((await atRest(page)) !== drawn) {
+      wrong.push(`with those answers given, Escape on the question about ${newer.name} did not keep the route `
+        + 'as drawn');
+    }
+    await saidSince('with those answers given, by the end of Escape', ['Open cancelled']);
+    // (4) The same two in the same way, and "Replace".
+    if (!(await bothChosen('before "Replace", with every other answer given'))) return false;
+    const said = await listenFrom(page);
+    await button('Replace').click();
+    if (!(await said(OPENED))) {
+      wrong.push(`after every other answer, "Replace" for ${newer.name} never had "${OPENED}" said`);
+    }
+    if (await dialogs.count()) {
+      wrong.push(`after every other answer, "Replace" for ${newer.name} left a dialog open`);
+      return false;
+    }
+    const { hash: byReplace, drawn: points } = await readAtRest(page);
+    if (!points) wrong.push(`after every other answer, "Replace" for ${newer.name} left the canvas blank`);
+    if (byReplace === drawn) {
+      wrong.push(`after every other answer, "Replace" for ${newer.name} left the drawn route on the canvas`);
+    }
+    await saidSince('after every other answer, by the end of "Replace"', [OPENED]);
+    const { stops, fault: unread } = await stopsListed();
+    if (unread) {
+      wrong.push(`after every other answer, with "Replace" pressed for ${newer.name}, ${unread}: whose route it lists `
+        + 'was not read');
+    } else if (JSON.stringify(stops) !== JSON.stringify(newerStops)) {
+      const whose = [...answers, setAside].find(({ place }) => stops.includes(place));
+      wrong.push(`after every other answer, "Replace" for ${newer.name} `
+        + (whose ? `opened ${whose.file.name}, the file kept back by ${whose.how}` : 'did not open that file\'s route')
+        + `: the outline has the stops at ${JSON.stringify(stops)}, not ${JSON.stringify(newerStops)}`);
+    }
+    // (5) Each of the two alone, to know its canvas.
+    const olderRoute = await canvasOf(older, 'older');
+    if (olderRoute === null) return false;
+    const newerRoute = await canvasOf(newer, 'newer');
+    if (newerRoute === null) return false;
+    if (newerRoute === olderRoute) {
+      wrong.push('after every answer, the older file and the newer read alike on the canvas, so which "Replace" opened '
+        + 'is not shown');
+    } else if (byReplace === olderRoute) {
+      wrong.push(`after every other answer, "Replace" for ${newer.name} drew the older file's route on the canvas`);
+    } else if (byReplace !== newerRoute) {
+      wrong.push(`after every other answer, "Replace" for ${newer.name} left a canvas that is neither file's route`);
+    }
+    return true;
+  };
+  // The older order, with `standing`. "Close" on the refusal could itself clear a project that was set aside when the
+  // newer file was refused, and hide that it was kept: so nothing is closed by hand here, and the next Open must take
+  // the refusal away by itself. The project set aside is the older file, as it was then.
+  const leftStanding = async () => {
+    const focusIs = (words) => page.waitForFunction((want) => document.activeElement?.textContent?.trim() === want,
+      words, { timeout: 3000 }).then(() => true, () => false);
+    // The older file, then the newer over its question, which must name the newer alone. `tab` moves focus to
+    // "Replace" first, or the older question's own focus on "Keep my route" would pass for the newer's.
+    const chosenOver = async (when, tab) => {
+      const pickers = await twoPickers(page, wrong, `${when}, `);
+      if (!pickers) return false;
+      await pickers[0].setFiles(older);
+      if (!(await names(older))) {
+        wrong.push(`${when}, no question named ${older.name}, the older file`);
+        return false;
+      }
+      const alertsLeft = await alerts(page).count();
+      if (alertsLeft) wrong.push(`${when}, the next Open did not take the refusal away: ${alertsLeft} alert(s) stood`);
+      if (tab) {
+        if (!(await focusIs('Keep my route'))) {
+          wrong.push(`${when}, the question about ${older.name} did not put focus on "Keep my route"`);
+        }
+        await page.keyboard.press('Tab');
+        if (!(await focusIs('Replace'))) {
+          wrong.push(`${when}, Tab in the question about ${older.name} did not put focus on "Replace"`);
+        }
+      }
+      await pickers[1].setFiles(newer);
+      const named = await names(newer);
+      const texts = await dialogs.allInnerTexts();
+      if (!named || texts.length !== 1 || texts[0].includes(older.name)) {
+        wrong.push(`${when}, with ${newer.name} chosen over the older question, the dialogs read `
+          + `${JSON.stringify(texts)}, not one naming ${newer.name} alone`);
+        return false;
+      }
+      if (!(await focusIs('Keep my route'))) {
+        wrong.push(`${when}, the question about ${newer.name} did not put focus on "Keep my route"`);
+      }
+      return true;
+    };
+    // (1) The older file's question, taken away unsaid by a newer file that is refused.
+    const pickers = await twoPickers(page, wrong, 'before the refusal, ');
+    if (!pickers) return false;
+    await pickers[0].setFiles(older);
+    if (!(await names(older))) {
+      wrong.push(`before the refusal, no question named ${older.name}, the older file`);
+      return false;
+    }
+    await pickers[1].setFiles(await projectFile(headerOnlyPng()));
+    await alerts(page).first().waitFor({ timeout: 6000 }).catch(() => undefined);
+    const shown = (await alerts(page).allTextContents()).map((words) => words.replace(/\s+/g, ' '));
+    if (shown.length !== 1 || !shown[0].includes('Could not open with-image.zip') || !shown[0].includes(NOT_SHOWN)) {
+      wrong.push(`the newer file that is refused showed the alerts ${JSON.stringify(shown)}, not its refusal alone`);
+      return false;
+    }
+    if (!(await neverSays(page, 'Open cancelled', 1000))) {
+      wrong.push('the older question, taken away by the refusal, had "Open cancelled" said');
+    }
+    await saidSince('by the refusal', []);
+    if (await dialogs.count()) {
+      wrong.push('the newer file was refused and the older question did not go');
+      return false;
+    }
+    if (!(await focusOn(page, OPEN))) wrong.push('with the newer file refused, focus was not on "Open project"');
+    await twoFrames(page);
+    if (!(await alerts(page).count())) wrong.push('the refusal went by itself before the next Open');
+    // The canvas is not compared here: the refusal, still open, takes room from it. It is after Escape, below.
+    // (2) Two good files of different routes, and Escape on the newer one's question.
+    if (!(await chosenOver('after the refusal, before Escape', true))) return false;
+    const cancelled = await listenFrom(page);
+    await page.keyboard.press('Escape');
+    if (!(await cancelled('Open cancelled'))) {
+      wrong.push(`after the refusal, Escape on the question about ${newer.name} never had "Open cancelled" said`);
+    }
+    if (await dialogs.count()) {
+      wrong.push(`after the refusal, Escape on the question about ${newer.name} left a dialog open`);
+      return false;
+    }
+    if (await alerts(page).count()) {
+      wrong.push('after Escape an alert still stood, so the canvas was not compared with the route as drawn');
+    } else if ((await atRest(page)) !== drawn) {
+      wrong.push(`after the refusal, Escape on the question about ${newer.name} did not keep the route as drawn`);
+    }
+    if (!(await focusOn(page, OPEN))) wrong.push('after Escape, focus was not on "Open project"');
+    await saidSince('from the refusal to the end of Escape', ['Open cancelled']);
+    // (3) The same two in the same way, and "Replace".
+    if (!(await chosenOver('after Escape, before "Replace"', false))) return false;
+    const said = await listenFrom(page);
+    await button('Replace').click();
+    if (!(await said(OPENED))) wrong.push(`"Replace" for ${newer.name} never had "${OPENED}" said`);
+    if (await dialogs.count()) {
+      wrong.push(`"Replace" for ${newer.name} left a dialog open`);
+      return false;
+    }
+    const { hash: byReplace, drawn: points } = await readAtRest(page);
+    if (!points) wrong.push(`"Replace" for ${newer.name} left the canvas blank`);
+    if (byReplace === drawn) wrong.push(`"Replace" for ${newer.name} left the drawn route on the canvas`);
+    if (!(await focusOn(page, OPEN))) wrong.push('after "Replace", focus was not on "Open project"');
+    await saidSince('from Escape to the end of "Replace"', [OPENED]);
+    const { stops, fault: unread } = await stopsListed();
+    if (unread) wrong.push(`with "Replace" pressed for ${newer.name}, ${unread}: whose route it lists was not read`);
+    else if (JSON.stringify(stops) !== JSON.stringify(newerStops)) {
+      wrong.push(`"Replace" for ${newer.name} did not open that file's route: the outline has the stops at `
+        + `${JSON.stringify(stops)}, not ${JSON.stringify(newerStops)}`);
+    }
+    // (4) Each of the two alone, nothing drawn since, to know its canvas.
+    const olderRoute = await canvasOf(older, 'older');
+    if (olderRoute === null) return false;
+    const newerRoute = await canvasOf(newer, 'newer');
+    if (newerRoute === null) return false;
+    if (newerRoute === olderRoute) {
+      wrong.push('the older file and the newer read alike on the canvas, so which "Replace" opened is not shown');
+    } else if (byReplace === olderRoute) {
+      wrong.push(`"Replace" for ${newer.name} opened the older file's route, kept since the newer file was refused`);
+    } else if (byReplace !== newerRoute) {
+      wrong.push(`"Replace" for ${newer.name} left a canvas that is neither file's route`);
+    }
+    return true;
+  };
+  if (standing) {
+    if (!(await leftStanding())) wrong.push('"Replace" after the refusal left open was not tried to its end');
+    if (wrong.length) wrong[0] = `in the trial with the refusal left open, ${wrong[0]}`;
+    record('3.3.4', !wrong.length, wrong.length ? wrong.join('; ')
+      : 'over one drawn route, a newer file that was refused took the older one\'s question away unsaid; with the '
+        + 'refusal left open, the next Open took it away by itself; the newer of two good files of different routes, '
+        + 'chosen over the older one\'s question, was kept back by Escape, the route still as drawn; and the same two '
+        + `chosen again, "Replace" said "${OPENED}" once and put the newer file's route on the canvas and in the `
+        + 'outline, not the older one\'s');
+    return;
+  }
+  if (!(await trial())) wrong.push('"Replace" after every other answer was not tried to its end');
+  record('3.3.6', !wrong.length, wrong.length ? wrong.join('; ')
+    : 'on a page where "Keep my route", Close, a press outside, a refused newer file and Escape had each kept a file '
+      + 'back, "Replace" on the question about the newer of two files opened that file\'s route and no other');
+  record('3.3.4', !wrong.length, wrong.length ? wrong.join('; ')
+    : 'over one drawn route, "Keep my route", Close and a press outside each kept a file back and had "Open cancelled" '
+      + 'said once; a newer file that was refused took an older one\'s question away unsaid; the newer of two good '
+      + 'files of different routes, chosen over the older one\'s question, was kept back by Escape, the route still as '
+      + `drawn; and the same two chosen again, "Replace" said "${OPENED}" once and put the newer file's route on the `
+      + 'canvas and in the outline, not the older one\'s nor that of any file kept back');
+};
+// CORE-11 stage 3: what comes beside an open window, even for a moment. From now on the page keeps each dialog put into
+// it or shown beside `dialog`, and each place outside it that focus went to; `behindEnds` stops that and gives both.
+// A dialog added and taken out in one task is still in the observer's list. Focus that ends nowhere sends no focusin,
+// so focusout is heard too; when the browser's own window loses focus, the active element stays, and nothing is kept.
+const watchBehind = (dialog) => dialog.evaluate((open) => {
+  const DIALOGS = '[role=dialog], [role=alertdialog], dialog';
+  const beside = new Map();
+  const outside = new Set();
+  const words = (e) => e.textContent?.trim().slice(0, 60) || e.tagName;
+  const meet = (d) => {
+    if (d === open || beside.has(d)) return;
+    beside.set(d, d.getAttribute('aria-label') || words(d.querySelector('h1, h2, h3') ?? d));
+  };
+  const went = (to) => {
+    if (!to || to === document.body) outside.add('nothing');
+    else if (!open.contains(to)) outside.add(words(to));
+  };
+  const look = (records) => {
+    for (const { addedNodes } of records) {
+      for (const node of addedNodes) {
+        if (!(node instanceof Element)) continue;
+        if (node.matches(DIALOGS)) meet(node);
+        node.querySelectorAll(DIALOGS).forEach(meet);
+      }
+    }
+    for (const d of document.querySelectorAll(DIALOGS)) if (d.checkVisibility({ visibilityProperty: true })) meet(d);
+    went(document.activeElement);
+  };
+  const into = ({ target }) => went(target);
+  const out = ({ target, relatedTarget }) => {
+    if (!relatedTarget && document.activeElement !== target) went(null);
+  };
+  const observer = new MutationObserver(look);
+  observer.observe(document, { childList: true, subtree: true, attributes: true });
+  window.addEventListener('focusin', into, true);
+  window.addEventListener('focusout', out, true);
+  window.__behindEnds = () => {
+    look(observer.takeRecords());
+    observer.disconnect();
+    window.removeEventListener('focusin', into, true);
+    window.removeEventListener('focusout', out, true);
+    return { beside: [...beside.values()], outside: [...outside] };
+  };
+});
+const behindEnds = (page) => page.evaluate(() => window.__behindEnds());
+// CORE-11 stage 3: every move of focus from now on, inside the open window too, each place by its name, since one that
+// goes elsewhere and comes back is heard by a screen reader, and a reading of where focus ends passes it.
+const followFocus = (page) => page.evaluate(() => {
+  window.__followEnds?.abort();
+  window.__followEnds = new AbortController();
+  const heard = { capture: true, signal: window.__followEnds.signal };
+  const went = [];
+  window.__focusMoves = went;
+  window.addEventListener('focusin', ({ target }) => {
+    went.push(target.getAttribute?.('aria-label') || target.textContent?.trim().slice(0, 60) || target.tagName);
+  }, heard);
+  window.addEventListener('focusout', ({ target, relatedTarget }) => {
+    if (!relatedTarget && document.activeElement !== target) went.push('nothing');
+  }, heard);
+});
+const focusMoves = (page) => page.evaluate(() => window.__focusMoves);
+// Focus was on `from` when the following began: any move since is a fault, told with each place it went to.
+const neverMoved = async (page, wrong, from, when) => {
+  const went = await focusMoves(page);
+  if (went.length) wrong.push(`${when}, focus moved from "${from}" to ${went.map((to) => `"${to}"`).join(', then ')}`);
+};
+const oneWindow = async (page, wrong, given = null) => {
+  const dialogs = page.getByRole('dialog');
+  const question = page.getByRole('dialog', { name: 'Replace your route?' });
+  // The question by its words, hidden from the accessibility tree or not.
+  const itsWords = page.locator('[role=dialog]').filter({ hasText: 'What you have drawn is not saved' });
+  const comes = (it) => it.waitFor({ state: 'visible', timeout: 6000 }).then(() => true, () => false);
+  const focused = () => page.evaluate(() => document.activeElement?.textContent?.trim().slice(0, 60)
+    || document.activeElement?.tagName || 'nothing');
+  const once = (test, arg) => page.waitForFunction(test, arg, { timeout: 6000 }).then(() => true, () => false);
+  // The page takes its words away after two seconds, which a slow machine can sleep through. So the page itself keeps
+  // what its status says (`hear`, begun again where the page was loaded afresh), and `listen`, called before an act,
+  // gives the check to make after it: whether the words were said since, still shown or not.
+  const listen = async () => {
+    if (!(await page.evaluate(() => Array.isArray(window.__heard)))) await hear(page);
+    return listenFrom(page);
+  };
+  const focusIn = (dialog) => dialog.evaluate((d) => d.contains(document.activeElement));
+  const png = await canvasPng(page);
+  const file = given ?? await projectFile(png);
+  // The project chosen and its reading held; then `openIt` opens the window that the question is to wait behind.
+  const chosenBehind = async (what, dialog, openIt) => {
+    await page.evaluate(() => { window.__holdReading = true; });
+    if (!(await choose(page, file))) wrong.push(`before ${what} "Open project" opened no file chooser`);
+    else if (!(await once(() => window.__heldReadings.length === 1))) {
+      wrong.push(`before ${what} the page never began to read the chosen file`);
+    } else {
+      await openIt();
+      if (!(await comes(dialog))) wrong.push(`${what} did not open while the file was being read`);
+      else if (!(await once((d) => d.contains(document.activeElement), await dialog.elementHandle()))) {
+        wrong.push(`${what} opened with focus on "${await focused()}", outside it`);
+      } else return true;
+    }
+    return false;
+  };
+  // The reading let go: the file read and unpacked, and still that window alone, with focus in it, at every moment from
+  // before the reading goes on until two frames after the file is unpacked, and as they end. Focus is left where the
+  // window put it as it opened or, with `from`, a button of that window by its name, put on that first; and it may not
+  // move from there, inside the window or out. Without `from`, focus is on the window's own first place at the very
+  // moment the reading goes on: a move before the following began is told by that alone. With `atOnce` too, the file is
+  // let go with no frame waited, since a wait hides a move that only a file read at once would make; the following
+  // then begins before the watch, so that nothing stands between the watch and the letting go. A window's own first
+  // place is what carries `data-modal-primary-focus`, or its button named `first`, where the app itself moves focus on.
+  const waitsBehind = async (what, dialog, from = null, atOnce = false, first = null) => {
+    const before = wrong.length;
+    const opened = atOnce ? await focused() : null;
+    if (atOnce) await followFocus(page);
+    await watchBehind(dialog);
+    if (from) {
+      const button = dialog.getByRole('button', { name: from, exact: true });
+      await twoFrames(page);
+      await button.focus();
+      if (!(await button.evaluate((b) => b === document.activeElement))) {
+        wrong.push(`"${from}" in ${what} did not take focus before the file was read: it was on "${await focused()}"`);
+      }
+      await followFocus(page);
+    } else if (!atOnce) {
+      await twoFrames(page);
+      await followFocus(page);
+    }
+    const start = from ?? opened ?? await focused();
+    const letGo = await page.evaluate((named) => {
+      const at = document.activeElement;
+      const place = at?.getAttribute('aria-label') || at?.textContent?.trim().slice(0, 60) || at?.tagName;
+      const first = named ? at?.tagName === 'BUTTON' && place === named
+        : Boolean(at?.matches('[data-modal-primary-focus]'));
+      window.__bitmapsClosed = 0;
+      window.__holdReading = false;
+      for (const go of window.__heldReadings.splice(0)) go();
+      return { first, place };
+    }, first);
+    if (!from && !letGo.first) {
+      wrong.push(`as the file was let go behind ${what}, ${atOnce ? 'at once' : 'two frames after it opened'}, `
+        + `focus was on "${letGo.place}", not on the window's own first place`);
+    }
+    const due = await once(() => window.__bitmapsClosed > 0);
+    if (due) await twoFrames(page);
+    const { beside, outside } = await behindEnds(page);
+    for (const name of beside) {
+      wrong.push(`while ${what} was open the dialog "${name}" came beside it, if only for a moment`);
+    }
+    for (const place of outside) {
+      wrong.push(`while ${what} was open focus went outside it to "${place}", if only for a moment`);
+    }
+    if (!due) {
+      wrong.push(
+        `the project's picture was never decoded behind ${what}: nothing shows that the question was due`,
+      );
+      return false;
+    }
+    const shown = await dialogs.count();
+    if (shown !== 1) wrong.push(`with the file read behind ${what}, ${shown} dialogs showed, not one`);
+    if (await itsWords.count()) wrong.push(`"Replace your route?" was there while ${what} was open`);
+    if (!(await dialog.count())) wrong.push(`${what} had gone once the file was read behind it`);
+    else if (!(await focusIn(dialog))) {
+      wrong.push(`with the file read behind ${what}, focus left it for "${await focused()}"`);
+    }
+    await neverMoved(page, wrong, start, `while the file was read behind ${what}, `
+      + (from ? `begun from "${from}"` : 'begun where focus was put as it opened')
+      + (atOnce ? ', the file let go at once' : ''));
+    return wrong.length === before;
+  };
+  // That window closed: the question alone, naming the file, with focus on "Keep my route" and staying there.
+  const asksAfter = async (what, dialog) => {
+    if (!(await comes(question))) {
+      wrong.push(`"Replace your route?" never came up after ${what} closed`);
+      return false;
+    }
+    await once(() => document.activeElement?.textContent?.trim() === 'Keep my route');
+    await twoFrames(page);
+    if (await dialog.count()) wrong.push(`${what} was still there with the question up`);
+    const shown = await dialogs.count();
+    if (shown !== 1) wrong.push(`after ${what} closed, ${shown} dialogs showed, not the question alone`);
+    const text = await question.innerText();
+    if (!text.includes(file.name)) {
+      wrong.push(`after ${what} the question read "${text}", not naming ${file.name}`);
+    }
+    const at = await focused();
+    if (at !== 'Keep my route') {
+      wrong.push(`after ${what} the question had focus on "${at}", not "Keep my route"`);
+    }
+    return true;
+  };
+  // Escape on the question, or its "Keep my route" pressed: it says so, no dialog is left, the canvas as `drawn`, and
+  // focus is on "Open project".
+  const keeps = async (what, drawn, how, act) => {
+    const said = await listen();
+    await act();
+    if (!(await said('Open cancelled'))) wrong.push(`"Open cancelled" was not said after ${how} on the question`);
+    await quiet(page);
+    await twoFrames(page);
+    if (await dialogs.count()) wrong.push(`${how} on the question that waited behind ${what} left a dialog open`);
+    if ((await pixels(page)).hash !== drawn.hash) wrong.push(`${how} on the question did not keep the drawn route`);
+    if (!(await focusOn(page, OPEN))) {
+      wrong.push(`after ${how} on the question focus was on "${await focused()}", not "Open project"`);
+    }
+  };
+  const escapeKeeps = (what, drawn) => keeps(what, drawn, 'Escape', () => page.keyboard.press('Escape'));
+  const buttonKeeps = (what, drawn) => keeps(what, drawn, '"Keep my route"',
+    () => question.getByRole('button', { name: 'Keep my route', exact: true }).click());
+  // Its "Replace" pressed: it says so, no dialog is left, the canvas is not as `drawn`, and focus is on "Open project".
+  const buttonReplaces = async (what, drawn) => {
+    const after = `after "Replace" on the question that waited behind ${what}`;
+    const said = await listen();
+    await question.getByRole('button', { name: 'Replace', exact: true }).click();
+    if (!(await said(OPENED))) wrong.push(`${after}, "${OPENED}" was not said`);
+    await quiet(page);
+    await twoFrames(page);
+    if (await dialogs.count()) wrong.push(`${after}, a dialog was still open`);
+    if ((await pixels(page)).hash === drawn.hash) wrong.push(`${after}, the drawn route was still on the canvas`);
+    if (!(await focusOn(page, OPEN))) wrong.push(`${after}, focus was on "${await focused()}", not "Open project"`);
+  };
+  return { file, dialogs, question, comes, focused, once, listen, chosenBehind, waitsBehind, asksAfter, escapeKeeps,
+    buttonKeeps, buttonReplaces };
+};
+// The FIRST question that waited behind the report answered by "Replace", after one behind Help was cancelled: a fault
+// of that first answer alone is passed where "Keep my route" comes before it. `from` is the report's button that has
+// focus as the file is read or, with none, focus is left where the report put it and each file is let go at once.
+// With `settled` too, each file is let go two frames after its window opened: a fault set only once the report has
+// settled, and shown only at that first "Replace", is passed by a file let go at once.
+const replacedFirst = async ({ page, open, record }, from = null, settled = false) => {
+  await page.addInitScript(HELD_READING);
+  await open('pen-drawn');
+  await catchChoosers(page);
+  const wrong = [];
+  const steps = await oneWindow(page, wrong);
+  const { dialogs, chosenBehind, waitsBehind, asksAfter, escapeKeeps, buttonReplaces } = steps;
+  const drawn = await pixels(page);
+  const help = helpDialog(page);
+  const report = reportDialog(page);
+  const openHelp = () => helpButton(page).click();
+  const openReport = async () => {
+    await openHelp();
+    await reportButton(page).click();
+  };
+  if (await chosenBehind('Help', help, openHelp) && await waitsBehind('Help', help, null, !from && !settled)) {
+    await page.keyboard.press('Escape');
+    if (await asksAfter('Help', help)) await escapeKeeps('Help', drawn);
+  }
+  if (await dialogs.count()) wrong.push('the report was not tried: a dialog was still open after Help\'s turn');
+  else if (await chosenBehind('the report', report, openReport)
+    && await waitsBehind('the report', report, from, !from && !settled)) {
+    await report.getByRole('button', { name: 'Close', exact: true }).click();
+    if (await asksAfter('the report', report)) {
+      if (from && !(await focusMoves(page)).length) {
+        wrong.push('focus came to the question unheard: it was not followed');
+      }
+      await buttonReplaces('the report', drawn);
+    }
+  }
+  const start = from ? `from "${from}"` : settled
+    ? 'with focus where the report put it, the file let go two frames after it opened'
+    : 'with focus where the report put it, the file let go at once';
+  if (wrong.length) wrong[0] = `in the trial of "Replace" as the first answer after the report, ${start}: ${wrong[0]}`;
+  record('3.3.4', !wrong.length, wrong.length ? wrong.join('; ') : 'a project read behind Help asked once Help closed, '
+    + `and Escape kept the route; the next, read behind the report ${start}, asked once the report closed, and its `
+    + `"Replace", the first answer given there, opened the project, said "${OPENED}" and put focus on "Open project"`);
+};
+// Two files that hold different routes: the first read behind the report and turned away by "Keep my route", then the
+// second read there and answered by "Replace". Each is opened alone afterwards, to tell which of them "Replace" opened.
+const newerBehindReport = async ({ page, open, record }) => {
+  await page.addInitScript(HELD_READING);
+  await open('pen-drawn');
+  await catchChoosers(page);
+  const wrong = [];
+  const first = await oneWindow(page, wrong);
+  const newer = { ...await projectFile(await canvasPng(page), true), name: 'newer-route.zip' };
+  const second = await oneWindow(page, wrong, newer);
+  const drawn = await pixels(page);
+  const report = reportDialog(page);
+  const openReport = async () => {
+    await helpButton(page).click();
+    await reportButton(page).click();
+  };
+  // Whether the question about that file came up, once it was read behind the report and the report closed.
+  const asked = async ({ chosenBehind, waitsBehind, asksAfter }) => {
+    if (!(await chosenBehind('the report', report, openReport))) return false;
+    if (!(await waitsBehind('the report', report))) return false;
+    await report.getByRole('button', { name: 'Close', exact: true }).click();
+    return asksAfter('the report', report);
+  };
+  // The canvas of a file opened with nothing drawn since the last; null where it was not opened (told here).
+  const canvasOf = async (file, which) => {
+    const openFault = await listenForOpen(page);
+    const chosen = await choose(page, file);
+    const fault = chosen ? await openFault() : '"Open project" opened no file chooser';
+    const dialog = await second.dialogs.count();
+    if (fault) wrong.push(`with the ${which} file opened alone, ${fault}`);
+    if (dialog) wrong.push(`the ${which} file, opened alone with nothing drawn since, brought a dialog`);
+    return fault || dialog ? null : (await readAtRest(page)).hash;
+  };
+  if (await asked(first)) await first.buttonKeeps('the report', drawn);
+  if (await second.dialogs.count()) wrong.push('the second file was not tried: a dialog was still open before it');
+  else if (await asked(second)) {
+    await second.buttonReplaces('the report', drawn);
+    const { hash: opened } = await readAtRest(page);
+    const older = await second.dialogs.count() ? null : await canvasOf(first.file, 'first');
+    const newest = older === null ? null : await canvasOf(newer, 'second');
+    if (older !== null && newest !== null) {
+      if (older === newest) wrong.push('the two files drew the same canvas: which of them opened cannot be told');
+      else if (opened === older) {
+        wrong.push('"Replace" on the second file\'s question opened the first, which "Keep my route" had turned away');
+      } else if (opened !== newest) {
+        wrong.push('"Replace" on the second file\'s question opened neither file\'s route as each opens alone');
+      }
+    }
+  }
+  if (wrong.length) wrong[0] = `in the trial of two files read behind the report, ${wrong[0]}`;
+  record('3.3.4', !wrong.length, wrong.length ? wrong.join('; ') : 'a file read behind the report was turned away by '
+    + '"Keep my route"; another, holding a different route, was then read there, its question named it, and "Replace" '
+    + 'opened that second file\'s route, not the first\'s, as each was seen to open alone');
+};
 // CORE-20: presses "Choose image" (a real click, or `key` with focus on it) and chooses `file` in the chooser it opens,
 // as `choose` does for "Open project"; false when no chooser opened.
 const chooseImage = async (page, file, key) => {
@@ -2040,8 +3294,9 @@ const asRouteKept = async (page) => {
     for (const [w, l] of faint) {
       await l.scrollIntoViewIfNeeded(); await l.hover();
       const h = await inkChecks([[`${w}'s faint value hovered`, l, null, 7]]);
-      const on = (await l.evaluate(INK, null)).words;
-      if (!/rgb\(232, 232, 232\)$/.test(on)) h.short.push(`${w}'s field hovered is not Carbon's hover fill #e8e8e8 (${on})`);
+      const on = await l.evaluate(INK, null);
+      if (on.bg !== 'rgb(232, 232, 232)')
+        h.short.push(`${w}'s field hovered is ${on.bg}, not Carbon's hover fill #e8e8e8 (${on.words})`);
       wrong.push(...h.short); read.push(...h.read);
     }
     await page.mouse.move(0, 0);
@@ -2571,7 +3826,8 @@ const POINT_MENU_OPEN = [
 // its background is the contrast checks' to find, not this one's. The list is what is read and what is named as a
 // limit; it is not shown to be every way a box can paint, and a source named nowhere here is not seen (brief 178's
 // list missed text decoration and ::details-content until brief 180). Returns the words judged and the lost.
-function helpWords() {
+// `closeAt` finds Help's own Close: returned too is whether that very element was among the buttons judged.
+function helpWords(closeAt) {
   // Every element's own style attribute (its text, so each inline value and its priority) and its inert attribute,
   // kept before the forcing and written back in `finally`, whatever happens.
   const kept = [...document.querySelectorAll('*')].filter((e) => e.style).map((e) => [e, e.getAttribute('style'), e.getAttribute('inert')]);
@@ -2692,6 +3948,7 @@ function helpWords() {
       return '';
     };
     const words = [], buttons = [], lost = [];
+    let ownClose = false;
     const walker = document.createTreeWalker(dlg, NodeFilter.SHOW_TEXT);
     const texts = [];
     for (let t = walker.nextNode(); t; t = walker.nextNode()) if (t.textContent.trim() && !t.parentElement.closest('.cds--visually-hidden, [role="tooltip"]')) texts.push(t);
@@ -2705,6 +3962,7 @@ function helpWords() {
     }
     for (const c of dlg.querySelectorAll('button[aria-label]')) {
       if (c.textContent.trim()) continue;
+      if (c === dlg.querySelector(closeAt)) ownClose = true;
       words.push(c.getAttribute('aria-label'));
       buttons.push(c.getAttribute('aria-label'));
       const why = reach(c, () => [c.getBoundingClientRect()].filter((r) => r.width > 0 && r.height > 0), false);
@@ -2717,7 +3975,7 @@ function helpWords() {
     if (backdrops.length) lost.unshift(`a backdrop paints over Help: ${[...new Set(backdrops)].map((e) => `${tag(e)}::backdrop`).join(', ')}`);
     const moved = pinned.filter(([e, t, l]) => e.scrollTop !== t || e.scrollLeft !== l).map(([e]) => tag(e));
     if (moved.length) lost.unshift(`a box a reader cannot scroll was scrolled: ${moved.join(', ')}`);
-    return { words, buttons, lost };
+    return { words, buttons, ownClose, lost };
   } finally {
     force.remove();
     for (const [e, style, inert] of kept) {
@@ -2735,18 +3993,27 @@ function helpWords() {
 // from the collected words too); a fixed per-row inventory would catch it, and there is none (a limit).
 // CORE-11 stage 2: and About's heading and its links' last word, Privacy's heading, and two words, the first and
 // the last, that are the shared-computer warning's own ("computer," and "kept."): Help says neither anywhere else, so
-// the notice cannot lose that sentence and pass (Codex on bb07c51e). And "these", which only the sentence under the
-// switch that says to close Help holds. That sentence says "Close" too, so the word here no longer proves the button:
-// CLOSE_NAME does, by the button's own name (Codex on ba1c10a5).
+// the notice cannot lose that sentence and pass (Codex on bb07c51e). "Close" here proves neither the button nor the
+// sentence under the switch, since both hold it: CLOSE_NAME proves the button, by its own name (Codex on ba1c10a5), and
+// HELP_SAYS the sentence.
 const HELP_HOLDS = ['Help', 'Playback', 'General', 'Editing', 'Single-key', 'shortcuts', 'working.', 'Close', 'About',
-  'tab)', 'Privacy', 'computer,', 'kept.', 'these'];
+  'tab)', 'Privacy', 'computer,', 'kept.'];
+// The instruction under the switch, whole, because its single words can stand in a sentence that says something else.
+// It starts at the end of the sentence before it, so that no words put in front can turn it round (CORE-11.54).
+const HELP_SAYS = 'working. Close Help to use these shortcuts.';
 // Help's Close button, by its accessible name, whatever Help's text says: one button of that name in the dialog, and
-// that name among the buttons helpWords judged for reach (it judges those with a label and no text of their own).
+// it is Help's own (HELP_CLOSE); and that same element among the buttons helpWords judged for reach. helpWords judges
+// those with a label and no text of their own, so a Close given text is not judged, and is told here (CORE-11.53).
 const CLOSE_NAME = 'Close';
 // Every finite animation on the page awaited (Carbon's dialog container transform and the switch's slide; Help's fade
 // is off, Dialog.tsx), so opacity and position are judged at rest. Awaited, not finished early: a finite animation
 // paused would hold this until the test's own timeout (none on this page).
-const animationsDone = (page) => page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished.catch(() => null))));
+const ANIMATIONS_END = () => Promise.all(document.getAnimations()
+  .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished.catch(() => null)));
+const animationsDone = (page) => page.evaluate(ANIMATIONS_END);
+// Keeps functions in the page by the names given, so that one call to the browser can read by several of them.
+const keepsInPage = (page, named) => page.evaluate(`void Object.assign(window, { ${
+  Object.entries(named).map(([name, read]) => `${name}: ${read}`).join(', ')} })`);
 // Help's version once the asking has ended, with or without a number: until then it is the build alone and a full stop
 // (versionWords, src/editor/help/words.ts). The app gives up after 20 s (VERSION_LIMIT_MS), so this waits longer.
 const versionSettled = (page) => page.waitForFunction((at) => {
@@ -2769,12 +4036,18 @@ async function helpReachable(page, at, first) {
       if (state === 'off') await singleKeys(page).click();
       await animationsDone(page);
       if ((await singleKeys(page).getAttribute('aria-checked')) !== String(state === 'on')) lost.push(`${at}switch ${state}: the switch did not read ${state}`);
-      const closes = await helpDialog(page).getByRole('button', { name: CLOSE_NAME, exact: true }).count();
+      const named = helpDialog(page).getByRole('button', { name: CLOSE_NAME, exact: true });
+      const closes = await named.count();
       if (closes !== 1) lost.push(`${at}switch ${state}: ${closes} buttons named "${CLOSE_NAME}", not 1`);
-      const { words, buttons, lost: gone } = await page.evaluate(helpWords);
+      else if (!(await named.evaluateAll(([e], closeAt) => e === document.querySelector(closeAt), HELP_CLOSE))) {
+        lost.push(`${at}switch ${state}: the button named "${CLOSE_NAME}" is not Help's own`);
+      }
+      const { words, buttons, ownClose, lost: gone } = await page.evaluate(helpWords, HELP_CLOSE);
       if (!buttons.includes(CLOSE_NAME)) {
         lost.push(`${at}switch ${state}: no button labelled "${CLOSE_NAME}" was judged for reach`);
       }
+      if (!ownClose) lost.push(`${at}switch ${state}: Help's own ${CLOSE_NAME} was not judged for reach`);
+      if (!words.join(' ').includes(HELP_SAYS)) lost.push(`${at}switch ${state}: Help does not say "${HELP_SAYS}"`);
       const missing = HELP_HOLDS.filter((w) => !words.includes(w));
       if (missing.length) lost.push(`${at}switch ${state}: no ${missing.join(', ')} among ${words.length} words`);
       if (first[state] === undefined) first[state] = words.join(' ');
@@ -2821,6 +4094,140 @@ const HELP_LINKS = [
   ['Route Plotter on GitHub (opens in a new tab)', GITHUB],
   ['Licences of the parts made by others (opens in a new tab)', `${GITHUB}/blob/main/THIRD_PARTY_NOTICES.md`],
 ];
+// Stage 3: the button after those links, Help's last stop, and the dialog it opens in Help's place, of the same name.
+const REPORT_A_BUG = 'Report a bug';
+const reportButton = (page) => helpDialog(page).getByRole('button', { name: REPORT_A_BUG, exact: true });
+const reportDialog = (page) => page.getByRole('dialog', { name: REPORT_A_BUG, exact: true });
+// The report's box holds its one text; what came of the last press is said in `outcome`. The report has no scanned
+// state: the pack's Tab walk counts the controls behind an open dialog as ones Tab must reach (CORE-09.A24).
+const REPORT_TEXT = '#report-text';
+const REPORT_COPY = '#report-copy';
+const REPORT_DOWNLOAD = '#report-download';
+const REPORT_OUTCOME = '#report-outcome';
+const REPORT_LINKS = [
+  ['Report a bug on GitHub Issues (opens in a new tab)', `${GITHUB}/issues/new`],
+  ['Report a security problem privately on GitHub (opens in a new tab)', `${GITHUB}/security/advisories/new`],
+];
+// The report's words, each written out here and never read from reportLogic.ts, so that a change of meaning is caught.
+const REPORT_HOW = 'This page does not send your report. Copy or download the technical information below, open a '
+  + 'report on GitHub, and add it there with what you did, what you expected and what happened instead. GitHub may ask '
+  + 'you to sign in. Support is best effort, with no guaranteed response time.';
+const REPORT_HELP = 'The report lists what your browser says about itself and your system, the window size, pixel '
+  + 'ratio and browser features for video export and autosave. It gives the time, report format '
+  + 'number and, when known, Route Plotter’s version and build. It takes nothing from your project. '
+  + 'Read it through before you share it.';
+const REPORT_SAYS = {
+  // Stands in the line while a copy has not answered for 1 second.
+  copying: 'Copying…',
+  copied: 'Copied. This does not send it.',
+  notCopied: 'Could not copy. Select the text in the box and copy it, or choose Download.',
+  downloaded: (name) => `Your browser was asked to save ${name}. If no file appears, choose Copy. `
+    + 'This does not send it.',
+  notDownloaded:
+    'Could not download the technical information. Choose Copy, or select the text in the box and copy it.',
+};
+const REPORT_NAME = /^route-plotter-diagnostics-\d{4}-\d{2}-\d{2}-\d{6}\.json$/;
+const reportSays = (page, words) => page.waitForFunction(([o, w]) => document.querySelector(o)?.textContent === w,
+  [REPORT_OUTCOME, words], { timeout: 5000 }).then(() => true, () => false);
+// Holds what a copy asks the clipboard to write, until `letsWrite` has the clipboard itself write it and waits for it,
+// so that a slow clipboard is not told as a wrong answer (Codex's fourth round on stage 3). What went amiss, or ''.
+const holdsWrite = (page) => page.evaluateHandle(() => {
+  const asked = [], { clipboard } = navigator;
+  clipboard.writeText = (words) => new Promise((done, fail) => {
+    asked.push(() => Clipboard.prototype.writeText.call(clipboard, words).then(done, fail));
+  });
+  return asked;
+});
+const letsWrite = (held) => held.evaluate(async (asked) => {
+  const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+  for (let n = 0; n < 100 && !asked.length; n += 1) await wait(50);
+  delete navigator.clipboard.writeText;
+  if (!asked.length) return 'no write to the clipboard was asked for within 5 seconds';
+  return Promise.race([Promise.all(asked.map((makes) => makes())).then(() => ''),
+    wait(15000).then(() => 'the clipboard had not made its write within 15 seconds, so its answer was not read')]);
+}).catch((error) => `the clipboard's write could not be let go: ${error.message}`);
+// Holds the report's status, from now on, as the element it is: `reportStatus` then gives whether that one still
+// stands there, and what came to it since it was last asked, for however short a time: that it was taken out, or that
+// an attribute that can hush it changed, on it or on what it stands in. The role is watched on it alone, since Carbon
+// makes the content round it a region, or not, as the window's height goes.
+const holdsReportStatus = (page) => page.evaluate((o) => {
+  const own = document.querySelector(o), hushes = ['aria-busy', 'aria-hidden', 'hidden', 'inert'];
+  const watched = (e) => (e === own ? ['role', 'aria-live', ...hushes] : hushes);
+  const first = new Map();
+  for (let e = own; e; e = e.parentElement) first.set(e, new Map(watched(e).map((n) => [n, e.getAttribute(n)])));
+  let changed = [];
+  new MutationObserver((records) => {
+    for (const { target, type, removedNodes, attributeName: name, oldValue } of records) {
+      if (type === 'childList' && [...removedNodes].some((e) => e.contains(own))) changed.push('it was taken out');
+      if (type !== 'attributes' || !first.get(target)?.has(name)) continue;
+      const was = first.get(target).get(name), other = [oldValue, target.getAttribute(name)].find((v) => v !== was);
+      if (other !== undefined)
+        changed.push(`${name} ${target === own ? '' : 'round it '}went from ${was} to ${other}`);
+    }
+  }).observe(document.documentElement,
+    { childList: true, subtree: true, attributes: true, attributeOldValue: true });
+  window.__reportStatus = () => {
+    const told = { same: own !== null && document.querySelector(o) === own, changed: [...new Set(changed)] };
+    changed = [];
+    return told;
+  };
+}, REPORT_OUTCOME);
+// The words that reach the tree from inside the element `objectId` names: those hidden from a reader are not among
+// them.
+const wordsGiven = async (cdp, objectId) => (await cdp.send('Accessibility.queryAXTree', { objectId })).nodes
+  .filter(({ ignored, role }) => !ignored && role?.value === 'StaticText')
+  .map(({ name }) => name?.value ?? '').join('');
+// The report's status as the browser hands it to assistive technology, not as its markup has it, the words given from
+// inside it (`heard`), so that the same words in an element beside it are not taken for its own, and whether it, or
+// what it stands in, is marked busy; null where nothing stands there.
+// Given `held`, a session the caller keeps open and whether the line was busy, as already read, it asks for neither.
+const reportStatusExposed = async (page, held = null) => {
+  const cdp = held?.cdp ?? await page.context().newCDPSession(page);
+  try {
+    const { result } = await cdp.send('Runtime.evaluate',
+      { expression: `document.querySelector(${JSON.stringify(REPORT_OUTCOME)})` });
+    if (!result.objectId) return null;
+    const { nodes: [node] } = await cdp.send('Accessibility.getPartialAXTree',
+      { objectId: result.objectId, fetchRelatives: false });
+    const live = node.properties?.find(({ name }) => name === 'live')?.value.value ?? null;
+    const busy = held ? held.busy
+      : await page.locator(REPORT_OUTCOME).evaluate((e) => e.closest('[aria-busy=true]') !== null);
+    const heard = await wordsGiven(cdp, result.objectId);
+    return { role: node.role?.value ?? null, live, hidden: node.ignored, busy, heard };
+  } finally {
+    if (!held) await cdp.detach();
+  }
+};
+const REPORT_KEYS = {
+  report: ['schemaVersion', 'appVersion', 'builtFrom', 'generatedAt', 'environment', 'capabilities'],
+  environment: ['userAgent', 'platform', 'viewport', 'devicePixelRatio'],
+  capabilities: ['webCodecs', 'indexedDb', 'webLocks'],
+};
+// The report's tree, read from the open report: Carbon makes the content a region only while it is longer than its box.
+const reportTree = async (page) => {
+  const long = (await page.locator(HELP_REGION).count()) > 0;
+  const content = [
+    `- paragraph: ${REPORT_HOW}`,
+    '- paragraph: /Reports on GitHub Issues are public/',
+    '- textbox "Technical information": /schemaVersion/',
+    `- text: /${REPORT_HELP.replaceAll('.', '\\.')}/`,
+    '- button "Copy"',
+    '- button "Download"',
+    '- status',
+    ...REPORT_LINKS.flatMap(([words, address]) => [`- link ${JSON.stringify(words)}:`, `  - /url: ${address}`]),
+  ];
+  return [
+    '- dialog "Report a bug":',
+    '  - button "Close"',
+    '  - heading "Report a bug" [level=2]',
+    ...(long ? ['  - region "Report a bug":'] : []),
+    ...content.map((line) => `${long ? '    ' : '  '}${line}`),
+  ].join('\n');
+};
+// The answers read out in the report, each as often as it is: every one it can give is also drawn there unseen, to
+// keep its room, and must be read out only once it is said.
+const readOut = async (page) => (await reportDialog(page).ariaSnapshot())
+  .match(/(Copying…|Copied\.|Could not |Your browser was asked to save ).*?(?=["']?$)/gm) ?? [];
 const VERSION_FILE = '**/version.json';
 const HELP_VERSION = '#help-version';
 // The words on the stops of the project that Help's journey exports and saves, and the headers a browser writes for
@@ -2828,45 +4235,136 @@ const HELP_VERSION = '#help-version';
 const FIXTURE_LABEL = 'Harbour';
 const BROWSER_HEADER = new RegExp('^(accept(-encoding|-language)?|cache-control|origin|pragma|referer|' +
   'upgrade-insecure-requests|user-agent|sec-.+)$');
+// What Chromium itself sends in the headers a page's own `fetch` can set, so that a value the page put there is told
+// even when it is sent from the first load on (CORE-11.22); an empty list is a header it never sent. The long `accept`
+// is the one for the page itself, and names what that Chromium can open. When a new Chromium changes it, this fails on
+// `accept` alone, for the page's own address: read the new value in the failure, see that it lists media types and
+// nothing else, and write it here whole in place of the old one, never as a pattern.
+const BROWSER_SENDS = {
+  accept: ['*/*', 'text/css,*/*;q=0.1', 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,'
+    + 'image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7'],
+  'accept-language': ['en-US'],
+  'cache-control': [],
+  pragma: [],
+  'upgrade-insecure-requests': ['1'],
+};
 const BUILD_ALONE = /^This is build ([0-9a-f]{7})\. Its version number is not known: /;
 // How a section of Help is drawn. In the page, of its links and paragraphs: a target under 44 px, a link with no
 // underline, a line of over 80 characters, paragraphs closer than one and a half lines, or anything past the window's
 // side; as words, none when all is well.
 const HELP_SECTION = '[role=dialog] .help-section';
+// Two promises of the privacy notice, each a whole sentence written out here and not read from words.ts, so that a
+// change of its meaning there is caught; whole, since words put before a part of one could turn it round (CORE-11.14).
+const PRIVACY_PROMISES = [
+  ['that a picture\'s stored details are kept', 'A saved project holds your routes, labels, timings and project ' +
+    'settings, including anything you have hidden, and each of its pictures whole, with any details stored inside ' +
+    'it, such as where a photo was taken and on which camera.'],
+  ['that Route Plotter does not add file names', 'Route Plotter does not add your pictures’ file names.'],
+];
 const HELP_STATUS = `${HELP_SECTION} [role=status]`; // where a late version answer is said (heard.ts)
-const HELP_DRAWN = `${HELP_SECTION} :is(a, p)`;
+const HELP_DRAWN = `${HELP_SECTION} :is(h3, a, p, button)`;
+// A dialog's headings that stand outside its content scroller, where SECTION_SHAPE cannot read them: what is wrong with
+// how their words are drawn. Each letter has a width, is as tall as its font at the least, so not scaled away, and is
+// what the page shows at its middle, so in the window, not cut, hidden or covered (Codex on 2e545c0c).
+const HEADING_DRAWN = (all) => {
+  const outside = all.filter((e) => !e.closest('.cds--modal-content') && e.textContent.trim());
+  if (!outside.length) return ['no heading with words stands outside the scroller'];
+  return outside.flatMap((e) => {
+    const range = document.createRange(), nodes = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+    let missing = '';
+    for (let node = nodes.nextNode(); node; node = nodes.nextNode()) {
+      const least = parseFloat(getComputedStyle(node.parentElement).fontSize) - 1;
+      for (let at = 0; at < node.data.length; at += 1) {
+        if (!node.data[at].trim()) continue;
+        range.setStart(node, at);
+        range.setEnd(node, at + 1);
+        const b = range.getBoundingClientRect();
+        const seen = document.elementFromPoint((b.left + b.right) / 2, (b.top + b.bottom) / 2);
+        if (!(b.width > 0.5) || !(b.height >= least) || !seen || !e.contains(seen)) missing += node.data[at];
+      }
+    }
+    const drawn = e.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+    if (drawn && !missing) return [];
+    return [`the heading "${e.textContent.trim()}" is not drawn in sight: ${missing || 'hidden'}`];
+  });
+};
 const SECTION_SHAPE = (all) => all.flatMap((e) => {
   const box = e.getBoundingClientRect(), style = getComputedStyle(e), text = e.textContent ?? '';
   const what = text.slice(0, 30), found = [];
   if (!text) return found;
-  if (box.left < 0 || box.right > window.innerWidth + 1) found.push(`${what}: past the window's side`);
-  if (e.tagName === 'A') {
-    if (box.width < 44 || box.height < 44) found.push(`${what}: ${box.width} by ${box.height} px`);
-    if (style.textDecorationLine !== 'underline') found.push(`${what}: no underline`);
-    return found;
-  }
-  // The characters drawn on each line, counted one by one, since a line of narrow ones holds more than its width tells
+  // The characters drawn on each line, one by one, since a line of narrow ones holds more than its width tells
   // (Codex on 3d7827ce). One with no width, as the space a line breaks at, is not drawn.
-  const range = document.createRange(), nodes = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), lines = [];
-  for (let node = nodes.nextNode(); node; node = nodes.nextNode()) {
-    let at = 0;
-    for (const letter of node.data) {
-      range.setStart(node, at);
-      range.setEnd(node, at += letter.length);
-      const drawn = [...range.getClientRects()].find((r) => r.width > 0);
-      if (!drawn) continue;
-      if (!lines.length || drawn.top >= lines.at(-1).bottom) lines.push({ bottom: drawn.bottom, count: 0 });
-      lines.at(-1).count += 1;
+  const range = document.createRange();
+  const boxOf = ({ node, from, to }) => {
+    range.setStart(node, from);
+    range.setEnd(node, to);
+    return [...range.getClientRects()].find((r) => r.width > 0);
+  };
+  const linesOf = (block) => {
+    const nodes = document.createTreeWalker(block, NodeFilter.SHOW_TEXT), read = [];
+    for (let node = nodes.nextNode(); node; node = nodes.nextNode()) {
+      let at = 0;
+      for (const { length } of node.data) {
+        const letter = { node, from: at, to: at += length }, drawn = boxOf(letter);
+        if (!drawn) continue;
+        if (!read.length || drawn.top >= read.at(-1).bottom)
+          read.push({ top: drawn.top, bottom: drawn.bottom, letters: [] });
+        read.at(-1).letters.push(letter);
+      }
+    }
+    return read;
+  };
+  const lines = linesOf(e);
+  // Words with no line are not seen, a heading's, a link's or a button's either; white space alone is no words,
+  // but a paragraph of it is refused all the same, as an empty gap (Codex on 2e545c0c).
+  if (!lines.length && text.trim()) found.push(`${what}: no line of it is drawn`);
+  else if (!lines.length && e.matches('p')) found.push('a paragraph of white space alone: no line of it is drawn');
+  // Every letter in sight once its line is scrolled to: the element's own box tells nothing of what the scroller cuts
+  // off (CORE-11.61). In sight is inside the scroller, short of its scrollbar and of the foot Carbon fades out, and
+  // inside the window. Each line is brought to the middle of that, never sideways, so a short window has room for it;
+  // a fade that is not the known one reads as NaN, and refuses. The scroller is then put back.
+  const scroller = e.closest('.cds--modal-content'), { scrollLeft, scrollTop } = scroller;
+  const outer = scroller.getBoundingClientRect(), mask = getComputedStyle(scroller).maskImage;
+  const fade = mask === 'none' ? 0 : Number(/calc\(100% - ([\d.]+)px\)/.exec(mask)?.[1] ?? NaN);
+  const left = outer.left + scroller.clientLeft, top = outer.top + scroller.clientTop;
+  const sight = { left: Math.max(0, left), right: Math.min(window.innerWidth, left + scroller.clientWidth),
+    top: Math.max(0, top), bottom: Math.min(window.innerHeight, top + scroller.clientHeight - fade) };
+  const past = { left: 0, right: 0, top: 0, bottom: 0 };
+  for (const line of lines) {
+    scroller.scrollTo(0, scrollTop + (line.top + line.bottom - sight.top - sight.bottom) / 2);
+    for (const drawn of line.letters.map(boxOf)) {
+      for (const side of ['left', 'top']) past[side] = Math.max(past[side], sight[side] - drawn[side]);
+      for (const side of ['right', 'bottom']) past[side] = Math.max(past[side], drawn[side] - sight[side]);
     }
   }
-  if (!lines.length) found.push(`${what}: no line of it is drawn`);
-  const most = Math.max(...lines.map(({ count }) => count));
+  scroller.scrollTo(scrollLeft, scrollTop);
+  const cut = Object.entries(past).filter(([, px]) => !(px <= 0.5)).map(([side, px]) => `${side} ${px.toFixed(1)} px`);
+  if (cut.length) found.push(`${what}: cut by the scroller, ${cut.join(', ')}`);
+  if (e.tagName === 'H3') return found;
+  if (box.left < 0 || box.right > window.innerWidth + 1) found.push(`${what}: past the window's side`);
+  if (e.tagName === 'A' || e.tagName === 'BUTTON') {
+    if (box.width < 44 || box.height < 44) found.push(`${what}: ${box.width} by ${box.height} px`);
+    if (e.tagName === 'A' && style.textDecorationLine !== 'underline') found.push(`${what}: no underline`);
+    return found;
+  }
+  const most = Math.max(...lines.map(({ letters }) => letters.length));
   if (most > 80) found.push(`${what}: a line of ${most} characters`);
   // 1.4.8: lines a line and a half apart, reckoned from the size of the words, and paragraphs from the lines.
   if (!(parseFloat(style.lineHeight) >= 1.5 * parseFloat(style.fontSize) - 0.01))
     found.push(`${what}: lines ${style.lineHeight} apart for words of ${style.fontSize}`);
+  // Paragraphs one and a half times that, held twice. By the style, exactly: the margin under a paragraph.
   if (e.nextElementSibling?.tagName === 'P' && parseFloat(style.marginBottom) < 1.5 * parseFloat(style.lineHeight))
-    found.push(`${what}: too close to the next`);
+    found.push(`${what}: a margin of ${style.marginBottom} before the next, for lines ${style.lineHeight} apart`);
+  // And by the letters, since a margin tells nothing of a next paragraph pulled up: from the top of the
+  // last line to the top of the next paragraph's first, less one line, whose height is the lines' own distance apart,
+  // or the style's where there is one line alone. A paragraph with no letter drawn is passed over.
+  let next = e.nextElementSibling;
+  while (next?.tagName === 'P' && !linesOf(next).length) next = next.nextElementSibling;
+  if (lines.length && next?.tagName === 'P') {
+    const last = lines.at(-1).top, steps = lines.length - 1;
+    const line = steps ? (last - lines[0].top) / steps : parseFloat(style.lineHeight);
+    if (!(linesOf(next)[0].top - last - line >= 1.5 * line - 0.5)) found.push(`${what}: too close to the next`);
+  }
   return found;
 });
 // 1.4.3: where Help's last word is drawn with its scroller at its very end: how far above the scroller's foot, and how
@@ -2887,14 +4385,14 @@ const HELP_END = (at) => {
 };
 // 2.2.2: whether Carbon's choice of a fade has come to rest. It measures Help's scroller and chooses again a frame
 // later, so room that changes with the choice switched the fade on and off without end (Codex on e4a3450e). Read over
-// 24 frames, since one reading can catch either half of that: the last 16 must be alike. What they were, in words,
-// where not.
+// 24 frames, since one reading can catch either half of that: the last 16 must be alike, the mask compared whole,
+// since a fade can change its depth and stay a fade (CORE-11.17). What they were, in words, where not.
 const HELP_AT_REST = async (at) => {
   const scroller = document.querySelector(at).closest('.cds--modal-content'), seen = [];
   for (let n = 0; n < 24; n += 1) {
     await new Promise((resolve) => { requestAnimationFrame(resolve); });
     const { paddingBottom, maskImage } = getComputedStyle(scroller);
-    seen.push([scroller.className.includes('--no-fade') ? 'no fade' : 'fade', maskImage === 'none' ? 'no mask' : 'mask',
+    seen.push([scroller.className.includes('--no-fade') ? 'no fade' : 'fade', maskImage,
       scroller.clientHeight - parseFloat(paddingBottom), scroller.clientHeight, scroller.scrollHeight].join(' '));
   }
   const kinds = [...new Set(seen.slice(8))];
@@ -2914,10 +4412,13 @@ const eachInk = async (page, kinds) => {
 // with focus taken off it, compared all round. A ring that is clear, faint, cut off, under something else, or there
 // without focus too, changes too little between the two, which its computed style alone would not tell (Codex on
 // CORE-11's drafts and on 3d7827ce). Only the ring's own band is read, so no other change on focus counts towards it.
-// Along each side, corners left out, 19 in 20 of the places read change by 3:1 for 2 px of the ring's width (2.4.7,
-// 2.4.11, 1.4.11); and all the pixels that change so are at least the area of a line 2 px thick round the element
-// itself, unfocused (2.4.13). Each is asked, as a 3 px ring has area enough to spare for a short side with none.
-const RING_SIDES = async ([shots, box, line, least]) => {
+// Every place along each side, corners included, changes by 3:1 for 2 px of the ring's width (2.4.7, 2.4.11, 1.4.11),
+// but for one place at each end, where rounding the ring's box outwards may put the first pixel outside the ring; and
+// all the pixels that change so are at least the area of a line 2 px thick round the element itself, unfocused
+// (2.4.13). Each is asked, as a 3 px ring has area enough to spare for a gap, a corner or a short side with none.
+// With `sidesOnly` the box is the ring's as far as its room shows it: its left and right are asked, and the area is
+// theirs alone.
+const RING_SIDES = async ([shots, box, line, least, sidesOnly]) => {
   const read = async (png) => {
     const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
     const g = new OffscreenCanvas(img.width, img.height).getContext('2d');
@@ -2935,72 +4436,299 @@ const RING_SIDES = async ([shots, box, line, least]) => {
     const a = on(x, y), b = off(x, y);
     return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
   };
-  const left = Math.floor(box.x), top = Math.floor(box.y), deep = Math.ceil(line) + 1, corner = deep + 2;
+  const left = Math.floor(box.x), top = Math.floor(box.y), deep = Math.ceil(line) + 1;
   const right = Math.ceil(box.x + box.width) - 1, bottom = Math.ceil(box.y + box.height) - 1;
   const steps = Array.from({ length: deep }, (_, n) => n);
   const sides = {
     top: [left, right, (at, n) => change(at, top + n)], bottom: [left, right, (at, n) => change(at, bottom - n)],
     left: [top, bottom, (at, n) => change(left + n, at)], right: [top, bottom, (at, n) => change(right - n, at)],
   };
-  const lost = Object.entries(sides).flatMap(([side, [from, to, at]]) => {
+  const asked = sidesOnly ? ['left', 'right'] : Object.keys(sides);
+  const lost = asked.flatMap((side) => {
+    const [from, to, at] = sides[side];
     let seen = 0, all = 0;
-    for (let k = from + corner; k <= to - corner; k++, all++)
+    for (let k = from + 1; k < to; k++, all++)
       if (steps.filter((n) => at(k, n) >= 3).length >= 2) seen++;
-    return all > 0 && seen >= 0.95 * all ? [] : [`${side}: 2 px of it at ${seen} of ${all} places`];
+    return all > 0 && seen === all ? [] : [`${side}: 2 px of it at ${seen} of ${all} places`];
   });
   let area = 0;
   for (let y = top; y <= bottom; y++) for (let x = left; x <= right; x++) {
-    const inBand = Math.min(x - left, right - x, y - top, bottom - y) < deep;
-    if (inBand && change(x, y) >= 3) area++;
+    const across = Math.min(x - left, right - x), down = sidesOnly ? Infinity : Math.min(y - top, bottom - y);
+    if (Math.min(across, down) < deep && change(x, y) >= 3) area++;
   }
-  return area >= least ? lost : [...lost, `${area} px in all, under the ${Math.ceil(least)} of a 2 px line`];
+  if (area >= least) return lost;
+  return [...lost, `${area} px in all, under the ${Math.ceil(least)} of a 2 px line`];
 };
-const focusRing = async (page) => {
-  await animationsDone(page);
-  const ring = await page.evaluate(() => {
+// Given `within`, a width in px, the ring judged is the one drawn that wide just inside the element's own edge, in
+// place of its outline, by the same two pictures and the same measures: for a control in its dialog's corner, whose
+// outline falls partly on the backdrop and changes too little there.
+// Given `room`, the top and bottom of all that can be seen where the control lies, for a room too low for the whole
+// ring: its two sides are judged by the same two pictures, as far as the room shows them, and must be area enough for
+// 2.4.13 by themselves, since its top and bottom are out of sight there, or nearly.
+const focusRing = async (page, within = 0, room = null) => {
+  await keepsInPage(page, { __animationsEnd: ANIMATIONS_END });
+  const ring = await page.evaluate(async ([wide, seen]) => {
+    await window.__animationsEnd();
     const e = document.activeElement, s = getComputedStyle(e), r = e.getBoundingClientRect();
+    if (wide) {
+      const box = { x: r.x, y: r.y, width: r.width, height: r.height };
+      const inside = r.x >= 0 && r.y >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
+      return { drawn: wide >= 2, inside, box, line: wide, words: `${wide} px inside its edge` };
+    }
     const line = parseFloat(s.outlineWidth), out = parseFloat(s.outlineOffset) + line;
     const box = { x: r.x - out, y: r.y - out, width: r.width + 2 * out, height: r.height + 2 * out };
+    if (seen) {
+      const end = Math.min(box.y + box.height, seen.bottom);
+      box.y = Math.max(box.y, seen.top);
+      box.height = end - box.y;
+    }
     const inside = box.x >= 0 && box.y >= 0 && box.x + box.width <= innerWidth && box.y + box.height <= innerHeight;
-    return { drawn: s.outlineStyle !== 'none' && line >= 2, inside, box, line, words: s.outline };
-  });
-  if (!ring.drawn) return `outline ${ring.words}`;
+    return { drawn: s.outlineStyle !== 'none' && line >= 2, inside, box, line, words: `outline ${s.outline}` };
+  }, [within, room]);
+  if (!ring.drawn) return ring.words;
+  if (!(ring.box.height > 0)) return 'none of its ring is in the room for it';
   if (!ring.inside) return 'its ring is partly outside the window';
   const clip = { x: Math.max(0, Math.floor(ring.box.x) - 1), y: Math.max(0, Math.floor(ring.box.y) - 1) };
   clip.width = Math.ceil(ring.box.x + ring.box.width) + 1 - clip.x;
   clip.height = Math.ceil(ring.box.y + ring.box.height) + 1 - clip.y;
   const picture = async () => (await page.screenshot({ clip, caret: 'hide', scale: 'css' })).toString('base64');
   const shown = await picture();
-  const had = await page.evaluateHandle(() => document.activeElement);
-  await had.evaluate((e) => e.blur());
-  await animationsDone(page);
-  const left = await had.evaluate((e) => !e.matches(':focus'));
   // WCAG 2.4.13's own sum for a 2 px perimeter, of the control as it is unfocused: one that shrank on focus would
   // otherwise ask less of its ring (Codex on bb07c51e).
-  const least = await had.evaluate((e) => { const r = e.getBoundingClientRect(); return 4 * (r.width + r.height); });
+  const had = await page.evaluateHandle(async () => {
+    const e = document.activeElement;
+    e.blur();
+    await window.__animationsEnd();
+    const left = !e.matches(':focus'), r = e.getBoundingClientRect();
+    return { e, left, least: 4 * (r.width + r.height) };
+  });
   const bare = await picture();
-  await had.evaluate((e) => e.focus({ preventScroll: true }));
-  await animationsDone(page);
+  const { left, least, back } = await had.evaluate(async ({ e, ...read }) => {
+    e.focus({ preventScroll: true });
+    await window.__animationsEnd();
+    return { ...read, back: e.matches(':focus-visible') };
+  });
   if (!left) return 'focus could not be taken off it, so its ring was not compared';
-  if (!(await had.evaluate((e) => e.matches(':focus-visible')))) return 'focus did not come back to it';
+  if (!back) return 'focus did not come back to it';
   const box = { ...ring.box, x: ring.box.x - clip.x, y: ring.box.y - clip.y };
-  const lost = await page.evaluate(RING_SIDES, [[shown, bare], box, ring.line, least]);
-  return lost.length ? `outline ${ring.words}, seen too little: ${lost.join(', ')}` : '';
+  const lost = await page.evaluate(RING_SIDES, [[shown, bare], box, ring.line, least, room !== null]);
+  return lost.length ? `${ring.words}, seen too little: ${lost.join(', ')}` : '';
 };
 // Two of the 3 px of a Help link's ring covered all round, its style left as it was: a ring that focusRing refuses.
 const RING_COVERED = `.help-link { position: relative; } .help-link:focus::after { content: ''; position: absolute;
   inset: -5px; border: 2px solid white; z-index: 9999; pointer-events: none; }`;
-// Help's focus wrap, crossed both ways: Tab from its last link meets Close, and the next Tab goes on into Help, to its
-// scrolling region (the switch, where all of Help fits the window); Shift+Tab goes back to Close, then to that link.
-// What is wrong, in words. It leaves focus on the last link when all is well.
 const HELP_CLOSE = '[role=dialog] .cds--modal-close';
+// What Tab is to meet in each dialog after "Close", in order: known here, never read from the page, where a control
+// left out would be missing from both.
+const linkTo = ([, address]) => `[role=dialog] a[href="${address}"]`;
+const HELP_STOPS = [SWITCH, ...HELP_LINKS.map(linkTo), '#report-a-bug'];
+const REPORT_STOPS = [REPORT_TEXT, REPORT_COPY, REPORT_DOWNLOAD, ...REPORT_LINKS.map(linkTo)];
+// What changes while a dialog is OPEN: its text made larger, by the browser's font or on the page alone, the window
+// turned or made smaller, and back. Carbon's Modal keeps what it once said of its content, a mask and a Tab stop, after
+// our look has given the scrolling to the dialog itself (helpLook.css). So each size follows from the one before, on
+// one open dialog, never opened afresh (Codex's eleventh reading of CORE-11 stage 3, 1 and 2). At each, by two pictures
+// every time: the mask takes no letter (1.4.4), and Tab from "Close" round to it meets the content's own stop, if there
+// is one, then `stops`, every known control in order, and no other, each showing that it has focus (2.4.7), the
+// content's own stop by the area 2.4.13 asks, and once more after Page Down and at its far side. A journey for each
+// dialog: the two together take three quarters of a minute.
+const changedWhileOpen = async ({ page, open, record }, called, stops) => {
+  const SIZES = [
+    [1280, 800, 16], [320, 500, 16], [320, 500, 32], [320, 500, 16, { spaced: true, text: 32 }], [320, 640, 32],
+    [640, 320, 32], [320, 800, 24, { spaced: true, text: 48 }], [1280, 600, 16], [320, 240, 16],
+  ];
+  const CONTENT = '[role=dialog] .cds--modal-content', THE_CONTENT = 'the content itself';
+  const problems = [], sized = await sizesOpenPage(page);
+  // How many pixels differ between two pictures, by a contrast of `least` to 1.
+  const CHANGED = async ([shots, least]) => {
+    const [a, b] = await Promise.all(shots.map(async (png) => {
+      const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+      const g = new OffscreenCanvas(img.width, img.height).getContext('2d');
+      g.drawImage(img, 0, 0);
+      return g.getImageData(0, 0, img.width, img.height).data;
+    }));
+    const f = (v) => { const u = v / 255; return u <= 0.03928 ? u / 12.92 : ((u + 0.055) / 1.055) ** 2.4; };
+    const light = (d, i) => 0.2126 * f(d[i]) + 0.7152 * f(d[i + 1]) + 0.0722 * f(d[i + 2]);
+    let count = 0;
+    for (let i = 0; i < a.length; i += 4) {
+      if (a[i] === b[i] && a[i + 1] === b[i + 1] && a[i + 2] === b[i + 2]) continue;
+      const [low, high] = [light(a, i), light(b, i)].sort((x, y) => x - y);
+      if ((high + 0.05) / (low + 0.05) >= least) count += 1;
+    }
+    return count;
+  };
+  const picture = async (clip) =>
+    (await page.screenshot({ caret: 'hide', scale: 'css', ...(clip && { clip }) })).toString('base64');
+  // Where the mask takes ink: the same views with it and without. Where the dialog scrolls as one, all of it, a
+  // window's height at a time, at its far side; where the content scrolls, its end, since above that Carbon's
+  // fade is there to say that more follows. Both pictures are taken with the content on a layer of its own, as a mask
+  // puts it: off one, its letters can be drawn with another smoothing (GitHub's Linux), and letters that are all there
+  // would count as lost. The content's own style is put back after each pair as it was, whatever it held.
+  const maskTakes = async () => {
+    const views = await page.evaluate((c) => {
+      const content = document.querySelector(c), dialog = content.closest('[role=dialog]');
+      const asOne = getComputedStyle(content).overflowY === 'visible', box = asOne ? dialog : content;
+      box.dataset.scrolls = '';
+      const end = box.scrollHeight - box.clientHeight, all = [end];
+      for (let y = end - box.clientHeight; asOne && y > -box.clientHeight; y -= box.clientHeight)
+        all.push(Math.max(0, y));
+      return all;
+    }, CONTENT);
+    let lost = 0;
+    for (const top of views) {
+      await page.evaluate((y) => {
+        const box = document.querySelector('[data-scrolls]');
+        box.scrollTo({ top: y, left: box.scrollWidth, behavior: 'instant' });
+      }, top);
+      const own = await page.locator(CONTENT).evaluate((e) => {
+        const { cssText } = e.style;
+        e.style.setProperty('will-change', 'opacity', 'important');
+        return cssText;
+      });
+      await twoFrames(page);
+      const masked = await picture();
+      await page.locator(CONTENT).evaluate((e) => e.style.setProperty('mask-image', 'none', 'important'));
+      const bare = await picture();
+      await page.locator(CONTENT).evaluate((e, css) => { e.style.cssText = css; }, own);
+      lost += await page.evaluate(CHANGED, [[masked, bare], 1.5]);
+    }
+    await page.evaluate(() => {
+      const box = document.querySelector('[data-scrolls]');
+      box.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      delete box.dataset.scrolls;
+    });
+    return lost;
+  };
+  // The letters of the content with a side that is cut wherever it is scrolled, from side to side and from top to end,
+  // by what the page has at the left and right edge of each, half-way up, whatever lies over it: a letter cut at its
+  // head or foot alone is not seen. A box that cuts letters cuts them from both of the pictures above, which then are
+  // alike; a fade cuts nothing here. So each of the two sees what the other cannot.
+  const cutLetters = () => page.evaluate((c) => {
+    const content = document.querySelector(c), dialog = content.closest('[role=dialog]');
+    const box = getComputedStyle(content).overflowY === 'visible' ? dialog : content;
+    const to = (left, top) => box.scrollTo({ left, top, behavior: 'instant' });
+    to(0, 0);
+    const nodes = document.createTreeWalker(content, NodeFilter.SHOW_TEXT), range = document.createRange();
+    let unseen = [];
+    for (let node = nodes.nextNode(); node; node = nodes.nextNode()) {
+      const e = node.parentElement;
+      if (e.closest('.cds--visually-hidden') || !e.checkVisibility({ visibilityProperty: true })) continue;
+      for (let at = 0; at < node.data.length; at += 1) {
+        range.setStart(node, at);
+        range.setEnd(node, at + 1);
+        const b = [...range.getClientRects()].find((r) => r.width > 0);
+        if (!b || !node.data[at].trim()) continue;
+        const inset = Math.min(1, b.width / 2);
+        for (const x of [b.left + inset, b.right - inset])
+          unseen.push({ e, letter: node.data[at], x, y: (b.top + b.bottom) / 2 });
+      }
+    }
+    const stops = (end, step) => [...Array(Math.ceil(end / step)).keys()].map((n) => n * step).concat(end);
+    for (const top of stops(box.scrollHeight - box.clientHeight, box.clientHeight / 2))
+      for (const left of stops(box.scrollWidth - box.clientWidth, box.clientWidth / 2)) {
+        to(left, top);
+        unseen = unseen.filter(({ e, x, y }) =>
+          !document.elementsFromPoint(x - box.scrollLeft, y - box.scrollTop).includes(e));
+      }
+    to(0, 0);
+    return unseen.map(({ letter }) => letter).join('');
+  }, CONTENT);
+  // Whether what has focus shows it: in and just round what the window shows of it, as many pixels change by 3:1
+  // as a line 2 px wide along its shorter side has, or what is wrong, in words. The switch is drawn beside its
+  // own button, which is hidden, so it is judged by the box round both; the content by the dialog's box, which wears
+  // its ring (helpLook.css), and by the area 2.4.13 asks: a line 2 px wide round that box inside its border, summed as
+  // `focusStep` sums it (helpers.ts).
+  const focusShows = async () => {
+    const { clip, least } = await page.evaluate(([s, content]) => {
+      const has = document.activeElement;
+      const isContent = has.matches(content);
+      const judged = has.matches(s) ? has.parentElement : isContent ? has.closest('[role=dialog]') : has;
+      const b = judged.getBoundingClientRect();
+      const x = Math.max(0, Math.floor(b.left) - 6), y = Math.max(0, Math.floor(b.top) - 6);
+      const width = Math.min(innerWidth, Math.ceil(b.right) + 6) - x;
+      const height = Math.min(innerHeight, Math.ceil(b.bottom) + 6) - y;
+      const least = isContent ? 4 * judged.clientWidth + 4 * judged.clientHeight - 16
+        : 2 * (Math.min(width, height) - 12);
+      return { clip: { x, y, width, height }, least };
+    }, [SWITCH, CONTENT]);
+    if (!(clip.width > 12 && clip.height > 12)) return 'is out of the window';
+    const on = await picture(clip);
+    const had = await page.evaluateHandle(() => { const e = document.activeElement; e.blur(); return e; });
+    await twoFrames(page);
+    const off = await picture(clip);
+    await had.evaluate((e) => e.focus({ preventScroll: true }));
+    await twoFrames(page);
+    const shows = await page.evaluate(CHANGED, [[on, off], 3]);
+    return shows >= least && shows > 0 ? '' : `shows its focus by ${shows} px, under ${least}`;
+  };
+  const walk = async (at) => {
+    await page.locator(HELP_CLOSE).focus();
+    const met = [], known = [...stops, HELP_CLOSE];
+    for (let n = 0; n < 20 && met.at(-1) !== HELP_CLOSE; n += 1) {
+      await page.keyboard.press('Tab');
+      await twoFrames(page);
+      const name = await page.evaluate(([all, content, its]) => {
+        const has = document.activeElement;
+        return has.matches(content) ? its : all.find((one) => has.matches(one))
+          ?? `an unknown ${has.id || has.textContent.trim().slice(0, 30) || has.tagName}`;
+      }, [known, CONTENT, THE_CONTENT]);
+      met.push(name);
+      const unseen = await focusShows();
+      if (unseen) problems.push(`${at}: ${name} ${unseen}`);
+      if (name !== THE_CONTENT) continue;
+      await page.keyboard.press('PageDown');
+      await page.waitForTimeout(300);
+      await page.evaluate((c) => {
+        const content = document.querySelector(c);
+        for (const box of [content, content.closest('[role=dialog]')]) box.scrollLeft = box.scrollWidth;
+      }, CONTENT);
+      await twoFrames(page);
+      const paged = await focusShows();
+      if (paged) problems.push(`${at}: ${name}, after Page Down and at its far side, ${paged}`);
+    }
+    const own = met[0] === THE_CONTENT ? met.slice(1) : met;
+    if (own.join('|') !== known.join('|'))
+      problems.push(`${at}: Tab from "Close" did not meet every control once in order, but ${met.join(', ')}`);
+  };
+  await sized(SIZES[0]);
+  await open('shell');
+  await page.mouse.move(5, 5);
+  await helpButton(page).focus();
+  await page.keyboard.press('Enter');
+  await helpDialog(page).waitFor();
+  if (called === 'the report') {
+    await reportButton(page).focus();
+    await page.keyboard.press('Enter');
+    await reportDialog(page).waitFor();
+  }
+  for (const size of SIZES) {
+    const [width, height, font, { spaced, text } = {}] = size;
+    const at = `${called}, open, brought to ${width} x ${height}, text at ${text ?? font} px`
+      + `${text ? ' on the page alone' : ''}${spaced ? ', spaced out' : ''}`;
+    await sized(size);
+    await page.evaluate(() => document.activeElement?.blur());
+    const lost = await maskTakes();
+    if (lost) problems.push(`${at}: the content's mask takes ${lost} px of ink`);
+    const cut = await cutLetters();
+    if (cut) problems.push(`${at}: letters of the content are cut wherever it is scrolled: ${cut.slice(0, 40)}`);
+    await walk(at);
+  }
+  record('2.4.3', !problems.length, problems.length ? problems.join('; ')
+    : `${called}, opened once and brought through ${SIZES.length} sizes of window and text while open: at each, by `
+      + 'two pictures, the content\'s mask takes no ink, no letter of it is cut at a side wherever it is scrolled, '
+      + 'and Tab from "Close" round to it meets the content\'s own '
+      + 'stop, where Carbon keeps one, then every known control once in order and no other, each showing that it has '
+      + 'focus, the content\'s own stop by at least a 2 px line round the dialog, after Page Down and at its far side '
+      + 'too');
+};
+// Help's focus wrap, crossed both ways: Tab from its last stop, the button "Report a bug", meets Close, and the next
+// Tab goes on into Help, to its scrolling region (the switch, where all of Help fits the window); Shift+Tab goes back
+// to Close, then to that button. What is wrong, in words. It leaves focus on the button when all is well.
 const helpWraps = async (page) => {
-  const wrong = [], name = HELP_LINKS.at(-1)[0];
-  const last = helpDialog(page).getByRole('link', { name, exact: true });
+  const wrong = [], last = reportButton(page);
   await last.focus();
   await page.keyboard.press('Tab');
   if (!(await focusIs(page, HELP_CLOSE)))
-    wrong.push(`Tab from Help's last link, "${name}", did not go round to "Close"`);
+    wrong.push(`Tab from Help's last stop, "${REPORT_A_BUG}", did not go round to "Close"`);
   await page.locator(HELP_CLOSE).focus();
   const scrolls = await page.locator(HELP_REGION).count() > 0;
   await page.keyboard.press('Tab');
@@ -3011,7 +4739,7 @@ const helpWraps = async (page) => {
   await page.locator(HELP_CLOSE).focus();
   await page.keyboard.press('Shift+Tab');
   if (!(await last.evaluate((e) => e === document.activeElement)))
-    wrong.push(`Shift+Tab from "Close" did not go round to Help's last link, "${name}"`);
+    wrong.push(`Shift+Tab from "Close" did not go round to Help's last stop, "${REPORT_A_BUG}"`);
   return wrong;
 };
 // Every file of the build the run serves (`vite preview`, of dist/), each by its path from the site's root.
@@ -3038,79 +4766,872 @@ const VERSION_HELD = () => {
     return reading;
   };
 };
+// The status of the site's answer about version.json, in `__versionAnswered` once the page has had it and gone on: the
+// page reads no words of an answer that is not "ok", so VERSION_HELD never hears of one.
+const VERSION_ANSWERED = () => {
+  const ask = window.fetch;
+  window.__versionAnswered = 0;
+  window.fetch = (...given) => {
+    const asking = ask.apply(window, given);
+    asking.then(({ url, status }) => {
+      if (url.endsWith('/version.json')) setTimeout(() => { window.__versionAnswered = status; }, 0);
+    }, () => {});
+    return asking;
+  };
+};
 // The queue's clear, 2 s after it says something (HOLD_MS in kit/announce.ts), kept back from `__holdClear` until
 // `__letClearGo` runs it and tells how many were waiting. Only a timer of exactly that length is kept: one that clears
-// sooner still runs, and is heard. So a reader that comes late still meets the words (Codex on 3c44b471).
+// sooner still runs, and is heard. So a reader that comes late still meets the words (Codex on 3c44b471). One that the
+// page cancels while it is held is forgotten, as the browser would, and is not among those told (CORE-11.38).
 const CLEAR_HELD = () => {
-  const set = window.setTimeout, held = [];
+  const set = window.setTimeout, clear = window.clearTimeout, held = new Map();
   let holding = false;
   window.__holdClear = () => { holding = true; };
   window.__letClearGo = () => {
     holding = false;
-    return held.splice(0).map((run) => run()).length;
+    let ran = 0;
+    for (const [id, run] of held) { held.delete(id); run(); ran += 1; }
+    return ran;
   };
   window.setTimeout = (run, ms, ...more) => {
     if (!holding || ms !== 2000) return set(run, ms, ...more);
-    held.push(() => run(...more));
-    return set(() => {}, ms);
+    const id = set(() => {}, ms);
+    held.set(id, () => run(...more));
+    return id;
   };
+  window.clearTimeout = (id) => { held.delete(id); clear(id); };
 };
 // What the page's status regions say from now on, the shell's and Help's own: each text that comes to stand in one, as
-// it comes, since the queue takes it out again after 2 s; a region that arrives with words in it counts. In Help's own
-// every write counts, the same words written again too, since a reader may say them again. Beside it, where focus was
-// and each move it makes. `sayings` gives what has been said, whether Help's own region is the one that stood there
-// when the listening began, whether focus is where it was, and its moves, so that one away and back is told.
-const listens = (page) => page.evaluate((helps) => {
+// it comes, since the queue takes it out again after 2 s; a region that arrives with words in it counts. Every write
+// counts, the same words written again too, since a reader may say them again. Each entry begins with who said it:
+// 'report' is the report's own status alone, 'Help' any other of Help's, 'page' the rest. In the first two a changed
+// attribute is told as well, as its name, what it was and what it became, since a region made busy or not live for a
+// moment may go unheard; the queue writes the same `aria-live` at each showing, which changes nothing and is not told.
+// The listening may begin before Help opens: its region is then the first to stand there (CORE-11.39). Beside it, where
+// focus was and each move it makes, from the start or from `focusFromNow`, since opening Help moves it. `sayings` gives
+// what has been said, whether Help's own region is still that first one, whether focus is where it was, and its moves,
+// so that one away and back is told.
+const listens = (page) => page.evaluate(([helps, reports]) => {
   window.__listening?.abort();
-  const last = new WeakMap(), said = [], focus = document.activeElement, own = document.querySelector(helps);
-  const moves = [], stop = new AbortController();
+  const regions = '[role=status], [aria-live]', last = new WeakMap(), said = [], moves = [];
+  const stop = new AbortController();
+  let focus = document.activeElement, own = null;
+  const whose = (region) => (region.matches(reports) ? 'report'
+    : region === own || region.matches(helps) ? 'Help' : 'page');
   const look = (records = []) => {
-    for (const { target, type, addedNodes } of records) {
-      if (!own?.contains(target)) continue;
-      last.set(own, own.textContent);
-      said.push(['Help', type === 'childList' && target === own
-        ? [...addedNodes].map((e) => e.textContent).join('') : own.textContent]);
-      window.__saidAt ??= performance.now();
+    own ??= document.querySelector(helps);
+    // The changes of one task come together, when all are made. They are gone through from the last, each undone in
+    // these maps once it is read, so that each is told by the words it left, and not by those that stand at the end.
+    const kids = new Map(), data = new Map(), over = new Map(), told = [];
+    const kidsOf = (node) => kids.get(node) ?? [...node.childNodes];
+    const wordsOf = (node) => (node.nodeType === Node.TEXT_NODE ? data.get(node) ?? node.data
+      : node.nodeType === Node.ELEMENT_NODE ? kidsOf(node).map(wordsOf).join('') : '');
+    const regionOf = (node) => {
+      const round = [];
+      for (let e = node; e; e = over.has(e) ? over.get(e) : e.parentNode) round.push(e);
+      return round.includes(own) ? own : round.find((e) => e.matches?.(regions));
+    };
+    // A change to a region's own children is told by all the region then holds, so that a part taken away is not the
+    // whole gone. One case apart: where a task puts new words in and only then takes the old away, as React does, the
+    // new are told once, without the old, which no reader hears beside them; and the old one's going is told as ''.
+    const childWords = (at) => {
+      const { target, addedNodes, removedNodes } = records[at];
+      const its = (list) => list.filter((e) => e.type === 'childList' && e.target === target);
+      const put = new Set(its(records.slice(0, at + 1)).flatMap((e) => [...e.addedNodes]));
+      if (!put.size) return wordsOf(target);
+      const goes = new Set(its(records.slice(at + 1)).flatMap((e) => [...e.removedNodes]));
+      const left = kidsOf(target).filter((e) => put.has(e) || !goes.has(e));
+      const swapped = !addedNodes.length && ![...removedNodes].some((e) => put.has(e)) && left.every((e) => put.has(e));
+      return swapped ? '' : left.map(wordsOf).join('');
+    };
+    const undo = ({ target, type, addedNodes, removedNodes, previousSibling, oldValue }) => {
+      if (type === 'characterData') data.set(target, oldValue);
+      if (type !== 'childList') return;
+      const before = kidsOf(target).filter((e) => ![...addedNodes].includes(e));
+      before.splice(before.indexOf(previousSibling) + 1, 0, ...removedNodes);
+      kids.set(target, before);
+      for (const e of addedNodes) over.set(e, null);
+      for (const e of removedNodes) over.set(e, target);
+    };
+    const tell = ({ target, type, attributeName: name, oldValue: was }, at) => {
+      const region = regionOf(target);
+      if (!region) return;
+      if (type === 'attributes') {
+        if (whose(region) === 'page') return;
+        // What it became: what the next change of it in the same batch found, or, after the last, what stands.
+        const next = records.slice(at + 1).find((e) => e.target === target && e.attributeName === name);
+        const now = next ? next.oldValue : target.getAttribute(name);
+        if (now !== was) told.unshift([whose(region), name, was, now]);
+        return;
+      }
+      last.set(region, region.textContent);
+      told.unshift([whose(region), type === 'childList' && target === region ? childWords(at) : wordsOf(region)]);
+      if (whose(region) !== 'page') window.__saidAt ??= performance.now();
+    };
+    for (let at = records.length - 1; at >= 0; at -= 1) {
+      tell(records[at], at);
+      undo(records[at]);
     }
-    for (const e of document.querySelectorAll('[role=status], [aria-live]')) {
+    said.push(...told);
+    for (const e of document.querySelectorAll(regions)) {
       if (e.textContent === (last.get(e) ?? '')) continue;
       last.set(e, e.textContent);
-      said.push([e.matches(helps) ? 'Help' : 'page', e.textContent]);
+      said.push([whose(e), e.textContent]);
     }
   };
   look();
   window.__saidAt = undefined;
   const observer = new MutationObserver(look);
-  observer.observe(document.body, { childList: true, characterData: true, subtree: true });
+  observer.observe(document.body, { childList: true, characterData: true, characterDataOldValue: true, subtree: true,
+    attributes: true, attributeOldValue: true });
   stop.signal.addEventListener('abort', () => observer.disconnect());
   for (const how of ['focusin', 'focusout']) {
     window.addEventListener(how, ({ target }) => moves.push(`${how} ${target.id || target.nodeName}`),
       { capture: true, signal: stop.signal });
   }
   window.__listening = stop;
+  window.__focusFromNow = () => {
+    focus = document.activeElement;
+    moves.length = 0;
+  };
   window.__sayings = () => ({ said, sameRegion: document.querySelector(helps) === own,
     sameFocus: document.activeElement === focus, moves });
-}, HELP_STATUS);
+}, [HELP_STATUS, REPORT_OUTCOME]);
 const sayings = (page) => page.evaluate(() => window.__sayings());
+// Entries of that history as [who, words], a changed attribute's as its name, what it was and what it became.
+const spoken = (said) => said.map(([who, ...words]) => [who, words.join(' ')]);
+const focusFromNow = (page) => page.evaluate(() => window.__focusFromNow());
 // Help's own status region as the browser hands it to assistive technology, not as its markup has it: its role, how it
 // is live, whether it is hidden, its words, and those of them that reach the tree. It is found by where it stands,
-// before the version, so that one with no role is told too.
+// before the version, so that one with no role is told too, and null is given where nothing stands there.
 const helpStatusExposed = async (page) => {
   const cdp = await page.context().newCDPSession(page);
   try {
     const { result } = await cdp.send('Runtime.evaluate',
       { expression: `document.querySelector(${JSON.stringify(HELP_VERSION)})?.previousElementSibling` });
+    if (!result.objectId) return null;
     const { nodes: [node] } = await cdp.send('Accessibility.getPartialAXTree',
       { objectId: result.objectId, fetchRelatives: false });
     const live = node.properties?.find(({ name }) => name === 'live')?.value.value ?? null;
     const words = await page.locator(HELP_VERSION).evaluate((e) => e.previousElementSibling.textContent);
-    const { nodes: within } = await cdp.send('Accessibility.queryAXTree', { objectId: result.objectId });
-    const heard = within.filter(({ ignored, role }) => !ignored && role?.value === 'StaticText')
-      .map(({ name }) => name?.value ?? '').join('');
+    const heard = await wordsGiven(cdp, result.objectId);
     return { role: node.role?.value ?? null, live, hidden: node.ignored, words, heard };
   } finally {
     await cdp.detach();
   }
+};
+// The commit the checkout is at, which the build under test must have been made from.
+const checkoutCommit = () => process.getBuiltinModule('node:child_process').execFileSync('git', ['rev-parse', 'HEAD'],
+  { cwd: process.env.A11Y_ROOT || process.cwd(), encoding: 'utf8' }).trim();
+// What Help's journeys share (CORE-11.18): from here on nothing outside the site is reached, and every request is kept.
+// Gives back what was `asked`, how a visit and an opening are made, what each journey says of the version, and
+// `requestsAmiss`, which each journey ends with, so that each judges its own requests.
+const helpVisits = async ({ page, open, expect }) => {
+  const context = page.context();
+  await context.route((url) => url.origin !== ORIGIN,
+    (route) => route.fulfill({ status: 200, contentType: 'text/html', body: STAND_IN }));
+  const asked = [];
+  page.on('request', (r) => {
+    if (/^https?:/.test(r.url())) {
+      asked.push({ how: r.method(), where: r.url(), sent: r.postData(), heads: r.headers() });
+    }
+  });
+  // Each visit asks for version.json once, as the page opens, whatever the answer is; Help never asks. So the
+  // request is met with Help still shut, and none is made when Help opens again after its answer, a missing or
+  // a refused one too: a retry made only then had passed (Codex on bb07c51e and d81f06b8).
+  let from = 0;
+  const askings = () => asked.slice(from).filter(({ where }) => where === `${ORIGIN}/version.json`).length;
+  const visit = async () => {
+    from = asked.length;
+    await open('shell');
+    await expect.poll(askings, { message: 'requests for version.json with Help not yet opened', timeout: 5000 })
+      .toBe(1);
+  };
+  const openHelp = async () => {
+    await helpButton(page).focus();
+    await page.keyboard.press('Enter');
+    await helpDialog(page).waitFor();
+  };
+  // `before` is what a journey does on the page's arrival, with Help still shut.
+  const showHelp = async (before = async () => {}) => { await visit(); await before(); await openHelp(); };
+  const words = () => page.locator(HELP_VERSION).textContent();
+  // Help, already shut, opened once more on the page that stands, its answer long in: whether that opening asked for
+  // version.json, what it said, the words before it (`was`) and at it, and how many requests for version.json the
+  // visit has made.
+  const opensFromShut = async (was) => {
+    await listens(page);
+    const more = page.waitForRequest(VERSION_FILE, { timeout: 1000 }).then(() => true, () => false);
+    await openHelp();
+    return { asks: await more, said: (await sayings(page)).said, was, now: await words(), times: askings() };
+  };
+  // The same with Help open, which is shut first. `where` says, in a fault's words, where focus stood as Escape was
+  // pressed.
+  const opensAgain = async (where = '') => {
+    const was = await words();
+    await page.keyboard.press('Escape');
+    expect(await backOnHelp(page), `Help did not close back to its button${where}`).toBe(true);
+    return opensFromShut(was);
+  };
+  const nothingNew = (which, { asks, said, was, now, times }) => {
+    expect(asks, `${which}: Help's next opening asked for version.json`).toBe(false);
+    expect(said, `${which}: said at Help's next opening, its answer long in`).toEqual([]);
+    expect(now, `${which}: the version at Help's next opening`).toBe(was);
+    expect(times, `${which}: requests for version.json in one visit`).toBe(1);
+  };
+  const neverAsksAgain = async (which, where = '') => nothingNew(which, await opensAgain(where));
+  const neverAsksFromShut = async (which, was) => nothingNew(which, await opensFromShut(was));
+  // `beforeProjects` is how many requests had been made before any project was open. A journey that opens none has
+  // nothing after it to compare, so there only the check by written value judges what its headers hold.
+  const requestsAmiss = (beforeProjects = asked.length) => {
+    const amiss = [];
+    // Each address whole, one of the site's own: the page, a file of the build, or version.json, which publishing
+    // adds. A project's label would pass in any looser form, as in "/assets/<label>.js" (Codex on 3d7827ce).
+    const files = siteFiles();
+    expect(files, 'the build holds no page, so its files were not read').toContain('index.html');
+    const site = new Set(['', 'version.json', ...files].map((file) => `${ORIGIN}/${file}`));
+    // Its headers too: only the browser's own, and none with the project's words in it.
+    const told = (heads) => Object.entries(heads).some(([name, value]) =>
+      !BROWSER_HEADER.test(name) || value.toLowerCase().includes(FIXTURE_LABEL.toLowerCase()));
+    const out = asked.filter(({ how, where, sent, heads }) =>
+      how !== 'GET' || sent !== null || !site.has(where) || told(heads));
+    // And by value: what was sent before any project was open cannot hold a project's words, so it is the browser's
+    // own, and a pair first heard after that is told. A value sent from the first load on passes here, whoever set
+    // it, so the next check holds those a page can set.
+    const pairs = ({ heads }) => Object.entries(heads).map(([name, value]) => `${name}: ${value}`);
+    const own = new Set(asked.slice(0, beforeProjects).flatMap(pairs));
+    for (const late of asked.slice(beforeProjects)) for (const pair of pairs(late))
+      if (!own.has(pair)) amiss.push(`once a project was open, ${late.where} was sent a new header, "${pair}"`);
+    // Every request, the first load's too, against written values; the referring address is a file of the site, the
+    // page or its stylesheet. The limits: `accept-encoding`, `user-agent` and `sec-…` are held by the check above
+    // alone; and `r.headers()` is not the complete list, which `allHeaders()` gives, but only asynchronously.
+    const written = { ...BROWSER_SENDS, origin: [ORIGIN], referer: [...site] };
+    for (const { where, heads } of asked) for (const [name, value] of Object.entries(heads))
+      if (Object.hasOwn(written, name) && !written[name].includes(value))
+        amiss.push(`${where} was sent "${name}: ${value}", which is not a value the browser itself sends`);
+    expect(asked.length, 'no request was heard, so none was judged').toBeGreaterThan(0);
+    expect(out, 'a request did more than read a file of the page\'s own site').toEqual([]);
+    return amiss;
+  };
+  return { asked, askings, visit, openHelp, showHelp, words, opensAgain, neverAsksAgain, neverAsksFromShut,
+    requestsAmiss };
+};
+// Help's links met and pressed by the keyboard and its text read as drawn, for the journeys of Help that do so (moved
+// out of `help-about-and-privacy`, line for line, as main's long visit came back whole). `keys`, `order` and `change`
+// are what went wrong, for 2.1.1, 2.4.3 and 3.2.5.
+const helpLinks = ({ page, expect }) => {
+  const context = page.context();
+  // What the links do and how Help's text is drawn, held with a number and without: the words differ in length,
+  // so the links stand in other places, and each case has had a fault of its own (Codex on d81f06b8).
+  const keys = [], order = [], change = [];
+  const linksAndLook = async (which) => {
+    const start = page.url(), pages = () => context.pages().length;
+    const before = pages();
+    await singleKeys(page).focus();
+    for (const [name, address] of HELP_LINKS) {
+      const link = helpDialog(page).getByRole('link', { name, exact: true });
+      const here = () => link.evaluate((e) => e === document.activeElement);
+      await page.keyboard.press('Tab');
+      if (!(await here())) { order.push(`${which}: Tab did not go on to "${name}"`); await link.focus(); }
+      await twoFrames(page);
+      const ring = await focusRing(page);
+      expect(ring, `${which}: focus on "${name}" is not drawn`).toBe('');
+      const cover = await page.addStyleTag({ content: RING_COVERED });
+      expect(await focusRing(page), 'a ring with 1 px of its 3 left in sight was taken for whole')
+        .toMatch(/px in all/);
+      await cover.evaluate((e) => e.remove());
+      if (pages() !== before || page.url() !== start)
+        change.push(`${which}: focus on "${name}" opened or changed a page`);
+      const came = context.waitForEvent('page', { timeout: 5000 }).catch(() => null);
+      await page.keyboard.press('Enter');
+      const tab = await came;
+      if (!tab) keys.push(`${which}: Enter on "${name}" opened no new tab`);
+      else {
+        await tab.waitForLoadState();
+        if (tab.url() !== address) keys.push(`${which}: Enter on "${name}" opened ${tab.url()}`);
+        if (await tab.evaluate(() => window.opener !== null))
+          change.push(`${which}: "${name}" can reach back to the editor`);
+        await tab.close();
+      }
+      await page.bringToFront();
+      if (page.url() !== start || !(await helpDialog(page).isVisible()) || !(await here()))
+        change.push(`${which}: after "${name}" the editor's page, Help or focus was not as it was`);
+      const says = await link.innerText(); // as drawn, not the words the link was looked up by
+      if (!/\(opens in a new tab\)$/.test(says.trim()))
+        change.push(`${which}: "${name}" is drawn with no word that it opens a new tab`);
+    }
+    // Then the button after them, Help's last stop: focus alone opens nothing, and its ring is whole. It is not
+    // pressed here: the report's own journey does that.
+    const button = reportButton(page), tabsThen = context.pages().length, addressThen = page.url();
+    const lastLink = helpDialog(page).getByRole('link', { name: HELP_LINKS.at(-1)[0], exact: true });
+    const has = (one) => one.evaluate((e) => e === document.activeElement);
+    const opensNothing = async () => {
+      await twoFrames(page);
+      const opened = [];
+      if (context.pages().length !== tabsThen || page.url() !== addressThen) opened.push('a tab or another page');
+      if (await reportDialog(page).isVisible()) opened.push('its dialog');
+      if (!(await helpDialog(page).isVisible())) opened.push('Help closed');
+      expect(opened, `${which}: what focus alone on "${REPORT_A_BUG}" did`).toEqual([]);
+    };
+    await page.keyboard.press('Tab');
+    await opensNothing();
+    if (!(await has(button))) {
+      order.push(`${which}: Tab did not go on from the last link to "${REPORT_A_BUG}"`);
+      await button.focus();
+      await opensNothing();
+    }
+    expect(await focusRing(page), `${which}: focus on "${REPORT_A_BUG}" is not drawn`).toBe('');
+    await page.keyboard.press('Shift+Tab');
+    if (!(await has(lastLink)))
+      order.push(`${which}: Shift+Tab from "${REPORT_A_BUG}" did not go back to the last link`);
+    await opensNothing();
+    order.push(...(await helpWraps(page)).map((w) => `${which}: ${w}`));
+    // How Help's new text and links are drawn, held here since no state of its own scans Help open (the pack's
+    // clipping check reads the shortcut tables' spoken key names, one pixel wide by design, as cut): words at
+    // 7:1, links underlined, links and the button a full target, lines of at most 80 characters, a line and
+    // a half apart, paragraphs one and a half lines apart, and every letter, a heading's too, in sight once
+    // scrolled to; at the run's width and at 320 px.
+    const size = page.viewportSize();
+    for (const width of [size.width, 320]) {
+      await page.setViewportSize({ width, height: size.height });
+      await animationsDone(page);
+      const ink = await eachInk(page, [['heading', `${HELP_SECTION} h3`], ['text', `${HELP_SECTION} p`],
+        ['link', `${HELP_SECTION} a`], ['button', `${HELP_SECTION} button`]]);
+      expect(ink, `${which}: Help's sections under 7:1 at ${width} px`).toEqual([]);
+      const shape = await page.locator(HELP_DRAWN).evaluateAll(SECTION_SHAPE);
+      expect(shape, `${which}: Help's sections at ${width} px`).toEqual([]);
+      // Where the links and the button are drawn, all read in one frame, against the order Tab has just met them
+      // in: each on or below the foot of the one before, to half a pixel (CORE-11.15).
+      const stops = [...HELP_LINKS.map(([, address]) => address), REPORT_A_BUG];
+      const drawn = await page.locator(`${HELP_SECTION} :is(a, button)`).evaluateAll((all) => all.map((e) => {
+        const { top, bottom } = e.getBoundingClientRect();
+        return { to: e.tagName === 'A' ? e.href : e.textContent.trim(), top, bottom };
+      }));
+      if (drawn.length !== stops.length || stops.some((to, n) =>
+        drawn[n].to !== to || (n > 0 && drawn[n].top < drawn[n - 1].bottom - 0.5)))
+        order.push(`${which}: the links and the button are not drawn in the order Tab meets them ` +
+          `at ${width} px: ` +
+          drawn.map(({ to, top }) => `${to} at ${Math.round(top)} px`).join(', '));
+    }
+    await page.setViewportSize(size);
+  };
+  // Help's sections once more with focus ON the last of its links, as this journey read them before "Report a
+  // bug" came after it: a link that loses its line, or a heading its colour, only while that link has focus is
+  // seen nowhere else. The link is reached by the keyboard from the button, and has focus still at the end.
+  const onLastLink = async (which) => {
+    const lastLink = helpDialog(page).getByRole('link', { name: HELP_LINKS.at(-1)[0], exact: true });
+    const onLast = () => lastLink.evaluate((e) => e === document.activeElement);
+    await reportButton(page).focus(); // where the walk round Help's ends leaves it
+    await page.keyboard.press('Shift+Tab');
+    expect(await onLast(), `${which}: Shift+Tab from "${REPORT_A_BUG}" to Help's last link`).toBe(true);
+    const whole = page.viewportSize();
+    for (const width of [whole.width, 320]) {
+      await page.setViewportSize({ width, height: whole.height });
+      await animationsDone(page);
+      const at = `${which}: at ${width} px, focus on Help's last link`;
+      expect(await onLast(), `${at}: focus is still there`).toBe(true);
+      const ink = await eachInk(page, [['heading', `${HELP_SECTION} h3`], ['text', `${HELP_SECTION} p`],
+        ['link', `${HELP_SECTION} a`], ['button', `${HELP_SECTION} button`]]);
+      expect(ink, `${at}: Help's sections under 7:1`).toEqual([]);
+      expect(await page.locator(HELP_DRAWN).evaluateAll(SECTION_SHAPE), `${at}: Help's sections`).toEqual([]);
+      // Their places: each on or below the foot of the one before, to half a pixel, as with focus elsewhere.
+      const strays = await page.locator(`${HELP_SECTION} :is(a, button)`).evaluateAll((all) => all
+        .filter((e, n) =>
+          n > 0 && e.getBoundingClientRect().top < all[n - 1].getBoundingClientRect().bottom - 0.5)
+        .map((e) => e.textContent.trim()));
+      expect(strays, `${at}: drawn above the foot of the one before`).toEqual([]);
+      expect(await onLast(), `${at}: focus is still there once they are read`).toBe(true);
+    }
+    await page.setViewportSize(whole);
+  };
+  return { keys, order, change, linksAndLook, onLastLink };
+};
+// Waits, in real time, for the browser's own copy to end, which leaves its words in `__handed`: null where it has not
+// in twelve seconds. A sound one may take some seconds, and the page's clock is held meanwhile (Codex's sixth round on
+// stage 3). Once one has not ended, the next in the same journey (`kept`) are given two, or the minute would end before
+// the fault is told.
+const handedOver = async (page, kept) => {
+  const handed = () => page.evaluate(() => window.__handed), until = Date.now() + (kept.neverMade ? 2000 : 12000);
+  while ((await handed()) === null && Date.now() < until) await page.waitForTimeout(100);
+  const words = await handed();
+  if (words === null) kept.neverMade = true;
+  return words;
+};
+// CORE-11 stage 3, 4.1.3: when "Copying…" comes, in each of `cases`, one after another in one report, opened once. The
+// page's own clock is held once the report is open, so a slow machine moves nothing and no other timer can be taken for
+// the wait: each step reads all that was said by then. A case is `when`, the words its faults begin with, and may be
+// `atOnce`, a copy made as soon as it is asked for, where any other is held up. With `over`, the answer of a copy held
+// up before it stands as "Copy" is pressed. It may also have `size`, the window's,
+// set before the report opens in the first case and over the open report in a later one; `before`, done before the
+// press, which may move the clock by `pass`; and `during`, done half way through the second, which may not. Both are
+// given the page. Each step of the clock is two calls to the browser: 802 for a held copy, 420 more for `over`, 402 for
+// one made at once and 200 for the opening. So a journey has one held copy: two, with every call 25 ms late, took 59 s
+// of its minute (Codex's fifth round on stage 3).
+// `over` may also be how many held copies come first, each then in steps of 100 ms alone, 240 calls. With `again` the
+// report is opened a second time before the case: `report` closes it and opens it on the page that stands, `page` opens
+// the page itself afresh. `before` and `during` are given `fails` too, which tells a trial that proves nothing.
+// `first` is done as `before` is, but ahead of the copy that `over` makes. That copy is held for `held` ms where given,
+// not one second, and its waiting goes in steps of `step` ms, not 10. With `coarse` the held copy that is read goes in
+// steps of 100 ms too, still read at 999 and 1,000 ms: 442 calls, so that one minute has room for two of them. With
+// `long` its two waits of ten seconds go in steps of that many ms, not 100: at 200, with `coarse`, 242 calls.
+// With `leftAlone` the held copy goes as in the older visit: nothing is touched until "Copying…" has come, then `after`
+// is done, given what `during` is; 300 ms on the browser makes the copy itself, and half a second after its answer the
+// next case may press: 238 calls. `first`, `before` and `after` are also given `kept`, which lasts from case to case.
+const copyWaits = async ({ page, open, record, expect }, cases, ok) => {
+  const wrong = [], kept = {}, { copying, copied } = REPORT_SAYS;
+  const { visit } = await helpVisits({ page, open, expect });
+  await page.clock.install(); // before the page opens; until it is held it runs as it would
+  // The clock moved on by `ms`, then a moment of real time, for the page to draw what that brought. It moves in
+  // small steps, the page given a turn of its own after each: moved in one go, the page draws only the last of
+  // what its timers brought, so a "Copying…" that came at 50 ms and its answer at 100 were read as the answer
+  // alone (Codex's fourth round on stage 3). A message's turn, since the page's timers and frames are held.
+  const drawn = () => page.waitForTimeout(100);
+  const pass = async (ms, step = ms > 1000 ? 100 : 10) => {
+    for (let left = ms; left > 0; left -= step) {
+      await page.clock.runFor(Math.min(step, left));
+      await page.evaluate(() => new Promise((resolve) => {
+        const { port1, port2 } = new MessageChannel();
+        port1.onmessage = () => { port1.close(); resolve(); };
+        port2.postMessage('');
+      }));
+    }
+    await drawn();
+  };
+  // A page of its own each time, so that the report's line has never held a word. What the page itself still had
+  // to say or take away is let by before anything is listened to.
+  const openReport = async (visits = true) => {
+    if (visits) await visit();
+    await helpButton(page).focus();
+    await page.keyboard.press('Enter');
+    await helpDialog(page).waitFor();
+    await reportButton(page).focus();
+    await page.keyboard.press('Enter');
+    await reportDialog(page).waitFor();
+    await animationsDone(page);
+    await holdClock(page);
+    await pass(10000);
+    await listens(page);
+  };
+  // Presses "Copy" and gives `hears`, which holds all that was said since, and what the line holds now, to
+  // `right`. The line is emptied first where words stood. Another region's emptying is the queue's own.
+  const pressCopy = async (when) => {
+    const line = () => page.locator(REPORT_OUTCOME).textContent();
+    const from = (await sayings(page)).said.length, emptied = (await line()) ? [''] : [];
+    await page.locator(REPORT_COPY).focus();
+    await page.keyboard.press('Enter');
+    await drawn();
+    return async (words, at) => {
+      const right = [...emptied, ...words].map((e) => ['report', e]), holds = words.at(-1) ?? '';
+      const heard = spoken((await sayings(page)).said.slice(from))
+        .filter(([who, said]) => who === 'report' || said !== '');
+      if (JSON.stringify(heard) !== JSON.stringify(right))
+        wrong.push(`${when}, ${at}, ${JSON.stringify(heard)} had been said, not ${JSON.stringify(right)}`);
+      const now = await line();
+      if (now !== holds) wrong.push(`${when}, ${at}, the line held ${JSON.stringify(now)}, not "${holds}"`);
+    };
+  };
+  const boxText = () => page.locator(REPORT_TEXT).inputValue();
+  // On to a moment before the second is over, from `from` ms after the press, with what is done `during` it half way.
+  const toLast = async (from, during, step) => {
+    if (!during) { await pass(999 - from, step); return; }
+    await pass(500 - from, step);
+    await during({ page, drawn });
+    await pass(499, step);
+  };
+  // A copy that is not made until `__letGo` is called, which gives the text the browser was handed. With `real` the
+  // browser then makes it itself, and `__handed` holds the text once that has ended.
+  const pressHeld = async (when, real = false) => {
+    await page.evaluate((itself) => {
+      delete window.__letGo;
+      window.__handed = null;
+      navigator.clipboard.writeText = (words) => new Promise((done, fail) => {
+        window.__letGo = () => {
+          if (itself) Clipboard.prototype.writeText.call(navigator.clipboard, words).then(done, fail)
+            .then(() => { window.__handed = words; });
+          else done();
+          return words;
+        };
+      });
+    }, real);
+    return pressCopy(when);
+  };
+  const letGo = async (when) => {
+    if ((await page.evaluate(() => window.__letGo?.())) !== await boxText())
+      wrong.push(`${when}, "Copy" did not hand the browser the text in the box`);
+    await drawn();
+  };
+  const copyHeld = async ({ when, during, coarse, long }) => {
+    const hears = await pressHeld(when), step = coarse ? 100 : undefined;
+    await toLast(0, during, step);
+    await hears([], '999 ms after the press, a moment before the second is over');
+    await pass(1);
+    await hears([copying], '1000 ms after the press, as the second is over');
+    await pass(10000, long);
+    await hears([copying], 'ten seconds on, the copy still not made');
+    await letGo(when);
+    await pass(1000, step);
+    await hears([copying, copied], 'a second after the copy was made');
+    await pass(10000, long);
+    await hears([copying, copied], 'long after the copy was made');
+  };
+  // The older visit's own order: focus and scroll left alone until "Copying…" has come, and the next press soon after
+  // the answer. A wait that is longer only while focus is still on "Copy" as the second ends, or only soon after a held
+  // copy, is told by no trial that moves focus before then or lets eleven seconds by.
+  const copyLeftAlone = async ({ when, after, fails }) => {
+    const hears = await pressHeld(when, true);
+    await pass(999);
+    await hears([], '999 ms after the press, a moment before the second is over');
+    await pass(1);
+    await hears([copying], '1000 ms after the press, as the second is over');
+    await after?.({ page, drawn, fails, kept });
+    await pass(300, 100);
+    await hears([copying], '1300 ms after the press, the copy still not made');
+    await letGo(when);
+    if ((await handedOver(page, kept)) === null) fails('the browser did not end the copy it was let make');
+    await pass(100);
+    await hears([copying, copied], '100 ms after the copy was made, as the answer is due');
+    await pass(500, 100);
+    await hears([copying, copied], 'half a second after its answer');
+  };
+  // The answer that stands for `over`: that of a copy held up until it said "Copying…", made as long before the next
+  // press as one case is before another.
+  const answerStands = async (when, which = 'the copy before it', step = 10, held = 1000) => {
+    const first = `${when}, ${which}`, hears = await pressHeld(first);
+    await pass(1000, step);
+    await hears([copying], '1000 ms after its press');
+    if (held > 1000) {
+      await pass(held - 1000, step);
+      await hears([copying], `${held} ms after its press, the copy still not made`);
+    }
+    await letGo(first);
+    await pass(11000);
+    await hears([copying, copied], 'eleven seconds after it was made');
+  };
+  // A copy made as soon as it is asked for.
+  const copyAtOnce = async ({ when, during }) => {
+    await page.evaluate(() => {
+      delete window.__madeAtOnce;
+      navigator.clipboard.writeText = (words) => {
+        window.__madeAtOnce = words;
+        return Promise.resolve();
+      };
+    });
+    const hears = await pressCopy(when);
+    await pass(100);
+    await hears([copied], '100 ms after the press, as the answer is due');
+    await toLast(100, during);
+    await hears([copied], '999 ms after the press, a moment before the second is over');
+    await pass(1);
+    await hears([copied], '1000 ms after the press, as the second is over');
+    await pass(10000);
+    await hears([copied], 'long after the copy was made');
+    if ((await page.evaluate(() => window.__madeAtOnce)) !== await boxText())
+      wrong.push(`${when}, "Copy" did not hand the browser the text in the box`);
+  };
+  // The report opened a second time, its line then empty, or the case would be one over an answer.
+  const openAgain = async ({ again }, fails) => {
+    await page.clock.resume();
+    if (again === 'report') {
+      await reportDialog(page).getByRole('button', { name: 'Close', exact: true }).click();
+      await reportDialog(page).waitFor({ state: 'hidden' });
+      await animationsDone(page);
+    }
+    await openReport(again !== 'report');
+    const left = await page.locator(REPORT_OUTCOME).textContent();
+    if (left) fails(`the report opened again still held ${JSON.stringify(left)}`);
+  };
+  let opened = false;
+  for (const one of cases) {
+    const fails = (said) => wrong.push(`${one.when}, ${said}`);
+    if (one.size) await page.setViewportSize(one.size);
+    if (!opened) await openReport();
+    else if (one.size) await drawn();
+    opened = true;
+    if (one.again) await openAgain(one, fails);
+    if (one.first) await one.first({ page, pass, drawn, fails, kept });
+    if (one.over > 1) {
+      for (let n = 1; n <= one.over; n += 1) await answerStands(one.when, `copy ${n} of ${one.over} before it`, 100);
+    } else if (one.over) await answerStands(one.when, undefined, one.step, one.held);
+    if (one.before) await one.before({ page, pass, drawn, fails, kept });
+    const during = one.during && ((given) => one.during({ ...given, fails }));
+    if (one.leftAlone) await copyLeftAlone({ ...one, fails });
+    else await (one.atOnce ? copyAtOnce : copyHeld)({ ...one, during });
+  }
+  await page.clock.resume();
+  record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : ok);
+};
+// Where a part of the report stands in what scrolls it: how far that is scrolled, whether any of the part is in sight,
+// and a place in the side padding, where a wheel turns the content and not the box.
+const standsIn = (page, part) => page.locator(part).evaluate((e) => {
+  const view = e.closest('.cds--modal-content') ?? document.documentElement;
+  const { top, bottom } = e.getBoundingClientRect();
+  const { left, top: from, bottom: to } = view.getBoundingClientRect();
+  return { scrolled: view.scrollTop, inSight: bottom > from && top < to,
+    side: [left + view.clientLeft + 4, (from + to) / 2] };
+});
+// The other places where a copy can be held up, each in a journey of its own, `report-a-bug-waits-` and its name, by
+// `copyWaits`: the check that once read the second in every one of them had gone (Codex's fifth round on stage 3).
+const SHORT = { width: 1280, height: 320 };
+const madeShort = async ({ page, drawn }) => {
+  await page.setViewportSize(SHORT);
+  await drawn();
+};
+// One visit to one report in the order an older form of its journey had: a copy, a copy made at once, a download, a
+// refused download and a copy, each held to its answer, said once. What goes wrong only at the copy after these, by a
+// count of presses or by what the refused download leaves, was told then and by no other journey since (Codex on the
+// decisions, D4). The browser's own copy is waited for in real time, or a slow one would bring "Copying…" by the clock.
+const oldVisit = async ({ page, pass, drawn, fails, kept }) => {
+  await allowClipboard(page);
+  const press = async (button) => {
+    const from = (await sayings(page)).said.length;
+    await page.locator(button).focus();
+    await page.keyboard.press('Enter');
+    await drawn();
+    return async (which, words) => {
+      await pass(500, 100);
+      const heard = spoken((await sayings(page)).said.slice(from))
+        .filter(([who, said]) => who === 'report' && said !== '').map(([, said]) => said);
+      if (JSON.stringify(heard) !== JSON.stringify([words]))
+        fails(`${which} before it had ${JSON.stringify(heard)} said, not "${words}" once`);
+    };
+  };
+  const copy = async (which, atOnce = false) => {
+    await page.evaluate((once) => {
+      window.__handed = null;
+      navigator.clipboard.writeText = (words) => (once ? Promise.resolve()
+        : Clipboard.prototype.writeText.call(navigator.clipboard, words)).then(() => { window.__handed = words; });
+    }, atOnce);
+    const says = await press(REPORT_COPY), handed = await handedOver(page, kept);
+    await says(which, REPORT_SAYS.copied);
+    if (handed !== await page.locator(REPORT_TEXT).inputValue())
+      fails(`${which} before it did not hand the browser the text in the box`);
+  };
+  await copy('the first copy');
+  await copy('the second copy, made at once,', true);
+  const coming = page.waitForEvent('download', { timeout: 6000 }).then((d) => d.suggestedFilename(), () => null);
+  const downloads = await press(REPORT_DOWNLOAD), name = await coming;
+  if (name === null) fails('the download before it never came to the browser');
+  await downloads('the download', REPORT_SAYS.downloaded(name));
+  await page.evaluate(() => {
+    URL.createObjectURL = () => { throw new DOMException('refused', 'NotAllowedError'); };
+  });
+  await (await press(REPORT_DOWNLOAD))('the refused download', REPORT_SAYS.notDownloaded);
+  await copy('the third copy');
+};
+// Where the report's parts stand, every scroll above each added back, so that a place changes only where the part, or
+// the dialog round it, moved or changed size: the older visit read it before its first press and after its fourth copy.
+const reportPlaces = (page) => reportDialog(page)
+  .locator(`${REPORT_TEXT}, ${REPORT_COPY}, ${REPORT_DOWNLOAD}, a[href]`)
+  .evaluateAll((all) => all.map((e) => {
+    const { x, y, width, height } = e.getBoundingClientRect(), at = [x, y, width, height];
+    for (let up = e.parentElement; up; up = up.parentElement) { at[0] += up.scrollLeft; at[1] += up.scrollTop; }
+    return { name: e.id || e.textContent.trim(), at };
+  }));
+const staysPut = async ({ page, fails, kept }) => {
+  const now = await reportPlaces(page);
+  for (const [n, { name, at }] of kept.places.entries())
+    if (!now[n] || at.some((v, i) => Math.abs(v - now[n].at[i]) > 0.5))
+      fails(`after the copy before it "${name}" moved: x, y, width, height ${at} became ${now[n]?.at}`);
+};
+// What the case of that name in the table does half-way through the second, for a case that does the same later on.
+const duringOf = (name) => (given) => COPY_WAITS.find(([named]) => named === name)[1].during(given);
+const COPY_WAITS = [
+  ['short-first', { when: 'at a first copy held up in a window 320 px high', size: SHORT }],
+  ['short-over-answer', { when: 'at a copy held up over an answer in a window 320 px high', size: SHORT, over: true }],
+  ['made-short-first', { when: 'at a first copy held up in a window made 320 px high', before: madeShort }],
+  ['made-short-over-answer', { when: 'at a copy held up over an answer, the window then made 320 px high', over: true,
+    before: madeShort }],
+  // The browser refuses the file's address, as in `report-a-bug-said`.
+  ['after-refused-download', { when: 'at a copy held up after a refused download',
+    before: async ({ page, pass, drawn, fails }) => {
+      await page.evaluate(() => {
+        window.__createObjectURL ??= URL.createObjectURL;
+        URL.createObjectURL = () => { throw new DOMException('refused', 'NotAllowedError'); };
+      });
+      await page.locator(REPORT_DOWNLOAD).focus();
+      await page.keyboard.press('Enter');
+      await drawn();
+      await pass(11000);
+      await page.evaluate(() => { URL.createObjectURL = window.__createObjectURL; });
+      const said = await page.locator(REPORT_OUTCOME).textContent();
+      if (said !== REPORT_SAYS.notDownloaded) fails(`the refused download before it left ${JSON.stringify(said)}`);
+    } }],
+  ['third-in-a-row', { when: 'at a third copy held up in a row', over: 2 }],
+  // A wait that grows once a copy has been held for long, or at the second copy in a window made short over the open
+  // report, was told by nobody: every other copy before the one tried is held one second, and made before the window
+  // is made short or in one short from the start (Codex on the decisions, D6).
+  ['over-long-held', { when: 'at a copy held up over the answer of one held for eleven seconds', over: true, step: 100,
+    held: 11000 }],
+  ['made-short-second', { when: 'at a second copy held up in a window made 320 px high', over: true, step: 100,
+    size: { width: 1280, height: 800 }, first: madeShort }],
+  ['box-focused', { when: 'at a copy held up, focus gone to the box half-way',
+    during: ({ page }) => page.locator(REPORT_TEXT).focus() }],
+  ['made-short-line-away', { when: 'at a copy held up in a window made 320 px high, focus in the box, the line away',
+    before: madeShort,
+    during: async ({ page, drawn, fails }) => {
+      await page.locator(REPORT_TEXT).focus();
+      await page.locator(REPORT_OUTCOME).evaluate((line) => {
+        for (let up = line.parentElement; up; up = up.parentElement) up.scrollTo({ top: 0, behavior: 'instant' });
+      });
+      await drawn();
+      if ((await standsIn(page, REPORT_OUTCOME)).inSight) fails('the line was in view: the trial proves nothing');
+    } }],
+  ['made-short-wheeled', { when: 'at a copy held up in a window made 320 px high, scrolled away from "Copy"',
+    before: madeShort,
+    during: async ({ page, drawn, fails }) => {
+      await page.mouse.move(...(await standsIn(page, REPORT_COPY)).side);
+      await page.mouse.wheel(0, -10000);
+      await drawn();
+      for (let n = 0; n < 20 && (await standsIn(page, REPORT_COPY)).scrolled; n += 1) await drawn();
+      if ((await standsIn(page, REPORT_COPY)).inSight)
+        fails('the wheel did not take the button out of sight: the trial proves nothing');
+    } }],
+  ['opened-again', { when: 'at a first copy made at once', atOnce: true },
+    { when: 'at a copy made at once in a report closed and opened again', atOnce: true, again: 'report' }],
+  ['visited-again', { when: 'at a first copy made at once', atOnce: true },
+    { when: 'at a copy made at once in a report on the page opened again', atOnce: true, again: 'page' }],
+  // A page that keeps "copies are slow here", in the browser's storage say, and so says "Copying…" at once on the next
+  // visit is passed where the copy before that visit was made at once. Two are held up here, the first for one second
+  // and the second for eleven, where the former journey waited eleven seconds for both (the next one here does), and
+  // in longer steps, for the minute's sake: 1,284 calls of the clock, not
+  // 1,844. `report-a-bug-waits-over-answer` reads the same two copies, in the same order, the second in steps of 10 ms.
+  ['visited-again-after-held', { when: 'at a second copy held up in a row', over: true, step: 100, coarse: true,
+    long: 200 },
+    { when: 'at a copy made at once in a report on the page opened again after two copies held up', atOnce: true,
+      again: 'page' }],
+  // That former journey, in its own order: a first copy held for eleven seconds, a second over its answer held as long,
+  // then the page opened again and a copy made at once. A page that counts, for the session, the copies that took more
+  // than ten seconds, and from the second on says "Copying…" at once, was told by it alone (Codex's sixth round on
+  // stage 3). Each wait is as long as it was and read at the same moments, in longer steps: 1,206 calls of the clock.
+  ['visited-again-after-two-long-held', { when: 'at a first copy held up for eleven seconds', coarse: true, long: 250 },
+    { when: 'at a second copy held up for eleven seconds, over the answer of the first', coarse: true, long: 250 },
+    { when: 'at a copy made at once in a report on the page opened again after two copies held up for eleven seconds '
+      + 'each', atOnce: true, again: 'page' }],
+  ['fourth-of-a-visit', { when: 'at the fourth copy of a visit, held up after a refused download and a copy',
+    before: oldVisit }],
+  // The end of that old visit. Its fourth copy is held here too, but in steps of 100 ms and before the window is short;
+  // the two after it are read in the short window, in the old order. About 1,500 calls.
+  ['short-end-of-a-visit', { when: 'at the fifth copy of a visit, held up in a window then made 320 px high, focus in '
+    + 'the box, the line away', first: oldVisit, over: true, step: 100, before: madeShort, coarse: true,
+  during: duringOf('made-short-line-away') },
+  { when: 'at the sixth copy of a visit, held up in a window made 320 px high, scrolled away from "Copy"',
+    coarse: true, during: duringOf('made-short-wheeled') }],
+  // The same end in its old order (6a4b74d1), focus and scroll left alone until "Copying…" has come: the fifth copy is
+  // pressed half a second after the fourth's answer, the sixth half a second after the fifth's, which came with focus
+  // in the box (Codex's sixth round on stage 3). About 970 calls.
+  ['end-of-visit-left-alone', { when: 'at the fourth copy of a visit, held up, nothing touched until "Copying…"',
+    leftAlone: true, before: async (given) => {
+      given.kept.places = await reportPlaces(given.page);
+      if (given.kept.places.length !== 5) given.fails('the report had not its box, two buttons and two links');
+      await oldVisit(given);
+    } },
+  { when: 'at the fifth copy of a visit, soon after the fourth, in a window then made 320 px high, focus left on '
+    + '"Copy" until "Copying…"', leftAlone: true, before: async (given) => {
+    await staysPut(given);
+    await madeShort(given);
+  }, after: duringOf('made-short-line-away') },
+  { when: 'at the sixth copy of a visit, soon after the fifth, answered with focus in the box, in a window made 320 px '
+    + 'high, the scroll left alone until "Copying…"', leftAlone: true, after: duringOf('made-short-wheeled') }],
+];
+// The window heights Help is taken through while it stays open, in this order: shorter, then taller again.
+const HELP_HEIGHTS = [800, 760, 720, 680, 640, 600, 560, 520, 500, 480, 450, 420, 400, 360, 320, 450, 480, 500, 800];
+// The fade at the foot of Help, for the three journeys of it: Help open with a number, as a published page shows
+// it, then opened or resized at each browser font size and window height. `rests` is what the fade did wrong at rest,
+// which is 2.2.2's; `ends` is where Help ends and its links' size, which no row here is about.
+// Two journeys more, beside those three, read a size after Help has been through every height at the sizes before it.
+// And two beside those, which first scroll a short window to its end and hold the size before for 14 frames a height;
+// both hold every size before, in the window 320 px high, for the 24 frames each stood when it was read.
+// And five beside those, `help-fade-held-…`, which hold the sizes before for those 24 frames at the other heights too,
+// a part of the heights in each: between them every size read follows every size before it, held so at every height.
+// And one beside them all, `help-fade-long-visit`: main's one visit, whole, so that every size is read at every height
+// after all that came before it there, the links used and Escape pressed from the last of them too. It comes to an open
+// Help in its own way, which it gives as `begins`; the others begin as written here.
+const helpFade = async ({ page, open, expect }, begins = null) => {
+  const visits = await helpVisits({ page, open, expect });
+  const { askings, visit, openHelp, words, requestsAmiss } = visits;
+  const usual = page.viewportSize(), { width } = usual, rests = [], ends = [];
+  if (begins) await begins(visits);
+  else {
+    const number = '4.0.0-preview.10000', commit = checkoutCommit();
+    await page.route(VERSION_FILE, (route) => route.fulfill({ json: { version: number, source: commit } }));
+    await visit();
+    await openHelp();
+    await expect.poll(words, { message: 'the version in Help before its fade is read', timeout: 5000 })
+      .toBe(`Version ${number}, build ${commit.slice(0, 7)}.`);
+  }
+  const wordsAt = (root) =>
+    page.evaluate((px) => { document.documentElement.style.fontSize = `${px}px`; }, root);
+  // Help is opened anew, since Carbon looks for a scroll as it draws.
+  const opensAt = async (root, height) => {
+    await page.keyboard.press('Escape');
+    expect(await backOnHelp(page), 'Help did not close back to its button').toBe(true);
+    await page.setViewportSize({ width, height });
+    await wordsAt(root);
+    await openHelp();
+    await animationsDone(page);
+    await twoFrames(page);
+  };
+  // The notice's last line, the warning about a shared computer, read with Help scrolled to its end: clear of the
+  // fade, `fade` px deep, or 0 in a short window, where Carbon draws none.
+  const holdsOpened = async (root, height, fade) => {
+    await opensAt(root, height);
+    const at = `${root} px words, ${height} px high`, rest = await page.evaluate(HELP_AT_REST, HELP_SECTION);
+    if (rest) rests.push(`${at}: ${rest}`);
+    const end = await page.evaluate(HELP_END, HELP_SECTION);
+    if (end.word !== 'kept.' || !end.scrolls || end.fade !== fade || end.below || end.room < fade)
+      ends.push(`${at}: ${JSON.stringify(end)}`);
+    // 2.5.5 and 1.4.8 at that size too: a target in rem alone fell to 33 px at 12 px words.
+    ends.push(...(await page.locator(HELP_DRAWN).evaluateAll(SECTION_SHAPE)).map((w) => `${at}: ${w}`));
+  };
+  // And with Help left open while the window is made shorter, then taller, through the heights between, or through
+  // `heights`; each leaves Help scrolled to its end.
+  const holdsResized = async (root, heights = HELP_HEIGHTS, measured = true, settled = 2, short = settled) => {
+    await wordsAt(root);
+    for (const height of heights) {
+      await page.setViewportSize({ width, height });
+      if (!measured) {
+        await twoFrames(page);
+        const frames = height === 320 ? short : settled;
+        if (frames > 2) {
+          await page.evaluate(async (more) => {
+            for (let n = 0; n < more; n += 1) await new Promise((resolve) => { requestAnimationFrame(resolve); });
+          }, frames - 2);
+        }
+        await page.evaluate((section) => {
+          const scroller = document.querySelector(section).closest('.cds--modal-content');
+          scroller.scrollTop = scroller.scrollHeight;
+        }, HELP_SECTION);
+        continue;
+      }
+      const at = `${root} px words, resized to ${height} px high`;
+      const rest = await page.evaluate(HELP_AT_REST, HELP_SECTION);
+      if (rest) rests.push(`${at}: ${rest}`);
+      const end = await page.evaluate(HELP_END, HELP_SECTION);
+      if (end.word !== 'kept.' || !(end.room >= end.fade) || end.below) ends.push(`${at}: ${JSON.stringify(end)}`);
+    }
+  };
+  // Through the same heights in the same order, settled for two frames and scrolled to its end at each, with nothing
+  // read: what a size read after it could be left with, at a cost of 2 frames a height and not 24. `settled` holds
+  // each height for more frames than two, for what is left only by a size that has stood a while; `short` holds the
+  // one of 320 px alone for a number of its own.
+  const passesResized = (root, settled = 2, short = settled) => holdsResized(root, undefined, false, settled, short);
+  // The font and the window are put back first, since a link or a request that comes with a size, or as one is taken
+  // off, is seen only after them all. Then the row, then what belongs to no row, then this journey's own links and
+  // requests. A throw loses the row, so what the fade did is told first in it.
+  const judge = async (record, held) => {
+    await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
+    await page.setViewportSize(usual);
+    await twoFrames(page);
+    const links = await page.locator('a[target]').evaluateAll((all) => all.map((a) => a.getAttribute('href')));
+    record('2.2.2', !rests.length, rests.length ? rests.join('; ') : `the fade at the foot of Help is at rest ${held}`);
+    expect(ends.length ? [...rests, ...ends] : ends, 'Help at other browser font sizes: its end clear of the fade, '
+      + 'its links full targets (no WCAG row)').toEqual([]);
+    expect(links, 'the page\'s links to a new tab once Help had been read at each size, its font and window put back: '
+      + 'Help\'s own and no other (no WCAG row)').toEqual(HELP_LINKS.map(([, address]) => address));
+    expect(askings(), 'requests for version.json once Help had been read at each size, its font and window put back')
+      .toBe(1);
+    expect(requestsAmiss(), 'a request\'s headers were not as they should be (no WCAG row)').toEqual([]);
+  };
+  return { opensAt, holdsOpened, holdsResized, judge, passesResized, askings, words };
 };
 const helpSections = () => [
   '- region "About":',
@@ -3119,6 +5640,7 @@ const helpSections = () => [
   '  - paragraph: /This is build [0-9a-f]{7}\\. Its version number is not known/',
   '  - paragraph: /Route Plotter is open source under the MIT licence/',
   ...HELP_LINKS.flatMap(([words, address]) => [`  - link ${JSON.stringify(words)}:`, `    - /url: ${address}`]),
+  `  - button ${JSON.stringify(REPORT_A_BUG)}`,
   '- region "Privacy":',
   '  - heading "Privacy" [level=3]',
   '  - paragraph: /Nothing you draw, open, save or export is uploaded/',
@@ -3745,7 +6267,7 @@ const offerRows = (page) => page.locator(`${OFFER} li`).count();
 // asleep until asked: the listing refused (the `sessions` store's getAllKeys throws, once, at the first load after
 // sessionStorage's `a11y-listing-refused` is set), and every `get` and `getAllKeys` answered `window.__a11yLate` ms late
 // while that is set, so an answer (a Restore's read, a Discard's sweep of its pictures) stays in hand long enough to
-// read the offer meanwhile.
+// read the offer meanwhile. CORE-11 stage 3: where `__a11yLate` is a promise, the answer waits for it instead.
 const STORAGE_FAULTS = () => {
   if (window.__a11yStorageFaults) return;
   window.__a11yStorageFaults = true;
@@ -3756,7 +6278,11 @@ const STORAGE_FAULTS = () => {
     if (!late) return request;
     let heard = null;
     Object.defineProperty(request, 'onsuccess', { configurable: true, get: () => heard, set: (f) => { heard = f; } });
-    request.addEventListener('success', (e) => { setTimeout(() => heard?.call(request, e), late); });
+    request.addEventListener('success', (e) => {
+      const answer = () => heard?.call(request, e);
+      if (late instanceof Promise) late.then(answer);
+      else setTimeout(answer, late);
+    });
     return request;
   };
   const keys = IDBObjectStore.prototype.getAllKeys;
@@ -4747,7 +7273,8 @@ const exportProject = async ({ width = EXPORT_SIZE.width, height = EXPORT_SIZE.h
 };
 // An exported page and a saved project, each held to the project given to `openForExport`: by its name and by its own
 // contents, so that neither passes for the other (Codex on 22a94183). The project's scene is compared whole and its
-// pictures by their records; the page's by its line's points with their labels, and its picture's bytes.
+// pictures by their records, their bytes being savedPictureFaults' to compare; the page's by its line's points with
+// their labels, and its picture's bytes.
 const exportedAndSaved = async (page, o, saved) => {
   const given = JSON.parse(await savedProjectJson((await exportProject(o)).buffer));
   const text = page.buffer?.toString('utf8') ?? '';
@@ -4764,7 +7291,36 @@ const exportedAndSaved = async (page, o, saved) => {
       project: [true, given.scene, given.images] },
   };
 };
+// What is wrong with the pictures in a project saved from one given to `openForExport`, in words: `png` is the picture
+// it was given, if any. A picture's record can be right with its bytes lost or changed (CORE-11.13). Entries are told
+// apart by name alone (savedOtherEntries), so a second one of the picture's own name is not told.
+const savedPictureFaults = async (buffer, png) => {
+  const held = buffer && await savedOtherEntries(buffer).catch(() => null);
+  if (!held) return ['the saved project could not be read for its pictures'];
+  const faults = [];
+  const name = 'images/1.png';
+  if (png && !held.has(name)) faults.push('the saved project does not hold its picture');
+  else if (png && held.get(name) !== Buffer.from(png).toString('base64')) {
+    faults.push('the saved project\'s picture is not the one it was given, byte for byte');
+  }
+  const extra = [...held.keys()].filter((one) => !png || one !== name);
+  if (extra.length) faults.push(`the saved project holds what it should not: ${extra.join(', ')}`);
+  return faults;
+};
 const openForExport = async (page, o) => (await choose(page, await exportProject(o))) && (await saysOpened(page)) && (await quiet(page));
+// `openForExport` for Help's and the report's journeys: what is said is kept, since the words stand two seconds, which
+// a slow machine can sleep through, and only what is said once the file is chosen proves the Open; else it throws, in
+// words. It begins `hear` itself, so call it once a load.
+const openForHelp = async (page, o) => {
+  await page.locator(STATUS).first().waitFor({ state: 'attached' });
+  await hear(page);
+  const file = await exportProject(o);
+  const openFault = await listenForOpen(page);
+  if (!(await choose(page, file))) return false;
+  const fault = await openFault();
+  if (fault) throw new Error(`the project this journey begins with did not open: ${fault}`);
+  return quiet(page);
+};
 // Whether the Format choice holds `value` ('mp4' or 'webm').
 const formatPicked = (page, value) => page.locator(FORMAT).evaluate((e, v) => e.value === v, value);
 // A format picked by the keyboard, as keyboard-task picks "Scene length": focus on the select, then ArrowDown (to
@@ -7472,7 +10028,8 @@ const PROJECT = {
             if (!(await inside())) { focus.push(`${key} took focus out of the open dialog`); break; }
           }
           if (!(await focusIs(page, SWITCH))) focus.push('Tab and Shift+Tab did not end on the switch');
-          // CORE-11 stage 2: Help's two links now follow the switch, so the presses above no longer go round its end.
+          // CORE-11: Help's two links and "Report a bug" follow the switch, so the presses above do not go round
+          // its end.
           focus.push(...(await helpWraps(page)));
           await singleKeys(page).focus();
           await page.keyboard.press('Escape');
@@ -7496,7 +10053,8 @@ const PROJECT = {
           + `control(s) in order, top to bottom (${order.join(', ')}); the outline's "Scene" opens its rows right `
           + 'under it with focus kept, Down meets the first of them, Tab goes on to "Add route" under them and then '
           + 'to the route list, and it closes again; "Help" opens its dialog with focus inside, Tab and Shift+Tab '
-          + 'keep it there, going round between its last link, "Close" and what follows it both ways, '
+          + 'keep it there, going round both ways between its last stop, the button "Report a bug" after its two '
+          + 'links, "Close" and what follows "Close", '
           + 'and it returns to "Help" on one Escape, from where focus lands, from the switch and from '
           + '"Close" (D206)');
       },
@@ -7519,8 +10077,10 @@ const PROJECT = {
     {
       // 2.5.2: each button, link and switch does nothing on the down-event, a press moved off it before release does
       // nothing, and a whole press acts, on the up-event: "Help" (its dialog opens) and,
-      // inside Help, the switch (it turns). A press on the switch is moved off to a point inside the dialog, as a press
-      // outside Help closes it. The play bar: each skip says its words on a whole press and nothing before; Play,
+      // inside Help, the switch (it turns), its two links (CORE-11.16: one new tab each, at the link's address, Help
+      // and the editor left as they were) and the button "Report a bug" (Help closes and the report opens in its
+      // place). A press on any of these four is moved off to a point inside the dialog, as a press outside Help closes
+      // it. The play bar: each skip says its words on a whole press and nothing before; Play,
       // disabled with nothing to play, does nothing on any press. The timeline, a slider, does move on the down-event, as
       // a provisional scrub: Escape before the release aborts it (the position back where the press found it, focus
       // kept, and the moves and release after it change nothing), and the release completes it with no undo step.
@@ -7872,7 +10432,7 @@ const PROJECT = {
             await sw.scrollIntoViewIfNeeded();
             const sbox = await sw.boundingBox();
             const sx = sbox.x + sbox.width / 2, sy = sbox.y + sbox.height / 2;
-            const inner = await page.evaluate(({ sel, ctl }) => {
+            const clearInside = (dialog = '[role=dialog]') => page.evaluate(({ sel, ctl }) => {
               const box = document.querySelector(sel)?.getBoundingClientRect();
               const all = [...document.querySelectorAll(ctl)].filter((c) => c.getBoundingClientRect().width > 0);
               if (!box) return null;
@@ -7880,7 +10440,8 @@ const PROJECT = {
                 if (all.every((c) => { const r = c.getBoundingClientRect(); return px < r.left - 30 || px > r.right + 30 || py < r.top - 30 || py > r.bottom + 30; })) return { x: px, y: py };
               }
               return null;
-            }, { sel: '[role=dialog]', ctl: CONTROLS });
+            }, { sel: dialog, ctl: CONTROLS });
+            const inner = await clearInside();
             const swName = await named(sw);
             if (!inner) { problems.push(`${swName}: no clear point inside Help to move a press off to`); continue; }
             await pointer.down(sx, sy);
@@ -7895,6 +10456,206 @@ const PROJECT = {
             await page.waitForTimeout(250);
             if ((await sw.getAttribute('aria-checked')) === was) problems.push(`${swName}: a whole press did not turn it`);
             else done.push(swName);
+            // Then its two links: the new tabs are counted as they come, as one can come late, and none reaches outside
+            // the site. A tab that should not be there covers the editor, so it is closed and the links end there.
+            const context = page.context(), editor = page.url(), tabs = [];
+            await context.route((url) => url.origin !== ORIGIN,
+              (route) => route.fulfill({ status: 200, contentType: 'text/html', body: STAND_IN }));
+            const keep = (tab) => { tabs.push(tab); };
+            context.on('page', keep);
+            const counted = () => ['no tab', 'one tab'][tabs.length] ?? `${tabs.length} tabs`;
+            const closeTabs = async () => {
+              for (const tab of tabs.splice(0)) await tab.close();
+              await page.bringToFront();
+            };
+            for (const [linkName, address] of HELP_LINKS) {
+              const link = helpDialog(page).getByRole('link', { name: linkName, exact: true });
+              // Its place is read for each press, as a finger's move off it can scroll Help.
+              const press = async () => {
+                await link.scrollIntoViewIfNeeded();
+                const b = await link.boundingBox();
+                await pointer.down(b.x + b.width / 2, b.y + b.height / 2);
+              };
+              await press();
+              await page.waitForTimeout(250);
+              let wrong = tabs.length ? `${counted()} after the down` : '';
+              if (wrong) await closeTabs();
+              await pointer.move(inner.x, inner.y);
+              await pointer.up();
+              await page.waitForTimeout(250);
+              if (!wrong && tabs.length) wrong = `${counted()} after a press moved off`;
+              if (!wrong && !(await helpDialog(page).isVisible())) wrong = 'a press moved off closed Help';
+              if (!wrong) {
+                const came = context.waitForEvent('page', { timeout: 5000 }).catch(() => null);
+                await press();
+                await pointer.up();
+                await came;
+                await page.waitForTimeout(250);
+                if (tabs.length !== 1) wrong = `${counted()} after a whole press`;
+                else {
+                  await tabs[0].waitForLoadState();
+                  if (tabs[0].url() !== address) wrong = `a whole press opened ${tabs[0].url()}`;
+                }
+              }
+              await closeTabs();
+              if (!wrong && (page.url() !== editor || !(await helpDialog(page).isVisible())))
+                wrong = 'after a whole press the editor or Help was not as it was';
+              if (wrong) { problems.push(`${linkName}: ${wrong}`); break; }
+              done.push(linkName);
+            }
+            // Last of all the button after them, since a whole press closes Help and opens the report in its place.
+            // Where a link's fault, told above, has closed Help, there is no button left to press.
+            if (await helpDialog(page).isVisible()) {
+              const button = reportButton(page);
+              await button.scrollIntoViewIfNeeded();
+              const off = await clearInside(); // found anew: Help has scrolled since the switch's was
+              const press = async () => {
+                await button.scrollIntoViewIfNeeded();
+                const b = await button.boundingBox();
+                await pointer.down(b.x + b.width / 2, b.y + b.height / 2);
+              };
+              // What a press has done so far, in words: nothing while Help alone is open.
+              const acted = async () => {
+                if (tabs.length) return counted();
+                if (await reportDialog(page).isVisible()) return 'its dialog was open';
+                return (await helpDialog(page).isVisible()) ? '' : 'Help was closed';
+              };
+              const comes = (dialog, state) => dialog.waitFor({ state, timeout: 5000 }).then(() => true, () => false);
+              let wrong = off ? '' : 'no clear point inside Help to move a press off to';
+              if (!wrong) {
+                await press();
+                await page.waitForTimeout(250);
+                const down = await acted();
+                if (down) wrong = `${down} after the down`;
+                await pointer.move(off.x, off.y);
+                await pointer.up();
+                await page.waitForTimeout(250);
+                const moved = wrong ? '' : await acted();
+                if (moved) wrong = `${moved} after a press moved off`;
+              }
+              if (!wrong) {
+                await press();
+                await pointer.up();
+                if (!(await comes(reportDialog(page), 'visible'))) wrong = 'a whole press did not open its dialog';
+                else if (!(await comes(helpDialog(page), 'hidden'))) wrong = 'a whole press left Help open';
+                else if (tabs.length) wrong = `${counted()} after a whole press`;
+              }
+              if (wrong) problems.push(`${REPORT_A_BUG}: ${wrong}`);
+              else {
+                done.push(REPORT_A_BUG);
+                // Then the report's own four, now that it stands in Help's place. The clipboard's leave is asked for
+                // only here, and a browser that cannot give it is a fault told in words, so the rest is still walked.
+                const refused = await allowClipboard(page).then(() => '', (error) => error.message);
+                if (refused) problems.push(`the report's four controls: ${refused}`);
+                const files = countDownloads(page);
+                // Null where it cannot be read, which is not the same as changed. The error's words are never printed.
+                const clip = () => page.evaluate(() => navigator.clipboard.readText()).catch(() => null);
+                const answer = () => page.evaluate((o) => document.querySelector(o)?.textContent ?? '', REPORT_OUTCOME);
+                // What has been done since the press began, in words, each kind judged apart whichever control is
+                // pressed; `its` is the kind that a whole press may do.
+                // A tab is closed first: behind it no clipboard is read.
+                const did = async (mark, stood, its = '') => {
+                  if (page.url() !== editor) return `the editor's page had gone to ${page.url()}`;
+                  const found = [];
+                  if (tabs.length && its !== 'tab') found.push(`${counted()} had opened`);
+                  if (tabs.length) await closeTabs();
+                  if (files.length && its !== 'file') found.push(`${files.length} file(s) had come`);
+                  files.length = 0;
+                  if (!(await reportDialog(page).isVisible())) found.push('the report was closed');
+                  else if (its !== 'copy' && its !== 'file' && (await answer()) !== stood)
+                    found.push(`its status said ${JSON.stringify(await answer())}`);
+                  const held = its === 'copy' ? mark : await clip();
+                  // What it held is never printed: it may be the tester's own, copied meanwhile.
+                  if (held === null) found.push('the clipboard could not be read');
+                  else if (held !== mark) found.push('the clipboard no longer held what was put there');
+                  return found.join(' and ');
+                };
+                const four = refused ? [] : [
+                  [page.locator(REPORT_COPY), 'copy'],
+                  [page.locator(REPORT_DOWNLOAD), 'file'],
+                  ...REPORT_LINKS.map(([words, address]) =>
+                    [reportDialog(page).getByRole('link', { name: words, exact: true }), 'tab', address]),
+                ];
+                for (const [control, its, address] of four) {
+                  const label = `the report's ${await named(control)}`;
+                  const mark = `put here before ${label}`;
+                  await page.evaluate((words) => navigator.clipboard.writeText(words), mark);
+                  // The status keeps the last answer until the next one, so it is held to what it said before.
+                  const stood = await answer();
+                  await control.scrollIntoViewIfNeeded();
+                  const clear = await clearInside(`[role=dialog]:has(${REPORT_TEXT})`);
+                  if (!clear) {
+                    problems.push(`${label}: no clear point inside the report to move a press off to`);
+                    continue;
+                  }
+                  const begin = async () => {
+                    await control.scrollIntoViewIfNeeded();
+                    const b = await control.boundingBox();
+                    await pointer.down(b.x + b.width / 2, b.y + b.height / 2);
+                  };
+                  await begin();
+                  await page.waitForTimeout(250);
+                  const down = await did(mark, stood);
+                  await pointer.move(clear.x, clear.y);
+                  await pointer.up();
+                  await page.waitForTimeout(250);
+                  const moved = await did(mark, stood);
+                  let fault = '';
+                  if (down) fault = `${down} after the down`;
+                  else if (moved) fault = `${moved} after a press moved off`;
+                  else {
+                    const whole = async () => { await begin(); await pointer.up(); };
+                    const shown = await page.locator(REPORT_TEXT).inputValue();
+                    let own = shown ? '' : 'the report showed no text to copy or save', unsaid = '';
+                    // The answer due comes, and still stands a quarter of a second later.
+                    const answers = async (due) => {
+                      const came = await reportSays(page, due);
+                      await page.waitForTimeout(250);
+                      const says = await answer();
+                      if (says !== due)
+                        unsaid = `after a whole press its status said ${JSON.stringify(says)}, not "${due}"`
+                          + (came ? '' : ', and the wait of 5 seconds for that ran out');
+                    };
+                    if (its === 'copy') {
+                      const write = await holdsWrite(page);
+                      await whole();
+                      const amiss = await letsWrite(write);
+                      if (amiss) unsaid = `after a whole press ${amiss}`;
+                      else await answers(REPORT_SAYS.copied);
+                    } else if (its === 'file') {
+                      const { name: file, buffer } = await saveDownload(page, whole);
+                      if (file) await answers(REPORT_SAYS.downloaded(file));
+                      else await page.waitForTimeout(250);
+                      if (files.length !== 1) own = `${files.length} file(s) came after a whole press, not one`;
+                      else if (buffer?.toString('utf8') !== shown)
+                        own = `a whole press gave "${file}" without the report's text`;
+                    } else {
+                      const came = context.waitForEvent('page', { timeout: 5000 }).catch(() => null);
+                      await whole();
+                      await came;
+                      await page.waitForTimeout(250);
+                      if (tabs.length !== 1) own = `${counted()} after a whole press`;
+                      else {
+                        await tabs[0].waitForLoadState();
+                        if (tabs[0].url() !== address) own = `a whole press opened ${tabs[0].url()}, not ${address}`;
+                      }
+                    }
+                    const also = await did(mark, stood, its);
+                    const held = its === 'copy' ? await clip() : shown;
+                    if (held === null) own = 'after a whole press the clipboard could not be read';
+                    else if (held !== shown)
+                      own = `a whole press left the clipboard ${held ? 'holding something else' : 'empty'}, `
+                        + 'not with the report\'s text';
+                    fault = [own, unsaid, also && `${also} after a whole press`].filter(Boolean).join('; ');
+                  }
+                  if (fault) problems.push(`${label}: ${fault}`);
+                  else done.push(label);
+                  // With the report or the editor's page gone, told above, there is nothing left to press.
+                  if (page.url() !== editor || !(await reportDialog(page).isVisible())) break;
+                }
+              }
+            }
+            context.off('page', keep);
             continue;
           }
           const target = new URL(href, start).href;
@@ -7903,35 +10664,38 @@ const PROJECT = {
         }
         // CORE-12 stage 3: each of the scene panel's controls met among the shell's controls, by its id (walked by panel-pointer).
         for (const id of PANEL_AT_REST) if (!metPanel.has(id)) problems.push(`#${id} was not met among the shell's controls`);
+        // "Report a bug" and the report's own four, by the names given above: each tried or told of, never passed over.
+        const ofReport = ['button "Copy"', 'button "Download"', ...REPORT_LINKS.map(([words]) => `link "${words}"`)];
+        for (const each of [REPORT_A_BUG, ...ofReport.map((control) => `the report's ${control}`)]) {
+          if (![...done, ...problems].some((told) => told.startsWith(each))) problems.push(`${each} was not met`);
+        }
         const slid = slider.length > 0;
         record('2.5.7', slid && !problems.some((p) => p.startsWith('slider')), slid ? `of the page's dragging movements, this row checks the timeline's only: its thumb along the track has a single-pointer alternative with the same result: ${compared}; the preview's two (a point's, a group's) have the point's menu "Move" then one click, checked by point-move; the route list's drag has "Move route up" and "Move route down", checked by route-order-by-pointer` : problems.find((p) => p.startsWith('slider')) ?? 'the timeline was not met');
         record('2.5.2', !problems.length && done.length > 0 && slid, problems.length ? problems.join('; ') : done.length && slid ? `${done.length} button(s), link(s) and switch(es) do nothing on the down-event or on a press moved off before release, and, where enabled, act on a whole press, on the up-event: ${done.join(', ')}; the slider, ${slider.join(', ')}, moves on the down-event as a provisional scrub, which Escape aborts before the release (abort before completion) and the release completes, with no undo step` : 'no control to press, or the timeline not met');
       },
     },
     {
-      // 1.4.13: the page's two pieces of content shown on hover or focus, both Carbon's tooltips: Help's "Close" (its
-      // close button's) and the timeline's thumb (the value words, "0:00 of 0:02"). Each is shown both ways, by focus
-      // and by the pointer resting on it. Shown is measured on the tooltip's content as drawn (a box, shown, its exact
-      // words); hidden on the content's box alone (not drawn, whatever its words); the opposite state measured first.
-      // Dismissible: one Escape hides it with the pointer unmoved, focus where it was and nothing else changed (the
-      // timeline where it was); one case apart, Close, where one Escape closes Help, label and all: shown by hover with
-      // focus elsewhere in Help, Carbon's Modal and Tooltip both hear Escape on the document (ruled with D195), and shown
+      // 1.4.13: the page's two pieces of content shown on hover or focus, both Carbon's tooltips: the "Close" of Help's
+      // close button and that of the report's. The timeline is tried only to show nothing (`quietly`, below). Each
+      // tooltip is shown both ways, by focus and by the pointer resting on it. Shown is measured on the tooltip's
+      // content as drawn (a box, shown, its exact words); hidden on the content's box alone (not drawn, whatever its
+      // words); the opposite state measured first.
+      // Dismissible, for each: one Escape closes the dialog, Help or the report, label and all: shown by hover with
+      // focus elsewhere in it, Carbon's Modal and Tooltip both hear Escape on the document (ruled with D195), and shown
       // by focus the kit's dialog takes Escape first (D206, superseding D186's first Escape hiding the label alone).
-      // That tooltip is held to 1.4.13's exception, content that obscures nothing, measured shown by hover and shown by
+      // Each is held to 1.4.13's exception, content that obscures nothing, measured shown by hover and shown by
       // focus (the pointer away), each at the run's width and at 320 px: its box and caret meet no words outside it and
       // no control or image but Close, and do not overlap Close itself (its icon, its box: clearOfTrigger), where they show, judged
       // by what is painted (two pictures of each overlap with the tooltip unpainted, with and without the words' parent
       // or the control; equal pictures, nothing of it shows there; obscures() below says how it checks itself). What
-      // Escape does there is pinned (Help closed, focus on "Help"), so that a change in Carbon's listeners fails here and
-      // the case is ruled again. Hoverable: shown by hover, the pointer moves in steps from the trigger onto the
-      // content; shown by focus, the pointer, away, comes onto the content in steps from the side away from the trigger;
-      // either way it rests there 1 s, past Carbon's leave delay (300 ms), the pointer's own last position on the
-      // content, the content still shown (and, by focus, focus unmoved). Not claimed: the pointer leaving the content
-      // again while focus stays. Persistent: held by focus or hover and nothing pressed, it is still shown after a rest
-      // past every Carbon delay, and it goes when the focus or the pointer goes. The thumb's tooltip covers part of the
-      // label "Timeline" while the thumb has focus: 1.4.13 allows that because one Escape hides it, which this journey
-      // proves. Nothing is pressed; hovering has no touch form. A further piece of content shown on hover or focus
-      // needs its own check here.
+      // Escape does there is pinned (the dialog closed, focus on "Help"), so that a change in Carbon's listeners fails
+      // here and the case is ruled again. Hoverable: shown by hover, the pointer moves in steps from the trigger onto
+      // the content; shown by focus, the pointer, away, comes onto the content in steps from the side away from the
+      // trigger; either way it rests there 1 s, past Carbon's leave delay (300 ms), the pointer's own last position on
+      // the content, the content still shown (and, by focus, focus unmoved). Not claimed: the pointer leaving the
+      // content again while focus stays. Persistent: held by focus or hover and nothing pressed, it is still shown
+      // after a rest past every Carbon delay, and it goes when the focus or the pointer goes. Nothing is pressed;
+      // hovering has no touch form. A further piece of content shown on hover or focus needs its own check here.
       name: 'content-on-hover-or-focus',
       method: 'j-hover',
       rows: ['1.4.13'],
@@ -8092,6 +10856,26 @@ const PROJECT = {
             // content scrolls (brief 123).
             focus: async () => { await shiftTabToClose(page); },
             kept: async () => String(await helpDialog(page).isVisible()),
+            dialog: helpDialog, called: 'Help',
+          },
+          {
+            // CORE-11 stage 3 (wish CORE-05.13): the report's heading is longer than Help's, so what its Close's label
+            // may obscure is measured too. The report stands in Help's place: one Escape goes back to "Help" as well.
+            name: 'the report\'s Close', trigger: '[role=dialog] .cds--modal-close', words: 'Close', byException: true,
+            setup: async () => {
+              await open('shell');
+              await page.mouse.move(OFF.x, OFF.y);
+              await helpButton(page).focus();
+              await page.keyboard.press('Enter');
+              await helpDialog(page).waitFor();
+              await reportButton(page).focus();
+              await page.keyboard.press('Enter');
+              await reportDialog(page).waitFor();
+              await animationsDone(page);
+            },
+            focus: async () => { await shiftTabToClose(page); },
+            kept: async () => String(await reportDialog(page).isVisible()),
+            dialog: reportDialog, called: 'the report',
           },
           {
             // CORE-16 (Codex line 20): Joe's answer of 30 Nov, "(a) Drop it": the timeline's thumb shows no
@@ -8165,10 +10949,10 @@ const PROJECT = {
           if (!(await showing(t.trigger, words))) bad('focus held 1.5 s: no longer shown (persistent)');
           let who = await focused(), kept = await t.kept();
           if (t.byException) {
-            // Close shown by focus (D206): one Escape closes Help, label and all, so the label is not dismissed alone;
+            // Close shown by focus (D206): one Escape closes the dialog under test, label and all, not the label alone;
             // 1.4.13 then rests on its exception, content that obscures nothing, measured here shown by focus with the
             // pointer away, at the run's width and at 320 px, each measure leaving the state as found (the label shown
-            // with its words, focus unmoved); then one Escape closes Help with focus back on "Help".
+            // with its words, focus unmoved); then one Escape closes the dialog under test and returns focus to "Help".
             const byFocus = async (at) => {
               const before = await showing(t.trigger, words), was = await focused();
               const { hits, still, candidates, pictures } = await obscures(t.trigger);
@@ -8189,7 +10973,8 @@ const PROJECT = {
             await t.setup(); await t.focus();
             await page.keyboard.press('Escape');
             await rest(400);
-            if (await helpDialog(page).isVisible()) bad('shown by focus: one Escape on "Close" left Help open (D206)');
+            if (await t.dialog(page).isVisible())
+              bad(`shown by focus: one Escape on "Close" left ${t.called} open (D206)`);
             if (!(await focusIs(page, HELP))) bad(`shown by focus: after one Escape focus is on ${await focused()}, not "Help" (D206)`);
           } else {
             await page.keyboard.press('Escape');
@@ -8279,10 +11064,11 @@ const PROJECT = {
             await page.mouse.move(on.x, on.y, { steps: 5 });
             await rest(500);
             if (!(await showing(t.trigger, words))) bad('not shown on hover before Escape');
-            // Pinned as Carbon has it: one Escape closes Help, and focus goes back to "Help".
+            // Pinned as Carbon has it: one Escape closes the dialog under test and returns focus to "Help".
             await page.keyboard.press('Escape');
             await rest(400);
-            if (await helpDialog(page).isVisible()) bad('shown by hover: one Escape left Help open (the pinned behaviour changed: rule again)');
+            if (await t.dialog(page).isVisible())
+              bad(`shown by hover: one Escape left ${t.called} open (the pinned behaviour changed: rule again)`);
             if (!(await focusIs(page, HELP))) bad(`shown by hover: after one Escape focus is on ${await focused()}, not "Help" (the pinned behaviour changed: rule again)`);
           } else {
             who = await focused(); kept = await t.kept();
@@ -8294,8 +11080,573 @@ const PROJECT = {
           }
           done.push(t.name);
         }
-        record('1.4.13', !problems.length, problems.length ? problems.join('; ') : `${done.join(' and ')}: each shown by focus and by hover, and kept, shown either way, while the pointer moves onto it and rests; held past every delay; its content no longer drawn once the focus or the pointer goes; each hidden by one Escape with the pointer unmoved, focus kept and nothing else changed, except Close, shown by focus or by hover, which obscures no words and no other control where they are painted (two pictures of each overlap, the tooltip unpainted, with and without the words' parent or the control, equal; the page still under it; the state left as found), at the run's width and at 320 px (the exception; by focus: ${byFocusMeasured.join('; ')}), and covers nothing of "Close" itself, its icon or its box (by geometry), nor paints over its focus outline where the label's or caret's box overlaps it (by pixels, label shown and unpainted) (${triggerClear.join('; ')}), one Escape there closing Help with focus back on "Help" (D206)${quiet.length ? `; ${quiet.join('; ')}` : ''}`);
+        record('1.4.13', !problems.length, problems.length ? problems.join('; ') : `${done.join(' and ')}: each shown by focus and by hover, and kept, shown either way, while the pointer moves onto it and rests; held past every delay; its content no longer drawn once the focus or the pointer goes; each hidden by one Escape with the pointer unmoved, focus kept and nothing else changed, except Close, shown by focus or by hover, which obscures no words and no other control where they are painted (two pictures of each overlap, the tooltip unpainted, with and without the words' parent or the control, equal; the page still under it; the state left as found), at the run's width and at 320 px (the exception; by focus: ${byFocusMeasured.join('; ')}), and covers nothing of "Close" itself, its icon or its box (by geometry), nor paints over its focus outline where the label's or caret's box overlaps it (by pixels, label shown and unpainted) (${triggerClear.join('; ')}), one Escape closing the dialog under test with focus back on "Help" (D206)${quiet.length ? `; ${quiet.join('; ')}` : ''}`);
       },
+    },
+    {
+      // 1.4.13, where space runs out (CORE-11 stage 3, the landing's review): with a large browser font in a narrow or
+      // a short window the label of "Close" covered words of the heading beside it, and one Escape closes the whole
+      // window (D206), so the label cannot be put away alone: it may cover no word. There "Close" has a row of its own
+      // above the heading (helpLook.css), where the dialog's own box is up to ROW_REM wide; any wider one keeps
+      // Carbon's place for it, beside the heading. The box is asked, never the window: from 42rem of window Carbon
+      // makes the dialog a part of it, so a dialog can be narrow in a wide window. In a window up to ONE_REM high, or a
+      // little higher where it is narrow as well, the dialog scrolls as one, "Close" with its heading. All follow the
+      // page's text as it is shown, so it is made larger both ways: by the browser's own font, set over the protocol,
+      // and on the page alone. Measured by boxes, each cut to what is seen of it, more strictly than
+      // content-on-hover-or-focus, which settles an overlap by pictures; that journey holds how long the label stays.
+      // Only the dialog's words are read: nothing of the page beside it is under the label, which lies inside it.
+      // What the row and the short window take from the content is held too (2.4.12, 2.4.13): at the sizes `byKeyboard`
+      // names, Tab through the dialog shows whole every control that fits its room, and the last one, come to by Tab or
+      // by Shift+Tab, with its focus ring; and a press of the mouse on a control partly in view does not move it.
+      // And the label's own word is whole in larger text still, beside a scrollbar (1.4.4, `wordWhole`).
+      name: 'close-label-in-large-text',
+      method: 'j-hover',
+      rows: ['1.4.13'],
+      run: async ({ page, open, record }) => {
+        const ROW_REM = 19.5, ONE_REM = 15;
+        // Width, height and browser font; then, where asked: WCAG's text spacing, the page's own text at another size,
+        // the window scrolled, `low`: no line of the content need be seen at rest, and `whole`: the last control fits
+        // its room. Each size follows straight from the one before it. The last is where Escape is tried, before any
+        // size is put back.
+        const SIZES = [
+          [320, 640, 16], [320, 640, 20], [400, 800, 24], [400, 800, 24, { spaced: true }],
+          [400, 800, 16, { spaced: true, text: 24 }], [ROW_REM * 24 + 1, 800, 24, { spaced: true }],
+          [ROW_REM * 24, 800, 24, { spaced: true }], [320, 640, 24], [529, 800, 32], [528, 800, 32], [480, 800, 32],
+          [400, 800, 32], [320, 640, 32], [320, ONE_REM * 32 + 1, 32], [320, ONE_REM * 32, 32],
+          [320, 256, 32, { scroll: true }], [320, 256, 32, { spaced: true, scroll: true }],
+          [320, 144, 32, { scroll: true }], [400, 260, 32],
+          // Both sides of the switch by the dialog's own box: as wide as the window but for its border, and, from
+          // 42rem of window, 84% of it.
+          [470, 800, 24, { spaced: true }], [471, 800, 24, { spaced: true }],
+          [671, 800, 16, { spaced: true, text: 32 }], [672, 800, 16, { spaced: true, text: 32 }],
+          [745, 800, 16, { spaced: true, text: 32 }], [746, 800, 16, { spaced: true, text: 32 }],
+          // Short windows where the last control fits: a little over 15rem high, and wide with a narrow dialog.
+          [320, 500, 16, { spaced: true, text: 32, low: true, whole: true }],
+          [700, 132, 16, { spaced: true, text: 32, low: true, whole: true }],
+          // And where the last control came to rest at the very edge of an ample room, the foot of its ring cut: by Tab
+          // alone, as the browser takes a control at the edge for one in view; the last of them with ordinary text.
+          [480, 608, 32, { spaced: true, low: true, whole: true }],
+          [480, 464, 32, { spaced: true, low: true, whole: true }], [320, 320, 16, { low: true, whole: true }],
+          // From one short window straight to another, nothing scrolled and focus unmoved between them.
+          [320, 256, 32, { low: true }], [400, 260, 32, { straight: true }],
+        ];
+        // Where the dialog's controls are tried by keyboard: wherever the window is scrolled, or the last one fits.
+        const byKeyboard = ([, , , { scroll, whole } = {}]) => Boolean(scroll || whole);
+        // And the report by focus at every 16 px of width, with the text that needs the most room.
+        const SWEPT = Array.from({ length: 51 }, (_, n) => [320 + 16 * n, 800, 16, { spaced: true, text: 32 }]);
+        const problems = [], measured = [], swept = [];
+        // What is seen of a box that lies in `from`: cut by the window, and by all in the dialog that scrolls or hides.
+        await page.addInitScript(() => {
+          window.__partSeen = (from, box) => {
+            let { left, top, right, bottom } = box;
+            const cut = (x, y, width, height) => {
+              left = Math.max(left, x); top = Math.max(top, y);
+              right = Math.min(right, x + width); bottom = Math.min(bottom, y + height);
+            };
+            cut(0, 0, innerWidth, innerHeight);
+            for (let e = from; e && !e.matches('.cds--modal'); e = e.parentElement) {
+              if (getComputedStyle(e).overflow === 'visible') continue;
+              const b = e.getBoundingClientRect();
+              cut(b.left + e.clientLeft, b.top + e.clientTop, e.clientWidth, e.clientHeight);
+            }
+            return { left, top, right, bottom, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
+          };
+        });
+        const sized = await sizesOpenPage(page);
+        const shown = () => page.waitForFunction((s) => document.querySelector(s)?.closest('.cds--popover-container')
+          ?.querySelector('[role=tooltip] .cds--popover-content')
+          ?.checkVisibility({ visibilityProperty: true, opacityProperty: true }), HELP_CLOSE, { timeout: 2000 })
+          .then(() => true, () => false);
+        // Everything amiss with the label as it stands, in words. `rest`: nothing is scrolled, so the label and the
+        // heading are whole and in their places. `read`: a line of the content, at least, is to be seen.
+        const amiss = (asked) => page.evaluate(([s, rowRem, { size, focused, report, rest, read }]) => {
+          const found = [], close = document.querySelector(s), dialog = close.closest('[role=dialog]');
+          const tip = close.closest('.cds--popover-container').querySelector('[role=tooltip]');
+          const content = tip.querySelector('.cds--popover-content'), caret = tip.querySelector('.cds--popover-caret');
+          const root = getComputedStyle(document.documentElement).fontSize;
+          if (root !== `${size}px`) found.push(`the page's text is ${root}, not ${size}px`);
+          // How far the dialog's own box, inside its border, is past the widest that gives "Close" a row.
+          const frame = getComputedStyle(dialog);
+          const past = ['borderLeftWidth', 'borderRightWidth', 'paddingLeft', 'paddingRight']
+            .reduce((wide, side) => wide - parseFloat(frame[side]), dialog.getBoundingClientRect().width)
+            - rowRem * size;
+          const row = past <= 0;
+          if (tip.textContent.trim() !== 'Close') found.push(`the label says ${JSON.stringify(tip.textContent)}`);
+          const meets = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0
+            && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0;
+          const within = (a, b) => a.left >= b.left - 0.5 && a.top >= b.top - 0.5 && a.right <= b.right + 0.5
+            && a.bottom <= b.bottom + 0.5;
+          const rectsOf = (node, from, to) => {
+            const range = document.createRange();
+            range.setStart(node, from); range.setEnd(node, to);
+            return [...range.getClientRects()];
+          };
+          const wordsIn = (box) => {
+            const all = [], walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+            for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+              const by = n.parentElement;
+              if (tip.contains(n) || !by.checkVisibility({ visibilityProperty: true })) continue;
+              for (const m of n.data.matchAll(/\S+/g)) {
+                const rects = rectsOf(n, m.index, m.index + m[0].length);
+                const seen = rects.map((r) => window.__partSeen(by, r)).filter((r) => r.width > 0 && r.height > 0);
+                all.push({ word: m[0], by, rects, seen });
+              }
+            }
+            return all;
+          };
+          // The label and its caret: seen, whole in the window, nothing over them, clear of every word and control.
+          const view = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+          const drawn = (e) => !!e?.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+          const parts = [['label', content], ['label\'s caret', caret]]
+            .map(([name, el]) => [name, drawn(el) && el.getBoundingClientRect()]);
+          const button = close.getBoundingClientRect();
+          const look = getComputedStyle(close), out = parseFloat(look.outlineOffset) + parseFloat(look.outlineWidth);
+          const ringed = look.outlineStyle !== 'none' && out > 0;
+          if (focused && !ringed) found.push('"Close" has focus and no outline');
+          const grow = focused && ringed ? out : 0;
+          const ring = {
+            left: button.left - grow, top: button.top - grow, right: button.right + grow, bottom: button.bottom + grow,
+          };
+          const words = wordsIn(dialog);
+          const controls = [...dialog.querySelectorAll('a, button, input, select, textarea')]
+            .filter((e) => e !== close);
+          for (const [name, box] of parts) {
+            if (!box || !(box.width > 0 && box.height > 0)) { found.push(`the ${name} is not drawn`); continue; }
+            if (rest && !within(box, view)) found.push(`the ${name} is cut by the window's edge`);
+            const under = words.filter((w) => w.seen.some((r) => meets(r, box))).map((w) => w.word);
+            if (under.length) found.push(`the ${name} covers ${JSON.stringify(under.join(' '))}`);
+            for (const c of controls)
+              if (meets(window.__partSeen(c.parentElement, c.getBoundingClientRect()), box))
+                found.push(`the ${name} covers ${c.id || c.textContent}`);
+            if (meets(box, ring)) found.push(`the ${name} covers "Close" or its focus outline`);
+          }
+          const label = content.getBoundingClientRect();
+          const x = (label.left + label.right) / 2, y = (label.top + label.bottom) / 2;
+          const over = [[x, y], [label.left + 3, y], [label.right - 3, y], [x, label.top + 3], [x, label.bottom - 3]]
+            .filter(([px, py]) => rest || (px > 1 && py > 1 && px < innerWidth - 1 && py < innerHeight - 1))
+            .some(([px, py]) => !tip.contains(document.elementFromPoint(px, py)));
+          if (over) found.push('something is drawn over the label');
+          // "Close" keeps a full target (2.5.5), and its box and outline cover no word.
+          if (button.width < 44 || button.height < 44) found.push(`"Close" is ${button.width} by ${button.height} px`);
+          const beneath = words.filter((w) => w.seen.some((r) => meets(r, ring))).map((w) => w.word);
+          if (beneath.length) found.push(`"Close" or its outline covers ${JSON.stringify(beneath.join(' '))}`);
+          const body = dialog.querySelector('.cds--modal-content');
+          if (rest) {
+            // The heading whole in its header and in the window, and where it should stand.
+            const header = dialog.querySelector('.cds--modal-header'), box = header.getBoundingClientRect();
+            const heading = header.querySelector('.cds--modal-header__heading');
+            const lines = wordsIn(heading).flatMap((w) => w.rects);
+            if (!drawn(heading)) found.push('the heading is not drawn');
+            if (!lines.length || header.scrollHeight > header.clientHeight + 1
+              || !lines.every((r) => within(r, box) && within(r, window.__partSeen(heading, r))))
+              found.push('the heading is not whole');
+            const isAbove = Math.min(...lines.map((r) => r.top)) >= button.bottom;
+            if (isAbove !== row)
+              found.push(row ? '"Close" has no row of its own' : '"Close" is not beside the heading');
+            // The content scrolls one way only. Help's tables of shortcuts alone may be wider than such a window
+            // (CORE-11.78): nothing else there, neither a box nor a word, reaches past either edge of the content.
+            if (report && body.scrollWidth > body.clientWidth + 1) found.push('the content scrolls sideways');
+            const stands = body.getBoundingClientRect();
+            const start = dialog.getBoundingClientRect().left + dialog.clientLeft;
+            if (stands.left < start - 1 || stands.right > start + dialog.clientWidth + 1)
+              found.push('the content itself stands past the dialog\'s edge');
+            const from = body.getBoundingClientRect().left + body.clientLeft - body.scrollLeft;
+            const to = from + body.clientWidth;
+            for (const [side, out] of [['left', (r) => r.left < from - 1], ['right', (r) => r.right > to + 1]]) {
+              const beyond = (r) => r.width > 0 && out(r);
+              const wide = [...body.querySelectorAll('*')]
+                .filter((e) => !e.closest('table') && e.checkVisibility({ visibilityProperty: true }))
+                .filter((e) => beyond(e.getBoundingClientRect())).map((e) => e.id || e.tagName.toLowerCase());
+              for (const w of wordsIn(body)) if (!w.by.closest('table') && w.rects.some(beyond)) wide.push(w.word);
+              if (wide.length)
+                found.push(`past the content's ${side} edge: ${JSON.stringify(wide.slice(0, 5).join(' '))}`);
+            }
+          }
+          // What is left to read the content in is what is seen of it: its box may reach far below the window.
+          const left = Math.round(window.__partSeen(body, body.getBoundingClientRect()).height);
+          if (read && left < 1.5 * size) found.push(`${left} px of the content can be seen`);
+          return { found, left, past };
+        }, [HELP_CLOSE, ROW_REM, asked]);
+        // The pointer on what the window shows of "Close"; false where it shows none.
+        const pointAtClose = async () => {
+          const b = await page.locator(HELP_CLOSE).boundingBox();
+          const top = Math.max(b.y, 0), bottom = Math.min(b.y + b.height, page.viewportSize().height);
+          if (bottom - top < 1) return false;
+          await page.mouse.move(b.x + b.width / 2, (top + bottom) / 2, { steps: 3 });
+          return true;
+        };
+        // The label shown by `way` and measured; once "Close" is scrolled out of the window, no pointer can show it.
+        // Gives how far the dialog's box is past the switch, where it was read.
+        const measure = async (at, way, asked, tell = measured) => {
+          if (way === 'hover' && !(await pointAtClose())) {
+            if (asked.rest) problems.push(`${at}: "Close" is not in the window`);
+            return NaN;
+          }
+          if (!(await shown())) { problems.push(`${at}: no label shown`); return NaN; }
+          const { found, left, past } = await amiss({ ...asked, focused: way === 'focus' });
+          if (found.length) problems.push(`${at}: ${found.join(', ')}`);
+          else tell.push(`${at}, ${left} px of the content seen`);
+          return past;
+        };
+        // How far the dialog, its heading and its content are scrolled, and the same once a scroll has come to rest.
+        const tops = () => page.evaluate((s) => {
+          const dialog = document.querySelector(s).closest('[role=dialog]');
+          return [dialog, ...dialog.querySelectorAll('.cds--modal-header, .cds--modal-content')]
+            .map((e) => Math.round(e.scrollTop)).join(' ');
+        }, HELP_CLOSE);
+        // Where the dialog itself stands, which is what scrolls in a short window, and where its end is.
+        const place = () => page.evaluate((s) => {
+          const dialog = document.querySelector(s).closest('[role=dialog]');
+          return { top: dialog.scrollTop, end: dialog.scrollHeight - dialog.clientHeight };
+        }, HELP_CLOSE);
+        // With `moves` it is one that must come, and is waited for as long as there is, not 0.35 s.
+        const rested = async (was, moves = false) => {
+          let last = was;
+          for (let n = 0; n < 40; n += 1) {
+            await page.waitForTimeout(50);
+            const now = await tops();
+            if (now === last && (now !== was || (!moves && n > 5))) return;
+            last = now;
+          }
+        };
+        // Whether a word of the content is in sight, most of its height at least: its box alone may be empty there.
+        const seesWord = () => page.evaluate((s) => {
+          const body = document.querySelector(s).closest('[role=dialog]').querySelector('.cds--modal-content');
+          const walk = document.createTreeWalker(body, NodeFilter.SHOW_TEXT), range = document.createRange();
+          for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+            if (!n.data.trim() || !n.parentElement.checkVisibility({ visibilityProperty: true })) continue;
+            range.selectNodeContents(n);
+            for (const r of range.getClientRects()) {
+              const { width, height } = window.__partSeen(n.parentElement, r);
+              if (width > 1 && height > r.height / 2) return true;
+            }
+          }
+          return false;
+        }, HELP_CLOSE);
+        // A short window, scrolled a little, to its end and back, by a real wheel over the heading and by keys from
+        // where focus is. A little is less than the heading's height: there its words pass where the label was. At the
+        // end a line of the content is to be seen. Each scroll is held to have moved the dialog, to have come to its
+        // end as measured, and to have come back to its top: a scroll that did nothing would prove nothing.
+        const scrolled = async (at, way, asked) => {
+          const { end: length } = await place();
+          const b = await page.locator('[role=dialog] .cds--modal-header__heading').boundingBox();
+          const wheel = (by) => async () => {
+            await page.mouse.move(b.x + 20, Math.min(b.y + b.height / 2, page.viewportSize().height - 4));
+            await page.mouse.wheel(0, by);
+          };
+          const key = (name) => () => page.keyboard.press(name);
+          for (const [means, [little, end, back]] of [
+            ['the wheel', [wheel(30), wheel(length + 100), wheel(-length - 100)]],
+            ['keys', [key('ArrowDown'), key('End'), key('Home')]],
+          ]) {
+            for (const [far, go, read] of [['a little', little, false], ['to the end', end, true]]) {
+              const was = await tops(), { top: from } = await place();
+              await go();
+              await rested(was, true);
+              const now = await place();
+              if (!(now.top > from)) problems.push(`${at}: ${means} did not move the dialog ${far}`);
+              else if (!read && now.top >= b.height) {
+                problems.push(`${at}: ${means} moved the dialog ${now.top} px at once, past its heading`);
+                break;
+              }
+              else if (read && now.top < now.end - 1)
+                problems.push(`${at}: ${means} left the dialog at ${now.top} of its ${now.end} px, short of its end`);
+              if (read && !(await seesWord())) problems.push(`${at}: at the end by ${means} no word is in sight`);
+              await measure(`${at}, scrolled ${far} by ${means}`, way, { ...asked, rest: false, read });
+            }
+            const was = await tops();
+            await back();
+            await rested(was, true);
+            const { top } = await place();
+            if (top !== 0) problems.push(`${at}: ${means} left the dialog ${top} px from its top`);
+          }
+          if (way === 'focus') await page.mouse.move(5, 5);
+        };
+        // Focus on "Close" as a key gives it, wherever it was: given by script after a press of the mouse, it brings no
+        // label. Tab from it and Shift+Tab back come to it whatever lies next.
+        const closeByKeys = async () => {
+          await page.locator(HELP_CLOSE).focus();
+          await page.keyboard.press('Tab');
+          await page.keyboard.press('Shift+Tab');
+        };
+        // The dialog's last control, with focus on it: `way` is the press that should have brought it there. It is seen
+        // whole, to a pixel. Only where it is taller than the room by no more than the dialog's own border, 2 px, may
+        // it fill the room instead, and never with `fits`; its words are whole even there, by their ink. Its focus
+        // ring, 5 px outside it, is seen whole, by two pictures, where the room is 10 px more than the control; where
+        // it is less, its two sides are, by the same pictures, from the top of the room to its bottom, and are area
+        // enough without the rest (focusRing).
+        const lastSeen = async (at, fits, way) => {
+          const { wrong, roomy, room } = await page.evaluate(([s, most, press]) => {
+            const dialog = document.querySelector(s).closest('[role=dialog]'), has = document.activeElement;
+            const last = [...dialog.querySelectorAll('a, button, input, select, textarea')].at(-1);
+            const named = (e) => JSON.stringify(e?.textContent.trim().slice(0, 40) || e?.tagName);
+            if (has !== last) return { wrong: [`${press} goes to ${named(has)}, not to ${named(last)}`] };
+            const box = last.getBoundingClientRect(), part = window.__partSeen(last.parentElement, box);
+            // The room: all that can be seen where the control lies.
+            const room = window.__partSeen(last.parentElement, { left: -1e5, top: -1e5, right: 1e5, bottom: 1e5 });
+            const wrong = [], who = `${named(last)}, the last control,`, over = box.height - room.height;
+            if (over > most + 0.5) wrong.push(`${who} is ${Math.round(over)} px taller than the room for it`);
+            const least = Math.min(box.height, most ? innerHeight - most : room.height);
+            const whole = part.width >= box.width - 1 && part.height >= least - 1
+              && last.contains(document.elementFromPoint((box.left + box.right) / 2, (box.top + box.bottom) / 2));
+            if (!whole) {
+              wrong.push(`${who} is not seen whole with focus on it: `
+                + `${Math.round(part.height)} of its ${Math.round(box.height)} px`);
+            }
+            const pen = document.createElement('canvas').getContext('2d'), cut = [];
+            const walk = document.createTreeWalker(last, NodeFilter.SHOW_TEXT);
+            for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+              const { fontStyle, fontWeight, fontSize, fontFamily } = getComputedStyle(n.parentElement);
+              pen.font = `${fontStyle} ${fontWeight} ${fontSize} ${fontFamily}`;
+              for (const m of n.data.matchAll(/\S+/g)) {
+                const ink = pen.measureText(m[0]), range = document.createRange();
+                range.setStart(n, m.index); range.setEnd(n, m.index + m[0].length);
+                for (const r of range.getClientRects()) {
+                  const base = r.top + ink.fontBoundingBoxAscent;
+                  if (r.left < room.left - 0.5 || r.right > room.right + 0.5
+                    || base - ink.actualBoundingBoxAscent < room.top - 0.5
+                    || base + ink.actualBoundingBoxDescent > room.bottom + 0.5) cut.push(m[0]);
+                }
+              }
+            }
+            if (cut.length) wrong.push(`${who} has words cut: ${JSON.stringify(cut.join(' '))}`);
+            const look = getComputedStyle(last), out = parseFloat(look.outlineOffset) + parseFloat(look.outlineWidth);
+            if (look.outlineStyle === 'none' || !(out > 0)) wrong.push(`${who} has no focus ring`);
+            else if (box.left - out < room.left - 0.5 || box.right + out > room.right + 0.5)
+              wrong.push(`${who} has a side of its focus ring cut`);
+            const { top, bottom } = room;
+            return { wrong, roomy: room.height >= box.height + 10, room: { top, bottom } };
+          }, [HELP_CLOSE, fits ? 0 : 2, way]);
+          for (const words of wrong) problems.push(`${at}: ${words}`);
+          const ring = room ? await focusRing(page, 0, roomy ? null : room) : '';
+          if (ring) {
+            problems.push(`${at}: the last control's focus ring is not seen `
+              + `${roomy ? 'whole' : 'at both its sides, in a room too low for all of it'}: ${ring}`);
+          }
+        };
+        // Tab from "Close", the content at its top as when the dialog opens, through `stops` to the last of them: each
+        // is met once, in its order, and no other control; each that fits its room is seen whole, to a pixel, and of
+        // one taller than its room some is seen, with an edge of its focus outline. Between them the
+        // content may take a press of its own (HELP_REGION). True once focus is on the last control; a walk that comes
+        // back to "Close" or leaves the dialog without it, or is not there in 20 presses, ends, and says so.
+        const tabsThrough = async (at, stops) => {
+          await page.evaluate((s) => {
+            const dialog = document.querySelector(s).closest('[role=dialog]');
+            for (const box of [dialog, dialog.querySelector('.cds--modal-content')]) box.scrollTop = 0;
+          }, HELP_CLOSE);
+          const met = [];
+          let came = false, back = false;
+          for (let n = 0; n < 20 && !came && !back; n += 1) {
+            await page.keyboard.press('Tab');
+            await twoFrames(page);
+            const stop = await page.evaluate(([s, known]) => {
+              const has = document.activeElement, dialog = document.querySelector(s).closest('[role=dialog]');
+              if (has.matches(s) || !dialog.contains(has)) return { back: true };
+              const name = known.find((one) => has.matches(one));
+              if (!name && has.matches('.cds--modal-content[role=region]')) return { back: false };
+              const box = has.getBoundingClientRect(), part = window.__partSeen(has.parentElement, box);
+              const room = window.__partSeen(has.parentElement, { left: -1e5, top: -1e5, right: 1e5, bottom: 1e5 });
+              const [seen, its, high] = [part, box, room].map((b) => Math.round(b.height));
+              const met = { back: false, name: name ?? `an unknown ${has.id || has.textContent.trim().slice(0, 30)}` };
+              // The switch is drawn beside its own button, which is clear: the box round both is asked.
+              const drawn = has.getAttribute('role') === 'switch' ? has.parentElement : has;
+              if (!drawn.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
+                return { ...met, amiss: 'is not drawn' };
+              if (box.height <= room.height) {
+                const whole = part.height >= box.height - 1 && part.width >= box.width - 1;
+                return whole ? met
+                  : { ...met, amiss: `fits its room and is seen in part: ${seen} of its ${its} px, in one of ${high}` };
+              }
+              if (!(part.height > 1 && part.width > 1))
+                return { ...met, amiss: `is taller than its room, ${its} px in ${high}, and wholly out of sight` };
+              const look = getComputedStyle(has), out = parseFloat(look.outlineOffset) + parseFloat(look.outlineWidth);
+              const isDrawn = look.outlineStyle !== 'none' && parseFloat(look.outlineWidth) > 0
+                && !/^rgba\(.+, 0\)$/.test(look.outlineColor);
+              const edge = box.left - out >= room.left - 0.5 || box.right + out <= room.right + 0.5
+                || box.top - out >= room.top - 0.5 || box.bottom + out <= room.bottom + 0.5;
+              return isDrawn && edge ? met
+                : { ...met, amiss: 'is taller than its room, and no edge of its focus outline is in sight' };
+            }, [HELP_CLOSE, stops]);
+            ({ back } = stop);
+            if (!stop.name) continue;
+            met.push(stop.name);
+            came = stop.name === stops.at(-1);
+            if (stop.amiss) problems.push(`${at}: ${stop.name} ${stop.amiss}`);
+          }
+          if (!came) problems.push(`${at}: Tab never came to the last control, ${stops.at(-1)}`);
+          if (met.join('|') !== stops.join('|'))
+            problems.push(`${at}: Tab did not meet every control once in order, but ${met.join(', ') || 'none'}`);
+          return came;
+        };
+        // The last control by each way a key comes to it: Shift+Tab from "Close", and Tab through all before it. Tab
+        // then goes back to "Close", whose label the next size needs.
+        const lastByKey = async (at, fits, stops) => {
+          // First there and back at once: what is asked below takes focus off and puts it back between the presses.
+          await page.keyboard.press('Shift+Tab');
+          await page.keyboard.press('Tab');
+          if (!(await focusIs(page, HELP_CLOSE))) {
+            problems.push(`${at}: Shift+Tab from "Close", then Tab at once, do not come back to it`);
+            await closeByKeys();
+          }
+          const was = await tops();
+          await page.keyboard.press('Shift+Tab');
+          await rested(was);
+          await lastSeen(at, fits, 'Shift+Tab from "Close"');
+          const onward = async () => {
+            await page.keyboard.press('Tab');
+            if (await focusIs(page, HELP_CLOSE)) return;
+            problems.push(`${at}: Tab from the last control is not on "Close"`);
+            await closeByKeys();
+          };
+          await onward();
+          const byTab = `${at}, by Tab through the content`;
+          if (!(await tabsThrough(byTab, stops))) {
+            await closeByKeys();
+            return;
+          }
+          await lastSeen(byTab, fits, 'Tab through the content');
+          await onward();
+        };
+        // A press of the mouse on a control of the report partly in view, 16 px of it above the window's foot, where
+        // the dialog scrolls as one: the control takes focus and stays under the pointer, or its click would be lost.
+        // What brings a control whole into view answers to keys alone.
+        const pressMovesNothing = async (at) => {
+          for (const pressed of ['#report-text', REPORT_COPY]) {
+            await page.locator(HELP_CLOSE).focus();
+            const { x, y, left, top, inView } = await page.locator(pressed).evaluate((e) => {
+              const view = e.closest('.cds--modal-container');
+              view.scrollTop += e.getBoundingClientRect().top + 16 - innerHeight;
+              const { left, top } = e.getBoundingClientRect();
+              return { x: left + 20, y: innerHeight - 8, left, top, inView: innerHeight - top };
+            });
+            if (Math.abs(inView - 16) > 1)
+              problems.push(`${at}: ${inView} px of ${pressed} are in view, not 16: a press on it proves nothing`);
+            await page.mouse.move(x, y);
+            await page.mouse.down();
+            await twoFrames(page);
+            const now = await page.locator(pressed).evaluate((e, [px, py]) => {
+              const { left, top } = e.getBoundingClientRect(), under = e.contains(document.elementFromPoint(px, py));
+              return { has: e === document.activeElement, left, top, under };
+            }, [x, y]);
+            await page.mouse.up();
+            if (!now.under) problems.push(`${at}: a press on ${pressed} left it no longer under the pointer`);
+            if (!now.has) problems.push(`${at}: a press on ${pressed} did not give it focus`);
+            const moved = Math.hypot(now.left - left, now.top - top);
+            if (moved > 1)
+              problems.push(`${at}: a press on ${pressed}, 16 px of it in view, moved it ${Math.round(moved)} px`);
+            await page.mouse.move(5, 5);
+          }
+          await closeByKeys();
+        };
+        const opened = async (dialog, size) => {
+          await sized(size);
+          await open('shell');
+          await page.mouse.move(5, 5);
+          await helpButton(page).focus();
+          await page.keyboard.press('Enter');
+          await helpDialog(page).waitFor();
+          if (dialog !== reportDialog) return;
+          await reportButton(page).focus();
+          await page.keyboard.press('Enter');
+          await reportDialog(page).waitFor();
+        };
+        // The label's word is whole with a 24 px font at 200% in a window 320 px wide (1.4.4), `spaced` with WCAG's
+        // text spacing too (1.4.12), where a scrollbar takes 15 px: this browser draws none, so the dialog's border,
+        // 1 px, is made 15 px wider where one would be. The word's two ends are asked, not the label's own box, whose
+        // empty sides may be cut; and that it is drawn then, at its full size, 0.875rem.
+        const wordWhole = async (called, spaced) => {
+          await sized([320, 800, 24, { spaced, text: 48 }]);
+          const { lost, drawn } = await page.evaluate(async (s) => {
+            const dialog = document.querySelector(s).closest('[role=dialog]'), had = dialog.style.borderInlineEndWidth;
+            dialog.style.borderInlineEndWidth = '16px';
+            await new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); });
+            const tip = document.querySelector(s).closest('.cds--popover-container').querySelector('[role=tooltip]');
+            const text = document.createTreeWalker(tip, NodeFilter.SHOW_TEXT).nextNode(), word = document.createRange();
+            word.selectNodeContents(text);
+            const edge = dialog.getBoundingClientRect().left + dialog.clientLeft;
+            const { left, right } = word.getBoundingClientRect(), by = text.parentElement;
+            const past = Math.max(edge - left, right - edge - dialog.clientWidth);
+            const drawn = by.checkVisibility({ visibilityProperty: true, opacityProperty: true })
+              && parseFloat(getComputedStyle(by).fontSize) >= 0.875 * 48;
+            dialog.style.borderInlineEndWidth = had;
+            return { lost: Math.round(10 * past) / 10, drawn };
+          }, HELP_CLOSE);
+          const at = `${called} at 320 x 800, text at 48 px${spaced ? ', spaced out' : ''}, a 15 px scrollbar`;
+          if (!drawn || !(await shown())) problems.push(`${at}: no label shown, or not at its size`);
+          if (lost > 0) problems.push(`${at}: ${lost} px of the label's word cut`);
+        };
+        for (const [called, dialog] of [['Help', helpDialog], ['the report', reportDialog]]) {
+          const report = dialog === reportDialog;
+          // Opened with large text already there: focus first comes to "Close" in its row, and brings the label.
+          await opened(dialog, [400, 800, 32]);
+          await shiftTabToClose(page);
+          await measure(`${called} opened at 400 x 800, text at 32 px, by focus`, 'focus',
+            { size: 32, report, rest: true, read: true });
+          for (const spaced of [false, true]) await wordWhole(called, spaced);
+          for (const way of ['focus', 'hover']) {
+            await opened(dialog, SIZES[0]);
+            if (way === 'focus') await shiftTabToClose(page);
+            if (report && way === 'focus') {
+              for (const size of SWEPT) {
+                await sized(size);
+                const at = `${called} at ${size[0]} x 800, text at 32 px on the page alone, spaced out, by focus`;
+                await measure(at, way, { size: 32, report, rest: true, read: true }, swept);
+              }
+            }
+            const pasts = [];
+            for (const size of SIZES) {
+              const [width, height, font, { spaced, text = font, scroll, low, whole, straight } = {}] = size;
+              const at = `${called} at ${width} x ${height}, text at ${text} px`
+                + `${text === font ? '' : ' on the page alone'}${spaced ? ', spaced out' : ''}`
+                + `${straight ? ', straight from 320 x 256' : ''}, by ${way}`;
+              const asked = { size: text, report };
+              await sized(size);
+              pasts.push(await measure(at, way, { ...asked, rest: true, read: !scroll && !low }));
+              if (scroll) await scrolled(at, way, asked);
+              if (way === 'focus' && byKeyboard(size)) await lastByKey(at, whole, report ? REPORT_STOPS : HELP_STOPS);
+              if (way === 'focus' && report && scroll && spaced) await pressMovesNothing(at);
+            }
+            if (!pasts.some((past) => past > -1 && past <= 0) || !pasts.some((past) => past > 0 && past <= 1))
+              problems.push(`${called} by ${way}: no box within 1 px of ${ROW_REM}rem was tried on each side of it`);
+            await page.keyboard.press('Escape');
+            if (!(await dialog(page).waitFor({ state: 'hidden', timeout: 1000 }).then(() => true, () => false)))
+              problems.push(`${called} by ${way}: one Escape in the last of these windows left it open (D206)`);
+            else if (!(await focusIs(page, HELP)))
+              problems.push(`${called} by ${way}: after one Escape focus is not on "Help" (D206)`);
+          }
+        }
+        record('1.4.13', !problems.length, problems.length ? problems.join('; ')
+          : 'the label of "Close", with its caret, covers no word, no control and nothing of "Close" or its outline, '
+            + 'at rest or scrolled by the wheel or by keys, each scroll held to move the dialog, to reach its end and '
+            + 'to come back; "Close" has a row of its own just where the dialog\'s own box is narrow, tried within 1 '
+            + 'px on both sides; at rest the label and the heading are seen whole, and nothing but Help\'s tables '
+            + 'reaches past either edge of the content; at the end of a scroll a line of the content can be seen; at '
+            + `${SIZES.filter(byKeyboard).length} of these sizes Tab from "Close" meets every known control in order `
+            + 'and no other, each that fits its room seen whole, and some of a taller one with an edge of its focus '
+            + 'outline, and the last control, by Tab and by Shift+Tab, is seen whole, or '
+            + 'fills a room at most 2 px lower than it, its words whole, its focus ring whole by two pictures where '
+            + 'the room is 10 px more than the control, and otherwise its two sides, by the same pictures, as far as '
+            + 'the room shows them, and area enough by themselves; the label\'s word is whole at 320 x 800 with text '
+            + 'at 48 px, plain and spaced out, and a 15 px scrollbar; at 320 x 256, spaced out, a press of the mouse '
+            + 'on the report\'s text box or on "Copy", 16 px of it in view, gives it focus and does not move it '
+            + `(${measured.join('; ')}); the same label, at rest, in the report at ${swept.length} widths from 320 to `
+            + '1120 px, text at 32 px on the page alone and spaced out; in the last of these windows one Escape closes '
+            + 'the dialog, with focus back on "Help" (D206)');
+      },
+    },
+    {
+      // Help, its text and its window changed while it is open (`changedWhileOpen`).
+      name: 'help-changed-while-open',
+      method: 'j-order',
+      rows: ['2.4.3'],
+      run: (run) => changedWhileOpen(run, 'Help', HELP_STOPS),
+    },
+    {
+      // And "Report a bug", the same.
+      name: 'report-changed-while-open',
+      method: 'j-order',
+      rows: ['2.4.3'],
+      run: (run) => changedWhileOpen(run, 'the report', REPORT_STOPS),
     },
     {
       // 3.3.5: the shell's two fields. The timeline asks for no text: its help is its visible label, tied to it, and the
@@ -8576,124 +11927,45 @@ const PROJECT = {
     },
     {
       // CORE-11 stage 2. 2.1.1, 2.4.3 and 3.2.5: Help's links by the keyboard: Tab from the switch meets the two in
-      // their drawn order, then goes round to Close, and Shift+Tab back; nothing opens on
-      // focus; Enter opens each in a new tab, which its own words say, and the page left behind is as it was: Help
-      // open, focus on the link. The new tab is answered by the local stand-in.
+      // their drawn order, then stage 3's button "Report a bug", then goes round to Close, and Shift+Tab back; nothing
+      // opens on focus; Enter opens each in a new tab, which its own words say, and the page left behind is as it was:
+      // Help open, focus on the link. The new tab is answered by the local stand-in.
       // The same run holds what About and Privacy claim. The version: with no version.json, the build alone; with one
-      // that names this build, its number; with one that names another build, never that number. Nothing uploaded: a
+      // that names this build, its number; with one that names another build, never that number. With a number and
+      // without, Help is also read with focus on its last link, Escape pressed from there, and Help opened again on
+      // that same page, which asks for nothing and says nothing. Nothing uploaded: a
       // project opened, its page exported, saved, and every request the page made only read a file of its own site.
+      // An answer that comes with Help open is `help-late-version`'s.
       name: 'help-about-and-privacy',
       method: 'keyboard',
       rows: ['2.1.1', '2.4.3', '3.2.5'],
       run: async ({ page, open, record, expect }) => {
-        const context = page.context();
-        await context.route((url) => url.origin !== ORIGIN,
-          (route) => route.fulfill({ status: 200, contentType: 'text/html', body: STAND_IN }));
-        const asked = [];
-        page.on('request', (r) => {
-          if (/^https?:/.test(r.url())) {
-            asked.push({ how: r.method(), where: r.url(), sent: r.postData(), heads: r.headers() });
-          }
-        });
-        // Each visit asks for version.json once, as the page opens, whatever the answer is; Help never asks. So the
-        // request is met with Help still shut, and none is made when Help opens again after its answer, a missing or
-        // a refused one too: a retry made only then had passed (Codex on bb07c51e and d81f06b8).
-        let from = 0;
-        const askings = () => asked.slice(from).filter(({ where }) => where === `${ORIGIN}/version.json`).length;
-        const visit = async () => {
-          from = asked.length;
-          await open('shell');
-          await expect.poll(askings, { message: 'requests for version.json with Help not yet opened', timeout: 5000 })
-            .toBe(1);
-        };
-        const openHelp = async () => {
-          await helpButton(page).focus();
-          await page.keyboard.press('Enter');
-          await helpDialog(page).waitFor();
-        };
-        const showHelp = async () => { await visit(); await openHelp(); };
-        const words = () => page.locator(HELP_VERSION).textContent();
-        const neverAsksAgain = async (which) => {
-          const was = await words();
-          await page.keyboard.press('Escape');
-          expect(await backOnHelp(page), 'Help did not close back to its button').toBe(true);
-          await listens(page);
-          const more = page.waitForRequest(VERSION_FILE, { timeout: 1000 }).then(() => true, () => false);
-          await openHelp();
-          expect(await more, `${which}: Help's next opening asked for version.json`).toBe(false);
-          expect((await sayings(page)).said, `${which}: said at Help's next opening, its answer long in`).toEqual([]);
-          expect(await words(), `${which}: the version at Help's next opening`).toBe(was);
-          expect(askings(), `${which}: requests for version.json in one visit`).toBe(1);
-        };
-        // What the links do and how Help's text is drawn, held with a number and without: the words differ in length,
-        // so the links stand in other places, and each case has had a fault of its own (Codex on d81f06b8).
-        const keys = [], order = [], change = [];
-        const linksAndLook = async (which) => {
-          const start = page.url(), pages = () => context.pages().length;
-          const before = pages();
-          await singleKeys(page).focus();
-          for (const [name, address] of HELP_LINKS) {
-            const link = helpDialog(page).getByRole('link', { name, exact: true });
-            const here = () => link.evaluate((e) => e === document.activeElement);
-            await page.keyboard.press('Tab');
-            if (!(await here())) { order.push(`${which}: Tab did not go on to "${name}"`); await link.focus(); }
-            await twoFrames(page);
-            const ring = await focusRing(page);
-            expect(ring, `${which}: focus on "${name}" is not drawn`).toBe('');
-            const cover = await page.addStyleTag({ content: RING_COVERED });
-            expect(await focusRing(page), 'a ring with 1 px of its 3 left in sight was taken for whole')
-              .toMatch(/px in all/);
-            await cover.evaluate((e) => e.remove());
-            if (pages() !== before || page.url() !== start)
-              change.push(`${which}: focus on "${name}" opened or changed a page`);
-            const came = context.waitForEvent('page', { timeout: 5000 }).catch(() => null);
-            await page.keyboard.press('Enter');
-            const tab = await came;
-            if (!tab) keys.push(`${which}: Enter on "${name}" opened no new tab`);
-            else {
-              await tab.waitForLoadState();
-              if (tab.url() !== address) keys.push(`${which}: Enter on "${name}" opened ${tab.url()}`);
-              if (await tab.evaluate(() => window.opener !== null))
-                change.push(`${which}: "${name}" can reach back to the editor`);
-              await tab.close();
-            }
-            await page.bringToFront();
-            if (page.url() !== start || !(await helpDialog(page).isVisible()) || !(await here()))
-              change.push(`${which}: after "${name}" the editor's page, Help or focus was not as it was`);
-            const says = await link.innerText(); // as drawn, not the words the link was looked up by
-            if (!/\(opens in a new tab\)$/.test(says.trim()))
-              change.push(`${which}: "${name}" is drawn with no word that it opens a new tab`);
-          }
-          order.push(...(await helpWraps(page)).map((w) => `${which}: ${w}`));
-          // How Help's new text and links are drawn, held here since no state of its own scans Help open (the pack's
-          // clipping check reads the shortcut tables' spoken key names, one pixel wide by design, as cut): words at
-          // 7:1, links underlined and a full target, lines of at most 80 characters, a line and a half apart,
-          // paragraphs one and a half lines apart; at
-          // the run's width and at 320 px.
-          const size = page.viewportSize();
-          for (const width of [size.width, 320]) {
-            await page.setViewportSize({ width, height: size.height });
-            await animationsDone(page);
-            const ink = await eachInk(page, [['heading', `${HELP_SECTION} h3`], ['text', `${HELP_SECTION} p`],
-              ['link', `${HELP_SECTION} a`]]);
-            expect(ink, `${which}: Help's sections under 7:1 at ${width} px`).toEqual([]);
-            const shape = await page.locator(HELP_DRAWN).evaluateAll(SECTION_SHAPE);
-            expect(shape, `${which}: Help's sections at ${width} px`).toEqual([]);
-          }
-          await page.setViewportSize(size);
-        };
+        const { asked, askings, visit, openHelp, showHelp, words, neverAsksAgain, neverAsksFromShut, requestsAmiss } =
+          await helpVisits({ page, open, expect });
+        const { keys, order, change, linksAndLook, onLastLink } = helpLinks({ page, expect });
+        // What goes wrong outside WCAG: a journey has no row for it, and under 3.2.5 it would read as a change of
+        // context. It is compared once, at the end.
+        const amiss = [];
         await showHelp();
         await versionSettled(page);
         await expect(page.locator(HELP_VERSION), 'with no version.json').toHaveText(BUILD_ALONE);
         const alone = await words();
         // The build expected is the checkout's own commit, as vite.config.mjs reads it, never what the page says: a
         // build left from an earlier commit is refused (Codex on 3d7827ce).
-        const commit = process.getBuiltinModule('node:child_process').execFileSync('git', ['rev-parse', 'HEAD'],
-          { cwd: process.env.A11Y_ROOT || process.cwd(), encoding: 'utf8' }).trim();
+        const commit = checkoutCommit();
         const build = commit.slice(0, 7);
         expect(BUILD_ALONE.exec(alone)?.[1], 'the page open was not built from the checkout\'s commit').toBe(build);
         await linksAndLook('with no number');
         await neverAsksAgain('with no version.json');
+        // A visit more, in the older order: the links met and pressed, Help read with focus on the last of them, then
+        // Escape FROM that link, and Help's next opening asks and says nothing. The visit above presses it from "Report
+        // a bug", so a link that keeps Escape to itself only where there is no number is met here alone.
+        await showHelp();
+        await versionSettled(page);
+        expect(await words(), 'with no version.json, at the visit left from the last link').toBe(alone);
+        await linksAndLook('with no number, at the visit left from the last link');
+        await onLastLink('with no number');
+        await neverAsksAgain('with no version.json, left from the last link', ' by Escape on its last link');
         await page.route(VERSION_FILE, (route) => route.abort());
         await showHelp();
         await versionSettled(page);
@@ -8702,68 +11974,6 @@ const PROJECT = {
         await page.unroute(VERSION_FILE);
         const version = '4.0.0-preview.9999';
         await page.addInitScript(VERSION_HELD);
-        await page.addInitScript(CLEAR_HELD);
-        // Each answer is read late, with Help open and giving the build alone, and the words are read once, the moment
-        // the page has done with it. This build's own answer has changed them to its number by then, so another
-        // build's, were it wrongly taken, would have too: the first is the proof that the second is not read too early.
-        // 4.1.3: the change is said as well as shown, whole and once, in a polite status region that was there, empty,
-        // before it, and focus stays (Codex's landing review of 300c3f17). A failure is late too: `source` null is a
-        // request held with no answer at all, then refused, which the page never comes to read as an answer.
-        const lateAnswer = async (source) => {
-          const which = source === null ? 'with a late failure'
-            : source === commit ? 'with this build\'s number' : 'with another build\'s number';
-          let refuse;
-          const refused = new Promise((resolve) => { refuse = resolve; });
-          await page.unroute(VERSION_FILE);
-          await page.route(VERSION_FILE, source === null ? (route) => refused.then(() => route.abort())
-            : (route) => route.fulfill({ json: { version, source } }));
-          await showHelp();
-          expect(await words(), 'the words while version.json is awaited')
-            .toBe(`This is build ${build}.`);
-          expect(await helpStatusExposed(page), `${which}: Help's status region while version.json is awaited`)
-            .toEqual({ role: 'status', live: 'polite', hidden: false, words: '', heard: '' });
-          await listens(page);
-          await page.evaluate(() => window.__holdClear());
-          if (source === null) {
-            refuse();
-            await versionSettled(page);
-          } else {
-            await page.evaluate(() => window.__letVersionGo());
-            await page.waitForFunction(() => window.__versionRead, null, { timeout: 10000 });
-          }
-          const then = await words();
-          // Written out here, not taken from the page's own words: the shown and the said could lose it together.
-          if (source !== commit) {
-            expect(then, `${which}: the advice says that Save's shortcut does nothing while Help is open`)
-              .toContain('The Save project shortcut does nothing while Help is open.');
-          }
-          // Full, and read as a reader would: at once, then with the whole 2 s gone by. The queue's own clear is held,
-          // so whenever the journey looks the words must still be there; any other clear, or a second saying, shows.
-          const full = { role: 'status', live: 'polite', hidden: false, words: then, heard: then };
-          const once = { said: [['Help', then]], sameRegion: true, sameFocus: true, moves: [] };
-          expect(await sayings(page), `${which}: what is said as the late answer comes`).toEqual(once);
-          expect(await helpStatusExposed(page), `${which}: Help's status region as the late answer comes`)
-            .toEqual(full);
-          await page.waitForFunction(() => performance.now() - window.__saidAt > 2100, null, { timeout: 5000 });
-          expect(await sayings(page), `${which}: what is said while the late answer stands`).toEqual(once);
-          expect(await helpStatusExposed(page), `${which}: Help's status region while the late answer stands`)
-            .toEqual(full);
-          // The queue's 2 s over, the region is empty again and nothing more was waiting to be said.
-          expect(await page.evaluate(() => window.__letClearGo()), `${which}: clears waiting for the queue's 2 s`)
-            .toBe(1);
-          await page.waitForFunction(() => window.__sayings().said.length > 1, null, { timeout: 5000 });
-          await twoFrames(page);
-          expect(await sayings(page), `${which}: what is said once the late answer has been`)
-            .toEqual({ ...once, said: [['Help', then], ['Help', '']] });
-          await neverAsksAgain(which);
-          return then;
-        };
-        expect(await lateAnswer(commit), 'this build\'s own number was not shown once its late answer was read')
-          .toBe(`Version ${version}, build ${build}.`);
-        expect(await lateAnswer('0'.repeat(40)), 'another build\'s late answer did not leave the build alone')
-          .toBe(alone);
-        expect(await lateAnswer(null), 'a late failure did not leave the build alone').toBe(alone);
-        await page.unroute(VERSION_FILE);
         // Asked once, as the page opens, and never by Help: a site that has published since would otherwise be asked
         // about a page opened before it did. So the request is met with Help still shut, the site's answer then
         // changes, and Help gives the first answer at each opening with nothing more asked (Codex on bb07c51e).
@@ -8786,67 +11996,74 @@ const PROJECT = {
           expect(await backOnHelp(page), 'Help did not close back to its button').toBe(true);
         }
         expect(askings(), 'requests for version.json once Help had been opened twice').toBe(1);
-        await page.unroute(VERSION_FILE);
 
         // Help stays as that left it, with a number, as a published page shows it: the shorter words put the first link
         // where Carbon's fade at the foot of a scrolled dialog once hid it and its ring as Tab reached it.
         await linksAndLook('with a number');
         expect(askings(), 'requests for version.json once the links had been met and opened with a number').toBe(1);
 
-        // The notice's last line, the warning about a shared computer, read with Help scrolled to its end: clear of
-        // the fade at a small, a smaller-than-usual and the usual browser font size, and in a short window, where
-        // Carbon draws none. Help is opened anew at each, since Carbon looks for a scroll as it draws.
-        const usual = page.viewportSize(), ends = [];
-        // The three between are heights at which the fade once came and went without end.
-        for (const [root, height, fade] of [[9, 800, 80], [12, 800, 80], [16, 800, 80], [9, 450, 80], [12, 480, 80],
-          [16, 500, 80], [9, 320, 0], [16, 320, 0]]) {
-          await page.keyboard.press('Escape');
-          expect(await backOnHelp(page), 'Help did not close back to its button').toBe(true);
-          await page.setViewportSize({ width: usual.width, height });
-          await page.evaluate((px) => { document.documentElement.style.fontSize = `${px}px`; }, root);
-          await openHelp();
-          await animationsDone(page);
-          await twoFrames(page);
-          const at = `${root} px words, ${height} px high`, rest = await page.evaluate(HELP_AT_REST, HELP_SECTION);
-          if (rest) ends.push(`${at}: ${rest}`);
-          const end = await page.evaluate(HELP_END, HELP_SECTION);
-          if (end.word !== 'kept.' || !end.scrolls || end.fade !== fade || end.below || end.room < fade)
-            ends.push(`${at}: ${JSON.stringify(end)}`);
-          // 2.5.5 and 1.4.8 at that size too: a target in rem alone fell to 33 px at 12 px words.
-          ends.push(...(await page.locator(HELP_DRAWN).evaluateAll(SECTION_SHAPE)).map((w) => `${at}: ${w}`));
-        }
-        expect(ends, 'Help at other browser font sizes: its end clear of the fade, its links full targets').toEqual([]);
-        // And with Help left open while the window is made shorter, then taller, through the heights between.
-        const heights = [800, 760, 720, 680, 640, 600, 560, 520, 500, 480, 450, 420, 400, 360, 320];
-        for (const root of [9, 12, 16]) {
-          await page.evaluate((px) => { document.documentElement.style.fontSize = `${px}px`; }, root);
-          for (const height of [...heights, 450, 480, 500, 800]) {
-            await page.setViewportSize({ width: usual.width, height });
-            const rest = await page.evaluate(HELP_AT_REST, HELP_SECTION);
-            const end = await page.evaluate(HELP_END, HELP_SECTION);
-            if (rest || end.word !== 'kept.' || !(end.room >= end.fade) || end.below)
-              ends.push(`${root} px words, resized to ${height} px high: ${rest || JSON.stringify(end)}`);
-          }
-        }
-        expect(ends, 'Help resized while open: its fade at rest, its end clear of it').toEqual([]);
-        await page.evaluate(() => { document.documentElement.style.removeProperty('font-size'); });
-        await page.setViewportSize(usual);
-        expect(askings(), 'requests for version.json once Help had been opened at each font size').toBe(1);
-
         const others = await page.locator('a[target]').count() - HELP_LINKS.length;
         if (others) change.push(`${others} other link(s) open a new tab: write the check for each`);
+
+        // And read with focus on the last link, which must not keep Escape to itself with a number either.
+        await onLastLink('with a number');
+        await page.keyboard.press('Escape');
+        expect(await backOnHelp(page), 'Escape on Help\'s last link did not give focus back to "Help"').toBe(true);
+        await expect(helpDialog(page), 'Escape on Help\'s last link closes Help').toBeHidden();
+        expect(askings(), 'requests for version.json once Help was closed from its last link').toBe(1);
+        // Then Help opened again on that same page, its number known, with no fresh visit between: an opening that asks
+        // once more only after the links were used and Escape was pressed from the last of them is met here
+        // (Codex, batch 84, D1). Of Help at this opening only the links to a new tab are read after it, for one that
+        // comes no sooner (Codex's seventh reading); the next step is a fresh visit.
+        await neverAsksFromShut('with a number, left from the last link', `Version ${version}, build ${build}.`);
+        const othersThen = await page.locator('a[target]').count() - HELP_LINKS.length;
+        if (othersThen) {
+          change.push(`with a number, at Help's opening after Escape on its last link, ${othersThen} other link(s) `
+            + 'open a new tab: write the check for each');
+        }
 
         // One with words on its stops and a picture, one with neither, since a request made only for either, or only
         // where there is none, would never be made for the other (Codex on bb07c51e and d81f06b8).
         const png = await plainPng(page, 200, 100, '#3366cc');
         const full = { width: 1920, height: 1080, png, label: FIXTURE_LABEL };
-        for (const [which, fixture] of [['with a picture and labels', full], ['with no picture', {}]]) {
+        const beforeProjects = asked.length;
+        // Each of the two once with the version known, its answer let go and read before the project is opened, and
+        // once with it not known, its answer held throughout: a request made only once the version is settled would
+        // never be made while it is held (CORE-11.12), and a fault only where it is not known would never show once it
+        // is. Each count takes in the export and the comparisons of its saved file, and ends there: a request sent
+        // after the last of them, such as a retry, is not tried.
+        for (const [which, fixture, held] of [
+          ['with a picture and labels', full, false],
+          ['with no picture', {}, false],
+          ['with a picture and labels and the version not known', full, true],
+          ['with no picture and the version not known', {}, true],
+        ]) {
           await visit();
-          expect(await openForExport(page, fixture), `the project ${which} did not open`).toBe(true);
+          if (!held) {
+            await page.evaluate(() => window.__letVersionGo());
+            const settled = await page.waitForFunction(() => window.__versionRead, null, { timeout: 10000 })
+              .then(() => true, () => false);
+            if (!settled) amiss.push(`the version's answer was not read before the project ${which} was opened`);
+          }
+          expect(await openForHelp(page, fixture), `the project ${which} did not open`).toBe(true);
           // Help opened and closed over the project too: a request made only then would carry its words unheard.
           // Two frames drawn, so that one made just after it opens is made before it closes.
           await openHelp();
           await twoFrames(page);
+          const told = await words();
+          // Held to the site's own number where it is known, since Help's advice for one it could not find is not the
+          // shorter sentence either (Codex's second round on stage 3).
+          const due = held ? `This is build ${build}.` : `Version ${published}, build ${build}.`;
+          if (told !== due) {
+            amiss.push(`${which}: the version should ${held ? 'not ' : ''}be known, and Help says `
+              + `${JSON.stringify(told)}, not ${JSON.stringify(due)}`);
+          }
+          const notice = await page.locator(`${HELP_SECTION}[aria-labelledby="help-privacy"] p:visible`)
+            .allTextContents();
+          const sentences = notice.flatMap((words) => words.split(/(?<=\.) /));
+          for (const [promise, words] of PRIVACY_PROMISES) {
+            if (!sentences.includes(words)) amiss.push(`${which}: the notice does not say ${promise}`);
+          }
           await page.keyboard.press('Escape');
           expect(await backOnHelp(page), `Help did not close back to its button ${which}`).toBe(true);
           const made = await saveDownload(page, () => page.locator(EXPORT_HTML).click(), 15000);
@@ -8855,28 +12072,1746 @@ const PROJECT = {
           expect(saved.name, `no project was saved ${which}`).toBeTruthy();
           const { found, wanted } = await exportedAndSaved(made, fixture, saved);
           expect(found, `the page exported and the project saved ${which}`).toEqual(wanted);
+          for (const fault of await savedPictureFaults(saved.buffer, fixture.png)) amiss.push(`${which}: ${fault}`);
           expect(askings(), `requests for version.json while a project ${which} was exported and saved`).toBe(1);
+          if (held && await page.evaluate(() => window.__versionRead)) {
+            amiss.push(`${which}: the version's answer was read, not held until the project was saved`);
+          }
         }
-        // Each address whole, one of the site's own: the page, a file of the build, or version.json, which publishing
-        // adds. A project's label would pass in any looser form, as in "/assets/<label>.js" (Codex on 3d7827ce).
-        const files = siteFiles();
-        expect(files, 'the build holds no page, so its files were not read').toContain('index.html');
-        const site = new Set(['', 'version.json', ...files].map((file) => `${ORIGIN}/${file}`));
-        // Its headers too: only the browser's own, and none with the project's words in it.
-        const told = (heads) => Object.entries(heads).some(([name, value]) =>
-          !BROWSER_HEADER.test(name) || value.toLowerCase().includes(FIXTURE_LABEL.toLowerCase()));
-        const out = asked.filter(({ how, where, sent, heads }) =>
-          how !== 'GET' || sent !== null || !site.has(where) || told(heads));
-        expect(asked.length, 'no request was heard, so none was judged').toBeGreaterThan(0);
-        expect(out, 'a request did more than read a file of the page\'s own site').toEqual([]);
+        await page.unroute(VERSION_FILE);
+        // And both on a site that has no version.json, its "not there" in before anything else is done. Above, the
+        // answer is a version or is never read, so a page that asks again once a project is opened, exported or saved,
+        // because it got no answer, was told by nobody (Codex's fifth round on stage 3).
+        await page.addInitScript(VERSION_ANSWERED);
+        await page.route(VERSION_FILE, (route) => route.fulfill({ status: 404 }));
+        for (const [which, fixture] of [
+          ['with a picture and labels and no version.json', full],
+          ['with no picture and no version.json', {}],
+        ]) {
+          await visit();
+          const answered = await page.waitForFunction(() => window.__versionAnswered === 404, null, { timeout: 10000 })
+            .then(() => true, () => false);
+          expect(answered, `the page had not read "not there" before the project ${which} was opened`).toBe(true);
+          expect(await openForHelp(page, fixture), `the project ${which} did not open`).toBe(true);
+          await openHelp();
+          await twoFrames(page);
+          expect(await words(), `the version in Help over the project ${which}`).toBe(alone);
+          await page.keyboard.press('Escape');
+          expect(await backOnHelp(page), `Help did not close back to its button ${which}`).toBe(true);
+          const made = await saveDownload(page, () => page.locator(EXPORT_HTML).click(), 15000);
+          expect(made.name, `no page was exported ${which}`).toBeTruthy();
+          const saved = await saveDownload(page, () => page.locator(SAVE).click());
+          expect(saved.name, `no project was saved ${which}`).toBeTruthy();
+          const { found, wanted } = await exportedAndSaved(made, fixture, saved);
+          expect(found, `the page exported and the project saved ${which}`).toEqual(wanted);
+          expect(askings(), `requests for version.json while a project ${which} was opened, exported and saved`)
+            .toBe(1);
+        }
+        await page.unroute(VERSION_FILE);
+        amiss.push(...requestsAmiss(beforeProjects));
 
         const names = HELP_LINKS.map(([words]) => `"${words}"`).join(' and ');
         record('2.1.1', !keys.length, keys.length ? keys.join('; ') : `Enter on ${names} opens its own address`);
         record('2.4.3', !order.length, order.length ? order.join('; ')
-          : `Tab from the switch in Help meets ${names}, in their drawn order, then "Close", and Shift+Tab goes back`);
+          : `Tab from the switch in Help meets ${names}, then "${REPORT_A_BUG}", in their drawn order, `
+            + 'then "Close", and Shift+Tab goes back');
         record('3.2.5', !change.length, change.length ? change.join('; ')
           : `${names} open a new tab on Enter alone, each saying so in its own words, never on focus; the editor's `
-            + 'page, Help and focus stay as they were; no other link opens one');
+            + `page, Help and focus stay as they were; no other link opens one; `
+            + `"${REPORT_A_BUG}" opens nothing on focus`);
+        // The rows are recorded first, but journeys.spec.ts keeps them only when the whole run returns: when this
+        // throws, the run shows no row at all.
+        expect([...new Set(amiss)], 'what the notice promises, the project saved or a request\'s headers were not as '
+          + 'they should be (no WCAG row)').toEqual([]);
+      },
+    },
+    {
+      // An answer about the version that comes late, with Help open and giving the build alone: this build's number,
+      // another build's, then a failure (CORE-11.20). 4.1.3: the change is said as well as shown, whole and once, in a
+      // polite status region that was there, empty, before it, and focus stays (Codex's landing review of 300c3f17).
+      // It is listened for from before Help opens, so that a word said as Help opens is told too (CORE-11.39).
+      // `wrong` gathers what is 4.1.3's and `amiss` what is not, since a throw on the way would lose the row.
+      name: 'help-late-version',
+      method: 'j-forms',
+      rows: ['4.1.3'],
+      run: async ({ page, open, record, expect }) => {
+        const { showHelp, words, opensAgain, requestsAmiss } = await helpVisits({ page, open, expect });
+        const wrong = [], amiss = [];
+        const hold = (list, what, got, want) => {
+          const [is, should] = [got, want].map((value) => JSON.stringify(value));
+          if (is !== should) list.push(`${what}: ${is}, not ${should}`);
+        };
+        await showHelp();
+        await versionSettled(page);
+        const alone = await words(), commit = checkoutCommit(), build = commit.slice(0, 7);
+        expect(BUILD_ALONE.exec(alone)?.[1], 'the page open was not built from the checkout\'s commit').toBe(build);
+        const version = '4.0.0-preview.9999';
+        await page.addInitScript(VERSION_HELD);
+        await page.addInitScript(CLEAR_HELD);
+        // The words are read once, the moment the page has done with the answer. This build's own answer has changed
+        // them to its number by then, so another build's, were it wrongly taken, would have too: the first is the proof
+        // that the second is not read too early. `source` null is a request held with no answer at all, then refused,
+        // which the page never comes to read as an answer. Gives back true only when the answer was heard to its end.
+        const lateAnswer = async (which, source, shows) => {
+          let refuse;
+          const refused = new Promise((resolve) => { refuse = resolve; });
+          await page.unroute(VERSION_FILE);
+          await page.route(VERSION_FILE, source === null ? (route) => refused.then(() => route.abort())
+            : (route) => route.fulfill({ json: { version, source } }));
+          await showHelp(() => listens(page));
+          hold(amiss, `${which}: the words while version.json is awaited`, await words(), `This is build ${build}.`);
+          hold(wrong, `${which}: Help's status region while version.json is awaited`, await helpStatusExposed(page),
+            { role: 'status', live: 'polite', hidden: false, words: '', heard: '' });
+          await focusFromNow(page);
+          await page.evaluate(() => window.__holdClear());
+          if (source === null) {
+            refuse();
+            await versionSettled(page);
+          } else {
+            await page.evaluate(() => window.__letVersionGo());
+            await page.waitForFunction(() => window.__versionRead, null, { timeout: 10000 });
+          }
+          const then = await words();
+          hold(amiss, `${which}: the words once its late answer was read`, then, shows);
+          // Written out here, not taken from the page's own words: the shown and the said could lose it together.
+          if (source !== commit && !then.includes('The Save project shortcut does nothing while Help is open.')) {
+            amiss.push(`${which}: the advice does not say that Save's shortcut does nothing while Help is open`);
+          }
+          // Full, and read as a reader would: at once, then with the whole 2 s gone by. The queue's own clear is held,
+          // so whenever the journey looks the words must still be there; any other clear, or a second saying, shows.
+          const full = { role: 'status', live: 'polite', hidden: false, words: then, heard: then };
+          const once = { said: [['Help', then]], sameRegion: true, sameFocus: true, moves: [] };
+          hold(wrong, `${which}: what is said as the late answer comes`, await sayings(page), once);
+          hold(wrong, `${which}: Help's status region as the late answer comes`, await helpStatusExposed(page), full);
+          const stood = await page.waitForFunction(() => performance.now() - window.__saidAt > 2100, null,
+            { timeout: 5000 }).then(() => true, () => false);
+          hold(wrong, `${which}: what is said while the late answer stands`, await sayings(page), once);
+          hold(wrong, `${which}: Help's status region while the late answer stands`, await helpStatusExposed(page),
+            full);
+          if (!stood) {
+            wrong.push(`${which}: not heard to its end: 5 s went by before its words had stood for 2.1 s`);
+            return false;
+          }
+          // The queue's 2 s over, the region is empty again, and nothing more is said in the 2.1 s after that, Help
+          // still open (CORE-11.25): closing it would take the region away, and a second saying with it. The 2.1 s
+          // count from the clear that is SEEN, however late it comes after the queue's timer is let go (Codex's sixth
+          // round on stage 3); one not seen in 5 s is told by what was said, below.
+          const clears = await page.evaluate(() => {
+            const ran = window.__letClearGo();
+            window.__clearedAt = performance.now();
+            return ran;
+          });
+          hold(wrong, `${which}: clears waiting for the queue's 2 s`, clears, 1);
+          await page.waitForFunction(() => {
+            if (!window.__sayings().said.some(([who, words]) => who === 'Help' && words === '')) return false;
+            window.__clearedAt = performance.now();
+            return true;
+          }, null, { timeout: 5000 }).catch(() => null);
+          await page.waitForFunction(() => performance.now() - window.__clearedAt > 2100, null, { timeout: 10000 });
+          hold(wrong, `${which}: what is said once the late answer has been`, await sayings(page),
+            { ...once, said: [['Help', then], ['Help', '']] });
+          const { asks, said, was, now, times } = await opensAgain();
+          hold(wrong, `${which}: said at Help's next opening, its answer long in`, said, []);
+          hold(amiss, `${which}: whether Help's next opening asked for version.json`, asks, false);
+          hold(amiss, `${which}: the version at Help's next opening`, now, was);
+          hold(amiss, `${which}: requests for version.json in one visit`, times, 1);
+          return true;
+        };
+        // The first answer not heard to its end ends the journey: each silence costs its whole wait. The row speaks of
+        // all three, so it passes only where each was heard to its end, whatever ended the loop.
+        const answers = [
+          ['with this build\'s number', commit, `Version ${version}, build ${build}.`],
+          ['with another build\'s number', '0'.repeat(40), alone],
+          ['with a late failure', null, alone],
+        ];
+        let heard = 0;
+        for (const [which, source, shows] of answers) {
+          if (!(await lateAnswer(which, source, shows))) break;
+          heard += 1;
+        }
+        if (heard !== answers.length) wrong.push(`${heard} of the ${answers.length} late answers heard to their end`);
+        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ')
+          : 'an answer about the version that comes with Help open, this build\'s, another\'s or a failure, is said '
+            + 'whole and once in Help\'s own polite status region, empty before it and after, and focus stays');
+        // What belongs to no row, after it. A throw here loses the row, so it tells what the row held first.
+        amiss.push(...requestsAmiss());
+        expect(amiss.length ? [...wrong, ...amiss] : amiss, 'the words shown, the requests for version.json or a '
+          + 'request\'s headers were not as they should be (no WCAG row)').toEqual([]);
+      },
+    },
+    {
+      // The same three late answers, with Help shut and opened again AT ONCE: two frames after the queue's clear, where
+      // `help-late-version` listens on for 2.1 s first. A version said again only at an opening that comes within a
+      // second of the clear passed there (Codex's sixth reading of stage 3, 6). The steps, their order and their waits
+      // are those main had (f73d2e89), so listening starts once Help is open. `wrong` and `amiss` are as there.
+      name: 'help-late-version-reopened-at-once',
+      method: 'j-forms',
+      rows: ['4.1.3'],
+      run: async ({ page, open, record, expect }) => {
+        const { showHelp, words, opensAgain, requestsAmiss } = await helpVisits({ page, open, expect });
+        const wrong = [], amiss = [], after = [];
+        const hold = (list, what, got, want) => {
+          const [is, should] = [got, want].map((value) => JSON.stringify(value));
+          if (is !== should) list.push(`${what}: ${is}, not ${should}`);
+        };
+        await showHelp();
+        await versionSettled(page);
+        const alone = await words(), commit = checkoutCommit(), build = commit.slice(0, 7);
+        expect(BUILD_ALONE.exec(alone)?.[1], 'the page open was not built from the checkout\'s commit').toBe(build);
+        const version = '4.0.0-preview.9999';
+        await page.addInitScript(VERSION_HELD);
+        await page.addInitScript(CLEAR_HELD);
+        // `source` null is a request held with no answer at all, then refused.
+        const lateAnswer = async (which, source, shows) => {
+          let refuse;
+          const refused = new Promise((resolve) => { refuse = resolve; });
+          await page.unroute(VERSION_FILE);
+          await page.route(VERSION_FILE, source === null ? (route) => refused.then(() => route.abort())
+            : (route) => route.fulfill({ json: { version, source } }));
+          await showHelp();
+          hold(amiss, `${which}: the words while version.json is awaited`, await words(), `This is build ${build}.`);
+          hold(wrong, `${which}: Help's status region while version.json is awaited`, await helpStatusExposed(page),
+            { role: 'status', live: 'polite', hidden: false, words: '', heard: '' });
+          await listens(page);
+          await page.evaluate(() => window.__holdClear());
+          if (source === null) {
+            refuse();
+            await versionSettled(page);
+          } else {
+            await page.evaluate(() => window.__letVersionGo());
+            await page.waitForFunction(() => window.__versionRead, null, { timeout: 10000 });
+          }
+          const then = await words();
+          hold(amiss, `${which}: the words once its late answer was read`, then, shows);
+          if (source !== commit && !then.includes('The Save project shortcut does nothing while Help is open.')) {
+            amiss.push(`${which}: the advice does not say that Save's shortcut does nothing while Help is open`);
+          }
+          const full = { role: 'status', live: 'polite', hidden: false, words: then, heard: then };
+          const once = { said: [['Help', then]], sameRegion: true, sameFocus: true, moves: [] };
+          hold(wrong, `${which}: what is said as the late answer comes`, await sayings(page), once);
+          hold(wrong, `${which}: Help's status region as the late answer comes`, await helpStatusExposed(page), full);
+          const stood = await page.waitForFunction(() => performance.now() - window.__saidAt > 2100, null,
+            { timeout: 5000 }).then(() => true, () => false);
+          if (!stood) wrong.push(`${which}: 5 s went by before its words had stood for 2.1 s`);
+          hold(wrong, `${which}: what is said while the late answer stands`, await sayings(page), once);
+          hold(wrong, `${which}: Help's status region while the late answer stands`, await helpStatusExposed(page),
+            full);
+          // The queue's own clear, then two frames and no more. The page itself times the press that opens Help again.
+          const clears = await page.evaluate(() => {
+            const ran = window.__letClearGo(), from = performance.now();
+            window.addEventListener('keydown', ({ key }) => {
+              if (key === 'Enter') window.__openedAfter = performance.now() - from;
+            }, { capture: true });
+            return ran;
+          });
+          hold(wrong, `${which}: clears waiting for the queue's 2 s`, clears, 1);
+          await page.waitForFunction(() => window.__sayings().said.length > 1, null, { timeout: 5000 })
+            .catch(() => null);
+          await twoFrames(page);
+          hold(wrong, `${which}: what is said once the late answer has been`, await sayings(page),
+            { ...once, said: [['Help', then], ['Help', '']] });
+          const { asks, said, now, times } = await opensAgain();
+          hold(wrong, `${which}: said at Help's next opening, straight after the clear`, said, []);
+          hold(amiss, `${which}: whether Help's opening straight after the clear asked for version.json`, asks, false);
+          hold(amiss, `${which}: the version at Help's opening straight after the clear`, now, then);
+          hold(amiss, `${which}: requests for version.json in one visit`, times, 1);
+          const ms = await page.evaluate(() => Math.round(window.__openedAfter));
+          after.push(ms);
+          if (!(ms < 1000)) {
+            wrong.push(`${which}: Help was opened again ${ms} ms after the clear, not within a second: the trial `
+              + 'proves nothing');
+          }
+        };
+        await lateAnswer('with this build\'s number', commit, `Version ${version}, build ${build}.`);
+        await lateAnswer('with another build\'s number', '0'.repeat(40), alone);
+        await lateAnswer('with a late failure', null, alone);
+        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ')
+          : 'an answer about the version that comes with Help open, this build\'s, another\'s or a failure, is said '
+            + `once, and not again where Help is opened again at once (${after.join(', ')} ms after its words went)`);
+        // As in `help-late-version`: a throw here loses the row, so it tells what the row held first.
+        amiss.push(...requestsAmiss());
+        expect(amiss.length ? [...wrong, ...amiss] : amiss, 'the words shown, the requests for version.json or a '
+          + 'request\'s headers were not as they should be (no WCAG row)').toEqual([]);
+      },
+    },
+    {
+      // Help's fade, in three journeys, since one for all could pass the minute on a slow machine (CORE-11.18): opened
+      // at a small, a smaller-than-usual and the usual browser font size, then resized at the small one.
+      name: 'help-fade-opened',
+      method: 'j-timing',
+      rows: ['2.2.2'],
+      run: async ({ page, open, record, expect }) => {
+        const { holdsOpened, holdsResized, judge } = await helpFade({ page, open, expect });
+        // The three between are heights at which the fade once came and went without end.
+        for (const [root, height, fade] of [[9, 800, 80], [12, 800, 80], [16, 800, 80], [9, 450, 80], [12, 480, 80],
+          [16, 500, 80], [9, 320, 0], [16, 320, 0]]) await holdsOpened(root, height, fade);
+        await holdsResized(9);
+        await judge(record, 'as Help opens at eight sizes, and as it is resized with 9 px words');
+      },
+    },
+    {
+      // The font size between, resized. Help is opened as `help-fade-opened` opens it last, and brought to where
+      // that one leaves it: 9 px words, 800 px high, scrolled to its end. 12 px words then come on that same open Help,
+      // as they did in the one journey these two were (Codex on 2e545c0c).
+      name: 'help-fade-resized',
+      method: 'j-timing',
+      rows: ['2.2.2'],
+      run: async ({ page, open, record, expect }) => {
+        const { opensAt, holdsResized, judge } = await helpFade({ page, open, expect });
+        await opensAt(16, 320);
+        for (const root of [12, 9]) await holdsResized(root, [800]);
+        await holdsResized(12);
+        await judge(record, 'as its words go from 9 px to 12 px, and as it is resized with 12 px words');
+      },
+    },
+    {
+      // The usual font size, resized, apart from the journey above: the two together read Help at 40 sizes, 24 frames
+      // each, which at 16 frames a second is the whole minute (Codex's fourth round on stage 3). Help is left as
+      // `help-fade-opened` leaves its last opening, scrolled to its end, then brought to where the journey above ends:
+      // 12 px words, 500 then 800 px high, scrolled to its end. 16 px words then come on that same open Help.
+      name: 'help-fade-resized-usual',
+      method: 'j-timing',
+      rows: ['2.2.2'],
+      run: async ({ page, open, record, expect }) => {
+        const { holdsOpened, holdsResized, judge } = await helpFade({ page, open, expect });
+        await holdsOpened(16, 320, 0);
+        await holdsResized(12, [500, 800]);
+        await holdsResized(16);
+        await judge(record, 'as its words go from 12 px to 16 px, and as it is resized with 16 px words');
+      },
+    },
+    {
+      // The font size between, resized once more, on one open Help that has been through every height with 9 px words:
+      // the one journey these were took it so, and a measurement of Help kept from a small height, gone stale, showed
+      // only at a later size (Codex's fifth round on stage 3). The two above bring Help to where that size left it by
+      // one height or two, and so never through the small ones with its words. Help is opened as `help-fade-opened`
+      // opens it last.
+      name: 'help-fade-resized-after-one',
+      method: 'j-timing',
+      rows: ['2.2.2'],
+      run: async ({ page, open, record, expect }) => {
+        const { opensAt, passesResized, holdsResized, judge } = await helpFade({ page, open, expect });
+        await opensAt(16, 320);
+        await passesResized(9);
+        await holdsResized(12);
+        await judge(record, 'as it is resized with 12 px words, once it has been through every height with 9 px words');
+      },
+    },
+    {
+      // And the usual font size, on one open Help that has been through every height with 9 px and then 12 px words.
+      // Apart from the one above for the minute's sake, as the two they stand beside are.
+      name: 'help-fade-resized-after-two',
+      method: 'j-timing',
+      rows: ['2.2.2'],
+      run: async ({ page, open, record, expect }) => {
+        const { opensAt, passesResized, holdsResized, judge } = await helpFade({ page, open, expect });
+        await opensAt(16, 320);
+        for (const root of [9, 12]) await passesResized(root);
+        await holdsResized(16);
+        await judge(record, 'as it is resized with 16 px words, once it has been through every height with 9 px and '
+          + 'then 12 px words');
+      },
+    },
+    {
+      // The size between again, with the history the one journey these were gave it, which the two above leave out:
+      // that Help was read and SCROLLED TO ITS END at 16 px words and 320 px high before its first resize, and each
+      // height then stood for 24 frames, not two (Codex's sixth round on stage 3). Here each stands for 14 with 9 px
+      // words, and the one of 320 px for 24: what a size leaves only after twelve frames is not seen after two, nor
+      // what it leaves in the short window only after twenty seen after 14 (Codex, batch 84, D1). The count, for the
+      // minute at 16 frames a second, 960 frames: 2 and 24 at the opening, 18 heights of 14, one of 24, 19 of 24: 758,
+      // or 47 s. All 65 sizes at 24 frames would take 97 s, so the whole of that journey does not come back in one:
+      // the other heights are held for 24 in parts, by the journeys `help-fade-held-…` below.
+      name: 'help-fade-settled-after-one',
+      method: 'j-timing',
+      rows: ['2.2.2'],
+      run: async ({ page, open, record, expect }) => {
+        const { holdsOpened, passesResized, holdsResized, judge } = await helpFade({ page, open, expect });
+        await holdsOpened(16, 320, 0);
+        await passesResized(9, 14, 24);
+        await holdsResized(12);
+        await judge(record, 'as it is resized with 12 px words, once a short window has been read and scrolled to its '
+          + 'end and every height has stood for 14 frames with 9 px words, and the one of 320 px for 24');
+      },
+    },
+    {
+      // And the usual size, on one open Help first read and scrolled to its end in that short window, then taken
+      // through every height with 9 px words, and with 12 px ones held for 14 frames at each; but at 320 px high each
+      // of the two is held for 24, as when every size was read: what 9 px words leave there only after twelve frames
+      // is not seen after two (Codex, batch 78, D6). The count: 2 and 24 at the opening, 18 heights of 2, 18 of 14, 2
+      // of 24, 19 of 24: 818 of the minute's 960 frames, or 51 s at 16 frames a second, the browser's own work not
+      // counted.
+      name: 'help-fade-settled-after-two',
+      method: 'j-timing',
+      rows: ['2.2.2'],
+      run: async ({ page, open, record, expect }) => {
+        const { holdsOpened, passesResized, holdsResized, judge } = await helpFade({ page, open, expect });
+        await holdsOpened(16, 320, 0);
+        await passesResized(9, 2, 24);
+        await passesResized(12, 14, 24);
+        await holdsResized(16);
+        await judge(record, 'as it is resized with 16 px words, once a short window has been read and scrolled to its '
+          + 'end, and it has been through every height with 9 px words and stood for 14 frames at each with 12 px, '
+          + 'and for 24 at 320 px high with both');
+      },
+    },
+    // And the other heights: the one journey these were held every size at every height for 24 frames before the next
+    // size was read, and the two above hold them for 14 or for two, but at 320 px high: what a size leaves at 640 px
+    // only after twenty frames is not seen there (Codex, batch 84, D1). Here each size before stands for 24 at a part
+    // of the heights, then one later size is read at all 19. 12 px words are read after 9 px ones held at the first ten
+    // heights, and after the last nine. 16 px words are read after 9 px ones at one third of the heights and then 12 px
+    // ones at another, the order of that journey; and in the three of them each size before takes each third once. Each
+    // opens as the two above do. The count, of the minute's 960 frames at 16 a second: 2 and 24 at the opening, 24 for
+    // each height held, and 19 of 24: with 10, 9, 13, 12 and 13 heights held, 722, 698, 794, 770 and 794, so 50 s at
+    // most, the browser's own work not counted. One journey for each pair of sizes and half of the heights would make
+    // six.
+    ...[
+      // The name's end, the size read, and each size before it with the heights it is held at, from and up to which.
+      ['9px-first-half-then-12px', 12, [[9, 0, 10]]],
+      ['9px-second-half-then-12px', 12, [[9, 10, 19]]],
+      ['9px-first-third-12px-second-then-16px', 16, [[9, 0, 7], [12, 7, 13]]],
+      ['9px-second-third-12px-last-then-16px', 16, [[9, 7, 13], [12, 13, 19]]],
+      ['9px-last-third-12px-first-then-16px', 16, [[9, 13, 19], [12, 0, 7]]],
+    ].map(([name, later, before]) => ({
+      name: `help-fade-held-${name}`,
+      method: 'j-timing',
+      rows: ['2.2.2'],
+      run: async ({ page, open, record, expect }) => {
+        const { holdsOpened, holdsResized, judge } = await helpFade({ page, open, expect });
+        const held = before.map(([root, from, to]) => [root, HELP_HEIGHTS.slice(from, to)]);
+        await holdsOpened(16, 320, 0);
+        for (const [root, heights] of held) await holdsResized(root, heights, false, 24);
+        await holdsResized(later);
+        await judge(record, `as it is resized with ${later} px words, once a short window has been read and scrolled `
+          + `to its end and it has stood for 24 frames ${held.map(([root, heights]) =>
+            `with ${root} px words at each of ${heights.join(', ')} px high`).join(', then ')}`);
+      },
+    })),
+    {
+      // Main's one long visit of Help, whole and in its order (dce551ac): on one page load, its number known before
+      // Help is first opened, Help opened, closed by Escape and opened again; its links met and pressed; Escape from
+      // the last of them; eight openings, the first of them the one that follows that Escape; then 9, 12 and 16 px
+      // words, each at all of `HELP_HEIGHTS` on one open Help, every one measured. It had been cut up to fit the
+      // minute, and each cut lost an order of steps that only the whole visit has: what 9 px words leave at 640 px
+      // high, once the window has then been 320 px high for one frame, seen only with 12 or 16 px words; an extra link,
+      // or version.json asked for again, at the opening after that Escape (Codex's seventh reading of stage 3). So it
+      // is never to be cut up again.
+      // The count: 65 readings of 24 frames and 2 at each opening, 1,576 frames, or 99 s at 16 frames a second, before
+      // the links and their text. So this journey alone has 180 s; every other keeps the 60 s the owner kept (GATE-07).
+      // Its rows are those its method, the keyboard, may claim: the report's tool refuses 2.2.2 beside them. The fade
+      // is held here all the same, and fails the journey, told as 2.2.2's; the row itself is that of the other
+      // journeys.
+      name: 'help-fade-long-visit',
+      method: 'keyboard',
+      rows: ['2.1.1', '2.4.3', '3.2.5'],
+      run: async ({ page, open, record, expect }) => {
+        (await playwrightTest()).test.setTimeout(180_000);
+        const { keys, order, change, linksAndLook, onLastLink } = helpLinks({ page, expect });
+        const usual = page.viewportSize(), amiss = [];
+        const version = '4.0.0-preview.9999', commit = checkoutCommit();
+        const shown = `Version ${version}, build ${commit.slice(0, 7)}.`;
+        const begins = async ({ askings, visit, openHelp, words }) => {
+          // The request is met with Help still shut and its answer read; the site's answer then changes.
+          await page.addInitScript(VERSION_HELD);
+          let published = version;
+          await page.route(VERSION_FILE, (route) => route.fulfill({ json: { version: published, source: commit } }));
+          await visit();
+          await page.evaluate(() => window.__letVersionGo());
+          await page.waitForFunction(() => window.__versionRead, null, { timeout: 10000 });
+          published = '4.0.0-preview.10000';
+          for (const time of ['first', 'second']) {
+            await listens(page);
+            const more = page.waitForRequest(VERSION_FILE, { timeout: 1000 }).then(() => true, () => false);
+            await openHelp();
+            expect(await more, `Help's ${time} opening asked for version.json`).toBe(false);
+            expect((await sayings(page)).said, `said at Help's ${time} opening, its answer in before it`).toEqual([]);
+            expect(await words(), `the version at Help's ${time} opening`).toBe(shown);
+            if (time === 'second') break;
+            await page.keyboard.press('Escape');
+            expect(await backOnHelp(page), 'Help did not close back to its button').toBe(true);
+          }
+          expect(askings(), 'requests for version.json once Help had been opened twice').toBe(1);
+          await page.unroute(VERSION_FILE);
+          await linksAndLook('with a number');
+          expect(askings(), 'requests for version.json once the links had been met and opened with a number').toBe(1);
+          await onLastLink('with a number');
+        };
+        const { askings, words, holdsOpened, holdsResized, judge } = await helpFade({ page, open, expect }, begins);
+        // Every link to a new tab, wherever it stands: Help's own and no other.
+        const linksHeld = async (when) => {
+          const links = await page.locator('a[target]').evaluateAll((all) => all.map((a) => a.getAttribute('href')));
+          if (JSON.stringify(links) !== JSON.stringify(HELP_LINKS.map(([, address]) => address)))
+            change.push(`${when} the page's links to a new tab were ${JSON.stringify(links)}, not Help's own alone`);
+        };
+        const askedOnce = (when) => {
+          if (askings() !== 1) amiss.push(`${when} version.json had been asked for ${askings()} times, not once`);
+        };
+        // The first of the eight is the opening after Escape on the last link. It is listened to from before that
+        // Escape, which `holdsOpened` presses, and read once it is measured, so that nothing holds it up.
+        const after = 'at the opening after Escape on Help\'s last link';
+        await listens(page);
+        await holdsOpened(9, 800, 80);
+        const { said } = await sayings(page), now = await words();
+        await linksHeld(after);
+        askedOnce(after);
+        if (said.length) amiss.push(`${after} was said ${JSON.stringify(said)}`);
+        if (now !== shown) amiss.push(`${after} Help read "${now}", not "${shown}"`);
+        // The three between are heights at which the fade once came and went without end.
+        for (const [root, height, fade] of [[12, 800, 80], [16, 800, 80], [9, 450, 80], [12, 480, 80], [16, 500, 80],
+          [9, 320, 0], [16, 320, 0]]) await holdsOpened(root, height, fade);
+        for (const root of [9, 12, 16]) await holdsResized(root);
+        // The font and the window put back, and both counted before any frame is waited for, as main did; `judge` then
+        // counts them again two frames later.
+        await page.evaluate(() => { document.documentElement.style.removeProperty('font-size'); });
+        await page.setViewportSize(usual);
+        const back = 'as soon as the font and the window were put back';
+        await linksHeld(back);
+        askedOnce(back);
+        // What `judge` throws is kept, so that all that went wrong is told at once.
+        await judge((id, ok, told) => { if (!ok) amiss.push(`${id}: ${told}`); }, 'through the whole visit')
+          .catch((fault) => { amiss.push(fault.message); });
+        const names = HELP_LINKS.map(([name]) => `"${name}"`).join(' and ');
+        record('2.1.1', !keys.length, keys.length ? keys.join('; ')
+          : `in one long visit, its number known, Enter on ${names} opens its own address`);
+        record('2.4.3', !order.length, order.length ? order.join('; ')
+          : `in one long visit, Tab from the switch in Help meets ${names}, then "${REPORT_A_BUG}", in their drawn `
+            + 'order, then "Close", and Shift+Tab goes back');
+        record('3.2.5', !change.length, change.length ? change.join('; ')
+          : `in one long visit, ${names} open a new tab on Enter alone, never on focus, and no other link opens one, `
+            + 'at the opening after Escape on the last of them, nor once Help had been read at every size');
+        // As in `help-late-version`: a throw here loses the rows, so it tells what they held first.
+        expect(amiss.length ? [...keys, ...order, ...change, ...amiss] : amiss, 'in the long visit the fade, Help\'s '
+          + 'end, the version, what was said or the requests were not as they should be (no WCAG row)').toEqual([]);
+      },
+    },
+    {
+      // CORE-11 stage 3. 2.1.1, 2.4.3 and 3.2.5: a bug reported by the keyboard, with a project open whose label the
+      // report must not hold. Enter on Help's "Report a bug" puts the report in Help's place with focus inside; Tab
+      // meets the box, "Copy", "Download" and the two links, in the order drawn; Copy puts the very text shown on the
+      // clipboard, and Download gives a file of the very text shown; Enter on each link opens its address in a new tab,
+      // which its words say, answered here by the stand-in; and from Copy and from the box one Escape closes the report
+      // with focus back on "Help". From the opening to the last closing the editor's page asks nothing of any site:
+      // nothing is sent. A second visit, with a version.json that names this build, has the number and the commit in
+      // its report. The text holds only the fields the report has, with this page's own window size and capabilities.
+      name: 'report-a-bug',
+      method: 'keyboard',
+      rows: ['2.1.1', '2.4.3', '3.2.5'],
+      run: async ({ page, open, record, expect }) => {
+        await allowClipboard(page);
+        const { asked, visit, openHelp, words: versionWords, requestsAmiss } = await helpVisits({ page, open, expect });
+        const context = page.context(), keys = [], order = [], change = [];
+        await open('shell');
+        const beforeProjects = asked.length;
+        expect(await openForHelp(page, { label: FIXTURE_LABEL }), 'the labelled project did not open').toBe(true);
+        // An Open leaves no route chosen, and then no points are listed.
+        await page.locator(ROUTE_OPTION).first().click();
+        await expect(page.locator(POINT_OPTION).first(), 'the label is not shown').toContainText(FIXTURE_LABEL);
+        // Both stand before Help is first opened, so that a copy or a download the opening itself starts is told.
+        const files = [];
+        page.on('download', (d) => files.push(d.suggestedFilename()));
+        const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
+        const markClipboard = () => page.evaluate(() => navigator.clipboard.writeText('untouched'));
+        // Compared here, not by the assertion, which would print what the clipboard held: it may be the tester's own.
+        const clipboardUntouched = async () => (await clipboard()) === 'untouched';
+        const startsNothing = async (which) => {
+          expect(files, `the ${which} report downloaded a file as it opened`).toEqual([]);
+          expect(await clipboardUntouched(), `the ${which} report copied as it opened`).toBe(true);
+        };
+        await markClipboard();
+        await helpButton(page).focus();
+        await page.keyboard.press('Enter');
+        await helpDialog(page).waitFor();
+        const from = asked.length;
+        // `asked` hears the editor's page alone; `everyPage` hears the links' new tabs too; `went` is where those went.
+        // `tied` is each link whose tab could reach the editor's page back.
+        const everyPage = [], went = [], tied = [];
+        context.on('request', (r) => {
+          if (/^https?:/.test(r.url()))
+            everyPage.push({ how: r.method(), where: r.url(), sent: r.postData(), heads: r.headers() });
+        });
+        // Half a second is given for anything the last press began.
+        const asksNothing = async (since, when) => {
+          await page.waitForRequest(() => true, { timeout: 500 }).catch(() => null);
+          expect(asked.slice(since), `the editor's page asked something of a site ${when}`).toEqual([]);
+        };
+        // By the page's own clock, just before the press that opens the report.
+        const pageTime = () => page.evaluate(() => Date.now());
+        let pressed = 0;
+        const openByKey = async () => {
+          await reportButton(page).focus();
+          expect(await focusRing(page), 'focus on "Report a bug" is not drawn').toBe('');
+          pressed = await pageTime();
+          await page.keyboard.press('Enter');
+          await reportDialog(page).waitFor();
+          if (await helpDialog(page).count()) order.push('Help stayed open under the report');
+          if (!(await reportDialog(page).evaluate((e) => e.contains(document.activeElement))))
+            order.push('focus did not move into the report');
+        };
+        const pageFacts = () => page.evaluate(() => ({
+          browser: navigator.userAgent, system: navigator.platform, ratio: Math.round(devicePixelRatio * 1000) / 1000,
+          viewport: { width: window.innerWidth, height: window.innerHeight },
+          can: {
+            webCodecs: 'VideoEncoder' in window, indexedDb: 'indexedDB' in window, webLocks: 'locks' in navigator,
+          },
+        }));
+        // The report due, whole, so that a field more or a value changed is told on either visit. Its time cannot be
+        // known beforehand: the one read stands if it is an ISO time as the page writes one, UTC to the millisecond,
+        // from the press to now; if not, words that no report holds stand in its place.
+        const reportDue = async ({ generatedAt }, version, commit) => {
+          const now = await pageTime(), facts = await pageFacts();
+          const at = typeof generatedAt === 'string' ? Date.parse(generatedAt) : NaN;
+          const timely = at >= pressed && at <= now && new Date(at).toISOString() === generatedAt;
+          return {
+            schemaVersion: 2, appVersion: version, builtFrom: commit,
+            generatedAt: timely ? generatedAt
+              : `one ISO time from ${new Date(pressed).toISOString()} to ${new Date(now).toISOString()}`,
+            environment: {
+              userAgent: facts.browser, platform: facts.system, viewport: facts.viewport, devicePixelRatio: facts.ratio,
+            },
+            capabilities: facts.can,
+          };
+        };
+        // As the app writes it, two spaces deep with one new line at its end: a parse loses a field written twice, a
+        // gap and that last line, so the box's own text is compared too (Codex's second round on stage 3).
+        const asWritten = (due) => `${JSON.stringify(due, null, 2)}\n`;
+        const commit = checkoutCommit();
+        // Every tab made from here to the end of the first opening, one closed again at once too, which asks nothing of
+        // the network; `counted` is how many of them are accounted for. Half a second whole, or until a tab comes.
+        const firstTabs = [];
+        let counted = 0;
+        const keepsFirst = (tab) => firstTabs.push(tab);
+        context.on('page', keepsFirst);
+        const newTabs = async () => {
+          await context.waitForEvent('page', { timeout: 500 }).catch(() => null);
+          const since = firstTabs.slice(counted).map((tab) => tab.url());
+          counted += since.length;
+          return since;
+        };
+        await openByKey();
+        const shown = await page.locator(REPORT_TEXT).inputValue();
+        const report = JSON.parse(shown);
+        expect(Object.keys(report)).toEqual(REPORT_KEYS.report);
+        expect(Object.keys(report.environment)).toEqual(REPORT_KEYS.environment);
+        expect(Object.keys(report.environment.viewport)).toEqual(['width', 'height']);
+        expect(Object.keys(report.capabilities)).toEqual(REPORT_KEYS.capabilities);
+        expect(report.builtFrom).toMatch(/^[0-9a-f]{40}$/);
+        expect(shown.toLowerCase(), 'the report holds a label').not.toContain(FIXTURE_LABEL.toLowerCase());
+        const here = await pageFacts();
+        expect(report.appVersion, 'a version with no version.json').toBe('unavailable');
+        expect(report.environment.userAgent, 'the browser').toBe(here.browser);
+        expect(report.environment.platform, 'the system').toBe(here.system);
+        expect(report.environment.devicePixelRatio, "the screen's scale").toBe(here.ratio);
+        expect(report.environment.viewport, "the window's size").toEqual(here.viewport);
+        expect(report.capabilities, "the browser's three capabilities").toEqual(here.can);
+        const due = await reportDue(report, 'unavailable', commit);
+        expect(report, 'the first report, whole').toEqual(due);
+        expect(shown, "the first report's text, as it stands in the box").toBe(asWritten(due));
+        await expect(reportDialog(page)).toMatchAriaSnapshot(await reportTree(page));
+        await asksNothing(from, 'as the first report opened');
+        await startsNothing('first');
+        expect(await readOut(page), 'answers read out before any press').toEqual([]);
+
+        const stops = [REPORT_TEXT, REPORT_COPY, REPORT_DOWNLOAD,
+          ...REPORT_LINKS.map(([, address]) => `[role=dialog] a[href="${address}"]`)];
+        // Read in one frame: each stop is drawn under the one before it, or beside it to the right.
+        const misplaced = await page.evaluate((all) => {
+          const at = all.map((s) => document.querySelector(s).getBoundingClientRect());
+          return all.filter((_, n) => n && !(at[n].top >= at[n - 1].bottom - 1
+            || (at[n].left >= at[n - 1].right - 1 && at[n].bottom > at[n - 1].top)));
+        }, stops);
+        if (misplaced.length) order.push(`not drawn after the stop before it: ${misplaced.join(', ')}`);
+        const pages = context.pages().length;
+        await page.keyboard.press('Tab');
+        if (await focusIs(page, HELP_REGION)) await page.keyboard.press('Tab');
+        for (const [n, stop] of stops.entries()) {
+          if (n) await page.keyboard.press('Tab');
+          // The ring is the stop's only where Tab met it: elsewhere it would be judged on another control.
+          if (!(await focusIs(page, stop))) order.push(`Tab ${n + 1} in the report did not meet ${stop}`);
+          else expect(await focusRing(page), `focus on ${stop} is not drawn`).toBe('');
+        }
+
+        await page.keyboard.press('Tab');
+        if (!(await focusIs(page, HELP_CLOSE))) order.push('Tab from the last link did not go round to "Close"');
+        await page.locator(HELP_CLOSE).focus();
+        // "Close" stands in the dialog's corner, so its outline falls on the backdrop at the top and right. The ring
+        // that is whole is Carbon's own, inside its edge: a border of 2 px and 1 px of inset shadow.
+        expect(await focusRing(page, 3), 'the ring inside the edge of "Close" is not whole').toBe('');
+        await page.keyboard.press('Shift+Tab');
+        if (!(await focusIs(page, stops.at(-1)))) order.push('Shift+Tab from "Close" did not go back to the last link');
+        // Every stop has had focus and none a press: half a second is given for anything focus alone began.
+        const spoke = await page.waitForFunction((o) => document.querySelector(o)?.textContent, REPORT_OUTCOME,
+          { timeout: 500 }).then(() => true, () => false);
+        expect(spoke, 'focus alone had an answer said').toBe(false);
+        expect(files, 'focus alone downloaded a file').toEqual([]);
+        expect(await clipboardUntouched(), 'focus alone copied').toBe(true);
+        if (context.pages().length !== pages) change.push('focus alone opened a page');
+
+        await page.locator(REPORT_COPY).focus();
+        await page.keyboard.press('Enter');
+        if (!(await reportSays(page, REPORT_SAYS.copied))) keys.push(`Copy never said "${REPORT_SAYS.copied}"`);
+        if ((await page.evaluate(() => navigator.clipboard.readText())) !== shown)
+          keys.push('the clipboard does not hold the text shown');
+        expect(await readOut(page), 'answers read out after Copy').toEqual([REPORT_SAYS.copied]);
+        const { name, buffer } = await saveDownload(page, async () => {
+          await page.locator(REPORT_DOWNLOAD).focus();
+          await page.keyboard.press('Space');
+        });
+        if (!REPORT_NAME.test(name ?? '')) keys.push(`Download gave ${name ? `"${name}"` : 'no file'}`);
+        else {
+          if (buffer?.toString('utf8') !== shown) keys.push('the file downloaded does not hold the text shown');
+          const said = REPORT_SAYS.downloaded(name);
+          if (!(await reportSays(page, said))) keys.push(`Download never said "${said}"`);
+          expect(await readOut(page), 'answers read out after Download').toEqual([said]);
+        }
+        expect(asked.slice(from), 'the report asked something of a site').toEqual([]);
+
+        expect(await newTabs(), 'tabs opened by the first report before its links were tried').toEqual([]);
+        const start = page.url(), before = context.pages().length;
+        let gone = false;
+        for (const [words, address] of REPORT_LINKS) {
+          const link = reportDialog(page).getByRole('link', { name: words, exact: true });
+          await link.focus();
+          await twoFrames(page);
+          if (context.pages().length !== before) change.push(`focus on "${words}" opened a page`);
+          const came = context.waitForEvent('page', { timeout: 5000 }).catch(() => null);
+          await page.keyboard.press('Enter');
+          const tab = await came;
+          if (!tab) keys.push(`Enter on "${words}" opened no new tab`);
+          else {
+            await tab.waitForLoadState();
+            went.push(tab.url());
+            if (await tab.evaluate(() => window.opener !== null)) tied.push(words);
+            if (tab.url() !== address) change.push(`"${words}" opened ${tab.url()}`);
+            await tab.close();
+          }
+          const made = await newTabs();
+          if (made.length > (tab ? 1 : 0)) change.push(`"${words}" opened more than its one tab: ${made.join(', ')}`);
+          await page.bringToFront();
+          gone = page.url() !== start;
+          if (gone) {
+            change.push(`"${words}" took the editor's own page to ${page.url()}`);
+            break;
+          }
+          if (!(await link.evaluate((e) => e === document.activeElement)))
+            change.push(`after "${words}" focus was not as it was`);
+        }
+        // All that is left needs the editor's page. With it gone, only what was found is recorded: a pass for the other
+        // two rows would speak of closings and of a second visit that were never tried.
+        if (gone) {
+          if (keys.length) record('2.1.1', false, keys.join('; '));
+          if (order.length) record('2.4.3', false, order.join('; '));
+          record('3.2.5', false, change.join('; '));
+          return;
+        }
+
+        const closings = [[REPORT_COPY, 'Escape'], [REPORT_TEXT, 'Escape'], [HELP_CLOSE, 'Enter']];
+        for (const [n, [at, key]] of closings.entries()) {
+          if (n) {
+            await listens(page);
+            // Marked afresh, so that a copy made only as the report is opened again is told (Codex's second round on
+            // stage 3).
+            await markClipboard();
+            await page.keyboard.press('Enter');
+            await helpDialog(page).waitFor();
+            await openByKey();
+            await asksNothing(from, `at the report's opening number ${n + 1} in the row of closings`);
+            expect(await clipboardUntouched(), `the report copied at its opening number ${n + 1} in the row of closings`)
+              .toBe(true);
+          }
+          await page.locator(at).focus();
+          await page.keyboard.press(key);
+          const back = await backOnHelp(page), still = await reportDialog(page).count();
+          if (!back || still) order.push(`one ${key} on ${at} did not close the report with focus back on "Help"`);
+          // The next opening starts from "Help", so focus is put there; a report still open lets none out.
+          if (still) break;
+          if (!back) await helpButton(page).focus();
+        }
+        // The same again as it once was (dd0c92bc), the key pressed as soon as the report has opened: the row above
+        // lets half a second by and reads the clipboard first, so keys not heard until the opening is over, or the
+        // place focus goes back to noted only then, got by it. A report still open there has been told of, and lets
+        // none out.
+        for (const [at, key] of [[REPORT_TEXT, 'Escape'], [HELP_CLOSE, 'Enter']]) {
+          if (await reportDialog(page).count()) break;
+          await listens(page);
+          await page.keyboard.press('Enter');
+          await helpDialog(page).waitFor();
+          await openByKey();
+          await page.locator(at).focus();
+          await page.keyboard.press(key);
+          const back = await backOnHelp(page), still = await reportDialog(page).count();
+          if (!back || still)
+            order.push(`one ${key} on ${at}, as soon as the report had opened, did not close it with focus back on `
+              + '"Help"');
+          if (!back && !still) await helpButton(page).focus();
+        }
+        expect(files.length, 'files downloaded by one press of Download').toBe(1);
+        await asksNothing(from, 'by the last closing of the report');
+        expect(everyPage.map(({ where }) => where), 'a page asked for more than the addresses the links opened')
+          .toEqual(went);
+        expect(everyPage.filter(({ how, sent, heads }) => how !== 'GET' || sent !== null || 'referer' in heads),
+          "a link's tab sent more than a plain GET: another method, a body or the page it came from").toEqual([]);
+        expect(tied, "a link's tab was given the editor's page as its opener").toEqual([]);
+        expect(requestsAmiss(beforeProjects), 'what the requests carried').toEqual([]);
+
+        // The second visit: a version.json that names this build. The browser may keep the first visit's project, so
+        // this visit has no requests of its own known to come before any project. But `asked` still holds the first
+        // visit's, and those up to `beforeProjects` were sent before a project was open: this visit's are compared
+        // with them too, beside being judged by address, by header name, by the project's label and by the values a
+        // browser itself sends.
+        const number = '4.0.0-preview.10000';
+        await page.route(VERSION_FILE, (route) => route.fulfill({ json: { version: number, source: commit } }));
+        // The first visit's file is counted above and its copy is read, so both start afresh for this one.
+        expect(await newTabs(), 'tabs opened by the first report after its links, to its end').toEqual([]);
+        context.off('page', keepsFirst); // the last of them is counted; the second visit keeps its own
+        files.length = 0;
+        await markClipboard();
+        await visit();
+        await openHelp();
+        await expect.poll(versionWords, { message: 'the version in Help before the second report', timeout: 5000 })
+          .toBe(`Version ${number}, build ${commit.slice(0, 7)}.`);
+        const second = asked.length;
+        // Heard from every page, as the links' tabs were: a tab or a request made only by this opening is told, which
+        // the editor's page alone would not show (Codex's second round on stage 3).
+        const heardBefore = everyPage.length, tabs = [];
+        context.on('page', (tab) => tabs.push(tab));
+        await openByKey();
+        const shownAgain = await page.locator(REPORT_TEXT).inputValue();
+        const known = JSON.parse(shownAgain);
+        expect(known.appVersion, 'the version in the report, with a version.json that names this build').toBe(number);
+        expect(known.builtFrom, 'the commit in the report, with a version.json that names this build').toBe(commit);
+        const dueAgain = await reportDue(known, number, commit);
+        expect(known, 'the second report, whole').toEqual(dueAgain);
+        expect(shownAgain, "the second report's text, as it stands in the box").toBe(asWritten(dueAgain));
+        await asksNothing(second, 'as the second report opened');
+        // Half a second whole, which only a tab opened cuts short.
+        await context.waitForEvent('page', { timeout: 500 }).catch(() => null);
+        expect(tabs.map((tab) => tab.url()), 'tabs opened as the second report opened').toEqual([]);
+        expect(everyPage.slice(heardBefore).map(({ where }) => where),
+          'what any page asked for as the second report opened').toEqual([]);
+        await startsNothing('second');
+        expect(requestsAmiss(beforeProjects), "what the requests carried, the second visit's too").toEqual([]);
+        record('2.1.1', !keys.length, keys.length ? keys.join('; ')
+          : 'by the keyboard: the report opened from Help, its text copied and downloaded, each the very text shown, '
+            + 'nothing asked of any site, and its two links opened');
+        record('2.4.3', !order.length, order.length ? order.join('; ')
+          : 'the report takes Help\'s place with focus inside; Tab meets its box, "Copy", "Download" and its two links '
+            + 'in the order drawn; Escape, and Enter on "Close", close it to "Help"');
+        record('3.2.5', !change.length, change.length ? change.join('; ')
+          : 'each link opens a new tab on Enter alone, its own words saying so, and the report and focus stay as '
+            + 'they were');
+      },
+    },
+    {
+      // CORE-11 stage 3, 4.1.3: when "Copying…" comes, for a copy the browser holds up (`copyWaits`).
+      name: 'report-a-bug-waits',
+      method: 'j-forms',
+      rows: ['4.1.3'],
+      run: (given) => copyWaits(given, [{ when: 'at a first copy held up' }],
+        'by the page\'s own clock, a copy the browser holds up says nothing until a second after the press, then '
+        + '"Copying…" once and no more until it is made, then its answer once: at the first press of a report just '
+        + 'opened'),
+    },
+    {
+      // The same over an answer that stands, that of a copy held up before it.
+      name: 'report-a-bug-waits-over-answer',
+      method: 'j-forms',
+      rows: ['4.1.3'],
+      run: (given) => copyWaits(given, [{ when: 'at a copy held up over an answer that stands', over: true }],
+        'by the page\'s own clock, a copy the browser holds up says nothing until a second after the press, then '
+        + '"Copying…" once and no more until it is made, then its answer once: over an answer that stands'),
+    },
+    {
+      // A copy made at once never says it, at the first press of a report just opened too, where no answer stands yet:
+      // `report-a-bug-said` makes its own at once only over an answer (Codex's fourth round on stage 3).
+      name: 'report-a-bug-waits-at-once',
+      method: 'j-forms',
+      rows: ['4.1.3'],
+      run: (given) => copyWaits(given, [{ when: 'at a first copy made at once', atOnce: true }],
+        'by the page\'s own clock, a first copy made at once, at the first press of a report just opened, says its '
+        + 'answer alone, once, with no "Copying…" before or after it'),
+    },
+    // The same in every other place a copy can be held up, and in a report opened a second time (`COPY_WAITS`).
+    ...COPY_WAITS.map(([name, ...cases]) => ({
+      name: `report-a-bug-waits-${name}`,
+      method: 'j-forms',
+      rows: ['4.1.3'],
+      run: (given) => copyWaits(given, cases, `by the page's own clock, ${cases.at(-1).when}, `
+        + (cases.at(-1).atOnce ? 'the answer is said alone, once, with no "Copying…" before or after it'
+          : 'nothing is said until a second after the press, then "Copying…" once and no more until the copy is made, '
+            + 'then its answer once')),
+    })),
+    {
+      // CORE-11 stage 3. 3.3.2: the report's one field, a box that is read and not typed in, has its visible label,
+      // tied to it, and its help. 3.3.3 and 4.1.3: what a press comes to is said in the report's own status, which
+      // stands empty until then, with focus kept on the button: "Copy" done; "Copy" refused by the browser, which says
+      // what to do instead, twice over; "Copy" held up, which says so after a second; and "Download", done and refused.
+      // What each refusal offers can then be done, the browser's own Copy too, each text compared whole.
+      // Beside the rows: nothing in the report moves at an answer, and the answers that only keep the line's room stay
+      // unseen; the very text dragged out of it by the mouse stays selected, the report still open, with the other
+      // mouse button pressed meanwhile too; and a press begun and ended outside closes it (kit/Dialog.tsx).
+      name: 'report-a-bug-said',
+      method: 'j-forms',
+      rows: ['3.3.2', '3.3.3', '4.1.3'],
+      run: async ({ page, open, record, expect }) => {
+        // What is wrong but is no row's goes in `beside`, said at the end in its own words, after the rows.
+        const label = [], choice = [], status = [], beside = [];
+        // A read made in the page itself takes the first match, where a locator refuses two: how many there are is
+        // read with it, at the same moment, and more than one ends the journey, with all it had found, and `row`, if
+        // it is not yet recorded, failed. None is left to the read's own words (Codex on stage 3, batch 81, D2).
+        const LINE = `the report's line (${REPORT_OUTCOME})`, BOX = `the report's box (${REPORT_TEXT})`;
+        const atMostOne = (what, count, when, row = null, least = 0) => {
+          if (count <= 1 && count >= least) return;
+          const words = `${when}, ${what} is on the page ${count} times, not once`;
+          if (row) record(row, false, [words, ...status].join('; '));
+          throw new Error([words, ...label, ...choice, ...status, ...beside].join('; '));
+        };
+        // Where a read waits first, what it measures is looked up after the wait, and none there is refused too: the
+        // page may have put another in the place of the one found before it (Codex on stage 3, batches 82 and 83).
+        const justOne = (what, count, when) => atMostOne(what, count, when, null, 1);
+        await allowClipboard(page);
+        // Nothing is asked of any site, by this page or one it opens, from the report's first opening to the end, a
+        // refusal included; nothing outside the site is reached. A picture's `blob:` address is no site's.
+        const { visit } = await helpVisits({ page, open, expect });
+        const everyPage = [];
+        let from = null;
+        page.context().on('request', (r) => {
+          if (/^https?:/.test(r.url())) everyPage.push({ how: r.method(), where: r.url(), sent: r.postData() });
+        });
+        const openReport = async () => {
+          await helpButton(page).focus();
+          await page.keyboard.press('Enter');
+          await helpDialog(page).waitFor();
+          from ??= everyPage.length;
+          await reportButton(page).focus();
+          await page.keyboard.press('Enter');
+          await reportDialog(page).waitFor();
+          await animationsDone(page);
+        };
+        // The page's own request for version.json is met before Help opens, so it is not taken for the report's.
+        await visit();
+        await openReport();
+        // By a real mouse: text dragged out of the box and let go beyond the dialog leaves the report open, focus in
+        // the box and the very text dragged over selected, from the box's start to the place pressed; a press begun and
+        // ended out there closes it, focus back on "Help". It comes first, and each drag is made in a report just
+        // opened, because after a Select all by the keyboard Chromium's next drag in a box that is only read selects
+        // nothing, in a plain page's too: that would be the browser's failing, not the report's.
+        const BEYOND = { x: 5, y: 5 };
+        // Gives whether the report is still open, and whether focus is still in its box. `meanwhile` comes before the
+        // dragging button is let go out there, `then` straight after.
+        const dragsOut = async (what, meanwhile = async () => {}, then = async () => {}) => {
+          // Two frames on, as twoFrames waits; null where the box has gone.
+          const held = () => page.evaluate(async (box) => {
+            await new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); });
+            const e = document.querySelector(box);
+            return e && { start: e.selectionStart, end: e.selectionEnd, focused: document.activeElement === e,
+              boxes: document.querySelectorAll(box).length };
+          }, REPORT_TEXT);
+          const { x, y } = await centreOf(page.locator(REPORT_TEXT));
+          await page.mouse.move(x, y);
+          await page.mouse.down();
+          // The browser's own caret, before anything is dragged, is the place pressed.
+          const pressed = await held();
+          atMostOne(BOX, pressed.boxes, `${what}, at the press`);
+          await page.mouse.move(BEYOND.x, BEYOND.y, { steps: 8 });
+          await twoFrames(page);
+          await meanwhile();
+          await page.mouse.up();
+          await then();
+          const kept = await held();
+          if (pressed.start !== pressed.end || !(pressed.end > 0))
+            beside.push(`${what}: the press put the caret at ${pressed.start} to ${pressed.end}, not at one place past `
+              + 'the text\'s start, so the trial proves nothing');
+          if (!(await reportDialog(page).count())) {
+            beside.push(`${what} closed it`);
+            return { open: false, focused: false };
+          }
+          const { start, end, focused } = kept;
+          atMostOne(BOX, kept.boxes, `${what}, once let go`);
+          if (start !== 0 || end !== pressed.end)
+            beside.push(`${what} was not kept selected as it was dragged over: characters 0 to ${pressed.end} became `
+              + `${start} to ${end}`);
+          return { open: true, focused };
+        };
+        const dragged = await dragsOut('text dragged out of the report');
+        if (dragged.open) {
+          if (!dragged.focused) beside.push('text dragged out of the report took focus out of its box');
+          await page.mouse.click(BEYOND.x, BEYOND.y);
+          const back = await backOnHelp(page);
+          if (await reportDialog(page).count()) {
+            beside.push('a press begun and ended outside did not close the report');
+            await page.keyboard.press('Escape');
+            await reportDialog(page).waitFor({ state: 'detached' });
+          } else if (!back) beside.push('a press outside closed the report without focus back on "Help"');
+        }
+        // The other mouse button, pressed out there while the first still drags and let go after it, ends nothing
+        // either. The order is the trial: Chromium gives a click, which could close the report, only where the first is
+        // let go while the other is still down. Focus is not judged here: a press of any other button outside puts it
+        // on the page's body, a known fault, to be mended apart. So it is put back in the box before Escape closes the
+        // report.
+        await openReport();
+        const both = await dragsOut('text dragged out of the report with the other mouse button pressed meanwhile',
+          () => page.mouse.down({ button: 'right' }), () => page.mouse.up({ button: 'right' }));
+        if (both.open) {
+          await page.locator(REPORT_TEXT).focus();
+          await page.keyboard.press('Escape');
+          await reportDialog(page).waitFor({ state: 'detached' });
+        }
+        await openReport();
+        const field = await page.locator(REPORT_TEXT).evaluate((e) => {
+          const seen = (x) => { const r = x?.getBoundingClientRect(); return r && r.width > 1 && r.height > 1
+            && x.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ? x.textContent.trim() : ''; };
+          const by = (e.getAttribute('aria-describedby') ?? '').split(/\s+/).map((i) => document.getElementById(i));
+          return { label: seen(e.labels?.[0]), help: by.map(seen).join(' '), fixed: e.readOnly };
+        });
+        if (field.label !== 'Technical information') label.push(`the box is labelled ${JSON.stringify(field.label)}`);
+        if (field.help !== REPORT_HELP)
+          label.push(`its help reads ${JSON.stringify(field.help)}`);
+        if (!field.fixed) label.push('the box can be typed in');
+        const others = await reportDialog(page).locator(FIELDS).count() - 1;
+        if (others) label.push(`${others} other field(s) in the report: write the check for each`);
+
+        const tellsLabel = () => record('3.3.2', !label.length, label.length ? label.join('; ')
+          : 'the report\'s one field is labelled "Technical information", seen and tied to it, with its help');
+        const outcome = page.locator(REPORT_OUTCOME);
+        const line = await page.evaluate((o) => {
+          const e = document.querySelector(o);
+          return e && { role: e.getAttribute('role'), live: e.getAttribute('aria-live'), words: e.textContent,
+            lines: document.querySelectorAll(o).length };
+        }, REPORT_OUTCOME);
+        atMostOne(LINE, line?.lines ?? 0, 'before a press', '4.1.3');
+        if (line?.role !== 'status' || line.words !== '')
+          status.push('the report\'s status is not there, empty, before a press');
+        // Where no status can speak, each wait for its words would run out in turn, to the end of the minute, and no
+        // word be said of why: what is missing is told at once instead, with all that was found before it, and the
+        // rest is not tried (Codex's sixth reading of stage 3, E4).
+        const endsUntold = (why) => {
+          tellsLabel();
+          record('4.1.3', false, [`${why}; the rest of this journey was not tried`, ...status].join('; '));
+          expect(beside, 'what the report does wrong beside the rows').toEqual([]);
+        };
+        if (!line) {
+          endsUntold(`the report has no line for what a press comes to: nothing on the page is ${REPORT_OUTCOME}`);
+          return;
+        }
+        // What Help's opening said is let go first, as the queue empties its region; then the presses are heard.
+        await page.waitForFunction(() => [...document.querySelectorAll('[role=status], [aria-live]')]
+          .every((e) => !e.textContent), null, { timeout: 5000 }).catch(() => null);
+        await listens(page);
+        // Every answer is drawn in the report unseen, to keep its room: only the one that stands may be read out.
+        const reads = async (words, when) => {
+          const read = await readOut(page);
+          if (JSON.stringify(read) !== JSON.stringify(words))
+            status.push(`${when}, ${JSON.stringify(read)} is read out`);
+        };
+        // The answers that only keep the line's room, one for each the report can give, are found by where they stand,
+        // not by the class that hides them: without that class they would be seen, and still be found. What is wrong
+        // with them, in words.
+        const roomWrong = (own) => {
+          const room = [...document.querySelectorAll('.help-report__outcome p')].filter((e) => !e.matches(own));
+          if (room.length !== 4) return [`${room.length} answers only keep the line's room, not 4`];
+          return room.filter((e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+            .map((e) => `"${e.textContent}" is seen, though it only keeps the line's room`);
+        };
+        await keepsInPage(page, { __roomWrong: roomWrong });
+        const roomUnseen = (when, { room }) => beside.push(...room.map((wrong) => `${when}, ${wrong}`));
+        // All that is asked of the page once an answer stands, read in one call, at one moment: what was said and
+        // where focus went, the report's line, the answers that keep its room, its status and the places of its parts.
+        // Nothing moves at an answer. An answer is scrolled into view, so each place is taken with every scroll above
+        // it added back: it changes only where the thing itself, or the dialog round it, moved or changed size.
+        const looks = async (when) => {
+          const look = await reportDialog(page).evaluate(async (dialog, [own, parts]) => {
+            const line = document.querySelector(own);
+            return {
+              lines: document.querySelectorAll(own).length,
+              said: await window.__sayings(), holds: line?.textContent ?? null,
+              busy: !!line?.closest('[aria-busy=true]'), room: window.__roomWrong(own),
+              kept: await window.__reportStatus(),
+              places: [...dialog.querySelectorAll(parts)].map((e) => {
+                const { x, y, width, height } = e.getBoundingClientRect(), at = [x, y, width, height];
+                for (let up = e.parentElement; up; up = up.parentElement) {
+                  at[0] += up.scrollLeft;
+                  at[1] += up.scrollTop;
+                }
+                return { name: e.id || e.textContent.trim(), at };
+              }),
+            };
+          }, [REPORT_OUTCOME, `${REPORT_TEXT}, ${REPORT_COPY}, ${REPORT_DOWNLOAD}, a[href]`]);
+          atMostOne(LINE, look.lines, when, '4.1.3');
+          return look;
+        };
+        // Focus is watched from now on; how much had been said by now, and what the line holds, are given.
+        const hearsFrom = async (when) => {
+          const { lines, ...heard } = await page.evaluate(async (own) => {
+            window.__focusFromNow();
+            return { from: (await window.__sayings()).said.length, stood: document.querySelector(own)?.textContent,
+              lines: document.querySelectorAll(own).length };
+          }, REPORT_OUTCOME);
+          atMostOne(LINE, lines, `${when}, before its press`, '4.1.3');
+          return heard;
+        };
+        await reads([], 'before a press');
+        // Every answer is said in one and the same status, which a reader goes on hearing: the element that stood
+        // there before the first press, polite, neither hidden nor busy, and none of it changed for a moment either.
+        await holdsReportStatus(page);
+        const cdp = await page.context().newCDPSession(page);
+        const keepsStatus = async (when, { kept: { same, changed }, holds, busy }) => {
+          if (!same) status.push(`${when}, the report's status is not the element it was before the first press`);
+          if (changed.length) status.push(`${when}, the report's status did not stay as it was: ${changed.join(', ')}`);
+          const given = await reportStatusExposed(page, { cdp, busy });
+          if (given?.role !== 'status' || given.live !== 'polite' || given.hidden || given.busy)
+            status.push(`${when}, the browser gives the report's status as ${JSON.stringify(given)}, not as a polite `
+              + 'status, neither hidden nor busy');
+          if (given && given.heard !== holds)
+            status.push(`${when}, a reader is given ${JSON.stringify(given.heard)} from inside the report's status, `
+              + `whose line holds ${JSON.stringify(holds)}`);
+        };
+        const atFirst = await looks('before a press');
+        await keepsStatus('before a press', atFirst);
+        // Shown only while the line is empty, they would be gone at every look after an answer.
+        roomUnseen('before a press', atFirst);
+        const first = atFirst.places;
+        expect(first.length, 'the report\'s box, two buttons and two links').toBe(5);
+        const stays = (when, { places: now }) => {
+          for (const [n, { name, at }] of first.entries())
+            if (!now[n] || at.some((v, i) => Math.abs(v - now[n].at[i]) > 0.5))
+              beside.push(`${when}, "${name}" moved: x, y, width, height ${at} became ${now[n]?.at}`);
+        };
+        // Presses the button by the keyboard and holds what is said to the one answer, the line emptied first where one
+        // stood; half a second is given for anything more. A download's answer names its file, given back. A copy the
+        // browser makes itself may take it over a second, so "Copying…" may come before that answer, once; not before
+        // or after that of a copy made `atOnce`, which is listened to until the second it may take is well over.
+        const press = async (button, answer, when, { comes = false, atOnce = false } = {}) => {
+          await page.locator(button).focus();
+          const { from, stood } = await hearsFrom(when);
+          const act = () => page.keyboard.press('Enter');
+          const file = button === REPORT_DOWNLOAD ? await saveDownload(page, act, comes ? 6000 : 1000) : await act();
+          if (file && !!file.name !== comes) status.push(`${when}, ${comes ? 'no file came' : `${file.name} came`}`);
+          const words = typeof answer === 'function' ? answer(file.name) : answer;
+          await page.waitForFunction(([n, w]) => window.__sayings().said.slice(n).at(-1)?.[1] === w, [from, words],
+            { timeout: 5000 }).catch(() => null);
+          await page.waitForTimeout(atOnce ? 1500 : 500);
+          const look = await looks(when), { said, sameFocus, moves } = look.said;
+          const heard = spoken(said.slice(from)), own = (all) => all.map((e) => ['report', e]);
+          const emptied = stood ? [''] : [], right = [own([...emptied, words])];
+          const mayWait = !atOnce && button === REPORT_COPY && words === REPORT_SAYS.copied;
+          if (mayWait) right.push(own([...emptied, REPORT_SAYS.copying, words]));
+          if (!right.some((r) => JSON.stringify(r) === JSON.stringify(heard)))
+            status.push(`${when}, ${JSON.stringify(heard)} was said, not "${words}" once by the report's own status`
+              + (mayWait ? `, with "${REPORT_SAYS.copying}" once at most before it` : ''));
+          if (look.holds !== words)
+            status.push(`${when}, the report's line does not hold "${words}"`);
+          if (!sameFocus || moves.length) status.push(`${when}, focus left the button: ${moves.join(', ')}`);
+          await reads([words], when);
+          roomUnseen(when, look);
+          await keepsStatus(when, look);
+          stays(when, look);
+          return file;
+        };
+        if (line.role !== 'status' && line.live === null) {
+          await page.locator(REPORT_COPY).focus();
+          await page.keyboard.press('Enter');
+          const drawn = await reportSays(page, REPORT_SAYS.copied);
+          endsUntold(`the report's line for what a press comes to is no status: ${line.role === null ? 'it has no role'
+            : `its role is ${JSON.stringify(line.role)}`}, not role="status", and it has no aria-live, so what it `
+            + `holds is read out to nobody; after a press of "Copy" it ${drawn ? 'held' : 'did not come to hold'} `
+            + `"${REPORT_SAYS.copied}"`);
+          return;
+        }
+        await press(REPORT_COPY, REPORT_SAYS.copied, 'at a copy');
+        // The same, made at once by the journey in the browser's place, so that no slow clipboard can excuse the wait.
+        await page.evaluate(() => {
+          navigator.clipboard.writeText = (words) => {
+            window.__madeAtOnce = words;
+            return Promise.resolve();
+          };
+        });
+        await press(REPORT_COPY, REPORT_SAYS.copied, 'at a copy made at once', { atOnce: true });
+        const madeAtOnce = await page.evaluate(() => {
+          delete navigator.clipboard.writeText;
+          return window.__madeAtOnce;
+        });
+        if (madeAtOnce !== await page.locator(REPORT_TEXT).inputValue())
+          choice.push('at a copy made at once, "Copy" did not hand the browser the text in the box');
+        await press(REPORT_DOWNLOAD, REPORT_SAYS.downloaded, 'at a download', { comes: true });
+        // The browser refuses one of the two at a time, the other put back first: a download, by the file's address it
+        // needs, or a copy, by the clipboard's promise. What the refusal offers instead is then done.
+        const refuse = (what) => page.evaluate((w) => {
+          window.__createObjectURL ??= URL.createObjectURL;
+          const refused = () => new DOMException('refused', 'NotAllowedError');
+          URL.createObjectURL = w === 'download' ? () => { throw refused(); } : window.__createObjectURL;
+          delete navigator.clipboard.writeText;
+          if (w === 'copy') navigator.clipboard.writeText = () => Promise.reject(refused());
+        }, what);
+        // Compared whole, to its last new line, with what the clipboard and the file come to hold.
+        const text = await page.locator(REPORT_TEXT).inputValue();
+        // An earlier copy left the text on the clipboard: other words take its place, so that only a new copy passes.
+        const otherWords = 'not the report';
+        const clearsClipboard = () => page.evaluate((w) => navigator.clipboard.writeText(w), otherWords);
+        await clearsClipboard();
+        await refuse('download');
+        await press(REPORT_DOWNLOAD, REPORT_SAYS.notDownloaded, 'at a refused download');
+        // Still the other words, or what the next "Copy" is given credit for was put there by the refusal itself
+        // (Codex's third round on stage 3).
+        const beforeNextCopy = await page.evaluate(() => navigator.clipboard.readText());
+        if (beforeNextCopy !== otherWords)
+          choice.push('a refused download changed the clipboard, before the "Copy" that follows it');
+        await press(REPORT_COPY, REPORT_SAYS.copied, 'at a copy after a refused download');
+        if ((await page.evaluate(() => navigator.clipboard.readText())) !== text)
+          choice.push('after a refused download, "Copy" did not put the text on the clipboard');
+        // A copy the browser holds up until `meanwhile` is over, then makes: nothing is said half a second after the
+        // press, an earlier answer taken away; then "Copying…", which stands until the copy is made; then the one
+        // answer. The page itself times it, from the key. How late "Copying…" came is not asked, since a busy machine
+        // holds a page's timers back: `report-a-bug-waits` holds the second itself, by the page's own clock.
+        const heldCopy = async (when, meanwhile = async () => {}) => {
+          await page.evaluate(([o, copying]) => {
+            const line = () => document.querySelector(o)?.textContent, { clipboard } = navigator;
+            const held = window.__heldCopy = { line };
+            window.addEventListener('keydown', () => {
+              held.pressed = performance.now();
+              setTimeout(() => { held.half = line(); }, 500);
+            }, { capture: true, once: true });
+            const watch = new MutationObserver(() => {
+              if (line() !== copying || held.copying !== undefined) return;
+              held.copying = performance.now() - held.pressed;
+            });
+            watch.observe(document.body, { childList: true, characterData: true, subtree: true });
+            clipboard.writeText = (words) => new Promise((done, fail) => {
+              held.letGo = () => Clipboard.prototype.writeText.call(clipboard, words).then(done, fail);
+            });
+            held.end = () => {
+              watch.disconnect();
+              delete clipboard.writeText;
+            };
+          }, [REPORT_OUTCOME, REPORT_SAYS.copying]);
+          await page.locator(REPORT_COPY).focus();
+          const { from, stood: before } = await hearsFrom(when);
+          await page.keyboard.press('Enter');
+          await reportSays(page, REPORT_SAYS.copying);
+          await meanwhile();
+          await page.waitForTimeout(300);
+          const waiting = await looks(`${when}, before the browser made the copy`);
+          roomUnseen(`${when}, before the browser made the copy`, waiting);
+          await reads([REPORT_SAYS.copying], `${when}, before the browser made the copy`);
+          await keepsStatus(`${when}, before the browser made the copy`, waiting);
+          const { half, copying, stood } = await page.evaluate(async () => {
+            const { half, copying, line, letGo, end } = window.__heldCopy, stood = line();
+            await letGo?.();
+            end();
+            return { half, copying, stood };
+          });
+          await reportSays(page, REPORT_SAYS.copied);
+          await page.waitForTimeout(500);
+          const look = await looks(when);
+          if (half !== '') status.push(`${when}, the line held ${JSON.stringify(half)} half a second after the press`);
+          if (copying === undefined) status.push(`${when}, "${REPORT_SAYS.copying}" never came`);
+          else if (copying < 900)
+            status.push(`${when}, "${REPORT_SAYS.copying}" came ${Math.round(copying)} ms after the press, too soon`);
+          if (stood !== REPORT_SAYS.copying)
+            status.push(`${when}, the line held ${JSON.stringify(stood)} before the browser made the copy`);
+          const { said, sameFocus, moves } = look.said;
+          // Another region's emptying is the queue's own; the report's line is emptied by the press, where it held
+          // words.
+          const heard = spoken(said.slice(from)).filter(([who, words]) => who === 'report' || words !== '');
+          const right = [...(before ? [''] : []), REPORT_SAYS.copying, REPORT_SAYS.copied].map((e) => ['report', e]);
+          if (JSON.stringify(heard) !== JSON.stringify(right))
+            status.push(`${when}, ${JSON.stringify(heard)} was said, not that it copies, then that it has, `
+              + 'both by the report\'s own status');
+          if (look.holds !== REPORT_SAYS.copied)
+            status.push(`${when}, the report's line does not end as "${REPORT_SAYS.copied}"`);
+          if (!sameFocus || moves.length) status.push(`${when}, the answer moved focus: ${moves.join(', ')}`);
+          await reads([REPORT_SAYS.copied], when);
+          roomUnseen(when, look);
+          await keepsStatus(when, look);
+          return look;
+        };
+        stays('at a copy held up', await heldCopy('at a copy held up'));
+        // Held up again in a window 320 px high, focus gone to the box and the line scrolled out of view meanwhile: the
+        // answer then scrolls nothing, since it would take the reader from what they went on to.
+        const usualSize = page.viewportSize();
+        await page.setViewportSize({ width: usualSize.width, height: 320 });
+        await animationsDone(page);
+        await heldCopy('at a copy held up, focus in the box', async () => {
+          await page.locator(REPORT_TEXT).focus();
+          const inView = await page.evaluate(async (o) => {
+            const line = document.querySelector(o);
+            for (let up = line.parentElement; up; up = up.parentElement) up.scrollTo({ top: 0, behavior: 'instant' });
+            for (let n = 0; n < 2; n += 1) await new Promise((done) => { requestAnimationFrame(done); });
+            window.__scrolled = [];
+            window.__scrolls = new AbortController();
+            window.addEventListener('scroll', ({ target: { id, nodeName, className } }) =>
+              window.__scrolled.push(id || `${nodeName} ${className ?? ''}`.trim()),
+            { capture: true, signal: window.__scrolls.signal });
+            const seen = await new Promise((done) => {
+              new IntersectionObserver(([{ isIntersecting }], observer) => {
+                observer.disconnect();
+                done(isIntersecting);
+              }).observe(line);
+            });
+            window.__focusFromNow();
+            return seen;
+          }, REPORT_OUTCOME);
+          if (inView)
+            status.push('at a copy held up, focus in the box, the line was in view: the trial proves nothing');
+        });
+        const scrolled = await page.evaluate(() => {
+          window.__scrolls.abort();
+          return [...new Set(window.__scrolled)];
+        });
+        if (scrolled.length)
+          status.push(`at a copy held up, focus in the box, the answer scrolled ${scrolled.join(', ')}`);
+        // Held up once more there, focus left on "Copy" and the wheel turned until the content is at its top and the
+        // button out of sight: the answer leaves the reader there too. The wheel turns over the content's own side
+        // padding, since over the box it would scroll the box.
+        const away = 'at a copy held up, scrolled away from "Copy"';
+        const copyStands = () => page.locator(REPORT_COPY).evaluate((e) => {
+          const view = e.closest('.cds--modal-content'), { top, bottom } = e.getBoundingClientRect();
+          const { left, top: from, bottom: to } = view.getBoundingClientRect();
+          return { scrolled: view.scrollTop, top, inSight: bottom > from && top < to,
+            side: [left + view.clientLeft + 4, (from + to) / 2] };
+        });
+        let leftAt;
+        await heldCopy(away, async () => {
+          await page.mouse.move(...(await copyStands()).side);
+          await page.mouse.wheel(0, -10000);
+          await page.waitForFunction((b) => document.querySelector(b).closest('.cds--modal-content').scrollTop === 0,
+            REPORT_COPY, { timeout: 2000 }).catch(() => null);
+          await twoFrames(page);
+          leftAt = await copyStands();
+          if (leftAt.inSight || leftAt.scrolled !== 0)
+            status.push(`${away}, the wheel did not take the button out of sight: the trial proves nothing`);
+        });
+        const endsAt = await copyStands();
+        if (endsAt.scrolled !== leftAt.scrolled || Math.abs(endsAt.top - leftAt.top) > 1)
+          status.push(`${away}, the answer scrolled the reader back: the content from ${leftAt.scrolled} to `
+            + `${endsAt.scrolled} px, the button's top from ${leftAt.top} to ${endsAt.top} px`);
+        // And once more there, focus gone to the box while the top 20 px of "Copy" still show at the content's foot and
+        // the line is under it: the reader has gone on by focus alone. The trials above take the button out of sight
+        // too, which stops the scroll by itself, so the check of focus could be taken from the app and they passed
+        // (Codex's sixth reading of stage 3, 7).
+        const partly = 'at a copy held up, focus in the box, the top of "Copy" in sight';
+        let partlyAt;
+        await heldCopy(partly, async () => {
+          await page.locator(REPORT_TEXT).focus();
+          const { shows, under, inBox } = await page.evaluate(async ([copy, o, box]) => {
+            const button = document.querySelector(copy), view = button.closest('.cds--modal-content');
+            const foot = () => view.getBoundingClientRect().top + view.clientTop + view.clientHeight;
+            const showing = () => foot() - button.getBoundingClientRect().top;
+            view.scrollBy({ top: 20 - showing(), behavior: 'instant' });
+            for (let n = 0; n < 2; n += 1) await new Promise((done) => { requestAnimationFrame(done); });
+            window.__scrolled = [];
+            window.__scrolls = new AbortController();
+            window.addEventListener('scroll', ({ target: { id, nodeName, className } }) =>
+              window.__scrolled.push(id || `${nodeName} ${className ?? ''}`.trim()),
+            { capture: true, signal: window.__scrolls.signal });
+            return { shows: showing(), under: document.querySelector(o).getBoundingClientRect().top - foot(),
+              inBox: document.activeElement === document.querySelector(box) };
+          }, [REPORT_COPY, REPORT_OUTCOME, REPORT_TEXT]);
+          if (Math.abs(shows - 20) > 1 || under < 0 || !inBox) {
+            status.push(`${partly}, ${shows} px of the button showed, not 20, the line was ${under} px under the `
+              + `content's foot and focus was ${inBox ? '' : 'not '}in the box: the trial proves nothing`);
+          }
+          partlyAt = await copyStands();
+          await focusFromNow(page);
+        });
+        const partlyEnds = await copyStands();
+        const partlyScrolled = await page.evaluate(() => {
+          window.__scrolls.abort();
+          return [...new Set(window.__scrolled)];
+        });
+        if (partlyScrolled.length || partlyEnds.scrolled !== partlyAt.scrolled
+          || Math.abs(partlyEnds.top - partlyAt.top) > 1)
+          status.push(`${partly}, the answer scrolled ${partlyScrolled.join(', ') || 'nothing told'}: the content from `
+            + `${partlyAt.scrolled} to ${partlyEnds.scrolled} px, the button's top from ${partlyAt.top} to `
+            + `${partlyEnds.top} px`);
+        // And with large text in a short, narrow window, where the dialog scrolls as one and its content does not
+        // (helpLook.css): focus left on "Copy", the dialog wheeled to its top. Asked of the content, which there is as
+        // high as all it holds, the button would always be in sight, and the answer would pull the reader back.
+        const asOne = 'at a copy held up at 320 x 256, text at 32 px, the dialog wheeled to its top';
+        const fonts = await page.context().newCDPSession(page);
+        await fonts.send('Page.enable');
+        await fonts.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+        await page.setViewportSize({ width: 320, height: 256 });
+        await animationsDone(page);
+        const dialogStands = () => page.locator(REPORT_COPY).evaluate((e) => {
+          const view = e.closest('.cds--modal-container'), { top, bottom } = e.getBoundingClientRect();
+          const { left, top: from, bottom: to } = view.getBoundingClientRect();
+          return { dialog: view.scrollTop, content: e.closest('.cds--modal-content').scrollTop, top,
+            inSight: bottom > from && top < to, length: view.scrollHeight - view.clientHeight,
+            side: [left + view.clientLeft + 4, (from + to) / 2] };
+        });
+        // Every scroll told from here on, and what told one: a place read at the end alone would not know of a scroll
+        // that was put back.
+        const hearsScrolls = () => page.evaluate(() => {
+          window.__scrolled = [];
+          window.__scrolls = new AbortController();
+          window.addEventListener('scroll', ({ target: { id, nodeName, className } }) =>
+            window.__scrolled.push(id || `${nodeName} ${className ?? ''}`.trim()),
+          { capture: true, signal: window.__scrolls.signal });
+        });
+        const saysScrolls = async (when) => {
+          await twoFrames(page);
+          const heard = await page.evaluate(() => {
+            window.__scrolls.abort();
+            return [...new Set(window.__scrolled)];
+          });
+          if (heard.length) status.push(`${when}, the answer scrolled ${heard.join(', ')}`);
+        };
+        let oneAt;
+        await heldCopy(asOne, async () => {
+          const before = await dialogStands();
+          await page.mouse.move(...before.side);
+          await page.mouse.wheel(0, -before.length - 100);
+          await page.waitForFunction((b) => document.querySelector(b).closest('.cds--modal-container').scrollTop === 0,
+            REPORT_COPY, { timeout: 2000 }).catch(() => null);
+          await twoFrames(page);
+          oneAt = await dialogStands();
+          if (!(before.dialog > 0) || oneAt.dialog !== 0 || oneAt.inSight)
+            status.push(`${asOne}, the dialog went from ${before.dialog} to ${oneAt.dialog} px and "Copy" was `
+              + `${oneAt.inSight ? '' : 'not '}in sight: the trial proves nothing`);
+          await hearsScrolls();
+        });
+        await saysScrolls(asOne);
+        const oneEnds = await dialogStands();
+        if (oneEnds.dialog !== oneAt.dialog || oneEnds.content !== oneAt.content
+          || Math.abs(oneEnds.top - oneAt.top) > 1)
+          status.push(`${asOne}, the answer scrolled the reader back: the dialog from ${oneAt.dialog} to `
+            + `${oneEnds.dialog} px, the button's top from ${oneAt.top} to ${oneEnds.top} px`);
+        // And where "Copy" lies inside the outside of the box that scrolls, and yet nothing of it is seen: its top
+        // `below` px under the last line the box can show (its inner foot), or less than a pixel more. Carbon's fade
+        // leaves no ink in the last 48 px of the content. The answer moves nothing; that its status tells it is
+        // heldCopy's to hold. That the button and the line are where they should be is held too: a little of the button
+        // in sight, and the answer rightly brings it up.
+        const heldUnseen = async (when, box, below) => {
+          let leftAt;
+          await heldCopy(when, async () => {
+            const wrong = await page.locator(REPORT_COPY).evaluate(async (e, [sel, o, want]) => {
+              const view = e.closest(sel);
+              const under = (one) => one.getBoundingClientRect().top
+                - (view.getBoundingClientRect().top + view.clientTop + view.clientHeight);
+              view.scrollTop += Math.floor(under(e) - want);
+              for (let n = 0; n < 2; n += 1) await new Promise((done) => { requestAnimationFrame(done); });
+              const at = under(e), line = under(document.querySelector(o));
+              const clear = getComputedStyle(view).maskImage === 'none' ? 0 : 48;
+              const isInside = e.getBoundingClientRect().top < view.getBoundingClientRect().bottom;
+              return at >= want && at < want + 1 && at >= -clear && isInside && line >= 0 ? ''
+                : `"Copy" begins ${at} px under the foot, ${isInside ? '' : 'not '}inside the box's outside, the last `
+                  + `${clear} px of it clear of ink, and the line ${line} px under it`;
+            }, [box, REPORT_OUTCOME, below]);
+            if (wrong) status.push(`${when}: ${wrong}: the trial proves nothing`);
+            leftAt = await dialogStands();
+            await hearsScrolls();
+          });
+          await saysScrolls(when);
+          const ends = await dialogStands();
+          if (ends.dialog !== leftAt.dialog || ends.content !== leftAt.content || Math.abs(ends.top - leftAt.top) > 1)
+            status.push(`${when}, the answer scrolled the reader back: the dialog from ${leftAt.dialog} to `
+              + `${ends.dialog} px, the content from ${leftAt.content} to ${ends.content} px, the button's top from `
+              + `${leftAt.top} to ${ends.top} px`);
+        };
+        await heldUnseen('at a copy held up at 320 x 256, text at 32 px, "Copy" wholly under the dialog\'s own border',
+          '.cds--modal-container', 0);
+        await fonts.send('Page.setFontSizes', { fontSizes: { standard: 16, fixed: 13 } });
+        await fonts.detach();
+        await page.mouse.move(0, 0);
+        await page.setViewportSize({ width: 1280, height: 520 });
+        await animationsDone(page);
+        await heldUnseen('at a copy held up at 1280 x 520, 20 px of "Copy" in the content, all under its fade',
+          '.cds--modal-content', -20);
+        await page.setViewportSize(usualSize);
+        await animationsDone(page);
+        await clearsClipboard();
+        await refuse('copy');
+        await press(REPORT_COPY, REPORT_SAYS.notCopied, 'at a refused copy');
+        await press(REPORT_COPY, REPORT_SAYS.notCopied, 'at a second refused copy');
+        await page.locator(REPORT_TEXT).focus();
+        await page.keyboard.press('ControlOrMeta+a');
+        const whole = await page.locator(REPORT_TEXT).evaluate((e) =>
+          e.selectionStart === 0 && e.selectionEnd === e.value.length && e.value.length > 0);
+        if (!whole) choice.push('the text could not be selected in the box by the keyboard after a refused copy');
+        // Still the other words, or what the browser's own Copy is given credit for was there before it (Codex's
+        // second round on stage 3).
+        const beforeCopy = await page.evaluate(() => navigator.clipboard.readText());
+        if (beforeCopy !== otherWords)
+          choice.push('after a refused copy, the clipboard had changed by "Select all", before the browser\'s Copy');
+        // The browser's own Copy, by its keys, asks nothing of the page's refused one; it is given 2 seconds.
+        await page.keyboard.press('ControlOrMeta+c');
+        const ownCopy = await page.evaluate(async (was) => {
+          const until = performance.now() + 2000;
+          let now = await navigator.clipboard.readText();
+          while (now === was && performance.now() < until) {
+            await new Promise((done) => { setTimeout(done, 50); });
+            now = await navigator.clipboard.readText();
+          }
+          return now;
+        }, otherWords);
+        if (ownCopy === otherWords)
+          choice.push('after a refused copy, the browser\'s own Copy in the box put nothing on the clipboard');
+        else if (ownCopy !== text)
+          choice.push(`after a refused copy, the browser's own Copy in the box put ${ownCopy.length} characters on the `
+            + `clipboard, not the whole text's ${text.length} as they stand`);
+        if (!(await outcome.textContent()).includes('Select the text in the box'))
+          choice.push('the refusal names no way on');
+        const instead = await press(REPORT_DOWNLOAD, REPORT_SAYS.downloaded, 'at a download after a refused copy',
+          { comes: true });
+        if (!REPORT_NAME.test(instead.name ?? '') || instead.buffer?.toString('utf8') !== text)
+          choice.push('after a refused copy, "Download" did not give the file with the text');
+        tellsLabel();
+        record('3.3.3', !choice.length, choice.length ? choice.join('; ')
+          : 'what each refusal offers can be done: after a refused copy, Select all in the box and the browser\'s own '
+            + 'Copy put the whole text on the clipboard, and "Download" gives the file with it; after a refused '
+            + 'download, "Copy" puts it on the clipboard, each to its last new line');
+        record('4.1.3', !status.length, status.length ? status.join('; ')
+          : 'each press in the report is answered once, whole, in its status, empty at first: a copy, a download by '
+            + 'its file\'s name, and each refused, the same answer twice over too, focus kept on the button; the '
+            + 'status is one and the same throughout, polite, neither hidden nor busy; a copy the browser holds up '
+            + 'says nothing half a second after the press, then "Copying…" until it is made, then its one answer, '
+            + 'which scrolls nothing in a window 320 px high where focus has gone to the box meanwhile, or where the '
+            + 'reader has scrolled away from the button, nor, in windows 256 and 520 px high, where all of it lies '
+            + 'under the border or the fade of what scrolls, and is left there');
+        expect(beside, 'what the report does wrong beside the rows').toEqual([]);
+        // How the report is drawn, held here as Help's own drawing is in its journey, since no state scans it open:
+        // words at 7:1, the box's line at 3:1 on each side, and the shape SECTION_SHAPE asks of text, links and
+        // buttons. The answers that only keep their room are not drawn, so they are left out; the one a download gave
+        // is read.
+        const drawn = [['paragraph', '.help-report > p'], ['answer', '#report-outcome'], ['link', '.help-report a'],
+          ['button', '.help-report button'], ['help under the box', '.help-report .cds--form__helper-text']];
+        const size = page.viewportSize();
+        await keepsInPage(page, { __animationsEnd: ANIMATIONS_END, __ink: INK, __headingDrawn: HEADING_DRAWN,
+          __sectionShape: SECTION_SHAPE,
+          __twoFrames: () => new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); }) });
+        // A reading of INK's already made, as inkChecks asks for one.
+        const inkRead = (m) => ({ count: async () => (m ? 1 : 0), first: () => ({ evaluate: async () => m }) });
+        const SIDES = ['top', 'right', 'bottom', 'left'];
+        for (const width of [size.width, 320]) {
+          await page.setViewportSize({ width, height: size.height });
+          const at = `the report at ${width} px`;
+          const headings = ':is([role=dialog], dialog):has(.help-report) :is(h1, h2, h3, h4, h5, h6)';
+          const kinds = [...drawn, ['label', '.help-report label'], ['text of the box', REPORT_TEXT],
+            ['heading', headings]];
+          // The box's words are no text of the page's own, which SECTION_SHAPE reads: a long line that does not wrap is
+          // seen by what the box would have to scroll sideways, `past`.
+          const read = await page.evaluate(async ([kinds, headings, box, sides, parts]) => {
+            await window.__animationsEnd();
+            const all = (selector) => [...document.querySelectorAll(selector)], field = document.querySelector(box);
+            const inks = [], borders = [];
+            for (const [what, selector] of kinds) {
+              const found = all(selector);
+              if (!found.length) inks.push([what, 0, null]);
+              for (const [n, e] of found.entries()) inks.push([what, n + 1, await window.__ink(e, null)]);
+            }
+            const heading = await window.__headingDrawn(all(headings));
+            for (const side of sides) borders.push(await window.__ink(field, `border-${side}`));
+            return { inks, heading, borders, shape: await window.__sectionShape(all(parts)),
+              past: field.scrollWidth - field.clientWidth, boxes: document.querySelectorAll(box).length };
+          }, [kinds, headings, REPORT_TEXT, SIDES, drawn.map(([, selector]) => selector).join(', ')]);
+          atMostOne(BOX, read.boxes, at);
+          const ink = [...read.inks.filter(([, n]) => !n).map(([what]) => `no ${what} was found to measure`),
+            ...(await inkChecks(read.inks.filter(([, n]) => n)
+              .map(([what, n, m]) => [`${what} ${n}`, inkRead(m), null, 7]))).short];
+          expect(ink, `${at}: words under 7:1`).toEqual([]);
+          expect(read.heading, `${at}: its heading's words on a line, in sight`).toEqual([]);
+          const sides = SIDES.map((side, n) =>
+            [`the box's ${side} border`, inkRead(read.borders[n]), `border-${side}`, 3]);
+          expect((await inkChecks(sides)).short, `${at}: the box's border under 3:1`).toEqual([]);
+          expect(read.shape, `${at}: how its text, links and buttons are laid out`).toEqual([]);
+          expect(read.past, `${at}: px of the box's text past its right edge`).toBe(0);
+        }
+        await page.setViewportSize(size);
+        await animationsDone(page);
+        // The browser's own font, small and large: Carbon's sizes are in rem, so a small one shrinks the targets, and a
+        // large one widens the words. Each part drawn is read by its box and by its words, which can run out of it.
+        for (const px of [9, 32]) {
+          const at = `the report at a browser font of ${px} px`;
+          const { targets, out } = await page.evaluate(async (root) => {
+            document.documentElement.style.fontSize = `${root}px`;
+            await window.__animationsEnd();
+            const targets = [...document.querySelectorAll('.help-report :is(button, a)')].map((e) => {
+              const { width, height } = e.getBoundingClientRect();
+              return { what: e.textContent.trim(), width, height };
+            });
+            const out = [...document.querySelectorAll('.help-report, .help-report *')].filter((e) => {
+              if (!e.checkVisibility({ visibilityProperty: true })) return false;
+              const words = document.createRange();
+              words.selectNodeContents(e);
+              return [e, words].map((part) => part.getBoundingClientRect())
+                .some(({ left, right }) => left < 0 || right > window.innerWidth + 1);
+            }).map((e) => `${e.tagName.toLowerCase()} "${e.textContent.trim().slice(0, 40)}"`);
+            return { targets, out };
+          }, px);
+          expect(targets.length, `${at}: its two buttons and two links`).toBe(4);
+          const small = targets.filter(({ width, height }) => !(width >= 44 && height >= 44))
+            .map(({ what, width, height }) => `"${what}": ${width} by ${height} px`);
+          expect(small, `${at}: targets under 44 by 44 px`).toEqual([]);
+          expect(out, `${at}: past the window's side`).toEqual([]);
+        }
+        await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
+        await animationsDone(page);
+        // In a short window the answer lies under the fold: the page itself brings all of it up, clear of the part
+        // Carbon fades out at the scroller's foot. Carbon chooses that fade as a dialog opens, so the report is
+        // opened anew at each size. "Copy" is put at the foot of what is in sight, so the answer's place, read before
+        // the press from the unseen answer with the same words, is under it. Reading a place scrolls nothing.
+        await refuse();
+        const placed = (e) => {
+          const scroller = e.closest('.cds--modal-content'), outer = scroller.getBoundingClientRect();
+          const mask = getComputedStyle(scroller).maskImage;
+          const fade = mask === 'none' ? 0 : Number(/calc\(100% - ([\d.]+)px\)/.exec(mask)?.[1] ?? NaN);
+          const left = outer.left + scroller.clientLeft, top = outer.top + scroller.clientTop;
+          const words = document.createRange();
+          words.selectNodeContents(e);
+          const parts = [e, words].map((part) => part.getBoundingClientRect());
+          return {
+            scrolled: scroller.scrollTop,
+            sight: { left: Math.max(0, left), right: Math.min(window.innerWidth, left + scroller.clientWidth),
+              top: Math.max(0, top), bottom: Math.min(window.innerHeight, top + scroller.clientHeight - fade) },
+            box: { left: Math.min(...parts.map((r) => r.left)), right: Math.max(...parts.map((r) => r.right)),
+              top: Math.min(...parts.map((r) => r.top)), bottom: Math.max(...parts.map((r) => r.bottom)) },
+          };
+        };
+        await keepsInPage(page, { __placed: placed });
+        for (const [width, height] of [[1024, 320], [320, 480]]) {
+          const at = `the report in a window of ${width} by ${height} px`;
+          await page.keyboard.press('Escape');
+          expect(await backOnHelp(page), `${at}: the report before it did not close back to "Help"`).toBe(true);
+          await page.setViewportSize({ width, height });
+          await openReport();
+          await twoFrames(page);
+          const copy = page.locator(REPORT_COPY);
+          const room = page.locator('.help-report').getByText(REPORT_SAYS.copied, { exact: true });
+          await copy.focus();
+          const { bottom, buttons } = await room.evaluate(async (e, button) => {
+            const { bottom } = window.__placed(e).sight, copy = document.querySelector(button);
+            copy.closest('.cds--modal-content').scrollTop += copy.getBoundingClientRect().bottom - bottom;
+            const buttons = document.querySelectorAll(button).length;
+            await window.__twoFrames();
+            return { bottom, buttons };
+          }, REPORT_COPY);
+          atMostOne(`"Copy" (${REPORT_COPY})`, buttons, `${at}, before its press`);
+          const { rooms, before } = await room.evaluateAll((all) =>
+            ({ rooms: all.length, before: all.length === 1 ? window.__placed(all[0]) : null }));
+          justOne(`the unseen "${REPORT_SAYS.copied}" that keeps the line's room`, rooms, `${at}, once scrolled`);
+          expect(Number.isFinite(bottom), `${at}: the depth of the fade at the scroller's foot is not known`)
+            .toBe(true);
+          expect(before.box.top >= before.sight.bottom,
+            `${at}: the answer's place was in sight before the press, so who brought it up is not shown`).toBe(true);
+          await page.keyboard.press('Enter');
+          await page.waitForFunction(([line, words]) => document.querySelector(line)?.textContent === words,
+            [REPORT_OUTCOME, REPORT_SAYS.copied], { timeout: 5000 }).catch(() => null);
+          const { holds, room: wrong, stands, lines } = await outcome.evaluate(async (e, own) => {
+            const read = { holds: e.textContent, room: window.__roomWrong(own) };
+            await window.__twoFrames();
+            const all = document.querySelectorAll(own);
+            return { ...read, stands: all.length === 1 ? window.__placed(all[0]) : null, lines: all.length };
+          }, REPORT_OUTCOME);
+          justOne(LINE, lines, `${at}, once "Copy" had answered`);
+          expect(holds, `${at}: what "Copy" answers`).toBe(REPORT_SAYS.copied);
+          expect(wrong, `${at}: the answers that only keep the line's room, after "Copy" answers`)
+            .toEqual([]);
+          const { sight, box, scrolled } = stands;
+          const past = { left: sight.left - box.left, right: box.right - sight.right,
+            top: sight.top - box.top, bottom: box.bottom - sight.bottom };
+          const hidden = Object.entries(past).filter(([, px]) => !(px <= 1)).map(([side, px]) => `${side}: ${px} px`);
+          expect(hidden, `${at}: the answer to "Copy" is not all in sight, px past each side`).toEqual([]);
+          expect(scrolled, `${at}: the page did not scroll to bring the answer up`).toBeGreaterThan(before.scrolled);
+        }
+        // With large text in a small window the answer and the button do not both fit: the button pressed stays, whole
+        // and with its ring, at "Copying…" and at every answer (2.4.7, 2.4.11). Each press starts from the box, and
+        // comes to its button by Tab, as a reader does. Nor does the report scroll sideways in any of them (1.4.10).
+        for (const [width, height] of [[400, 260], [640, 400], [320, 256], [1280, 260]]) {
+          const at = `the report at a browser font of 32 px in a window of ${width} by ${height} px`;
+          await page.keyboard.press('Escape');
+          expect(await backOnHelp(page), `${at}: the report before it did not close back to "Help"`).toBe(true);
+          await page.setViewportSize({ width, height });
+          await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
+          await openReport();
+          const { content, room, boxPast, boxes } = await page.locator(REPORT_TEXT).evaluate(async (_, box) => {
+            await window.__twoFrames();
+            const all = document.querySelectorAll(box), [e] = all;
+            if (all.length !== 1) return { boxes: all.length };
+            const { scrollWidth, clientWidth } = e.closest('.cds--modal-content');
+            return { content: scrollWidth, room: clientWidth, boxPast: e.scrollWidth - e.clientWidth, boxes: 1 };
+          }, REPORT_TEXT);
+          justOne(BOX, boxes, at);
+          expect(content - room, `${at}: its content, ${content} px wide, scrolls sideways in the ${room} px it has`)
+            .toBeLessThanOrEqual(1);
+          // Nor does the box, whose own sideways scroll the report's does not show.
+          expect(boxPast, `${at}: px of the box's own text past its right edge`).toBe(0);
+          const lost = [];
+          const tabTo = async (button, when) => {
+            await page.locator(REPORT_TEXT).focus();
+            const there = () => page.locator(button).evaluate((e) => e === document.activeElement);
+            let come = await there();
+            for (let n = 0; n < 6 && !come; n += 1) {
+              await page.keyboard.press('Tab');
+              come = await there();
+            }
+            expect(come, `${at}, ${when}: Tab from the box did not come to the button`).toBe(true);
+          };
+          const staysInSight = async (button, words, when) => {
+            if (!(await reportSays(page, words))) lost.push(`${when}, "${words}" never came`);
+            const pressed = page.locator(button);
+            const { sight, box, focused, drawn, ring, buttons } = await pressed.evaluate(async (_, own) => {
+              await window.__twoFrames();
+              const all = document.querySelectorAll(own), [e] = all;
+              if (all.length !== 1) return { buttons: all.length };
+              const { sight, box } = window.__placed(e);
+              const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(e);
+              return { sight, box, buttons: 1,
+                focused: e === document.activeElement,
+                drawn: outlineStyle !== 'none' && parseFloat(outlineWidth) >= 2,
+                ring: outlineStyle === 'none' ? 0 : Math.max(0, parseFloat(outlineWidth) + parseFloat(outlineOffset)) };
+            }, button);
+            justOne(`the button pressed (${button})`, buttons, `${at}, ${when}, at "${words}"`);
+            if (!focused) lost.push(`${when}, at "${words}", focus is not on the button pressed`);
+            if (!drawn) lost.push(`${when}, at "${words}", the button pressed has no ring of 2 px or more`);
+            const past = { left: sight.left - box.left, right: box.right - sight.right,
+              top: sight.top - box.top, bottom: box.bottom - sight.bottom };
+            const cut = Object.entries(past).filter(([, px]) => !(px + ring <= 1))
+              .map(([side, px]) => `${side} ${px + ring} px`);
+            if (cut.length)
+              lost.push(`${when}, at "${words}", the button pressed, with its ring of ${ring} px, is cut: `
+                + `${cut.join(', ')}; it stood from ${box.top} to ${box.bottom} px, in sight ${sight.top} to `
+                + `${sight.bottom} px`);
+            // Seen as painted too, where it is whole in sight; not at "Copying…", since the look takes focus off and
+            // gives it back, and the answer is to find it never moved.
+            const fits = Object.values(past).every((px) => px + ring <= 0);
+            if (focused && drawn && fits && words !== REPORT_SAYS.copying) {
+              const unseen = await focusRing(page);
+              if (unseen) lost.push(`${when}, at "${words}", the ring of the button pressed is not seen: ${unseen}`);
+            }
+          };
+          await page.evaluate(() => {
+            const { clipboard } = navigator;
+            clipboard.writeText = (words) => new Promise((done, fail) => {
+              window.__makeCopy = () => Clipboard.prototype.writeText.call(clipboard, words).then(done, fail);
+            });
+          });
+          await tabTo(REPORT_COPY, 'at a copy');
+          await page.keyboard.press('Enter');
+          await staysInSight(REPORT_COPY, REPORT_SAYS.copying, 'at a copy');
+          await page.evaluate(() => window.__makeCopy?.());
+          await staysInSight(REPORT_COPY, REPORT_SAYS.copied, 'at a copy');
+          await refuse('copy');
+          await tabTo(REPORT_COPY, 'at a refused copy');
+          await page.keyboard.press('Enter');
+          await staysInSight(REPORT_COPY, REPORT_SAYS.notCopied, 'at a refused copy');
+          await refuse();
+          await tabTo(REPORT_DOWNLOAD, 'at a download');
+          const { name } = await saveDownload(page, () => page.keyboard.press('Enter'));
+          expect(name, `${at}: the file "Download" gives`).toMatch(REPORT_NAME);
+          await staysInSight(REPORT_DOWNLOAD, REPORT_SAYS.downloaded(name), 'at a download');
+          await refuse('download');
+          await tabTo(REPORT_DOWNLOAD, 'at a refused download');
+          await page.keyboard.press('Enter');
+          await staysInSight(REPORT_DOWNLOAD, REPORT_SAYS.notDownloaded, 'at a refused download');
+          await refuse();
+          expect(lost, `${at}: the button pressed, once its answer comes`).toEqual([]);
+        }
+        await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
+        await page.setViewportSize(size);
+        await animationsDone(page);
+        // Half a second is given for anything the last press began.
+        await page.waitForRequest(() => true, { timeout: 500 }).catch(() => null);
+        expect(everyPage.slice(from), 'a site was asked for something while the report said what a press came to')
+          .toEqual([]);
       },
     },
     {
@@ -9082,7 +14017,7 @@ const PROJECT = {
         const change = [!idle && 'the context changed while the shell was left alone', refresh && 'a meta refresh', windows && `${windows} link(s) or form(s) open another window`].filter(Boolean);
         record('3.2.5', !change.length, change.length ? change.join('; ')
           : 'left alone for 3 s nothing changed context; no refresh and, with no dialog open, no link opening another '
-            + 'window (Help\'s two have a journey of their own)');
+            + 'window (Help\'s two links have a journey of their own)');
         // P06: from a fresh open, Tab to "Help", Enter, Tab to the switch, Space, Escape; then the same to undo it.
         await open('shell');
         let reached = false;
@@ -9177,6 +14112,9 @@ const PROJECT = {
       // brief 161): Open over changes is the page's one submission that throws work away, and it is confirmed; the
       // canvas edits are reversed by one Undo (a-delete-is-undone); the switch is turned back by itself; the timeline
       // is a position, not a submission.
+      // An older question goes when a newer file is chosen (stage 3; `lettingGo` in heldQuestion.ts), by the same two
+      // pickers: a newer file that is refused leaves no question, only its refusal, with "Open cancelled" not said, the
+      // route as before and focus on "Open project"; a good one of another name leaves one question, naming it.
       name: 'open-over-changes',
       method: 'j-forms',
       rows: ['3.3.4', '3.3.6'],
@@ -9189,14 +14127,14 @@ const PROJECT = {
         const asked = () => question.waitFor({ state: 'visible', timeout: 6000 }).then(() => true, () => false);
         const focused = () => page.evaluate(() => document.activeElement?.textContent?.trim() || document.activeElement?.tagName || 'nothing');
         const focusComesTo = (words) => page.waitForFunction((w) => document.activeElement?.textContent?.trim() === w, words, { timeout: 3000 }).then(() => true, () => false);
-        const says = (w) => page.waitForFunction(([sel, words]) => document.querySelector(sel)?.textContent === words, [STATUS, w], { timeout: 6000 }).then(() => true, () => false);
         const drawn = await pixels(page);
         const heard = await hear(page);
+        const listen = () => listenFrom(page);
         let cancels = 0;
         // After a way of keeping: the dialog gone, "Open cancelled" heard once more, the canvas as before, focus back.
-        const keptBy = async (how) => {
+        const keptBy = async (how, said) => {
           if (await question.count()) wrong.push(`${how} left the dialog open`);
-          if (!(await says('Open cancelled'))) wrong.push(`"Open cancelled" was not said after ${how}`);
+          if (!(await said('Open cancelled'))) wrong.push(`"Open cancelled" was not said after ${how}`);
           await quiet(page);
           await twoFrames(page);
           cancels += 1;
@@ -9214,8 +14152,9 @@ const PROJECT = {
           if (!/Replace your route with \S+\? What you have drawn is not saved and will be lost\./.test(text)) wrong.push(`the dialog read "${text}", not naming the file and saying the route will be lost`);
           const first = await focused();
           if (first !== 'Keep my route') wrong.push(`as the dialog opened focus was on "${first}", not "Keep my route"`);
+          const said = await listen();
           await page.keyboard.press('Escape');
-          await keptBy('Escape');
+          await keptBy('Escape', said);
         }
         // (1b) Kept by "Keep my route", by Close and by a press outside, each from a fresh Open.
         for (const [how, act] of [
@@ -9226,21 +14165,16 @@ const PROJECT = {
           if (!(await choose(page, await projectFile()))) wrong.push(`before ${how} a press on "Open project" opened no file chooser`);
           if (!(await asked())) wrong.push(`before ${how} no dialog showed over the drawn route`);
           else {
+            const said = await listen();
             await act();
-            await keptBy(how);
+            await keptBy(how, said);
           }
         }
         // (1c) A second ask while one is shown: one dialog, focus back on "Keep my route".
         {
-          const chooser = () => page.waitForEvent('filechooser', { timeout: 3000 }).then((c) => c, () => null);
-          const one = chooser();
-          await page.locator(OPEN).click();
-          const c1 = await one;
-          const two = chooser();
-          await page.locator(OPEN).click();
-          const c2 = await two;
-          if (!c1 || !c2) wrong.push(`two presses on "Open project" opened ${[c1, c2].filter(Boolean).length} file chooser(s), not two`);
-          else {
+          const pickers = await twoPickers(page, wrong);
+          if (pickers) {
+            const [c1, c2] = pickers;
             await c1.setFiles(await projectFile());
             if (!(await asked())) wrong.push('no dialog showed for the first of two files chosen');
             else {
@@ -9252,33 +14186,950 @@ const PROJECT = {
               await c2.setFiles(await projectFile());
               if (!(await focusComesTo('Keep my route'))) wrong.push(`a second ask for the same file while the question showed left focus on "${await focused()}", not "Keep my route"`);
               if ((await page.getByRole('dialog').count()) !== 1) wrong.push(`after a second ask ${await page.getByRole('dialog').count()} dialogs showed, not one`);
+              const said = await listen();
               await page.keyboard.press('Escape');
-              await keptBy('Escape on the second ask');
+              await keptBy('Escape on the second ask', said);
             }
           }
         }
+        // A dialog left at a case's end would hold the next press on "Open project" until the journey's minute ran out,
+        // and nothing in `wrong` would be said. So it is told, then closed; one that Escape leaves ends the journey.
+        const closeLeft = async (when) => {
+          const dialogs = page.getByRole('dialog');
+          const left = await dialogs.count();
+          if (!left) return;
+          wrong.push(`${when} ${left} dialog(s) still stood, closed by Escape so that the journey could go on`);
+          for (let last = left - 1; last >= 0; last -= 1) {
+            const dialog = dialogs.nth(last);
+            await dialog.evaluate((d) => {
+              if (!d.contains(document.activeElement)) d.querySelector('button')?.focus();
+            }, undefined, { timeout: 1000 }).catch(() => undefined);
+            await page.keyboard.press('Escape');
+            await dialog.waitFor({ state: 'hidden', timeout: 3000 }).catch(() => undefined);
+          }
+          if (await dialogs.count()) throw new Error(`${wrong.join('; ')}; Escape left it open: the journey ends here`);
+        };
+        // (1d) The newer file is refused: nothing asks in the older question's place, so it must go by itself, unsaid,
+        // and give focus back. Before (1e), whose last look at the canvas shows that the refusal left nothing on it.
+        {
+          const pickers = await twoPickers(page, wrong, 'before a newer file that is refused, ');
+          if (pickers) {
+            await pickers[0].setFiles(await projectFile());
+            if (!(await asked())) wrong.push('no dialog showed for the older file, before a newer one that is refused');
+            else {
+              await pickers[1].setFiles(await projectFile(headerOnlyPng()));
+              await alerts(page).first().waitFor({ timeout: 6000 }).catch(() => undefined);
+              const shown = (await alerts(page).allTextContents()).map((words) => words.replace(/\s+/g, ' '));
+              if (shown.length !== 1 || !shown[0].includes('Could not open with-image.zip')
+                || !shown[0].includes(NOT_SHOWN)) {
+                wrong.push(`a newer file that is refused showed the alerts ${JSON.stringify(shown)}, `
+                  + 'not its refusal alone');
+              }
+              const unsaid = await neverSays(page, 'Open cancelled', 1000);
+              const texts = await heard();
+              if (!unsaid || JSON.stringify(texts) !== JSON.stringify(Array(cancels).fill('Open cancelled'))) {
+                wrong.push(`the older question did not go unsaid: the status region had said ${JSON.stringify(texts)}, `
+                  + `not "Open cancelled" ${cancels} time(s), all from before it`);
+              }
+              const left = await page.getByRole('dialog').count();
+              if (left) {
+                wrong.push(`a newer file was refused and the older question did not go: ${left} dialog(s) stood`);
+              }
+              if (!(await focusOn(page, OPEN))) {
+                wrong.push(`the older question ${left ? 'still there' : 'gone'} and the newer file refused, `
+                  + `focus was on "${await focused()}", not "Open project"`);
+              }
+              await twoFrames(page);
+              const now = await pixels(page);
+              if (now.hash !== drawn.hash) {
+                wrong.push('a newer file was refused and the drawn route was not kept: the canvas did not read '
+                  + `as before (${JSON.stringify(now)}, before ${JSON.stringify(drawn)})`);
+              }
+            }
+            await closeLeft('after a newer file that is refused');
+          }
+        }
+        // (1e) The newer file is good and has another name: one question, about the newer. Focus is moved to "Replace"
+        // first, or the older question's own focus on "Keep my route" would pass for the newer's. The two hold the very
+        // same bytes, so only the name tells them apart; which route is opened is `open-the-newer-file`'s to show.
+        const older = await projectFile();
+        const newer = { ...older, name: 'newer-route.zip' };
+        {
+          const pickers = await twoPickers(page, wrong, 'before a newer file that is good, ');
+          if (pickers) {
+            await pickers[0].setFiles(older);
+            if (!(await asked())) wrong.push('no dialog showed for the older file, before a newer one that is good');
+            else {
+              await page.keyboard.press('Tab');
+              const moved = await focused();
+              if (moved !== 'Replace') {
+                wrong.push(`Tab in the older file's question put focus on "${moved}", not "Replace"`);
+              }
+              await pickers[1].setFiles(newer);
+              const named = await question.filter({ hasText: newer.name }).waitFor({ state: 'visible', timeout: 6000 })
+                .then(() => true, () => false);
+              const texts = await page.getByRole('dialog').allInnerTexts();
+              if (!named || texts.some((text) => text.includes(older.name))) {
+                wrong.push(`with a newer file chosen the dialogs read ${JSON.stringify(texts)}, `
+                  + `not naming ${newer.name} alone`);
+              }
+              if (texts.length !== 1) wrong.push(`with a newer file chosen ${texts.length} dialogs showed, not one`);
+              if (!(await focusComesTo('Keep my route'))) {
+                wrong.push(`the newer file's question had focus on "${await focused()}", not "Keep my route"`);
+              }
+              const said = await listen();
+              await page.keyboard.press('Escape');
+              await keptBy('Escape on the newer file\'s question', said);
+            }
+            await closeLeft('after a newer file that is good');
+          }
+        }
         const kept = await heard();
-        // (2) Asked, replaced.
-        if (!(await choose(page, await projectFile()))) wrong.push('the press before "Replace" opened no file chooser');
+        // (2) Asked, replaced: one file, by one picker.
+        if (!(await choose(page, older))) {
+          wrong.push('before "Replace" a press on "Open project" opened no file chooser');
+        }
         if (!(await asked())) wrong.push('no dialog showed on the Open before "Replace" over the drawn route');
         else {
+          const said = await listen();
           await question.getByRole('button', { name: 'Replace', exact: true }).click();
-          if (!(await saysOpened(page))) wrong.push(`after "Replace" the status region never said "${OPENED}"`);
+          if (!(await said(OPENED))) wrong.push(`after "Replace" the status region never said "${OPENED}"`);
           if (await question.count()) wrong.push('"Replace" left the dialog open');
-          await quiet(page);
-          await twoFrames(page);
-          if ((await pixels(page)).hash === drawn.hash) wrong.push('after "Replace" the canvas read as the drawn route: the project was not shown');
-          if (!(await focusOn(page, OPEN))) wrong.push(`after "Replace" focus was on "${await focused()}", not "Open project"`);
+          if ((await atRest(page)) === drawn.hash) {
+            wrong.push('after "Replace" the canvas read as the drawn route: the project was not shown');
+          }
+          if (!(await focusOn(page, OPEN))) {
+            wrong.push(`after "Replace" focus was on "${await focused()}", not "Open project"`);
+          }
         }
         const replaced = (await heard()).slice(kept.length);
         if (JSON.stringify(replaced) !== JSON.stringify([OPENED])) wrong.push(`after "Replace" the status region said ${JSON.stringify(replaced)}, not "${OPENED}" once`);
-        // (3) Nothing drawn since the Open: no question.
-        if (!(await choose(page, await projectFile()))) wrong.push('the third press on "Open project" opened no file chooser');
-        if (!(await saysOpened(page))) wrong.push(`with nothing drawn since, the status region never said "${OPENED}"`);
-        if (await page.getByRole('dialog').count()) wrong.push('with nothing drawn since the last Open a dialog showed');
+        // (3) Nothing drawn since the Open: the file just accepted, chosen again at once, is opened with no question.
+        {
+          const openFault = await listenForOpen(page);
+          if (!(await choose(page, older))) {
+            wrong.push('with nothing drawn since, the press for the same file opened no file chooser');
+          }
+          const fault = await openFault();
+          if (fault) wrong.push(`with nothing drawn since, for the same file, ${fault}`);
+          if (await page.getByRole('dialog').count()) {
+            wrong.push('with nothing drawn since the last Open a dialog showed for the same file');
+          }
+          await closeLeft('after the same file was opened again with nothing drawn since');
+        }
+        record('3.3.6', !wrong.length, wrong.length ? wrong.join('; ') : 'Open over a drawn route is confirmed: '
+          + '"Replace your route?" asked, each way of keeping kept the route as before, only "Replace" opened the '
+          + 'project');
+        record('3.3.4', !wrong.length, wrong.length ? wrong.join('; ')
+          : `over a drawn route Open asked "Replace your route?" in one dialog with focus on "Keep my route"; `
+          + `one Escape, "Keep my route" by its button, the dialog's Close and a press outside each kept the `
+          + `route (the canvas as before), said "Open cancelled" once more and put focus back on "Open project"; `
+          + `with focus moved to "Replace", the Open key opened nothing, and a second ask for the same file left `
+          + `one dialog with focus back on "Keep my route", and Escape kept the route; with the question shown, `
+          + `a newer file that was refused took it away, "Open cancelled" not said, and showed its refusal `
+          + `alone, the canvas as before and focus on "Open project", and a newer file of another name left one `
+          + `question, naming it, with focus on "Keep my route"; "Replace" opened the project, said "${OPENED}" `
+          + `once and put focus back on "Open project"; with nothing drawn since, Open asked nothing`);
+      },
+    },
+    {
+      // `open-over-changes` as main had it (f73d2e89), its steps, order, files and waits: the file refused by Escape on
+      // a second ask for it is chosen again straight after, with NO other file in between, and "Replace" opens it.
+      // Today's journey chooses two other files there, so a name remembered as cancelled, which only another file's
+      // choice forgot, passed it (Codex's sixth reading of stage 3, 5).
+      name: 'open-over-changes-same-file-after-escape',
+      method: 'j-forms',
+      rows: ['3.3.4', '3.3.6'],
+      run: async ({ page, open, record }) => {
+        await open('pen-drawn');
+        // Before any chooser waiter here, as in `open-over-changes`.
+        await catchChoosers(page);
+        const wrong = [];
+        const question = page.getByRole('dialog', { name: 'Replace your route?' });
+        const dialogs = () => page.getByRole('dialog').count();
+        const asked = () => question.waitFor({ state: 'visible', timeout: 6000 }).then(() => true, () => false);
+        const focused = () => page.evaluate(() => document.activeElement?.textContent?.trim()
+          || document.activeElement?.tagName || 'nothing');
+        const focusComesTo = (words) => page.waitForFunction((w) => document.activeElement?.textContent?.trim() === w,
+          words, { timeout: 3000 }).then(() => true, () => false);
+        // A dialog left standing would hold the next press on "Open project" until the journey's minute ran out, and
+        // nothing in `wrong` would be said.
+        const noneLeft = async (when) => {
+          if (await dialogs()) {
+            throw new Error(`${wrong.join('; ')}; a dialog still stood after ${when}: the journey ends here`);
+          }
+        };
+        const drawn = await pixels(page);
+        const heard = await hear(page);
+        let cancels = 0;
+        // After a way of keeping: the dialog gone, "Open cancelled" heard once more, the canvas as before, focus back.
+        const keptBy = async (how, said) => {
+          if (await question.count()) wrong.push(`${how} left the dialog open`);
+          if (!(await said('Open cancelled'))) wrong.push(`"Open cancelled" was not said after ${how}`);
+          await quiet(page);
+          await twoFrames(page);
+          cancels += 1;
+          if ((await pixels(page)).hash !== drawn.hash) {
+            wrong.push(`after ${how} the canvas did not read as before the Open: the route was replaced`);
+          }
+          if (!(await focusOn(page, OPEN))) {
+            wrong.push(`after ${how} focus was on "${await focused()}", not "Open project"`);
+          }
+          const texts = await heard();
+          if (JSON.stringify(texts) !== JSON.stringify(Array(cancels).fill('Open cancelled'))) {
+            wrong.push(`after ${how} the status region had said ${JSON.stringify(texts)}, not "Open cancelled" `
+              + `${cancels} time(s) and nothing else`);
+          }
+          await noneLeft(how);
+        };
+        // (1) Asked, kept by Escape. The question's words are kept, to show that the last one names the same file.
+        let words = '';
+        if (!(await choose(page, await projectFile()))) wrong.push('a press on "Open project" opened no file chooser');
+        if (!(await asked())) wrong.push('no "Replace your route?" dialog showed over a drawn route');
+        else {
+          const count = await dialogs();
+          if (count !== 1) wrong.push(`${count} dialogs showed, not one`);
+          words = await question.innerText();
+          if (!/Replace your route with \S+\? What you have drawn is not saved and will be lost\./.test(words)) {
+            wrong.push(`the dialog read "${words}", not naming the file and saying the route will be lost`);
+          }
+          const first = await focused();
+          if (first !== 'Keep my route') {
+            wrong.push(`as the dialog opened focus was on "${first}", not "Keep my route"`);
+          }
+          const said = await listenFrom(page);
+          await page.keyboard.press('Escape');
+          await keptBy('Escape', said);
+        }
+        // (1b) Kept by "Keep my route", by Close and by a press outside, each from a fresh Open.
+        const button = (name) => question.getByRole('button', { name, exact: true });
+        for (const [how, act] of [
+          ['"Keep my route" by its button', () => button('Keep my route').click()],
+          ['the dialog\'s Close', () => button('Close').click()],
+          ['a press outside the dialog', () => page.mouse.click(4, 4)],
+        ]) {
+          if (!(await choose(page, await projectFile()))) {
+            wrong.push(`before ${how} a press on "Open project" opened no file chooser`);
+          }
+          if (!(await asked())) wrong.push(`before ${how} no dialog showed over the drawn route`);
+          else {
+            const said = await listenFrom(page);
+            await act();
+            await keptBy(how, said);
+          }
+        }
+        // (1c) A second ask for the file while the first is shown: one dialog, focus back on "Keep my route".
+        const pickers = await twoPickers(page, wrong);
+        if (pickers) {
+          await pickers[0].setFiles(await projectFile());
+          if (!(await asked())) wrong.push('no dialog showed for the first of two files chosen');
+          else {
+            await page.keyboard.press('Tab');
+            const moved = await focused();
+            if (moved !== 'Replace') wrong.push(`Tab from "Keep my route" put focus on "${moved}", not "Replace"`);
+            const { opened } = await pressOpenKey(page, 1500);
+            if (opened) wrong.push('the Open key, pressed in the dialog, opened a file chooser');
+            await pickers[1].setFiles(await projectFile());
+            if (!(await focusComesTo('Keep my route'))) {
+              wrong.push('a second ask for the same file while the question showed left focus on '
+                + `"${await focused()}", not "Keep my route"`);
+            }
+            const count = await dialogs();
+            if (count !== 1) wrong.push(`after a second ask ${count} dialogs showed, not one`);
+            const said = await listenFrom(page);
+            await page.keyboard.press('Escape');
+            await keptBy('Escape on the second ask', said);
+          }
+        }
+        const kept = await heard();
+        // (2) The same file at once, no other chosen since that Escape: asked, replaced.
+        const again = 'for the same file straight after Escape';
+        if (!(await choose(page, await projectFile()))) {
+          wrong.push(`${again}, the press before "Replace" opened no file chooser`);
+        }
+        if (!(await asked())) wrong.push(`${again}, no dialog showed on the Open before "Replace"`);
+        else {
+          const count = await dialogs(), now = await question.innerText();
+          if (count !== 1) wrong.push(`${again}, ${count} dialogs showed, not one`);
+          if (now !== words) wrong.push(`${again}, the dialog read "${now}", not "${words}" as at first`);
+          const said = await listenFrom(page);
+          await button('Replace').click();
+          if (!(await said(OPENED))) wrong.push(`${again}, after "Replace" the status region never said "${OPENED}"`);
+          if (await question.count()) wrong.push(`${again}, "Replace" left the dialog open`);
+          await quiet(page);
+          await twoFrames(page);
+          if ((await pixels(page)).hash === drawn.hash) {
+            wrong.push(`${again}, after "Replace" the canvas read as the drawn route: the project was not shown`);
+          }
+          if (!(await focusOn(page, OPEN))) {
+            wrong.push(`${again}, after "Replace" focus was on "${await focused()}", not "Open project"`);
+          }
+        }
+        const upTo = await heard(), replaced = upTo.slice(kept.length);
+        if (JSON.stringify(replaced) !== JSON.stringify([OPENED])) {
+          wrong.push(`${again}, after "Replace" the status region said ${JSON.stringify(replaced)}, `
+            + `not "${OPENED}" once`);
+        }
+        await noneLeft('"Replace"');
+        // (3) The same file once more, nothing drawn since the Open: no question.
+        // Two checks, both begun before the press and waited for together: `third`, that the words came within its six
+        // seconds, and `openFault`, that they came once the file was chosen, not at the press alone with the file then
+        // ignored (Codex's seventh reading). Neither does for the other, since `openFault` passes words that come late.
+        const openFault = await listenForOpen(page), third = await listenFrom(page);
+        if (!(await choose(page, await projectFile()))) {
+          wrong.push('with nothing drawn since, the third press on "Open project" opened no file chooser');
+        }
+        const [fault, came] = await Promise.all([openFault(), third(OPENED)]);
+        if (fault) wrong.push(`with nothing drawn since, ${fault}`);
+        if (!came) wrong.push(`with nothing drawn since, the status region never said "${OPENED}"`);
+        if (await dialogs()) wrong.push('with nothing drawn since the last Open a dialog showed');
         await quiet(page);
-        record('3.3.6', !wrong.length, wrong.length ? wrong.join('; ') : 'Open over a drawn route is confirmed: "Replace your route?" asked, each way of keeping kept the route as before, only "Replace" opened the project');
-        record('3.3.4', !wrong.length, wrong.length ? wrong.join('; ') : `over a drawn route Open asked "Replace your route?" in one dialog with focus on "Keep my route"; one Escape, "Keep my route" by its button, the dialog's Close and a press outside each kept the route (the canvas as before), said "Open cancelled" once more and put focus back on "Open project"; with focus moved to "Replace", the Open key opened nothing, and a second ask for the same file left one dialog with focus back on "Keep my route", and Escape kept the route; "Replace" opened the project, said "${OPENED}" once and put focus back on "Open project"; with nothing drawn since, Open asked nothing`);
+        const last = (await heard()).slice(upTo.length);
+        if (JSON.stringify(last) !== JSON.stringify([OPENED])) {
+          wrong.push(`with nothing drawn since, the status region said ${JSON.stringify(last)}, not "${OPENED}" once`);
+        }
+        record('3.3.6', !wrong.length, wrong.length ? wrong.join('; ') : 'Open over a drawn route is confirmed each '
+          + 'time for one file: every way of keeping kept the route, and "Replace", asked straight after an Escape '
+          + 'for that same file, opened the project');
+        record('3.3.4', !wrong.length, wrong.length ? wrong.join('; ')
+          : 'over a drawn route Open asked "Replace your route?" in one dialog; each way of keeping, Escape on a '
+            + 'second ask for the same file the last, kept the route, said "Open cancelled" once more and put focus '
+            + `back on "Open project"; that file chosen again at once was asked about, "Replace" opened it, said `
+            + `"${OPENED}" once and put focus back; and once more, with nothing drawn since, it opened unasked`);
+      },
+    },
+    {
+      // CORE-11 stage 3: with a newer file chosen over the older one's question, "Replace" has two routes it could
+      // open, and must open the one its question names. The two files hold different routes (`upright`), and each is
+      // then opened with nothing drawn, so that the canvas "Replace" left can be known for one or the other's. Two
+      // journeys, since one page has one first question: here "Replace" answers it, as one that worked only once
+      // Escape had been pressed would pass in the other; Escape comes after, over a route drawn again.
+      name: 'open-the-newer-file',
+      method: 'j-forms',
+      rows: ['3.3.4', '3.3.6'],
+      run: (t) => newerFile(t, 'Replace'),
+    },
+    {
+      // CORE-11 stage 3: the same in the other order, since a choice left behind by a cancelled question would not
+      // show above, nor on a page loaded afresh: Escape answers the page's first question, over the route first
+      // drawn, and "Replace" the next one on that page, which must open the newer file's route.
+      name: 'open-the-newer-file-after-escape',
+      method: 'j-forms',
+      rows: ['3.3.4', '3.3.6'],
+      run: (t) => newerFile(t, 'Escape'),
+    },
+    {
+      // CORE-11 stage 3: both journeys above press Tab before the newer file comes, so an Escape that opened it only
+      // where focus had never left "Keep my route" would pass in each. Here nothing is pressed between the two files,
+      // over a route drawn again. A journey of its own, since neither of those has room for it in its minute.
+      name: 'open-the-newer-file-focus-left',
+      method: 'j-forms',
+      rows: ['3.3.4', '3.3.6'],
+      run: (t) => newerFile(t, 'Replace', true),
+    },
+    {
+      // CORE-11 stage 3, after Codex's fifth round: "Replace" with two files of different routes, on a page where every
+      // other answer has been given before it, each keeping back a file with a route of its own. A choice left behind
+      // by "Keep my route", Close, a press outside or a refused newer file, and opened by the next "Replace", would not
+      // show in the journeys above, which have none of those before theirs. A journey of its own, for its minute.
+      name: 'open-the-newer-file-after-every-answer',
+      method: 'j-forms',
+      rows: ['3.3.4', '3.3.6'],
+      run: (t) => newerFileAfterAnswers(t),
+    },
+    {
+      // CORE-11 stage 3: the one above closes the refusal by hand; here it is left open until the next Open takes it.
+      name: 'open-the-newer-file-with-a-refusal-left-open',
+      method: 'j-forms',
+      rows: ['3.3.4'],
+      run: (t) => newerFileAfterAnswers(t, true),
+    },
+    {
+      // `open-over-changes` as it was at 2e545c0c, whole: every step and check, in its order, on one page and over one
+      // drawn route. So the cancels of (1) to (1c) come before the refusal, (1d), and "Replace" after them all, (2): a
+      // file kept by any of them and opened by that "Replace" is told here. Today's journeys each hold a part of it: in
+      // `open-over-changes` the newer file holds the older one's bytes, and the two of `newerFileAfterAnswers` have no
+      // second ask, and one closes the refusal by hand while the other has no cancel before it. So a file kept by
+      // Escape on the second ask, or one kept by "Keep my route" that closing a refusal clears, passed them (Codex's
+      // seventh reading of stage 3). Here nothing is closed by hand, no press falls on the outline, and all that is
+      // said is counted from the first cancel to the last. It stands on today's helpers where they
+      // do the same or more: `twoPickers`, `listenFrom`, `hear` and `atRest`.
+      // The count: 14 files chosen; six cancels and three Opens, each waited quiet, 2 s; and waits of 1.5 s and 1 s:
+      // some 21 s of the minute, the browser's own work not counted.
+      name: 'open-over-changes-older-order',
+      method: 'j-forms',
+      rows: ['3.3.4', '3.3.6'],
+      run: async ({ page, open, record }) => {
+        await open('pen-drawn');
+        // The page's chooser catcher, before any chooser waiter here, so no waiter's end sends "off" (brief 180, line
+        // 37).
+        await catchChoosers(page);
+        const wrong = [];
+        const question = page.getByRole('dialog', { name: 'Replace your route?' });
+        const asked = () => question.waitFor({ state: 'visible', timeout: 6000 }).then(() => true, () => false);
+        const focused = () => page.evaluate(() => document.activeElement?.textContent?.trim()
+          || document.activeElement?.tagName || 'nothing');
+        const focusComesTo = (words) => page.waitForFunction((w) => document.activeElement?.textContent?.trim() === w,
+          words, { timeout: 3000 }).then(() => true, () => false);
+        const drawn = await pixels(page);
+        const heard = await hear(page);
+        let cancels = 0;
+        // After a way of keeping: the dialog gone, "Open cancelled" heard once more, the canvas as before, focus back.
+        const keptBy = async (how, said) => {
+          if (await question.count()) wrong.push(`${how} left the dialog open`);
+          if (!(await said('Open cancelled'))) wrong.push(`"Open cancelled" was not said after ${how}`);
+          await quiet(page);
+          await twoFrames(page);
+          cancels += 1;
+          if ((await pixels(page)).hash !== drawn.hash) {
+            wrong.push(`after ${how} the canvas did not read as before the Open: the route was replaced`);
+          }
+          if (!(await focusOn(page, OPEN))) {
+            wrong.push(`after ${how} focus was on "${await focused()}", not "Open project"`);
+          }
+          const texts = await heard();
+          if (JSON.stringify(texts) !== JSON.stringify(Array(cancels).fill('Open cancelled'))) {
+            wrong.push(`after ${how} the status region had said ${JSON.stringify(texts)}, not "Open cancelled" `
+              + `${cancels} time(s) and nothing else`);
+          }
+        };
+        // (1) Asked, kept by Escape.
+        if (!(await choose(page, await projectFile()))) wrong.push('a press on "Open project" opened no file chooser');
+        if (!(await asked())) wrong.push('no "Replace your route?" dialog showed over a drawn route');
+        else {
+          if ((await page.getByRole('dialog').count()) !== 1) {
+            wrong.push(`${await page.getByRole('dialog').count()} dialogs showed, not one`);
+          }
+          const text = await question.innerText();
+          if (!/Replace your route with \S+\? What you have drawn is not saved and will be lost\./.test(text)) {
+            wrong.push(`the dialog read "${text}", not naming the file and saying the route will be lost`);
+          }
+          const first = await focused();
+          if (first !== 'Keep my route') {
+            wrong.push(`as the dialog opened focus was on "${first}", not "Keep my route"`);
+          }
+          const said = await listenFrom(page);
+          await page.keyboard.press('Escape');
+          await keptBy('Escape', said);
+        }
+        // (1b) Kept by "Keep my route", by Close and by a press outside, each from a fresh Open.
+        for (const [how, act] of [
+          ['"Keep my route" by its button', () => question.getByRole('button', { name: 'Keep my route',
+            exact: true }).click()],
+          ['the dialog\'s Close', () => question.getByRole('button', { name: 'Close', exact: true }).click()],
+          ['a press outside the dialog', () => page.mouse.click(4, 4)],
+        ]) {
+          if (!(await choose(page, await projectFile()))) {
+            wrong.push(`before ${how} a press on "Open project" opened no file chooser`);
+          }
+          if (!(await asked())) wrong.push(`before ${how} no dialog showed over the drawn route`);
+          else {
+            const said = await listenFrom(page);
+            await act();
+            await keptBy(how, said);
+          }
+        }
+        // (1c) A second ask while one is shown: one dialog, focus back on "Keep my route".
+        {
+          const pickers = await twoPickers(page, wrong);
+          if (pickers) {
+            const [c1, c2] = pickers;
+            await c1.setFiles(await projectFile());
+            if (!(await asked())) wrong.push('no dialog showed for the first of two files chosen');
+            else {
+              await page.keyboard.press('Tab');
+              const moved = await focused();
+              if (moved !== 'Replace') wrong.push(`Tab from "Keep my route" put focus on "${moved}", not "Replace"`);
+              const { opened } = await pressOpenKey(page, 1500);
+              if (opened) wrong.push('the Open key, pressed in the dialog, opened a file chooser');
+              await c2.setFiles(await projectFile());
+              if (!(await focusComesTo('Keep my route'))) {
+                wrong.push(`a second ask for the same file while the question showed left focus on `
+                  + `"${await focused()}", not "Keep my route"`);
+              }
+              if ((await page.getByRole('dialog').count()) !== 1) {
+                wrong.push(`after a second ask ${await page.getByRole('dialog').count()} dialogs showed, not one`);
+              }
+              const said = await listenFrom(page);
+              await page.keyboard.press('Escape');
+              await keptBy('Escape on the second ask', said);
+            }
+          }
+        }
+        // A dialog left at a case's end would hold the next press on "Open project" until the journey's minute ran out,
+        // and nothing in `wrong` would be said. So it is told, then closed; one that Escape leaves ends the journey.
+        const closeLeft = async (when) => {
+          const dialogs = page.getByRole('dialog');
+          const left = await dialogs.count();
+          if (!left) return;
+          wrong.push(`${when} ${left} dialog(s) still stood, closed by Escape so that the journey could go on`);
+          for (let last = left - 1; last >= 0; last -= 1) {
+            const dialog = dialogs.nth(last);
+            await dialog.evaluate((d) => {
+              if (!d.contains(document.activeElement)) d.querySelector('button')?.focus();
+            }, undefined, { timeout: 1000 }).catch(() => undefined);
+            await page.keyboard.press('Escape');
+            await dialog.waitFor({ state: 'hidden', timeout: 3000 }).catch(() => undefined);
+          }
+          if (await dialogs.count()) throw new Error(`${wrong.join('; ')}; Escape left it open: the journey ends here`);
+        };
+        // (1d) The newer file is refused: nothing asks in the older question's place, so it must go by itself, unsaid,
+        // and give focus back. Before (1e), whose last look at the canvas shows that the refusal left nothing on it.
+        {
+          const pickers = await twoPickers(page, wrong, 'before a newer file that is refused, ');
+          if (pickers) {
+            await pickers[0].setFiles(await projectFile());
+            if (!(await asked())) wrong.push('no dialog showed for the older file, before a newer one that is refused');
+            else {
+              await pickers[1].setFiles(await projectFile(headerOnlyPng()));
+              await alerts(page).first().waitFor({ timeout: 6000 }).catch(() => undefined);
+              const shown = (await alerts(page).allTextContents()).map((words) => words.replace(/\s+/g, ' '));
+              if (shown.length !== 1 || !shown[0].includes('Could not open with-image.zip')
+                || !shown[0].includes(NOT_SHOWN)) {
+                wrong.push(`a newer file that is refused showed the alerts ${JSON.stringify(shown)}, `
+                  + 'not its refusal alone');
+              }
+              const unsaid = await neverSays(page, 'Open cancelled', 1000);
+              const texts = await heard();
+              if (!unsaid || JSON.stringify(texts) !== JSON.stringify(Array(cancels).fill('Open cancelled'))) {
+                wrong.push(`the older question did not go unsaid: the status region had said ${JSON.stringify(texts)}, `
+                  + `not "Open cancelled" ${cancels} time(s), all from before it`);
+              }
+              const left = await page.getByRole('dialog').count();
+              if (left) {
+                wrong.push(`a newer file was refused and the older question did not go: ${left} dialog(s) stood`);
+              }
+              if (!(await focusOn(page, OPEN))) {
+                wrong.push(`the older question ${left ? 'still there' : 'gone'} and the newer file refused, `
+                  + `focus was on "${await focused()}", not "Open project"`);
+              }
+              await twoFrames(page);
+              const now = await pixels(page);
+              if (now.hash !== drawn.hash) {
+                wrong.push('a newer file was refused and the drawn route was not kept: the canvas did not read '
+                  + `as before (${JSON.stringify(now)}, before ${JSON.stringify(drawn)})`);
+              }
+            }
+            await closeLeft('after a newer file that is refused');
+          }
+        }
+        // (1e) The newer file is good and has another name: one question, about the newer. Focus is moved to "Replace"
+        // first, or the older question's own focus on "Keep my route" would pass for the newer's. The newer file holds
+        // another route too (`upright`), so that (2) and (3) can tell by the canvas which of the two was opened.
+        const older = await projectFile();
+        const newer = { ...await projectFile(null, true), name: 'newer-route.zip' };
+        {
+          const pickers = await twoPickers(page, wrong, 'before a newer file that is good, ');
+          if (pickers) {
+            await pickers[0].setFiles(older);
+            if (!(await asked())) wrong.push('no dialog showed for the older file, before a newer one that is good');
+            else {
+              await page.keyboard.press('Tab');
+              const moved = await focused();
+              if (moved !== 'Replace') {
+                wrong.push(`Tab in the older file's question put focus on "${moved}", not "Replace"`);
+              }
+              await pickers[1].setFiles(newer);
+              const named = await question.filter({ hasText: newer.name }).waitFor({ state: 'visible', timeout: 6000 })
+                .then(() => true, () => false);
+              const texts = await page.getByRole('dialog').allInnerTexts();
+              if (!named || texts.some((text) => text.includes(older.name))) {
+                wrong.push(`with a newer file chosen the dialogs read ${JSON.stringify(texts)}, `
+                  + `not naming ${newer.name} alone`);
+              }
+              if (texts.length !== 1) wrong.push(`with a newer file chosen ${texts.length} dialogs showed, not one`);
+              if (!(await focusComesTo('Keep my route'))) {
+                wrong.push(`the newer file's question had focus on "${await focused()}", not "Keep my route"`);
+              }
+              const said = await listenFrom(page);
+              await page.keyboard.press('Escape');
+              await keptBy('Escape on the newer file\'s question', said);
+            }
+            await closeLeft('after a newer file that is good');
+          }
+        }
+        const kept = await heard();
+        // (2) Asked, replaced. The newer file is chosen over the older one's question, so "Replace" has two routes it
+        // could open, and must open the one its question names; (3) shows which it was.
+        let byReplace = null;
+        const both = await twoPickers(page, wrong, 'before "Replace", ');
+        if (both) {
+          await both[0].setFiles(older);
+          if (!(await asked())) wrong.push('no dialog showed on the Open before "Replace" over the drawn route');
+          else {
+            await both[1].setFiles(newer);
+            const named = await question.filter({ hasText: newer.name }).waitFor({ state: 'visible', timeout: 6000 })
+              .then(() => true, () => false);
+            if (!named) {
+              wrong.push(`before "Replace" the question never named ${newer.name}, so it was not answered`);
+              await closeLeft('before "Replace"');
+            } else {
+              const said = await listenFrom(page);
+              await question.getByRole('button', { name: 'Replace', exact: true }).click();
+              if (!(await said(OPENED))) wrong.push(`after "Replace" the status region never said "${OPENED}"`);
+              if (await question.count()) wrong.push('"Replace" left the dialog open');
+              byReplace = await atRest(page);
+              if (byReplace === drawn.hash) {
+                wrong.push('after "Replace" the canvas read as the drawn route: the project was not shown');
+              }
+              if (!(await focusOn(page, OPEN))) {
+                wrong.push(`after "Replace" focus was on "${await focused()}", not "Open project"`);
+              }
+            }
+          }
+        }
+        const replaced = (await heard()).slice(kept.length);
+        if (JSON.stringify(replaced) !== JSON.stringify([OPENED])) {
+          wrong.push(`after "Replace" the status region said ${JSON.stringify(replaced)}, not "${OPENED}" once`);
+        }
+        // (3) Nothing drawn since the Open: no question, for the older file and then for the newer. Each one's canvas
+        // is read, and the one "Replace" left must be the newer's. Each Open is heard by both checks, as in the journey
+        // `open-over-changes-same-file-after-escape`, (3).
+        const opensUnasked = async (file, which) => {
+          const openFault = await listenForOpen(page), said = await listenFrom(page);
+          if (!(await choose(page, file))) {
+            wrong.push(`with nothing drawn since, the press for the ${which} file opened no file chooser`);
+          }
+          const [fault, came] = await Promise.all([openFault(), said(OPENED)]);
+          if (fault) wrong.push(`with nothing drawn since, for the ${which} file, ${fault}`);
+          if (!came) {
+            wrong.push(`with nothing drawn since, the status region never said "${OPENED}" for the ${which} file`);
+          }
+          if (await page.getByRole('dialog').count()) {
+            wrong.push(`with nothing drawn since the last Open a dialog showed for the ${which} file`);
+          }
+          await closeLeft(`after the ${which} file was opened with nothing drawn since`);
+          return atRest(page);
+        };
+        const olderRoute = await opensUnasked(older, 'older');
+        const newerRoute = await opensUnasked(newer, 'newer');
+        if (newerRoute === olderRoute) {
+          wrong.push('the older file and the newer read alike on the canvas, so which "Replace" opened is not shown');
+        } else if (byReplace === olderRoute) {
+          wrong.push(`"Replace" on the question about ${newer.name} opened the older file's route`);
+        } else if (byReplace !== null && byReplace !== newerRoute) {
+          wrong.push(`"Replace" on the question about ${newer.name} left a canvas that is neither file's route`);
+        }
+        record('3.3.6', !wrong.length, wrong.length ? wrong.join('; ') : 'Open over a drawn route is confirmed: '
+          + '"Replace your route?" asked, each way of keeping kept the route as before, only "Replace" opened the '
+          + 'project, and with a newer file chosen over the question it opened the newer one\'s route');
+        record('3.3.4', !wrong.length, wrong.length ? wrong.join('; ')
+          : `over a drawn route Open asked "Replace your route?" in one dialog with focus on "Keep my route"; `
+          + `one Escape, "Keep my route" by its button, the dialog's Close and a press outside each kept the `
+          + `route (the canvas as before), said "Open cancelled" once more and put focus back on "Open project"; `
+          + `with focus moved to "Replace", the Open key opened nothing, and a second ask for the same file left `
+          + `one dialog with focus back on "Keep my route", and Escape kept the route; with the question shown, `
+          + `a newer file that was refused took it away, "Open cancelled" not said, and showed its refusal `
+          + `alone, the canvas as before and focus on "Open project", and a newer file of another name left one `
+          + `question, naming it, with focus on "Keep my route"; "Replace" opened the project, said "${OPENED}" `
+          + `once and put focus back on "Open project"; with nothing drawn since, Open asked nothing`);
+      },
+    },
+    {
+      // CORE-11 stage 3: one window at a time (heldQuestion.ts). A project chosen before Help or the report was opened
+      // may finish reading while that window is open; "Replace your route?" then waits for its close. The reading is
+      // held here, so that the window is surely open first: File's own `arrayBuffer`, put in before the page's code,
+      // waits while the journey says so. The project holds a picture, because its decoding is the last step before the
+      // question and closes the bitmap it made (decode.ts): that close, and two frames more, prove that the question
+      // was due while the window stood open. Without it, "no question" would hold of a file still being read. The
+      // runner refuses 2.4.3 for a j-forms journey, so focus is read as part of 3.3.4's result only.
+      name: 'one-window-at-a-time',
+      method: 'j-forms',
+      rows: ['3.3.4'],
+      run: async ({ page, open, record }) => {
+        await page.addInitScript(HELD_READING);
+        await open('pen-drawn');
+        await catchChoosers(page);
+        const wrong = [];
+        const steps = await oneWindow(page, wrong);
+        const { dialogs, question, focused, listen, chosenBehind, waitsBehind, asksAfter } = steps;
+        const { escapeKeeps, buttonKeeps } = steps;
+        const drawn = await pixels(page);
+        // (1) Behind Help, closed by Escape; the question answered by Escape.
+        const openHelp = () => helpButton(page).click();
+        if (await chosenBehind('Help', helpDialog(page), openHelp) && await waitsBehind('Help', helpDialog(page))) {
+          await page.keyboard.press('Escape');
+          if (await asksAfter('Help', helpDialog(page))) await escapeKeeps('Help', drawn);
+        }
+        // (2) Behind the report, opened from Help and closed by its "Close", twice, every move of focus kept as the
+        // file is read: with focus left where the report put it, the question answered by "Keep my route"; then with
+        // focus on "Copy", the question answered by "Replace", last because it changes the canvas.
+        const openReport = async () => {
+          await openHelp();
+          await reportButton(page).click();
+        };
+        const report = reportDialog(page);
+        if (await dialogs.count()) wrong.push('the report was not tried: a dialog was still open after Help\'s turn');
+        else if (await chosenBehind('the report', report, openReport) && await waitsBehind('the report', report)) {
+          await report.getByRole('button', { name: 'Close', exact: true }).click();
+          if (await asksAfter('the report', report)) await buttonKeeps('the report', drawn);
+        }
+        if (await dialogs.count())
+          wrong.push('the report was not tried from "Copy": a dialog was still open before it');
+        else if (await chosenBehind('the report', report, openReport)
+          && await waitsBehind('the report', report, 'Copy')) {
+          await report.getByRole('button', { name: 'Close', exact: true }).click();
+          if (await asksAfter('the report', report)) {
+            if (!(await focusMoves(page)).length) wrong.push('focus came to the question unheard: it was not followed');
+            const said = await listen();
+            await question.getByRole('button', { name: 'Replace', exact: true }).click();
+            if (!(await said(OPENED))) wrong.push(`"${OPENED}" was not said after "Replace"`);
+            await quiet(page);
+            await twoFrames(page);
+            if (await dialogs.count()) wrong.push('"Replace" on the question that waited left a dialog open');
+            if ((await pixels(page)).hash === drawn.hash) wrong.push('"Replace" left the drawn route on the canvas');
+            if (!(await focusOn(page, OPEN))) {
+              wrong.push(`after "Replace" focus was on "${await focused()}", not "Open project"`);
+            }
+          }
+        }
+        record('3.3.4', !wrong.length, wrong.length ? wrong.join('; ') : 'a project read and unpacked while Help stood '
+          + 'open asked nothing over it: Help alone, with focus in it; Help closed by Escape, "Replace your route?" '
+          + 'came up alone, naming the file, with focus on "Keep my route", and Escape kept the route (the canvas as '
+          + 'before) and put focus on "Open project"; the same behind the report, focus never moving '
+          + 'as the file was read, once from where the report put it and once from "Copy"; the report closed by its '
+          + '"Close", "Keep my route" kept the route the first time, and the second "Replace" opened '
+          + `the project, said "${OPENED}" and put focus on "Open project"`);
+      },
+    },
+    {
+      // The first answer after a reading behind the report is "Replace", as this journey's older forms had it; each
+      // start is its own, since the journey above has no room for them in its minute.
+      name: 'one-window-replace-first',
+      method: 'j-forms',
+      rows: ['3.3.4'],
+      run: (t) => replacedFirst(t),
+    },
+    {
+      name: 'one-window-replace-first-copy',
+      method: 'j-forms',
+      rows: ['3.3.4'],
+      run: (t) => replacedFirst(t, 'Copy'),
+    },
+    {
+      // The first of the two, each file let go only once its window has stood two frames, as an older form of it did.
+      name: 'one-window-replace-first-settled',
+      method: 'j-forms',
+      rows: ['3.3.4'],
+      run: (t) => replacedFirst(t, null, true),
+    },
+    {
+      name: 'one-window-newer-file',
+      method: 'j-forms',
+      rows: ['3.3.4'],
+      run: newerBehindReport,
+    },
+    {
+      // CORE-11 stage 3: the first case of the journey below, with the file let go as soon as the offer's window is
+      // open. If that window told the page a frame or two late that it is open, a file ready sooner would bring
+      // "Replace your route?" over it; below, the file is let go two frames after it opened, and would pass.
+      name: 'one-window-with-saved-sessions-at-once',
+      method: 'j-forms',
+      rows: ['3.3.4'],
+      run: async ({ page, open, record }) => {
+        await page.addInitScript(HELD_READING);
+        await open('recovery-offered');
+        await drawRoute(page);
+        await catchChoosers(page);
+        const wrong = [];
+        const { dialogs, chosenBehind, waitsBehind, asksAfter, escapeKeeps } = await oneWindow(page, wrong);
+        const drawn = await pixels(page);
+        const discard = page.locator(OFFER_QUESTION);
+        const openDiscard = () => page.locator(offerButton(1, OFFER_SAYS.discard)).click();
+        const asked = `"${OFFER_SAYS.discardTitle}"`;
+        if (await chosenBehind(asked, discard, openDiscard)
+          && await waitsBehind(asked, discard, null, true, OFFER_SAYS.cancel)) {
+          await discard.getByRole('button', { name: OFFER_SAYS.cancel, exact: true }).click();
+          if (await asksAfter(asked, discard)) await escapeKeeps(asked, drawn);
+          if (await dialogs.count()) wrong.push('a dialog was still open at the end');
+          const rows = await offerRows(page);
+          if (rows !== 2) wrong.push(`after "Cancel" the offer showed ${rows} saved session(s), not the two`);
+        }
+        if (wrong.length) wrong[0] = `with the file let go at once behind ${asked}, ${wrong[0]}`;
+        record('3.3.4', !wrong.length, wrong.length ? wrong.join('; ')
+          : `a project let go as soon as ${asked} was open brought no question over it; "Cancel" closed it and `
+            + '"Replace your route?" then came up alone; Escape kept the route, and both saved sessions were still '
+            + 'offered');
+      },
+    },
+    {
+      // CORE-11 stage 3: one window at a time with saved sessions offered (offerBehind.ts), in four cases. The offer's
+      // own window, "Discard this saved session?", holds back a question from Open, as Help does; and a discard that
+      // ends while the report is open, under the question, or as Help closes with the question waiting (in the call
+      // that closes it, and a task later), takes no focus from it. Focus is said in 3.3.4's result, as in the one
+      // above.
+      name: 'one-window-with-saved-sessions',
+      method: 'j-forms',
+      rows: ['3.3.4'],
+      run: async ({ page, open, record }) => {
+        await page.addInitScript(HELD_READING);
+        await open('recovery-offered');
+        await drawRoute(page);
+        await catchChoosers(page);
+        const wrong = [];
+        const steps = await oneWindow(page, wrong);
+        const { file, dialogs, question, comes, focused, once } = steps;
+        const { chosenBehind, waitsBehind, asksAfter, escapeKeeps } = steps;
+        const drawn = await pixels(page);
+        const discard = page.locator(OFFER_QUESTION);
+        const openDiscard = () => page.locator(offerButton(1, OFFER_SAYS.discard)).click();
+        // (1) The question waits behind "Discard this saved session?", closed by "Cancel", and is answered by Escape.
+        const asked = `"${OFFER_SAYS.discardTitle}"`;
+        if (await chosenBehind(asked, discard, openDiscard)
+          && await waitsBehind(asked, discard, null, false, OFFER_SAYS.cancel)) {
+          await discard.getByRole('button', { name: OFFER_SAYS.cancel, exact: true }).click();
+          if (await asksAfter(asked, discard)) await escapeKeeps(asked, drawn);
+          const rows = await offerRows(page);
+          if (rows !== 2) wrong.push(`after "Cancel" the offer showed ${rows} saved session(s), not the two`);
+        }
+        // (2) A discard whose answer is held until the report is open with focus on "Copy".
+        const report = reportDialog(page);
+        const copy = report.getByRole('button', { name: 'Copy', exact: true });
+        const onCopy = () => copy.evaluate((b) => b === document.activeElement);
+        const rowsAre = (n) => once(([sel, want]) => document.querySelectorAll(sel).length === want,
+          [`${OFFER} li`, n]);
+        const confirmDiscard = async () => {
+          await openDiscard();
+          await discard.getByRole('button', { name: OFFER_SAYS.discard, exact: true }).click();
+        };
+        const discardHeld = async () => {
+          await page.evaluate(() => { window.__a11yLate = new Promise((go) => { window.__letAnswer = go; }); });
+          await confirmDiscard();
+        };
+        const letAnswer = () => page.evaluate(() => { window.__a11yLate = 0; window.__letAnswer(); });
+        const underReport = async () => {
+          await discardHeld();
+          await helpButton(page).click();
+          await reportButton(page).click();
+          if (!(await comes(report))) return wrong.push('the report did not open while a discard was in hand');
+          await once((d) => d.contains(document.activeElement), await report.elementHandle());
+          await twoFrames(page);
+          await copy.focus();
+          if (!(await onCopy())) return wrong.push(`"Copy" did not take focus: it was on "${await focused()}"`);
+          if ((await offerRows(page)) !== 2) return wrong.push('the discard had ended before its answer was let go');
+          await followFocus(page);
+          await letAnswer();
+          if (!(await rowsAre(1))) return wrong.push('the discarded session\'s row never went under the report');
+          await quiet(page);
+          await twoFrames(page);
+          const shown = await dialogs.count();
+          if (shown !== 1) wrong.push(`with the discard ended, ${shown} dialogs showed, not the report alone`);
+          if (!(await onCopy())) wrong.push(`the discard's end took focus from "Copy" to "${await focused()}"`);
+          await neverMoved(page, wrong, 'Copy', 'as the discard ended under the report');
+          await report.getByRole('button', { name: 'Close', exact: true }).click();
+          await backOnHelp(page);
+          await twoFrames(page);
+          if (await dialogs.count()) wrong.push('a dialog was still open once the report was closed');
+          if (!(await focusOn(page, HELP))) {
+            wrong.push(`with the report closed after the discard, focus was on "${await focused()}", not "Help"`);
+          } else if (!(await focusMoves(page)).length) {
+            wrong.push('focus came to "Help" from the report unheard: it was not followed');
+          }
+          return null;
+        };
+        if (await dialogs.count()) wrong.push('the discard under the report was not tried: a dialog was still open');
+        else await underReport();
+        // Both sessions offered afresh, and a route drawn again; the page is new, so its choosers are caught again.
+        const afresh = async () => {
+          await open('recovery-offered');
+          await drawRoute(page);
+          await catchChoosers(page);
+        };
+        // (3) A discard whose answer is held until the question is up; then, the question refused, a second discard.
+        const underQuestion = async () => {
+          await discardHeld();
+          if (!(await choose(page, file))) return wrong.push('no file chooser opened with a discard in hand');
+          if (!(await comes(question))) return wrong.push('the question never came up with a discard in hand');
+          const onKeep = () => once(() => document.activeElement?.textContent?.trim() === 'Keep my route');
+          if (!(await onKeep())) return wrong.push(`the question came up with focus on "${await focused()}"`);
+          if ((await offerRows(page)) !== 2) return wrong.push('the discard had ended before the question came up');
+          await followFocus(page);
+          await letAnswer();
+          if (!(await rowsAre(1))) return wrong.push('the discarded session\'s row never went under the question');
+          await quiet(page);
+          await twoFrames(page);
+          const shown = await dialogs.count();
+          if (shown !== 1) wrong.push(`with the discard ended, ${shown} dialogs showed, not the question alone`);
+          const at = await focused();
+          if (at !== 'Keep my route') wrong.push(`the discard's end took focus from "Keep my route" to "${at}"`);
+          await neverMoved(page, wrong, 'Keep my route', 'as the discard ended under the question');
+          await page.keyboard.press('Escape');
+          await question.waitFor({ state: 'hidden', timeout: 6000 }).catch(() => {});
+          await quiet(page);
+          await twoFrames(page);
+          if (await dialogs.count()) return wrong.push('Escape left the question open after the discard under it');
+          if (!(await focusOn(page, OPEN))) {
+            wrong.push(`the question refused after the discard, focus was on "${await focused()}", not "Open project"`);
+          } else if (!(await focusMoves(page)).length) {
+            wrong.push('focus came to "Open project" from the question unheard: it was not followed');
+          }
+          await confirmDiscard();
+          if (!(await rowsAre(0))) return wrong.push('the second discard never took the last row away');
+          await quiet(page);
+          await twoFrames(page);
+          if (!(await focusOn(page, OPEN))) {
+            wrong.push(`after the second discard focus was on "${await focused()}", not "Open project"`);
+          }
+          return null;
+        };
+        await afresh();
+        await underQuestion();
+        // (4) A discard whose answer is let go as Help closes, a question waiting behind it: in the very call that
+        // closes Help, or, `later`, a task after it, the order in which focus once ended on the offer. Every focus from
+        // that call on is kept, since one that goes to the page behind and comes back is heard by a screen reader too.
+        const asHelpCloses = async (later) => {
+          const order = later ? 'a task after Help closed' : 'in the call that closed Help';
+          const what = `Help (a discard let go ${order})`;
+          const help = dialogs.filter({ hasText: 'Report a bug' });
+          const route = await pixels(page);
+          await discardHeld();
+          if (!(await chosenBehind(what, help, () => helpButton(page).click()))) return null;
+          if (!(await waitsBehind(what, help))) return null;
+          if ((await offerRows(page)) !== 2) return wrong.push('the discard had ended before Help was closed');
+          await help.getByRole('button', { name: 'Close', exact: true }).evaluate((close, [aTaskLater, own]) => {
+            window.__focusWent = [];
+            document.addEventListener('focusin', ({ target }) => window.__focusWent.push({
+              name: target.getAttribute('aria-label') || target.textContent.trim().slice(0, 60) || target.tagName,
+              behind: !target.closest('[role=dialog], .cds--modal') && !target.matches(own),
+            }), true);
+            const letGo = () => {
+              window.__a11yLate = 0;
+              window.__letAnswer();
+            };
+            close.click();
+            if (aTaskLater) setTimeout(letGo);
+            else letGo();
+          }, [later, HELP]);
+          if (!(await asksAfter(what, help))) return null;
+          if (!(await rowsAre(1))) return wrong.push(`the discarded session's row never went, let go ${order}`);
+          await twoFrames(page);
+          const at = await focused();
+          if (at !== 'Keep my route') wrong.push(`a discard was let go ${order}, and focus went to "${at}"`);
+          const went = await page.evaluate(() => window.__focusWent);
+          const behind = went.filter((one) => one.behind).map(({ name }) => `"${name}"`);
+          if (behind.length) {
+            wrong.push(`a discard was let go ${order}, and on its way to the question focus went to the page behind, `
+              + `on ${behind.join(', then ')}`);
+          }
+          if (!went.some(({ name }) => name === 'Keep my route')) {
+            wrong.push(`focus was not seen to come to "Keep my route", a discard let go ${order}: it was not followed`);
+          }
+          await escapeKeeps(what, route);
+          return null;
+        };
+        for (const later of [false, true]) {
+          await afresh();
+          await asHelpCloses(later);
+        }
+        record('3.3.4', !wrong.length, wrong.length ? wrong.join('; ') : 'a project read and unpacked while '
+          + `${asked} stood open asked nothing over it: that window alone, with focus in it; after "Cancel", "Replace `
+          + 'your route?" came up alone, naming the file, with focus on "Keep my route", and Escape kept the route and '
+          + 'put focus on "Open project"; a discard that ended under the report took its row away and never moved '
+          + 'focus from "Copy", the report alone, '
+          + 'and on "Help" once it was closed; one that ended under the question never '
+          + 'moved it from "Keep my route", and a second, the question refused, put it on "Open project"; '
+          + 'and one that ended as Help closed, in the call that closed it or a task later, left the waiting question '
+          + 'alone, with focus on "Keep my route", which on its way there went to nothing behind but "Help"');
       },
     },
     {
@@ -9359,7 +15210,8 @@ const PROJECT = {
         }
         const chord = () => page.keyboard.press(SAVE_KEY);
         const heard = await hear(page);
-        const savedSince = async (from) => (await heard()).slice(from).filter((words) => words === SAVED).length;
+        const savedSince = async (from) => allWritten((await heard()).slice(from))
+          .filter((words) => words === SAVED).length;
         let last = null;
         for (const [fresh, tried, atOnce] of [[640, true, false], [960, false, false], [960, true, true]]) {
           const how = `the chord ${atOnce ? 'at once after' : 'once'} Help had closed, `
@@ -9409,7 +15261,7 @@ const PROJECT = {
           }
           if (atOnce && (!last || json !== last)) wrong.push(`${how}: the file's project.json is not the last save's`);
           last = json;
-          if (atOnce && (await heard()).slice(atOpen, atPress).includes(SAVED)) {
+          if (atOnce && allWritten((await heard()).slice(atOpen, atPress)).includes(SAVED)) {
             wrong.push(`the status region said "${SAVED}" before ${how} was pressed`);
           }
           if (taken !== true) wrong.push(`${how} was not cancelled`);
@@ -10916,7 +16768,9 @@ const PROJECT = {
         if (!(await neverSays(page, PAUSED))) wrong.push(`the status region said "${PAUSED}"`);
         if (!(await saysOpened(page))) wrong.push(`the status region never said "${OPENED}"`);
         const texts = await heard();
-        if (texts.includes(PAUSED)) wrong.push(`"${PAUSED}" was among what the region said: ${JSON.stringify(texts)}`);
+        if (allWritten(texts).includes(PAUSED)) {
+          wrong.push(`"${PAUSED}" was among what the region said: ${JSON.stringify(texts)}`);
+        }
         const still = await sample(page, 20);
         if (still.some(([, v]) => v !== 1000)) wrong.push(`the position went ${still.map(([, v]) => v).join(', ')}, not held at 1000 (the end)`);
         if ((await playLabel(page)) !== 'Play') wrong.push(`the play button reads "${await playLabel(page)}", not "Play"`);
@@ -19090,6 +24944,11 @@ const PROJECT = {
         const want = [start, size, EXPORT_SAYS.cancelled, start, size];
         const said = texts.filter((t) => want.includes(t) || (/export/i.test(t) && !t.startsWith('Exporting ')));
         if (JSON.stringify(said) !== JSON.stringify(want)) wrong.push(`of exports the status region said ${JSON.stringify(said)}, not ${JSON.stringify(want)}`);
+        const wrote = allWritten(texts)
+          .filter((t) => want.includes(t) || (/export/i.test(t) && !t.startsWith('Exporting ')));
+        if (JSON.stringify(wrote) !== JSON.stringify(want)) {
+          wrong.push(`of exports the status region was written ${JSON.stringify(wrote)}, not ${JSON.stringify(want)}`);
+        }
         if (!texts.includes('Undo') || !texts.includes('Redo')) wrong.push(`the edits were not said: ${JSON.stringify(texts)}`);
         if (await exportRefusal(page).count()) wrong.push('a refusal showed');
         await page.locator(EXPORT_CANCEL).click({ timeout: 2000 }).catch(() => undefined); // the second let go
@@ -19155,6 +25014,10 @@ const PROJECT = {
         const texts = await heard();
         const ofSave = texts.filter((t) => t === SAVED || t === SAVE_STOPPED);
         if (ofSave.at(-1) !== SAVE_STOPPED) wrong.push(`the last save was stopped, but the last said of Save is ${JSON.stringify(ofSave.at(-1))}`);
+        const lastWritten = allWritten(texts).filter((t) => t === SAVED || t === SAVE_STOPPED).at(-1);
+        if (lastWritten !== SAVE_STOPPED) {
+          wrong.push(`the last save was stopped, but the last written of Save, however briefly, is "${lastWritten}"`);
+        }
         if (downloads.length !== 1) wrong.push(`${downloads.length} file(s) downloaded, not the one save that was made`);
         if (!texts.includes(EXPORT_SAYS.cancelled)) wrong.push('the cancelled export was never said');
         record('4.1.3', !wrong.length, `${wrong.length ? `${wrong.join('; ')}; the` : `the last save was stopped, and "${SAVE_STOPPED}" was the last said of Save; the`} status region said, in turn, ${texts.map((t) => JSON.stringify(t)).join(', ')}`);
@@ -19199,6 +25062,8 @@ const PROJECT = {
         await silent();
         const first = await heard();
         if (first.filter((t) => t === TOO_LONG).length !== 1) wrong.push(`the refusal was said ${first.filter((t) => t === TOO_LONG).length} time(s), not once`);
+        const wroteLong = allWritten(first).filter((t) => t === TOO_LONG).length;
+        if (wroteLong !== 1) wrong.push(`the refusal was written ${wroteLong} time(s), however briefly, not once`);
         if (!(await renameError(page)).invalid) wrong.push('the rename was not left open and invalid');
         await page.locator(RENAME).press('Escape');
         const goOn = await refuse();
@@ -19207,7 +25072,7 @@ const PROJECT = {
         await goOn();
         await silent();
         const second = (await heard()).slice(first.length);
-        if (second.includes(TOO_LONG)) wrong.push('the refusal was said after Escape had closed its field');
+        if (allWritten(second).includes(TOO_LONG)) wrong.push('the refusal was said after Escape had closed its field');
         // CORE-07 stage 6 (Codex's checkpoint, finding 1): the outline's rename, given up the same way.
         await page.locator(SCENE_ROW).focus();
         for (const key of ['ArrowRight', 'ArrowDown', 'ArrowRight', 'ArrowDown']) await page.keyboard.press(key);
@@ -19218,7 +25083,9 @@ const PROJECT = {
         await letOn();
         await silent();
         const third = (await heard()).slice(soFar);
-        if (third.includes(TOO_LONG)) wrong.push('the outline\'s refusal was said after Escape had closed its field');
+        if (allWritten(third).includes(TOO_LONG)) {
+          wrong.push('the outline\'s refusal was said after Escape had closed its field');
+        }
         const inTurn = [...first, ...second, ...third].map((t) => JSON.stringify(t)).join(', ');
         const found = wrong.length ? wrong.join('; ')
           : 'the refusal was said once behind and ahead of other messages, and not once its field had gone';
@@ -19247,13 +25114,17 @@ const PROJECT = {
         await page.locator(OFFER_QUESTION).getByRole('button', { name: OFFER_SAYS.cancel, exact: true }).click();
         await page.locator(offerButton(1, OFFER_SAYS.keep)).click();
         const soFar = await heard();
-        if (soFar.includes(OFFER_SAYS.kept)) wrong.push('the answers did not have to wait');
+        if (allWritten(soFar).includes(OFFER_SAYS.kept)) wrong.push('the answers did not have to wait');
         if (await offerRows(page)) wrong.push('the offer still showed a session');
         if ((await letGo()) !== 1) wrong.push('the status region\'s turn was not held');
         await page.waitForFunction((s) => !document.querySelector(s)?.textContent, STATUS, { timeout: 20000 }).catch(() => wrong.push('the status region was never quiet again'));
         const texts = await heard();
         const ofOffer = texts.filter((t) => t === OFFER_SAYS.kept || t === OFFER_SAYS.discardCancelled);
         if (JSON.stringify(ofOffer) !== JSON.stringify([OFFER_SAYS.discardCancelled, OFFER_SAYS.kept])) wrong.push(`of the sessions the status region said ${JSON.stringify(ofOffer)}`);
+        const wroteOffer = allWritten(texts).filter((t) => t === OFFER_SAYS.kept || t === OFFER_SAYS.discardCancelled);
+        if (JSON.stringify(wroteOffer) !== JSON.stringify([OFFER_SAYS.discardCancelled, OFFER_SAYS.kept])) {
+          wrong.push(`of the sessions the status region was written ${JSON.stringify(wroteOffer)}`);
+        }
         record('4.1.3', !wrong.length, `${wrong.length ? `${wrong.join('; ')}; the` : `the last session was kept, and "${OFFER_SAYS.kept}" was the last heard of them; the`} status region said, in turn, ${texts.map((t) => JSON.stringify(t)).join(', ')}`);
       },
     },
@@ -19558,6 +25429,8 @@ const PROJECT = {
           wrong.push('the page made was not said');
         const stops = (await heard()).filter((t) => t === HTML_SAYS.stopped).length;
         if (stops !== 1) wrong.push(`the stop was said ${stops} times, not once`);
+        const wroteStops = allWritten(await heard()).filter((t) => t === HTML_SAYS.stopped).length;
+        if (wroteStops !== 1) wrong.push(`the stop was written ${wroteStops} times, however briefly, not once`);
         record('3.3.1', !cause.length, cause.length ? cause.join('; ')
           : `Width keeps 9999999, marked in error, with ${JSON.stringify(field.error)} under it`);
         record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ')
@@ -19672,7 +25545,8 @@ const PROJECT = {
         else if (!(await outcomeIs(page, complete)) || !(await heardAt(heard, complete)))
           wrong.push(`${JSON.stringify(complete)} was not shown and said`);
         if (!(await htmlOutcomeIs(page, done, 1000))) wrong.push('the page\'s line went with the video');
-        const texts = (await heard()).filter((t) => !/^Exporting WebM \d+%$/.test(t)),
+        // Its progress words, marked `GONE` or not: two of them in one task leave the first unheard, which is no fault.
+        const texts = (await heard()).filter((t) => !/^Exporting WebM \d+%$/.test(allWritten([t])[0])),
           want = [HTML_SAYS.started, EXPORT_SAYS.started('WebM'), done, complete];
         if (JSON.stringify(texts) !== JSON.stringify(want))
           wrong.push(`beside the video's progress the status region `
@@ -19721,6 +25595,8 @@ const PROJECT = {
         if (!(await heardAt(heard, says))) wrong.push(`the status region never said ${JSON.stringify(says)}: ${JSON.stringify(await heard())}`);
         await quiet(page);
         if ((await heard()).filter((w) => w === says).length !== 1) wrong.push('the refusal was not said once');
+        const wroteSays = allWritten(await heard()).filter((w) => w === says).length;
+        if (wroteSays !== 1) wrong.push(`the refusal was written ${wroteSays} times, however briefly, not once`);
         await typeOver(page, 'export-width', '800');
         await page.keyboard.press('Enter');
         await page.locator(EXPORT_OFFER).click();
@@ -20363,10 +26239,114 @@ const PROJECT = {
   // Route Plotter's, written by STACK-03 with the first run. The item that changes a shared component or the environment
   // the run uses, or finds a failure, updates them, with the date.
   records: {
-    date: '2026-11-22',
+    date: '2027-01-02',
     rows: {
-      P09: { state: 'pass', note: 'STACK-03 made the first run, against the shell, its baseline; no shared component or environment had changed until 2026-11-21. That day CORE-05 began to change the shell, a shared component: one status region and the editor\'s keys, with their journeys broadened in the same change (fields-and-status, character-key-shortcuts, the keyboard functions skip-to-start-by-home and skip-to-end-by-end). Later the same day CORE-05 added Help, the first dialog and the first setting on the shell (the switch for single-key shortcuts, on to begin with), with the journeys that open it broadened in the same change (reading-and-focus-order, pointer-cancellation, fields-and-status, character-key-shortcuts both ways, keyboard-task) and the keyboard functions open-help-by-button, open-help-by-question-mark, close-help-by-escape, single-keys-off and single-keys-on. Later again that day CORE-05 added the play bar, a group of three buttons after Help with Play disabled and described by the reason line while there is nothing to play, with reading-and-focus-order, pointer-cancellation, fields-and-status and character-key-shortcuts broadened in the same change and the keyboard functions skip-to-start-by-button, skip-to-end-by-button-space-kept, play-refused-by-space, play-refused-by-k and play-refused-by-k-, -j- and -l-on-button. A wider run (the sampling, npm run a11y:sample) is flagged for when the frame\'s controls are on the page On 2026-11-21 too, CORE-05 put the timeline in the play bar, the shell\'s first slider, with its own look over Carbon\'s (a 44 px target round Carbon\'s knob, a track that narrows), and caught Escape before Carbon\'s tooltip in the kit\'s slider, with the journeys broadened in the same change (flag a wider run). On 2026-11-22 CORE-05 drew the shell through its frame: a banner above main (Carbon\'s header, in the page\'s flow, not fixed) holding the page\'s one h1 and Help, which Tab now meets before the progress link, and named slots that draw nothing until later items fill them; and the theme\'s colours from the University\'s tokens (the primary button, links and the focused knob), with the shell\'s snapshot, FOCUS and the waits for the h1 changed in the same change and the contrast and focus rows measuring the new colours (flag a wider run: the frame is the shared component every later screen stands in). CORE-12 stage 1 (2026-12-05) changed the shell again: the Points column beside the preview, with the route list and the points list; READING and FOCUS became sequences read in turn (the banner, the Points column, the Preview column to its right), reviewed by orchestrator 103 (brief 259), and the journeys for the two lists written (1.3.2, 1.3.5, 2.4.3, 2.5.2, 3.2.2, 3.3.2, 3.3.5), each with a plant red alone. After Codex\'s round 1 (2026-12-06) the route list gained two move buttons under its help, the single-pointer way to reorder, and the stop\'s rename field moved out of the points list to stand under it; the snapshots, READING and the journeys that meet them were broadened in the same change, and six journeys written (route-order-by-pointer, route-order-by-keys, points-select-by-pointer, points-select-by-keys, stop-rename, add-point-focus), each with a plant red alone. After Codex\'s round 2 (2026-12-06) a release outside the list abandons a route\'s press (Escape is the shell\'s, CORE-12.A5, since round 5), row names wrap anywhere, only route rows set touch-action none and the empty states\' buttons are 48 px; route-order-by-pointer gained a step and pen-drawn two kept functions (a 600-character label with no space; a touch swipe from a point row), each with a plant red alone.' },
-      P10: { state: 'pass', note: 'no open finding: the first run\'s one product failure, a shell with no control for the focus test, was fixed by its progress link and retested in the same run (STACK-03, pull request #178, which shows both runs); a failure stays a failure until fixed' },
+      P09: { state: 'pass', note:
+        'STACK-03 made the first run, against the shell, its baseline; no shared component or environment had '
+        + 'changed until 2026-11-21. That day CORE-05 began to change the shell, a shared component: one status '
+        + 'region and the editor\'s keys, with their journeys broadened in the same change (fields-and-status, '
+        + 'character-key-shortcuts, the keyboard functions skip-to-start-by-home and skip-to-end-by-end). Later the '
+        + 'same day CORE-05 added Help, the first dialog and the first setting on the shell (the switch for '
+        + 'single-key shortcuts, on to begin with), with the journeys that open it broadened in the same change '
+        + '(reading-and-focus-order, pointer-cancellation, fields-and-status, character-key-shortcuts both ways, '
+        + 'keyboard-task) and the keyboard functions open-help-by-button, open-help-by-question-mark, '
+        + 'close-help-by-escape, single-keys-off and single-keys-on. Later again that day CORE-05 added the play '
+        + 'bar, a group of three buttons after Help with Play disabled and described by the reason line while there '
+        + 'is nothing to play, with reading-and-focus-order, pointer-cancellation, fields-and-status and '
+        + 'character-key-shortcuts broadened in the same change and the keyboard functions skip-to-start-by-button, '
+        + 'skip-to-end-by-button-space-kept, play-refused-by-space, play-refused-by-k and play-refused-by-k-, -j- '
+        + 'and -l-on-button. A wider run (the sampling, npm run a11y:sample) is flagged for when the frame\'s '
+        + 'controls are on the page On 2026-11-21 too, CORE-05 put the timeline in the play bar, the shell\'s first '
+        + 'slider, with its own look over Carbon\'s (a 44 px target round Carbon\'s knob, a track that narrows), '
+        + 'and caught Escape before Carbon\'s tooltip in the kit\'s slider, with the journeys broadened in the same '
+        + 'change (flag a wider run). On 2026-11-22 CORE-05 drew the shell through its frame: a banner above main '
+        + '(Carbon\'s header, in the page\'s flow, not fixed) holding the page\'s one h1 and Help, which Tab now '
+        + 'meets before the progress link, and named slots that draw nothing until later items fill them; and the '
+        + 'theme\'s colours from the University\'s tokens (the primary button, links and the focused knob), with '
+        + 'the shell\'s snapshot, FOCUS and the waits for the h1 changed in the same change and the contrast and '
+        + 'focus rows measuring the new colours (flag a wider run: the frame is the shared component every later '
+        + 'screen stands in). CORE-12 stage 1 (2026-12-05) changed the shell again: the Points column beside the '
+        + 'preview, with the route list and the points list; READING and FOCUS became sequences read in turn (the '
+        + 'banner, the Points column, the Preview column to its right), reviewed by orchestrator 103 (brief 259), '
+        + 'and the journeys for the two lists written (1.3.2, 1.3.5, 2.4.3, 2.5.2, 3.2.2, 3.3.2, 3.3.5), each with '
+        + 'a plant red alone. After Codex\'s round 1 (2026-12-06) the route list gained two move buttons under its '
+        + 'help, the single-pointer way to reorder, and the stop\'s rename field moved out of the points list to '
+        + 'stand under it; the snapshots, READING and the journeys that meet them were broadened in the same '
+        + 'change, and six journeys written (route-order-by-pointer, route-order-by-keys, points-select-by-pointer, '
+        + 'points-select-by-keys, stop-rename, add-point-focus), each with a plant red alone. After Codex\'s round '
+        + '2 (2026-12-06) a release outside the list abandons a route\'s press (Escape is the shell\'s, CORE-12.A5, '
+        + 'since round 5), row names wrap anywhere, only route rows set touch-action none and the empty states\' '
+        + 'buttons are 48 px; route-order-by-pointer gained a step and pen-drawn two kept functions (a '
+        + '600-character label with no space; a touch swipe from a point row), each with a plant red alone. CORE-11 '
+        + 'stage 3 (2026-12-30) changed the shared dialog (src/editor/kit/Dialog.tsx), which draws Help, "Report a '
+        + 'bug", "Replace your route?" and the window over a saved session. A drag begun inside it and let go '
+        + 'outside no longer closes it, whatever other mouse button is pressed on the way; a primary-button click '
+        + 'that starts and ends on the backdrop closes it. '
+        + 'The stage also added a dialog, "Report a bug", opened from Help and in its place, '
+        + 'and made "Replace your route?" wait until Help, the report or the saved session\'s own window has '
+        + 'closed, so that one window is open at a time. Journeys broadened with it: pointer-cancellation (the '
+        + 'button "Report a bug"), content-on-hover-or-focus (the report\'s Close), help-about-and-privacy and '
+        + 'open-over-changes. Written for it: report-a-bug, report-a-bug-said (the drag out of the report and the '
+        + 'press outside it), report-a-bug-waits and those named after it, help-late-version, help-fade-opened, '
+        + 'help-fade-resized and those named after it, those named help-fade-settled and help-fade-held, '
+        + 'help-fade-long-visit, close-label-in-large-text, help-changed-while-open, report-changed-while-open, '
+        + 'open-over-changes-older-order, '
+        + 'open-the-newer-file and those named after it, '
+        + 'one-window-at-a-time, the three named one-window-replace-first, one-window-newer-file and '
+        + 'one-window-with-saved-sessions. The drag out was tried on Help in Chromium and is held on the report; on '
+        + 'the other two dialogs it has not been tried in a browser.' },
+      P10: { state: 'pass', note:
+        'the first run\'s one product failure, a shell with no control for the focus test, was fixed by its '
+        + 'progress link and retested in the same run (STACK-03, pull request #178, which shows both runs); a '
+        + 'failure stays a failure until fixed. CORE-11 stage 3 (2026-12-30). Found and mended in the stage, and '
+        + 'retested by the journey named: text dragged out of a dialog closed it and lost the selection '
+        + '(report-a-bug-said); "Replace your route?" came up beside an open Help, two dialogs at once, and the '
+        + 'keyboard could reach the wrong one (one-window-at-a-time); when a newer file was refused, focus was left '
+        + 'on the page\'s body (open-over-changes); with a large browser font in a small window, the answer to '
+        + '"Copy" or "Download" scrolled the pressed button, which has focus, out of sight, the focus ring was cut '
+        + 'in a very short window, and at 320 px wide the report scrolled sideways (all three report-a-bug-said); '
+        + 'in Help and the report, with large text in a narrow dialog, the label of "Close" covered a word of the '
+        + 'heading, a failure of 1.4.13, and by Tab a control that fitted, or its focus ring, was seen in part '
+        + '(close-label-in-large-text); '
+        + 'with text made larger, or the window smaller, while Help or the report was open, the ends of the longest '
+        + 'keys in Help\'s tables were cut, a failure of 1.4.4, and the Tab stop on the dialog\'s own content '
+        + 'showed no focus, a failure of 2.4.7 that Help had in the ordinary window too (help-changed-while-open and '
+        + 'report-changed-while-open). '
+        + 'Open, seven. First, the keyboard behind an open window: after a press outside a window that does not close '
+        + 'it, someone who goes on by keyboard is on the page behind it, not in it. That is a failure of 2.4.3, '
+        + 'Focus Order, and stays one until it is mended; the owner allowed it by card on 2026-12-30 until its own '
+        + 'fix, "Fix it straight after (Recommended)", and stage 3b is due to mend and retest it. His card covers '
+        + 'no other failure. Second, Escape pressed while a finger drags the timeline does not take the drag back, '
+        + 'as it does for a mouse: someone using touch with a keyboard finds the timeline left where the finger '
+        + 'took it. That is a fault of cancellation, not a failure of 2.5.7 or 2.5.2: a tap sets the timeline '
+        + 'anywhere, without dragging, and takes a drag back (measured on 2026-12-30 with touch emulated, not on a '
+        + 'device). Its mend is due by its wish, which names the repair. Third, the other two dialogs, "Replace your '
+        + 'route?" and "Discard this saved session?", show no focus on their own content, a Tab stop while it '
+        + 'scrolls, where Carbon fades its end: both at 320 by 640 and 320 by 800 px with 32 px text, and the '
+        + 'first at 320 by 800 with 48 px too (Chromium, 2027-01-02). That is a failure of 2.4.7, older than the '
+        + 'stage and the same on main. The owner excepted it on 2 January 2027, until stage 3b, whose work it is. A '
+        + 'cure was tried, and showed the focus at every size measured; its wish names it. Fourth, at 320 px wide '
+        + 'with ordinary text the button "Replace" runs past the edge of "Replace your route?", which then scrolls '
+        + 'sideways (Chromium, 2027-01-02). That is a failure of 1.4.10, the same on main. The owner excepted it on '
+        + '2 January 2027, until stage 3b; its wish names a cure that was tried. Fifth, in "Replace your route?" '
+        + 'and "Discard this saved session?" the label of "Close" covers letters of the heading at 320 px wide with '
+        + 'ordinary text; with a 32 px browser font in windows up to 632 px wide (the first) and 760 (the second); '
+        + 'and with the page\'s text alone made as large, up to 1,320 and 1,400, the widest tried (Chromium, '
+        + '2027-01-02). That is a failure of 1.4.13, the same on main. The owner excepted it on 2 January 2027, '
+        + 'until stage 3b; its wish names a cure that was tried. Sixth, in "Replace your route?" a long file name '
+        + 'with no space or hyphen runs past the edge, and the question scrolls sideways at 320 px wide with '
+        + 'ordinary text (Chromium, 2027-01-02). That is a failure of 1.4.10, the same on main. The owner excepted '
+        + 'it on 2 January 2027, until stage 3b; its wish names a cure that was tried. Seventh, in "Replace your '
+        + 'route?" and "Discard this saved session?" the last line of the heading lies under the content and cannot '
+        + 'be reached at 320 px wide with 32 px text, in windows under about 360 px high (Chromium, 2027-01-02). '
+        + 'Whether that fails 1.4.4 (AA) is open: the heading is whole at 320 by 256 px with ordinary text, which '
+        + 'is 400% zoom, and at 672 by 400 px with 32 px text, and CORE-11.78, as first filed at 04a15c3d, judged '
+        + 'the like in the report to be no A or AA failure for that reason; it is the same on main. The owner '
+        + 'excepted it on 2 January 2027, until stage 3b; its wish names a cure that is being tried. Not findings: '
+        + 'the touch trials also gave '
+        + 'results on several controls that nobody has explained; they are no confirmed failure, and are to be '
+        + 'looked into. Seen, and no A or AA failure: in a narrow window with a large browser font '
+        + 'Help\'s table of shortcuts scrolls sideways, which is a wish (2027-01-02).' },
     },
   },
 };

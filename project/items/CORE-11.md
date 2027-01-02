@@ -6,15 +6,50 @@ The brief's decided foundations keep "previewable redacted diagnostics" for best
 
 ## Acceptance criteria
 
-- [ ] Diagnostics are allowlisted and redacted, previewable before sharing, and carry no project content.
+- [x] Diagnostics are allowlisted and redacted, previewable before sharing, and
+  carry no project content.
+
+  Evidence: `src/adapters/diagnostics/report.ts` reads only the fields it lists,
+  and none is a project's. The journey `report-a-bug` holds the whole text
+  shown, the clipboard and the file to the report expected, with a labelled
+  project open; on the page loaded again it holds the text shown alone, with the
+  version known. Nothing is copied, downloaded or sent before a press. Limits:
+  the browser may keep the first visit's project at the second, so no report
+  with no project at all is proved; and the browser's own two free texts are
+  redacted by a net that lets some forms through (`report.ts`, 7 to 14), so the
+  author is shown the text first.
 - [x] The privacy notice says what v3's did in words true of v4, each sentence
-  proved (v3's says a project holds its pictures' file names; v4's holds none);
-  help uses the glossary's words only (M6).
+  proved (v3's says a project holds its pictures' file names; v4's says "Route
+  Plotter does not add your pictures’ file names."); help uses the glossary's
+  words only (M6).
+
+  Evidence: the Note of 2026-12-28 on the criteria's evidence. Reworded on the
+  owner's card of 2026-12-29, "Reword the criterion (Recommended)"; the app is
+  unchanged. Limits: a picture's ID in an opened project that is shaped like a
+  file name is saved again, and a name inside a picture's own bytes is kept.
 - [ ] It changes only these paths: src/editor/help/**,
-  src/adapters/diagnostics/**; and `src/editor/shell/Help.tsx` and
-  `src/editor/App.tsx` for the wiring, because Help is mounted there; and
-  `vite.config.mjs`, for the line that lets the diagnostics' tests run.
+  src/adapters/diagnostics/**; and `src/editor/shell/Help.tsx`, for the wiring,
+  because Help is mounted there, and for the wording of its switch;
+  `src/editor/shell/Help.test.ts`; `src/editor/App.tsx` for the wiring;
+  `vite.config.mjs`, for the line that lets the diagnostics' tests run and for
+  the build's mark (CORE-11.A1); `src/editor/kit/Dialog.tsx`, for one fix in
+  stage 3 and two in stage 3b, each of one fault alone (CORE-11.69 and
+  CORE-11.100); a new file beside it, `dialogLook.css`, with its test, for the
+  second of them and for the label of "Close" over a heading (CORE-11.106) and
+  the last line of a heading under the content in a low window (CORE-11.108)
+  alone; `src/editor/help/helpLook.css`, in stage 3b, for what goes from it to
+  that file (CORE-11.106 and CORE-11.108);
+  `src/editor/shell/ReplaceQuestion.tsx` and its test, in stage 3b, for its
+  buttons past the edge (CORE-11.104) and a long file name past its edge
+  (CORE-11.107) alone; `src/editor/kit/Dialog.test.ts`; and `UI-STANDARDS.md`,
+  for its two changes on how the report is reached and heard. Each addition is
+  the owner's, in the Notes of 2026-12-30 and 2027-01-02. Open: stages 3b and 4
+  are to come.
 - [ ] Its pull request has a `## What to try` section for the owner; whatever screen or control it adds is covered in `tests/a11y/project.mjs` and `project/a11y/coverage.json`, shared files where it may add its own entries beyond its own paths; and its merge, which publishes, leaves the published page working (PLAN-7).
+
+  Met so far, by stage 3: the section, in its commit's message, and the report's
+  journeys and coverage. Open: the pull request's own section, and the published
+  page, which can be seen only after the merge.
 - [x] Help shows the version of the page that is open (wish PUB-01.2), not of a
   newer one published since; and the privacy notice can be read without opening
   a project.
@@ -25,7 +60,8 @@ The brief's decided foundations keep "previewable redacted diagnostics" for best
 
 - [x] Stage 1: the report and the version, with nothing on the page
 - [x] Stage 2: About and the privacy notice, in Help
-- [ ] Stage 3: Report a bug: preview, copy, download
+- [x] Stage 3: Report a bug: preview, copy, download
+- [ ] Stage 3b: a press outside an open window leaves the keyboard inside it
 - [ ] Stage 4: how to draw, in Help, after CORE-07's stage 5, which changes
   what it describes
 
@@ -33,14 +69,32 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-28
+Updated: 2027-01-02
 
-Next step: stage 3, Report a bug: preview, copy, download, from the branch
-core-11/drafts, with CORE-11.5's correction to criterion 3 and the points on the
-shared journey, CORE-11.12 to CORE-11.22, CORE-11.25, CORE-11.38, CORE-11.39,
-CORE-11.53, CORE-11.54 and CORE-11.61 to CORE-11.63. The keyboard journey's
-points are CORE-11.43 to CORE-11.48, CORE-11.50 to CORE-11.52 and CORE-11.55.
-Its assumptions are A6 to A9; the next free one is A18.
+Next step: stage 3b, straight after stage 3: mend `src/editor/kit/Dialog.tsx` so
+that a press outside an open window leaves the keyboard inside it (CORE-11.69);
+show the focus that the page's other two dialogs hide (CORE-11.100); keep the
+buttons of "Replace your route?" inside it (CORE-11.104); keep the label of
+"Close" off the headings of both questions (CORE-11.106); break a long file name
+inside the first (CORE-11.107); let the whole heading of both be reached in a
+low window (CORE-11.108); and bring the records of P09 and P10 in
+`tests/a11y/project.mjs` into step; then stage 4. Of the keyboard journeys of
+Save, CORE-11.43 to CORE-11.48, CORE-11.50 to CORE-11.52, CORE-11.55, CORE-11.64
+and CORE-11.65 stay open. CORE-11.4, the four missing scans, is due before Phase
+8 closes. CORE-11.42, saving while a window is open, and CORE-11.66, once both
+its cases are proved by planting, wait for the owner's choice. CORE-11.100, a
+Tab stop that shows no focus in the page's other two dialogs in a tall, narrow
+window with large text (2.4.7, AA), is the owner's exception of 2 January 2027,
+until stage 3b mends it; "Replace" past the edge of the first at 320 px wide
+(1.4.10, AA; CORE-11.104) is his exception of 2 January 2027. The label of
+"Close" over a heading in "Replace your route?" and "Discard this saved
+session?" (1.4.13, AA; CORE-11.106) is his exception of 2 January 2027 too. A
+long file name past its edge in "Replace your route?" (1.4.10, AA; CORE-11.107)
+is his exception of 2 January 2027 too. The last line of a heading under the
+content in a low window in "Replace your route?" and "Discard this saved
+session?" (1.4.4, AA, open to doubt; CORE-11.108) is his exception of 2 January
+2027 too. CORE-11.A19, an exception to 2.5.5 (AAA) for "Close", awaits the
+owner's review. The next free one is CORE-11.A20.
 
 Open question: None.
 
@@ -79,7 +133,8 @@ Open question: None.
   glossary; stages 3 and 4 hold their own words to it. Criterion 5, stage 2:
   `version.test.ts`, `About.test.ts` and the same journey, which answers with
   this build's record and another's and opens Help with no project; the
-  published page's own number is checked after the merge.
+  published page's own number is checked after the merge. The late answer from
+  another build is now checked by `help-late-version`.
 - 2026-12-28 — The stage was closed at 300c3f17; 8e6a22e4 merged `main` into it
   and is the head pushed as pull request 323. The landing's review asked for one
   mend: a late answer about the version is announced (8a9d36c1, 75b7ec11).
@@ -195,3 +250,69 @@ Open question: None.
   alone, to the rule that a chat edits nothing before it has read what its task
   is routed to and to the rule that the UI standards are read before
   accessibility work; both rules stand. Not chosen: "Have them written again".
+- 2026-12-30 — Stage 3 built and closed in the record (its decision). The
+  owner's instructions in force, verbatim: PLAN-10's of 2026-12-24, "I open
+  Phase 8, features as modules, today."; and his answers by card. On 24 Dec, by
+  21:52: to CORE-11.A6, "Help only (Recommended)"; to A7 and A8, "Accept them
+  all (Recommended)"; to A1, the build's mark, "Accept (Recommended)"; on
+  `src/editor/kit/Dialog.tsx`, "Yes, that fix only (Recommended)". On 25 Dec, by
+  19:18: to A9, "Accept them all (Recommended)", the card saying "The missing
+  accessibility scan is owed before this phase closes." On 28 Dec: on the two
+  changes to `UI-STANDARDS.md` and `src/editor/kit/Dialog.test.ts` in criterion
+  3, by 12:30, "Accept all seven (Recommended)"; on Help's switch and
+  `src/editor/shell/Help.test.ts`, by 14:10, "Add both to the list
+  (Recommended)". On 29 Dec: on criterion 2, "Reword the criterion
+  (Recommended)". On 30 Dec, by 12:16, on the keyboard behind an open window:
+  "Fix it straight after (Recommended)", which the card put so: "Report a bug
+  lands first, then this gets its own small fix, with tests and Codex's checks.
+  Cost: one more landing, about an hour, and the fault stays live until then."
+  That card named a right-click alone; the fault covers a middle click, and a
+  left press let go beyond the browser window's edge, too.
+- 2027-01-01 — At 18:27 the owner wrote "Fix the four". The rest is the
+  orchestrator's own, as it had put it to him after Codex's seventh reading, the
+  last of the seven he allows an issue: mend the four older orders of steps that
+  the page tests had lost, then one more reading, the eighth, of those four
+  alone; another old order found missing goes to the wish list and stops
+  nothing; a fault of the app still would.
+- 2027-01-01 — By 20:08, on CORE-11.A18 (one test with 180 seconds, where his
+  card of 17 December kept 60), the owner wrote "go. change justifired".
+- 2027-01-02 — The stage was first closed at 04a15c3d. The landing's review,
+  round 1 of 7, asked for one mend: the label of "Close" covered a word of the
+  heading with a large browser font in a narrow window (1.4.13, AA). Asked on 1
+  January, after 22:30, for one more reading of that repair, the owner wrote
+  "can do up to another 4 readings". All four were used, the ninth to the
+  twelfth. The eleventh found two faults more, met when the text or the window
+  changes while Help or the report is open (1.4.4 and 2.4.7, AA). The mends are
+  3189581c, 8a7e00f1, f215459f, 68a2b230, bc68504a, f5884090 and 8096bcc6; the
+  stage's decision tells how. What stays is in CORE-11.97 to CORE-11.108. Half
+  of CORE-11.78 is paid. The ticks above stand.
+- 2027-01-02 — The owner's exceptions, and criterion 3. The page's other two
+  dialogs show no focus on their own content in a tall, narrow window with large
+  text (2.4.7, AA; CORE-11.100). Asked on 2 January 2027 whether that may stand
+  until stage 3b, the owner wrote "Yes to both". At 320 px wide "Replace" runs
+  past the edge of the first of them (1.4.10, AA; CORE-11.104). Asked on 2
+  January 2027 whether that too may stand until then, he wrote "Yes to both".
+  Asked on 2 January 2027 whether criterion 3 may let stage 3b mend both, he
+  wrote "Yes to both". So that stage may change `src/editor/kit/Dialog.tsx` for
+  the first as well, add `dialogLook.css` beside it, and change
+  `src/editor/shell/ReplaceQuestion.tsx` for the second, each with its test.
+- 2027-01-02 — The stage was closed a second time at 39cfc827, and the landing's
+  review, round 2 of 7, asked for one mend: in "Replace your route?" and
+  "Discard this saved session?" the label of "Close" covers the heading (1.4.13,
+  AA). A sweep of both windows found two more, one of them open to doubt: in
+  "Replace your route?" a long file name with no space or hyphen runs past the
+  edge, and the question scrolls sideways (1.4.10, AA); in "Replace your route?"
+  and "Discard this saved session?" the last line of the heading lies under the
+  content and cannot be reached (1.4.4, AA, open to doubt). Each is so on `main`
+  too. Asked on 2 January 2027 whether they may stand until stage 3b
+  (CORE-11.106, CORE-11.107, CORE-11.108), the owner chose "Yes, all three
+  (Recommended)". Asked on 2 January 2027 whether criterion 3 may let that stage
+  mend them too, he chose "Yes, all three (Recommended)". These three are a
+  second answer: his first, of 2 January 2027, named only CORE-11.100 and
+  CORE-11.104, and he was asked again once the landing's review had stopped the
+  close at 39cfc827. One more is no exception: with a long file name the focus
+  on "Replace" can be lost in the fade at the foot of the content (2.4.7).
+  `main` does not lose it, nor is it in this stage: the wrap of that button,
+  which stage 3b brings, causes it, so stage 3b mends it before it lands.
+  Nothing else of the stage has changed. CORE-05.13 stays open: no journey
+  measures the two windows yet, and stage 3b is to write it.

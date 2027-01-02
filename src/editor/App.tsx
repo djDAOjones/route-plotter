@@ -49,12 +49,21 @@
 // CORE-10 stage 4: Export HTML (ExportHtml) after it, a section of its own, drawn from the session's one HTML exporter.
 // CORE-11 stage 2: Help is handed the page's version (help/siteRecord.ts), asked for as App first draws, not as Help
 // opens: a version published in between is not this page's.
+// CORE-11 stage 3: Report a bug (BugReport), opened from Help's About in Help's place, over the browser's own part of
+// it (help/pageReport.ts). While Help, the report or the recovery offer's "Discard this saved session?" is open,
+// "Replace your route?" waits (help/heldQuestion.ts); and a newer Open lets an older one's question go. Nor does the
+// offer take focus behind Help or the report, or while that question waits or is shown (help/offerBehind.ts).
 import { Button } from '@carbon/react';
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { flushSync } from 'react-dom';
 import { EDITOR_SECTIONS } from '../features/catalogue.editor';
 import { ExportHtml } from './export/ExportHtml';
 import { ExportVideo } from './export/ExportVideo';
 import { About, Privacy } from './help/About';
+import { BugReport } from './help/BugReport';
+import { holdQuestion } from './help/heldQuestion';
+import { holdWhileAsking, offerBehind } from './help/offerBehind';
+import { pageReport } from './help/pageReport';
 import { pageVersion } from './help/siteRecord';
 import { enterDraft } from './kit/draft';
 import { Lists } from './lists/Lists';
@@ -156,7 +165,10 @@ const recoveryOfPage = () =>
     }),
   );
 
-/** CORE-09 stage 3: where the offer puts focus once its last offer has gone: "Open project", found by its id. */
+/**
+ * CORE-09 stage 3: where the offer puts focus once its last offer has gone: "Open project", found by its id. CORE-11
+ * stage 3: and where focus goes when a newer Open takes away the question that was showing.
+ */
 const openProject: RefObject<HTMLElement | null> = {
   get current() {
     return document.getElementById('open-project');
@@ -166,9 +178,25 @@ const openProject: RefObject<HTMLElement | null> = {
 /** The editor's page, mounted once by main.tsx: the frame and its controls, around the page's one session. */
 export function App() {
   const [helpOpen, setHelpOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const helpButton = useRef<HTMLButtonElement>(null);
-  const { autosave, offer } = recoveryOfPage();
+  const { autosave } = recoveryOfPage();
   const version = pageVersion();
+  const [{ hold, opener }] = useState(() => {
+    const page = pageSession().opener;
+    const held = holdQuestion(page.question);
+    holdWhileAsking(recoveryOfPage().offer, held.hold);
+    const openFile = held.lettingGo((file: Parameters<typeof page.openFile>[0]) => page.openFile(file), (answer) => {
+      flushSync(answer);
+      openProject.current?.focus();
+    });
+    return { hold: held.hold, opener: { ...page, openFile, question: held.question } };
+  });
+  // One value for both windows: going from Help to the report changes both at once, and the question's hold never ends.
+  const windowOpen = helpOpen || reportOpen;
+  useLayoutEffect(() => (windowOpen ? hold() : undefined), [windowOpen, hold]);
+  const [{ offer, behind }] = useState(() => offerBehind(recoveryOfPage().offer, pageSession().opener.question));
+  useLayoutEffect(() => (windowOpen ? behind() : undefined), [windowOpen, behind]);
   useLayoutEffect(
     () =>
       listenForKeys(
@@ -189,7 +217,7 @@ export function App() {
     <Frame
       open={
         <>
-          <OpenButton opener={pageSession().opener} />
+          <OpenButton opener={opener} />
           <SaveButton saver={buttonSaver} />
         </>
       }
@@ -269,9 +297,23 @@ export function App() {
         mac={MAC}
         singleKeys={pageSession().singleKeys}
       >
-        <About version={version} />
+        <About
+          version={version}
+          onReport={() => {
+            setHelpOpen(false);
+            setReportOpen(true);
+          }}
+        />
         <Privacy />
       </Help>
+      <BugReport
+        opener={helpButton}
+        open={reportOpen}
+        onClose={() => {
+          setReportOpen(false);
+        }}
+        parts={pageReport}
+      />
     </Frame>
   );
 }
