@@ -12,8 +12,12 @@
 //    remembers would be a fourth flash on the screen, so its word is not taken for the whole.
 //
 // It throws nothing, whatever it is given. All that is not its own is read under a guard: the scene, each maker as it
-// is looked up, and each thing a maker gives, whose names must be plain text and whose proof a plain true or false. Two
-// names that only look alike would be two places, each with a limit of its own, and the word "false" would be a proof.
+// is looked up, once a call, and each thing a maker gives, whose names must be plain text and whose proof a plain true
+// or false. Two names that only look alike would be two places, each with a limit of its own, and the word "false"
+// would be a proof. What the guard is for, and what it is not, is said in `cue.ts`.
+//
+// A charge before the scene's start is wrong: the scene has no such time, and a fourth put there could be in no window
+// with the rest. Light there as the scene starts is charged from 0 (C10), which is the maker's to do, from stage 3.
 //
 // What it cannot see: whether a maker lists its charges rightly (C9, for stages 3 and 4 to prove), and a maker that
 // never gives anything, which it has no way to stop.
@@ -36,7 +40,10 @@ export type Made =
   | { readonly kind: 'piece' }
   /** One event at one place, for the form being made. Its cue's name is the rule's to add. */
   | ({ readonly kind: 'charge' } & Omit<Charge, 'cue'>)
-  /** The end of a form: what its drawing is to join, handed back untouched, and whether its charges are proved. */
+  /**
+   * The end of a form: what its drawing is to join, handed back untouched, and whether its charges are proved. Joins of
+   * null say there is nothing to join; where there are none at all, the maker forgot them.
+   */
   | { readonly kind: 'form'; readonly joins: unknown; readonly proved: boolean };
 
 /**
@@ -47,7 +54,7 @@ export type Made =
 export type Maker = (values: Cue['values']) => Generator<Made, void, undefined>;
 
 /** What a maker can show to be wrong, which leaves out its cue alone. */
-type Fault = 'not-finite' | 'ends-before-start' | 'maker-failed';
+type Fault = 'not-finite' | 'before-scene' | 'ends-before-start' | 'maker-failed';
 
 /** Why a form was not kept, and where it was a fourth, that fourth. */
 interface Why {
@@ -89,6 +96,7 @@ function copySpan(span: Charge['rise']): Charge['rise'] {
 function faultIn(span: Charge['rise']): Fault | null {
   if (span === null) return null;
   if (!Number.isFinite(span.fromMs) || !Number.isFinite(span.toMs)) return 'not-finite';
+  if (span.fromMs < 0) return 'before-scene';
   return span.toMs < span.fromMs ? 'ends-before-start' : null;
 }
 
@@ -107,7 +115,8 @@ function readMade(made: Made): Made | Fault {
     }
     case 'form': {
       const proved: unknown = made.proved;
-      return typeof proved === 'boolean' ? { kind: 'form', joins: made.joins, proved } : 'maker-failed';
+      const joins: unknown = made.joins;
+      return typeof proved === 'boolean' && joins !== undefined ? { kind: 'form', joins, proved } : 'maker-failed';
     }
     default:
       return 'maker-failed';
@@ -127,9 +136,25 @@ function ask(making: Iterator<Made, void, undefined>, allowance: Allowance): Mad
 }
 
 /** What a cue's maker gives. The maker is called at the first asking, so that one that throws at once does so there. */
-function* making(cue: Cue, makers: ReadonlyMap<string, Maker>): Generator<Made, void, undefined> {
-  const maker = makers.get(cue.feature);
+function* making(cue: Cue, maker: Maker | null): Generator<Made, void, undefined> {
   if (maker) yield* maker(cue.values);
+}
+
+/**
+ * Looks up the maker of a feature, or null where it has none that can be read and called. Each is asked for once, and
+ * that answer serves the whole call: what a maker does to the others then changes nothing, and two cues of one feature
+ * fare alike. Each is asked for alone, so one that cannot be looked up is the fault of its own cues.
+ */
+function lookUp(makers: ReadonlyMap<string, Maker>): (feature: string) => Maker | null {
+  const known = new Map<string, Maker | null>();
+  return (feature) => {
+    const before = known.get(feature);
+    if (before !== undefined) return before;
+    const found = attempt(() => makers.get(feature), undefined);
+    const maker = typeof found === 'function' ? found : null;
+    known.set(feature, maker);
+    return maker;
+  };
 }
 
 /**
@@ -174,8 +199,8 @@ function report(cue: Omit<LeftOut, 'reason'>, change: Report['change'], { reason
 
 /**
  * Limits what a scene shows to three flashes in any window. The same cues have the same answer in any order and however
- * often each is given. It reads no clock, changes no cue, keeps nothing for the next call, and throws nothing: what is
- * wrong is reported.
+ * often each is given, as long as the list can be read: it may hold 1,000,000, repeated ones counted. It reads no
+ * clock, changes no cue, keeps nothing for the next call, and throws nothing: what is wrong is reported.
  *
  * @param scene - The scene's cues, its makers and its window.
  * @param scene.cues - Every cue the scene would show, in any order, its times the scene's own.
@@ -189,10 +214,9 @@ export function flashLimit(scene: {
   readonly makers: ReadonlyMap<string, Maker>;
   readonly windowMs: number;
 }): { readonly schedule: readonly Scheduled[]; readonly reports: readonly Report[] } {
-  const makers = attempt<ReadonlyMap<string, Maker>>(() => scene.makers, new Map());
+  const makerOf = lookUp(attempt<ReadonlyMap<string, Maker>>(() => scene.makers, new Map()));
   const windowMs = attempt(() => scene.windowMs, NaN);
-  // Asked of one feature at a time, so that a maker that cannot be looked up is the fault of its own cues alone.
-  const features = { has: (feature: string) => typeof makers.get(feature) === 'function' };
+  const features = { has: (feature: string) => makerOf(feature) !== null };
   const read = readCues(attempt(() => scene.cues, null), features, windowMs);
   const reports = read.leftOut.map((cue) => report(cue, 'left-out', { reason: cue.reason, fourth: null }));
   // None is kept where the window is wrong, and neither count can be made in such a window.
@@ -202,7 +226,7 @@ export function flashLimit(scene: {
   const tally = createTally(windowMs);
   const allowance: Allowance = { left: CEILING };
   for (const cue of read.kept) {
-    const outcome = choose(cue, making(cue, makers), tally, allowance);
+    const outcome = choose(cue, making(cue, makerOf(cue.feature)), tally, allowance);
     if ('reason' in outcome) {
       reports.push(report(cue, 'left-out', outcome));
       continue;

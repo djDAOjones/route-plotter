@@ -79,6 +79,8 @@ const WRONG: Wrong[] = [
   ['firstLightMs', NaN, 'not-finite'],
   ['firstLightMs', Infinity, 'not-finite'],
   ['firstLightMs', -Infinity, 'not-finite'],
+  ['firstLightMs', -1, 'before-scene'],
+  ['firstLightMs', -0.001, 'before-scene'],
   ['order', undefined, 'wrong-detail'],
   ['order', 3, 'wrong-detail'],
   ['order', '0,1', 'wrong-detail'],
@@ -149,6 +151,11 @@ describe('a wrong cue', () => {
     expect(readAny(null, FEATURES, LENGTH_MS)).toEqual({ kept: [], leftOut: [NAMELESS] });
     expect(readAny([cue('a')], null, LENGTH_MS)).toEqual({ kept: [], leftOut: [report('a', 'no-maker')] });
   });
+
+  it.each(['false', 1, {}, null])('has no maker where the answer to that is %o, and no plain true', (answer) => {
+    const features = { has: () => answer };
+    expect(readAny([cue('a')], features, LENGTH_MS)).toEqual({ kept: [], leftOut: [report('a', 'no-maker')] });
+  });
 });
 
 /** A list with this put in place of something of its own, as no plain list has it. */
@@ -201,6 +208,26 @@ describe('a list', () => {
     }
   });
 
+  it('is never taken for an object, though it has lost what made it a plain one', () => {
+    const bare: unknown = Object.setPrototypeOf([0, 1], null);
+    for (const values of [bare, { deep: bare }]) {
+      expect(read([a, { ...cue('wrong'), values }, b])).toEqual({
+        kept: [a, b], leftOut: [report('wrong', 'wrong-detail')],
+      });
+    }
+    const bareCue: unknown = Object.setPrototypeOf(Object.assign([], cue('wrong')), null);
+    expect(read([a, bareCue, b])).toEqual({ kept: [a, b], leftOut: [NAMELESS] });
+  });
+
+  it('of cues may hold a million, one given again counted each time, and with one more cannot be read', () => {
+    // Nothing, again and again, as that is the quickest to read.
+    const most: unknown[] = [a, ...new Array<null>(999_999).fill(null)];
+    expect(read(most)).toEqual({ kept: [a], leftOut: [NAMELESS] });
+    most.push(null);
+    expect(read(most)).toEqual({ kept: [], leftOut: [NAMELESS] });
+    expect(read(new Array<Cue>(1_000_001).fill(a)), 'one good cue').toEqual({ kept: [], leftOut: [NAMELESS] });
+  });
+
   it('that cannot be looked at is none, and throws nothing', () => {
     const { proxy, revoke } = Proxy.revocable([a], {});
     revoke();
@@ -246,6 +273,29 @@ describe('a cue that holds too much', () => {
 
   it('goes alone where a name alone is longer than that, and has no such name in its report', () => {
     goesAlone({ ...cue('wrong'), route: 'x'.repeat(10_000_001) }, { route: null });
+  });
+
+  it('has names in its report that come to no more than that together', () => {
+    const long = 'x'.repeat(4_000_000);
+    const { kept, leftOut } = read([a, cue('wrong', { element: long, route: long, stop: long }), b]);
+    expect(kept).toEqual([a, b]);
+    // By their lengths, as a failure would print them whole.
+    expect(leftOut.map(({ id, element, route, stop }) => [id, element?.length, route?.length, stop?.length ?? null]))
+      .toEqual([['wrong', 4_000_000, 4_000_000, null]]);
+  });
+
+  it('is told of still, and so is every other, where nothing at all can be made into text', () => {
+    const encode = vi.spyOn(JSON, 'stringify').mockImplementation(() => {
+      throw new RangeError('Invalid string length');
+    });
+    let answer: unknown;
+    try {
+      answer = read([null, b, cue('wrong', { firstLightMs: NaN }), a, null]);
+    } finally {
+      encode.mockRestore();
+    }
+    const leftOut = [report('a', 'wrong-detail'), report('b', 'wrong-detail'), report('wrong', 'not-finite'), NAMELESS];
+    expect(answer).toEqual({ kept: [], leftOut });
   });
 
   it('goes alone where its text cannot be made', () => {

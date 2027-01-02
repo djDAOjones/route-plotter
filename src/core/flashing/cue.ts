@@ -13,12 +13,16 @@
 // not end; and there is a most that a list, and all of one cue together, may hold, as a small thing held many times
 // over can be a very large one to copy.
 //
+// Only this app's own features will call the rule, with plain details out of a project: so what a mistake in a maker or
+// a strange project could do is guarded, and what only code written to deceive could do (a proxy that gives a likely
+// but false length, a planted prototype, a generator with another's iterator) is not.
+//
 // Each detail is read once, into a plain copy with its keys in one order, and only the copy is used after that. So the
 // input is never changed, two that hold the same are the same text, and a maker that goes through its values key by key
 // cannot tell which of two alike came first.
 //
-// Three faults cannot be seen until a maker is asked, and are the rule's own to find (part 4): a span that ends before
-// it starts, a charge's time that is not finite, and a cue for which no form is made.
+// Some faults cannot be seen until a maker is asked, and are the rule's own to find (part 4): a span that ends before
+// it starts, a charge's time that is not finite or is before the scene's start, and a cue for which no form is made.
 import { isList, isRecord } from '../schema/field';
 
 /** What JSON can hold: no function, no `undefined`, no number that is not finite. */
@@ -33,7 +37,7 @@ export interface Cue {
   /** Null where it belongs to no one route, or to no one stop. */
   readonly route: string | null;
   readonly stop: string | null;
-  /** When it first lights as authored, in the scene's milliseconds. */
+  /** When it first lights as authored, in the scene's milliseconds: 0 where it is lit as the scene starts (C10). */
   readonly firstLightMs: number;
   /** The project's own order of scenes, features and elements, for cues that first light together. */
   readonly order: readonly number[];
@@ -42,7 +46,7 @@ export interface Cue {
 }
 
 /** Why a cue is left out: a word for the note to go by, and not the note's own words, which are FEAT-08's. */
-type Reason = 'wrong-window' | 'wrong-detail' | 'not-finite' | 'no-maker' | 'name-conflict';
+type Reason = 'wrong-window' | 'wrong-detail' | 'not-finite' | 'before-scene' | 'no-maker' | 'name-conflict';
 
 /** What a cue is known by, each null where it gave none that could be read. */
 type Names = { readonly [name in 'id' | 'feature' | 'element' | 'route' | 'stop']: string | null };
@@ -55,7 +59,10 @@ export interface LeftOut extends Names {
 /** How far down a cue's values may go: far past any real one, and a stop for a value that holds itself. */
 const DEEPEST = 64;
 
-/** The longest a list may be, of cues or in one: as many as the rule's ceiling could make one form each of. */
+/**
+ * The longest a list may be, of cues or in one: as many as the rule's ceiling could make one form each of. Every entry
+ * given counts, one given again too, as the length is looked at before any entry is. Past it the list cannot be read.
+ */
 const LONGEST = 1_000_000;
 
 /**
@@ -93,6 +100,11 @@ function readList(list: unknown): readonly unknown[] | null {
   }, null);
 }
 
+/** A plain object, and no list: one that has lost its prototype would pass for an object, and its length be lost. */
+function isPlain(value: unknown): value is Readonly<Record<string, unknown>> {
+  return !Array.isArray(value) && isRecord(value);
+}
+
 /** What is left of the most one cue may hold. */
 interface Room {
   left: number;
@@ -109,7 +121,7 @@ function plainCopy(value: unknown, room: Room, depth = 0): PlainData {
   if (typeof value === 'string') take(room, value.length);
   if (value === null || typeof value === 'string' || typeof value === 'boolean') return value;
   if (typeof value === 'number' && Number.isFinite(value)) return value + 0;
-  if (depth < DEEPEST && isRecord(value)) return recordCopy(value, room, depth);
+  if (depth < DEEPEST && isPlain(value)) return recordCopy(value, room, depth);
   const entries = depth < DEEPEST && isList(value) ? readList(value) : null;
   if (!entries) throw new TypeError('not plain data');
   take(room, entries.length);
@@ -136,8 +148,14 @@ interface Given {
 
 /** Reads one cue, whatever it is. Where more is wrong than one thing, the reason is the first `find` comes to. */
 function readCue(cue: unknown, features: Features): Given {
-  const detail = (key: keyof Cue): unknown => attempt(() => (isRecord(cue) ? cue[key] : undefined), undefined);
-  const name = (given: unknown) => (typeof given === 'string' && given.length <= MOST_HELD ? given : null);
+  const detail = (key: keyof Cue): unknown => attempt(() => (isPlain(cue) ? cue[key] : undefined), undefined);
+  const room: Room = { left: MOST_HELD };
+  /** A name there is still room for. The report repeats the names, so together they too are held to the cue's most. */
+  const name = (given: unknown): string | null => {
+    if (typeof given !== 'string' || given.length > room.left) return null;
+    take(room, given.length);
+    return given;
+  };
   const route = detail('route');
   const stop = detail('stop');
   const names: Names = {
@@ -148,8 +166,6 @@ function readCue(cue: unknown, features: Features): Given {
     stop: name(stop),
   };
   const find = (): Cue | Reason => {
-    const room: Room = { left: MOST_HELD };
-    for (const given of Object.values(names)) take(room, given?.length ?? 0);
     const { id, feature, element } = names;
     if (id === null || feature === null || element === null) return 'wrong-detail';
     if (names.route !== route || names.stop !== stop) return 'wrong-detail';
@@ -158,11 +174,14 @@ function readCue(cue: unknown, features: Features): Given {
     const order = isList(key) ? readList(key) : null;
     take(room, order?.length ?? 0);
     const given = detail('values');
-    const values = isRecord(given) ? recordCopy(given, room) : null;
+    const values = isPlain(given) ? recordCopy(given, room) : null;
     if (typeof firstLightMs !== 'number' || order === null || values === null) return 'wrong-detail';
     if (!order.every((number) => typeof number === 'number')) return 'wrong-detail';
     if (![firstLightMs, ...order].every(Number.isFinite)) return 'not-finite';
-    if (!attempt(() => features.has(feature), false)) return 'no-maker';
+    // The scene starts at 0. A time before it would put the cue ahead of every other.
+    if (firstLightMs < 0) return 'before-scene';
+    const made: unknown = attempt(() => features.has(feature), false);
+    if (made !== true) return 'no-maker';
     const numbers = order.map((number) => number + 0);
     return { ...names, id, feature, element, firstLightMs: firstLightMs + 0, order: numbers, values };
   };
@@ -190,13 +209,33 @@ function byFirstLight(a: Cue, b: Cue): number {
   return a.order.length - b.order.length || byCharacters(a.id, b.id);
 }
 
+/** What a report says, in the order two are compared by. */
+const TOLD = ['id', 'feature', 'element', 'route', 'stop', 'reason'] as const;
+
+/**
+ * The order reports stand in, or 0 where two say the same. What a cue did not give comes last. The names are compared
+ * as they are, never first made into one text, which could be more than a string can hold: whatever is wrong with a
+ * cue, telling of it cannot fail, and takes no more than the names it was given.
+ */
+function byWhatIsTold(a: LeftOut, b: LeftOut): number {
+  for (const part of TOLD) {
+    const one = a[part];
+    const other = b[part];
+    if (one === other) continue;
+    if (one === null) return 1;
+    return other === null ? -1 : byCharacters(one, other);
+  }
+  return 0;
+}
+
 /**
  * The good cues, each once, in the order they are admitted, and every cue left out. Whatever it is given, it throws
  * nothing and changes nothing. What is kept is a copy. Two left out with the same names for the same reason are told
  * of once, and the reports stand in an order of their own, so that neither answer shows how the cues arrived.
  *
- * @param cues - The cues proposed, a list in any order. What is no list, or has no length a list can have, is told of
- *   as one cue that could not be read, so that it does not pass for a scene with none.
+ * @param cues - The cues proposed, a list in any order, of no more than `LONGEST` entries, repeated ones counted. What
+ *   is no list, or has no length a list can have, is told of as one cue that could not be read, so that it does not
+ *   pass for a scene with none.
  * @param features - The features that have a maker: a cue of any other cannot be made.
  * @param lengthMs - The window's length. Where it is not finite and above 0 nothing can be counted: every cue goes.
  */
@@ -216,10 +255,9 @@ export function readCues(
   }
 
   const kept = new Map<string, Cue>();
-  const leftOut = new Map<string, LeftOut>();
+  const leftOut: LeftOut[] = [];
   const leave = (names: Names, reason: Reason) => {
-    const { id, feature, element, route, stop } = names;
-    leftOut.set(JSON.stringify([id, feature, element, route, stop, reason]), { ...names, reason });
+    leftOut.push({ ...names, reason });
   };
   for (const { names, found } of given) {
     if (!counted) leave(names, 'wrong-window');
@@ -227,8 +265,12 @@ export function readCues(
     else if (texts.get(found.id) === null) leave(names, 'name-conflict');
     else kept.set(found.id, found);
   }
+  leftOut.sort(byWhatIsTold);
   return {
     kept: [...kept.values()].sort(byFirstLight),
-    leftOut: [...leftOut].sort(([a], [b]) => byCharacters(a, b)).map(([, report]) => report),
+    leftOut: leftOut.filter((report, index) => {
+      const before = leftOut[index - 1];
+      return !before || byWhatIsTold(before, report) !== 0;
+    }),
   };
 }

@@ -14,6 +14,9 @@
 // It holds in uninterrupted play: each advance painted once, in order, at most one tick late, on the same clock. Play
 // begun again is P4's to guard, and advances not painted are P5's, both at stage 5. Play faster than the top speed,
 // which the transport allows, is not counted at all: its picture is held still (P3).
+//
+// It holds for a scene of up to a day, 86,400,000 ms (W1). In a longer one the moments themselves are rounded, and a
+// step can come out longer than it is here: what holds there is P5's, which counts what is painted.
 
 /** The fastest play the limit counts at, as a multiple of normal speed (the owner's word): P3 holds anything faster. */
 const TOP_SPEED = 2;

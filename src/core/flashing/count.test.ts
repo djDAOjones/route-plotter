@@ -306,6 +306,16 @@ describe('the running tally', () => {
     expect(tally.admit([rise([1300, 1310], 'fourth there', there)])).toEqual({ place: 'there', atMs: 1300 });
   });
 
+  it('remembers that a long form, put in by one pass, has come within reach of what was kept before it', () => {
+    const tally = createTally(LENGTH_MS);
+    expect(tally.admit(rises([500, 500]))).toBeNull();
+    // Nine, so more than are put in one by one. Only the first is near the rise at 500, and it comes before it.
+    const far = Array.from({ length: 8 }, (_, index) => rise([3000 * (index + 1), 3000 * (index + 1)], `far ${index}`));
+    expect(tally.admit([rise([100, 100], 'before'), ...far])).toBeNull();
+    expect(tally.admit([rise([700, 700], 'third')])).toBeNull();
+    expect(tally.admit([rise([800, 800], 'fourth')])).toEqual({ place: 'here', atMs: 800 });
+  });
+
   it.each([1, 2, 8, 9, 30])('keeps its list in order where forms of %i come among what is kept', (size) => {
     // Each 3,000 ms from the next, so all are kept; the latest first, each form reaching from one end to the other.
     const slots = Array.from({ length: 60 }, (_, index) => rise([index * 3000, index * 3000], `slot ${String(index)}`));

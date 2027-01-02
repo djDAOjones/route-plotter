@@ -201,6 +201,18 @@ describe('the forms of a cue', () => {
   });
 });
 
+describe('an event', () => {
+  it('is known by the name its maker gives it, so one charged twice in a form is one', () => {
+    function* named(): Generator<Made, void, undefined> {
+      for (const [ms, event] of ['x', 'y', 'z', 'x'].entries()) yield { kind: 'charge', event, ...rise(ms) };
+      yield { kind: 'form', joins: null, proved: true };
+    }
+    const limited = limit([{ ...at('a', 0), feature: 'named' }], { named });
+    expect(keptIn(limited)).toEqual([['a', 1]]);
+    expect(limited.reports).toEqual([]);
+  });
+});
+
 describe('a wrong thing a maker gives', () => {
   const charge = (span: Span): Made => ({ kind: 'charge', event: '', place: 'here', rise: null, fall: span });
   /** A thing with one detail no type would let a maker give. */
@@ -213,10 +225,15 @@ describe('a wrong thing a maker gives', () => {
   const giving = (...things: readonly Made[]): Maker => function* () {
     yield* things;
   };
+  const joinless = { ...end };
+  Reflect.deleteProperty(joinless, 'joins');
   const cases: readonly (readonly [string, string, Maker])[] = [
     ['a start that is not a number', 'not-finite', giving(charge({ fromMs: NaN, toMs: 1 }), end)],
     ['an end that never comes', 'not-finite', giving(charge({ fromMs: 0, toMs: Infinity }), end)],
     ['a span that ends before it starts', 'ends-before-start', giving(charge({ fromMs: 2, toMs: 1 }), end)],
+    ['a fall before the scene starts', 'before-scene', giving(charge({ fromMs: -3000, toMs: 1 }), end)],
+    ['a rise before the scene starts', 'before-scene',
+      giving({ kind: 'charge', event: '', ...rise(-3000) }, end)],
     ['a span undefined, which is not "none"', 'maker-failed', giving(broken(charge(fine), 'fall', undefined), end)],
     ['a thing of no known kind', 'maker-failed', giving(broken(charge(fine), 'kind', 'other'), end)],
     ['nothing at all', 'no-form', giving()],
@@ -235,6 +252,9 @@ describe('a wrong thing a maker gives', () => {
     ['a place that is a symbol', 'maker-failed', giving(broken(charge(fine), 'place', Symbol('here')), end)],
     ['a proof that is a word', 'maker-failed', giving(charge(fine), broken({ ...end }, 'proved', 'false'))],
     ['a proof that is an object', 'maker-failed', giving(charge(fine), broken({ ...end }, 'proved', Object(false)))],
+    ['a form with no joins', 'maker-failed', giving(charge(fine), joinless)],
+    ['joins undefined, which is not "none"', 'maker-failed',
+      giving(charge(fine), broken({ ...end }, 'joins', undefined))],
   ];
 
   it.each(cases)('%s: that cue alone goes', (_, reason, odd) => {
@@ -258,6 +278,11 @@ describe('a wrong thing a maker gives', () => {
     expect(keptIn(short)).toEqual([['a', 1]]);
     expect(short.reports).toMatchObject([{ id: 'odd' }, { id: 'b', change: 'left-out', reason: 'ceiling' }]);
     expect(keptIn(after(CEILING - 3)), 'with one unit more').toEqual([['a', 1], ['b', 1]]);
+  });
+
+  it('is not a form whose joins are null: it has nothing to join, and says so', () => {
+    const limited = limit([{ ...at('odd', 0), feature: 'odd' }], { odd: giving(charge(fine), end) });
+    expect(limited).toEqual({ schedule: [{ id: 'odd', form: 1, joins: null }], reports: [] });
   });
 
   it('tells of the cues that were wrong before any maker was asked', () => {
@@ -304,6 +329,33 @@ describe('a wrong thing a maker gives', () => {
     const limited = limitAny({ cues, makers: some, windowMs: WINDOW_MS });
     expect(keptIn(limited)).toEqual([['a', 1]]);
     expect(toldIn(limited)).toEqual([['odd', 'left-out', 'no-maker']]);
+  });
+
+  it('looks up each maker once, so none that a maker then takes away is missed', () => {
+    const cues = [{ ...at('odd', 0), feature: 'odd' }, at('a', 1)];
+    for (const given of [cues, [...cues].reverse()]) {
+      const some = new Map<string, Maker>(makers);
+      some.set('odd', () => {
+        some.delete('drawn');
+        throw new Error('planted');
+      });
+      const limited = limitAny({ cues: given, makers: some, windowMs: WINDOW_MS });
+      expect(keptIn(limited)).toEqual([['a', 1]]);
+      expect(toldIn(limited)).toEqual([['odd', 'left-out', 'maker-failed']]);
+    }
+  });
+
+  it('looks up each maker once for all its cues, so they fare alike in whatever order they come', () => {
+    for (const given of [two, [...two].reverse()]) {
+      let asked = 0;
+      const once = { get: () => (asked++ === 0 ? drawn : notToBeRead()) };
+      const limited = limitAny({ cues: given, makers: once, windowMs: WINDOW_MS });
+      expect(keptIn(limited)).toEqual([['a', 1], ['b', 1]]);
+      expect(limited.reports).toEqual([]);
+      const late = { get: () => (asked++ === 1 ? notToBeRead() : drawn) };
+      const none = limitAny({ cues: given, makers: late, windowMs: WINDOW_MS });
+      expect(toldIn(none)).toEqual([['a', 'left-out', 'no-maker'], ['b', 'left-out', 'no-maker']]);
+    }
   });
 
   it('has no maker for a feature where what stands for it cannot be called', () => {
@@ -488,8 +540,17 @@ describe('the last count', () => {
     const softened = cue('d', 3, unproved(rise(3)), form(rise(3)));
     const limited = limit([at('a', 0), at('b', 1), at('c', 2), softened, { ...at('e', 4), feature: 'unknown' }]);
     expect(limited.schedule).toEqual([]);
-    expect(toldIn(limited).sort()).toEqual(['a', 'b', 'c', 'd', 'e'].map((id) => [id, 'left-out', 'last-count']));
+    // As they come: the one wrong in itself first, then the rest in the order they were taken.
+    expect(toldIn(limited)).toEqual(['e', 'a', 'b', 'c', 'd'].map((id) => [id, 'left-out', 'last-count']));
     expect(limited.reports.map(({ fourth }) => fourth)).toEqual(Array(5).fill({ place: 'here', atMs: 3 }));
+  });
+
+  it('counts falls too, and every charge of a form', () => {
+    tally.blind = true;
+    const limited = limit([cue('a', 0, form(fall(0, 100), fall(500), fall(900))), cue('b', 2500, form(fall(2500)))]);
+    expect(limited.schedule).toEqual([]);
+    expect(toldIn(limited)).toEqual([['a', 'left-out', 'last-count'], ['b', 'left-out', 'last-count']]);
+    expect(limited.reports.map(({ fourth }) => fourth)).toEqual(Array(2).fill({ place: 'here', atMs: 2500 }));
   });
 
   it('is made where the ceiling is spent to the last unit too', () => {
