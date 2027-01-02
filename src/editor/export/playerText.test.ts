@@ -80,6 +80,37 @@ describe('the player in a response', () => {
       expect(await answer(text)).toBe(text);
     });
 
+  const SCRIPT = `var RoutePlotterPlayer="${PAGE_SHAPE}";`;
+  const MAP = '//# sourceMappingURL=player.js.map';
+
+  it.each([
+    ['on its own line', `${SCRIPT}\n${MAP}`],
+    ['on its own line, a newline after it', `${SCRIPT}\n${MAP}\n`],
+    ['after the code', `${SCRIPT}${MAP}`],
+    ['the map itself in its address', `${SCRIPT}\n//# sourceMappingURL=data:application/json;base64,e30//+A==\n`],
+  ])('a source-map comment that ends the script is left out, its newline kept: %s', async (_where, text) => {
+    expect(await answer(text)).toBe(`${SCRIPT}\n`);
+  });
+
+  it.each([
+    ['in a string', `${SCRIPT}var a="${MAP}";start();`],
+    ['in a string that ends the script', `${SCRIPT}var a="${MAP}";`],
+    ['in a string in single quotes that ends it', `${SCRIPT}var a='${MAP}'\n`],
+    ['on the last line of a template that ends it', `${SCRIPT}var a=\`\n${MAP}\`;\n`],
+    ['in a block comment that ends it', `${SCRIPT}/*\n${MAP}*/`],
+    ['in a regular expression that ends it', `${SCRIPT}var a=/[${MAP}]/;`],
+    ['in a comment with code after it', `${SCRIPT}\n${MAP}\nstart();\n`],
+    ['nowhere', `${SCRIPT}\n\n`],
+  ])('the script stays as it is, byte for byte, with a source map named %s', async (_where, text) => {
+    expect(await answer(text)).toBe(text);
+  });
+
+  it('a source-map comment saves no script that is not this editor’s player', async () => {
+    await expect(answer(`var SomethingElse = {};\n${MAP}`)).rejects.toThrow('not the player');
+    await expect(answer(`var RoutePlotterPlayer={};\n${MAP}`)).rejects.toThrow(OtherPlayer);
+    await expect(answer(`${SCRIPT}\n${MAP}`, 404)).rejects.toThrow('404');
+  });
+
   it.each([
     ['the editor’s own page, as `npm run dev` answers',
       '<!doctype html><html><body><div id="root"></div></body></html>'],

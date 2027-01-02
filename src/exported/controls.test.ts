@@ -1,13 +1,15 @@
 // CORE-10 stage 2: the exported page's controls, on the real player. Node has no page, so its parts are plain event
 // targets, its clock and its frames are run by hand, and its live region keeps what would be heard: each change to
-// words it did not hold. A key pressed on a button that leaves it alone presses it, as a browser does.
+// words it did not hold. A key pressed on a button that leaves it alone presses it, as a browser does: a held Enter
+// again and again, a held Space once.
 import { describe, expect, test } from 'vitest';
 import { Recorder } from '../adapters/render/recorder';
+import { playLength } from '../core/clock/clock';
 import { newLine, newPoint, newRoute, newScene, type Scene } from '../core/model/scene';
-import type { Surface } from '../player/compose';
+import { contentEnd, type Surface } from '../player/compose';
 import { handMade } from '../player/transport/standins';
 import { bindControls, type ControlParts, type Press } from './controls';
-import { createPlayer } from './frame';
+import { createPlayer, SEED } from './frame';
 import { numbersFrom } from './standins';
 
 const LENGTH = 12_900;
@@ -23,6 +25,13 @@ function sceneOf(lengthMs: number): Scene {
   const route = { ...newRoute(nextId), points: [from, to], leadStart: from.id, lines };
   const clock = { ...scene.settings.clock, length: 'fixed' as const, fixedLengthMs: lengthMs };
   return { ...scene, routes: [route], settings: { ...scene.settings, clock } };
+}
+
+/** The same two stops in a scene as long as its content, holds included; the fixed length it does not use is kept. */
+function sceneByContent(): Scene {
+  const scene = sceneOf(LENGTH);
+  const clock = { ...scene.settings.clock, length: 'from content' as const, holdAtStartMs: 500, holdAtEndMs: 700 };
+  return { ...scene, settings: { ...scene.settings, clock } };
 }
 
 class Part extends EventTarget {
@@ -53,7 +62,7 @@ class Part extends EventTarget {
 type Keys = Partial<Omit<Press, 'key' | 'target' | 'preventDefault'>>;
 
 /** A page to bind, its time at 0, its scene paused at the start. */
-function setUp() {
+function setUp(scene = sceneOf(LENGTH)) {
   let nowMs = 0;
   let waits: { readonly atMs: number; readonly run: () => void }[] = [];
   const clock = {
@@ -75,7 +84,7 @@ function setUp() {
   const surface = (): Surface => { throw new Error('no surface is needed'); };
   const canvas = { width: 300, height: 150, style: { width: '', height: '' } };
   const report = (problem: unknown) => { throw problem; };
-  const page = { scene: sceneOf(LENGTH), background: null, language: 'en' };
+  const page = { scene, background: null, language: 'en' };
   const context = new Recorder();
   const player = createPlayer(page, { canvas, context, surface, frames: frames.source, picture: null, report });
   let listener: ((press: Press) => void) | null = null;
@@ -101,7 +110,8 @@ function setUp() {
     };
     const preventDefault = () => { taken = true; };
     listener?.({ ...plain, ...more, key, target: on ?? part('BODY'), preventDefault });
-    if (!taken && on?.tagName === 'BUTTON' && (key === ' ' || key === 'Enter')) on.dispatchEvent(new Event('click'));
+    const presses = key === 'Enter' || (key === ' ' && more.repeat !== true);
+    if (!taken && on?.tagName === 'BUTTON' && presses) on.dispatchEvent(new Event('click'));
     return taken;
   };
   const point = (type: string, pointerId = 1, button = 0) => {
@@ -293,6 +303,91 @@ describe('every key', () => {
   });
 });
 
+/** Halfway through a scene long enough that no key tried here reaches an end, unless it goes to one. */
+const MIDDLE = 50_000;
+const WHOLE = 100_000;
+/** What one press, or a key's three repeats while it is held, left: whether it was taken, the playing, the moment. */
+interface Done {
+  readonly taken: boolean;
+  readonly playing: boolean;
+  readonly atMs: number;
+}
+const goes = (atMs: number): Done => ({ taken: true, playing: false, atMs });
+const PLAYS: Done = { taken: true, playing: true, atMs: MIDDLE };
+/** Kept from the browser, and nothing more. */
+const STILL = goes(MIDDLE);
+const byBrowser = (done: Done): Done => ({ ...done, taken: false });
+
+/**
+ * Every key the player takes, written out from the key policy (CORE-10, stage 2's decision) and never from the code:
+ * with what has focus, what the key does pressed once, and what its repeats do while it is held.
+ */
+const TAKEN_ON_PAGE: Readonly<Record<string, readonly [once: Done, held: Done]>> = {
+  ' ': [PLAYS, STILL], Home: [goes(0), STILL], End: [goes(WHOLE), STILL],
+  ArrowLeft: [goes(49_000), goes(47_000)], ArrowRight: [goes(51_000), goes(53_000)],
+};
+const TAKEN: Readonly<Record<string, typeof TAKEN_ON_PAGE>> = {
+  'the page': TAKEN_ON_PAGE,
+  'the timeline': {
+    ' ': [PLAYS, STILL], Home: [goes(0), STILL], End: [goes(WHOLE), STILL],
+    ArrowLeft: [goes(45_000), goes(35_000)], ArrowDown: [goes(45_000), goes(35_000)],
+    ArrowRight: [goes(55_000), goes(65_000)], ArrowUp: [goes(55_000), goes(65_000)],
+    PageDown: [goes(40_000), goes(20_000)], PageUp: [goes(60_000), goes(80_000)],
+  },
+  // A button's own keys are the browser's to press it with; only a held Enter is kept from it.
+  'the Play button': { ...TAKEN_ON_PAGE, ' ': [byBrowser(PLAYS), byBrowser(STILL)], Enter: [byBrowser(PLAYS), STILL] },
+  'the Skip to start button': {
+    ...TAKEN_ON_PAGE, ' ': [byBrowser(goes(0)), byBrowser(STILL)], Enter: [byBrowser(goes(0)), STILL],
+  },
+  'the list of speeds': {},
+};
+/** Version 3's list of the keys a test can press (TST-13): a frozen file, read and never copied. */
+const EVERY_KEY = Object.values(import.meta.glob<readonly string[]>(
+  '../../v3/tests/helpers/keyDomain.js', { import: 'CANDIDATE_KEYS', eager: true },
+)).flat();
+
+describe('the keys the player takes, and no other', () => {
+  const inTheMiddle = (playing = false) => {
+    const page = setUp(sceneOf(WHOLE));
+    page.bind();
+    page.player.transport.seek(MIDDLE);
+    if (playing) page.player.transport.play();
+    return page;
+  };
+
+  for (const [place, keys] of Object.entries(TAKEN)) {
+    test.each(Object.entries(keys))(`with focus on ${place}, %j does its one thing, once and held`, (key, does) => {
+      for (const [i, how] of (['once', 'held'] as const).entries()) {
+        const page = inTheMiddle();
+        const taken = Array.from({ length: how === 'once' ? 1 : 3 }, () =>
+          page.press(key, focusOf(page)[place] ?? null, { repeat: how === 'held' }));
+        const { playing, atMs } = page.at();
+        expect({ atMs, playing, taken: [...new Set(taken)] }, `${JSON.stringify(key)} on ${place}, ${how}`)
+          .toEqual({ atMs: does[i]?.atMs, playing: does[i]?.playing, taken: [does[i]?.taken] });
+      }
+    });
+
+    test(`with focus on ${place}, every other key is left to the browser and moves nothing`, () => {
+      expect(EVERY_KEY, 'version 3’s whole list was read').toHaveLength(392);
+      expect(EVERY_KEY).toEqual(expect.arrayContaining(Object.keys(keys)));
+      const wrong: string[] = [];
+      for (const playing of [false, true]) {
+        for (const key of EVERY_KEY.filter((each) => !(each in keys))) {
+          for (const repeat of [false, true]) {
+            const page = inTheMiddle(playing);
+            const taken = page.press(key, focusOf(page)[place] ?? null, { repeat });
+            const now = page.at();
+            const how = `${JSON.stringify(key)} ${repeat ? 'held' : 'once'}, ${playing ? 'playing' : 'paused'}`;
+            if (taken) wrong.push(`${how}: kept from the browser`);
+            if (now.playing !== playing || now.atMs !== MIDDLE) wrong.push(`${how}: the scene is moved`);
+          }
+        }
+      }
+      expect(wrong.join('; '), `keys on ${place} that are not the player’s`).toBe('');
+    });
+  }
+});
+
 describe('playing', () => {
   test('the Play button plays, then pauses, and says which it does next', () => {
     const page = midway();
@@ -312,6 +407,35 @@ describe('playing', () => {
     page.pass(1000);
     expect(page.at()).toMatchObject({ playing: false, atMs: LENGTH });
     expect(page.heard()).toEqual(['Skipped to end']);
+  });
+
+  test('once End has stopped a playing scene, the button says Play', () => {
+    const page = midway();
+    page.press(' ');
+    expect(page.parts.play.textContent).toBe('Pause');
+    page.press('End');
+    expect(page.parts.play.textContent, 'the button after End').toBe('Play');
+  });
+
+  test('Skip to start leaves the scene as long as it was, which is as long as the editor makes it', () => {
+    const scene = sceneByContent();
+    const content = contentEnd({ scene, seed: SEED, size: { width: 1920, height: 1080 }, image: null });
+    const inEditor = playLength(scene.settings.clock, content);
+    expect(inEditor, 'the content’s length, not the fixed one').not.toBe(LENGTH);
+    for (const playing of [false, true]) {
+      const page = setUp(scene);
+      page.bind();
+      const { transport } = page.player;
+      expect(transport.length(), 'the length at first').toBe(inEditor);
+      transport.seek(inEditor * 0.7);
+      if (playing) transport.play();
+      page.parts.skipToStart.dispatchEvent(new Event('click'));
+      expect(page.at()).toMatchObject({ playing: false, atMs: 0 });
+      expect(transport.length(), 'the length after Skip to start').toBe(inEditor);
+      page.press(' ');
+      page.pass(inEditor + 1000);
+      expect(page.at(), 'played again, it ends where it did').toMatchObject({ playing: false, atMs: inEditor });
+    }
   });
 
   test('Home skips to the start and pauses; on the timeline it moves there and plays on', () => {
@@ -357,6 +481,38 @@ describe('playing', () => {
     page.choose(0.5);
     speeds.push(page.at().speed);
     expect(speeds).toEqual([2, 2, 2, 0.5]);
+  });
+
+  // While stopped the shared transport is at normal speed (DEF-15), so there it reads 1 and the list alone says 1.5.
+  test('1.5 chosen while paused is set at once, and after each kind of stop is still chosen and played at next', () => {
+    const page = setUp();
+    page.bind();
+    page.choose(1.5);
+    expect(page.at(), 'chosen while paused').toMatchObject({ playing: false, speed: 1.5 });
+    const startsAfter = (stop: string) => {
+      page.press(' ');
+      expect(page.at(), `the next start after ${stop}`).toMatchObject({ playing: true, speed: 1.5 });
+      page.pass(200);
+      const from = page.at().atMs;
+      page.pass(1000);
+      expect(page.at().atMs - from, `a second’s playing after ${stop}`).toBeCloseTo(1500, 6);
+    };
+    const stops: Readonly<Record<string, () => void>> = {
+      Pause: () => { page.press(' '); },
+      'Skip to start': () => { page.parts.skipToStart.dispatchEvent(new Event('click')); },
+      End: () => { page.press('End'); },
+      'the scene’s own end': () => { page.pass(LENGTH); },
+    };
+    let last = 'it was chosen';
+    for (const [stop, act] of Object.entries(stops)) {
+      startsAfter(last);
+      act();
+      const { playing, speed } = page.at();
+      expect({ playing, chosen: page.parts.speed.value, transport: speed }, `stopped by ${stop}`)
+        .toEqual({ playing: false, chosen: '1.5', transport: 1 });
+      last = stop;
+    }
+    startsAfter(last);
   });
 
   test('a speed chosen says nothing more than its own list does', () => {
@@ -442,6 +598,19 @@ describe('the timeline', () => {
       page.point('pointerup');
       page.pass(1000);
       expect(page.heard()).toEqual([]);
+    }
+  });
+
+  test('the time shown follows the thumb in the same step as each move of it, playing or not', () => {
+    for (const playing of [false, true]) {
+      const page = midway(playing);
+      page.pass(20);
+      expect(page.parts.timeNow.textContent, 'the time shown before the thumb is moved').toBe('0:06');
+      page.point('pointerdown');
+      for (const [thumb, words] of [[250, '0:03'], [900, '0:11'], [0, '0:00']] as const) {
+        page.drag(thumb);
+        expect(page.parts.timeNow.textContent, `the time shown with the thumb at ${String(thumb)}`).toBe(words);
+      }
     }
   });
 

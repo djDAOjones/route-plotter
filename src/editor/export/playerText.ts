@@ -18,6 +18,9 @@
 //    `playerIn` therefore refuses a player that does not hold this editor's own mark for the shape of a page's data
 //    (`PAGE_SHAPE`), as an `OtherPlayer`: no page is made whose data its player reads in another shape. Two versions
 //    with one mark are taken together.
+// 6. A comment that ends the script by naming its source map is left out, its newline kept, as v3 did
+//    (v3/src/services/HTMLExportService.js:131): no page carries that map, and a viewer's browser would look for it.
+//    Nothing else is changed, and where it cannot be told for certain from the script's own text, it stays.
 import { PAGE_SHAPE } from '../../adapters/html/page';
 
 /** The player's text, kept once it has come. */
@@ -30,6 +33,13 @@ export interface PlayerText {
 
 /** How the player's script begins, as the build writes it (vite.config.mjs, `playerConfig`). */
 const PLAYER_BEGINS = /^\s*(?:(["'])use strict\1;\s*)?(?:var|let|const)\s+RoutePlotterPlayer\s*=/;
+
+/**
+ * The source-map comment at the very end of a script, with the newline before it. The same words in a string, a
+ * template, a block comment or a regular expression must be closed after them, by a quote, a backtick, `*` and `/`, or
+ * `]`; so an address holding one of those may be no comment, and is not matched. v3's own pattern took any.
+ */
+const MAP_COMMENT = /\n?\/\/# sourceMappingURL=[^\s'"`*\]]+\s*$/;
 
 /** Keeps the player's text, asking `load` for it at once (points 1 to 3). */
 export function keepPlayer(load: () => Promise<string>): PlayerText {
@@ -64,11 +74,11 @@ export class OtherPlayer extends Error {
   }
 }
 
-/** The player's script in a response, or a throw that says why it is none (points 4 and 5). */
+/** The player's script in a response, its source-map comment left out, or a throw that says why it is none (4 to 6). */
 export async function playerIn(response: Pick<Response, 'ok' | 'status' | 'text'>): Promise<string> {
   if (!response.ok) throw new Error(`the player was answered with status ${String(response.status)}`);
   const text = await response.text();
   if (!PLAYER_BEGINS.test(text)) throw new Error('what was answered is not the player');
   if (!text.includes(PAGE_SHAPE)) throw new OtherPlayer();
-  return text;
+  return text.replace(MAP_COMMENT, '\n');
 }

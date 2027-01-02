@@ -232,6 +232,21 @@ describe("the page's data", () => {
     expect(page).toEqual({ scene: numbered, background: { width: 1600, height: 900 }, language: 'en' });
   });
 
+  test('keeps Text labels off and a drone head, with no label and no picture of the project’s own', () => {
+    const { settings, ...route } = newRoute(nextId);
+    const point = newPoint(nextId, { x: 0.2, y: 0.3, kind: 'stop' });
+    const lead = { ...settings.lead, headStyle: 'drone' as const };
+    const drone = { ...route, points: [point], leadStart: point.id, settings: { ...settings, lead } };
+    const made = newScene(nextId);
+    const unlabelled = { ...made.settings, export: { ...made.settings.export, textLabels: false } };
+    const html = htmlOf({ scene: { ...made, routes: [drone], settings: unlabelled } });
+    const { scene } = read(html);
+    expect(scene.settings.export.textLabels, 'Text labels, as the page keeps it').toBe(false);
+    const heads = scene.routes.map((each) => each.settings.lead.headStyle);
+    expect(heads, 'the head, as the page keeps it').toEqual(['drone']);
+    expect(JSON.parse(partOf(html, PARTS.data).text), 'the page’s list of pictures').toHaveProperty('pictures', []);
+  });
+
   test("calls each picture by its number, so no picture's own name is anywhere in the page", () => {
     const [ada, grace, alan] = ['ada-lovelace.png', 'grace-hopper.png', 'alan-turing.png'];
     const points = [ada, grace].map((markerPicture, i) =>

@@ -282,6 +282,12 @@ describe('the picture', () => {
     expect(same(held(htmlOf({ background: { type: 'image/png', bytes } })).bytes, bytes)).toBe(true);
   });
 
+  test('a PNG is in the page once, as itself, and no JPEG copy of it is anywhere', () => {
+    const html = htmlOf({ background: { type: 'image/png', bytes: longer(png(1600, 900), 60_000) } });
+    expect(html.match(/data:image\/[\w.+-]*/gi), 'every picture held in the whole page').toEqual(['data:image/png']);
+    expect(html.includes('data:image/jpeg'), 'a JPEG in the whole page').toBe(false);
+  });
+
   test('it is hidden and says nothing, since the canvas draws it', () => {
     const { name, attributes } = partOf(htmlOf(), 'player-background');
     expect(name).toBe('img');
