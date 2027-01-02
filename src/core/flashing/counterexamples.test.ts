@@ -1258,6 +1258,33 @@ describe('the rule, judged by this counter: every place a form is charged at', (
   });
 });
 
+describe('the rule, judged by this counter: a dip that does not reach nothing', () => {
+  // The dip near the top, whose tests explain it: one light, which falls to nothing once and brightens four times; then
+  // the same light with its middle dip held at full strength, which brightens three times.
+  const seen = (...strengths: readonly number[]): readonly Sample[] =>
+    strengths.map((strength, index) => ({ atMs: index * 100, strength }));
+  const forms = [
+    { samples: seen(0, 1, 0.4, 1, 0.4, 1, 0.4, 1, 0), crossings: [[100, 200], [300, 400], [500, 600], [700, 800]] },
+    { samples: seen(0, 1, 0.4, 1, 1, 1, 0.4, 1, 0), crossings: [[100, 200], [300, 600], [700, 800]] },
+  ] as const;
+
+  it('refuses the form that brightens again after each dip, and takes the one held through its middle dip', () => {
+    // What is charged is what is painted: each rise renewed is an event of its own (C1).
+    for (const { samples, crossings } of forms) expectCrossings(samples, crossings);
+    const [authored, held] = forms;
+    expect(worst({ probe: authored.samples })).toEqual({ beginnings: 4, endings: 4 });
+    expect(worst({ probe: held.samples })).toEqual({ beginnings: 3, endings: 3 });
+
+    // These times are real ones, so the window is a real second.
+    const charges = forms.map(({ crossings }) =>
+      crossings.map(([fromMs, toMs], index): Charged => ({
+        event: `rise ${String(index)}`, place: 'probe', rise: instant(fromMs), fall: instant(toMs),
+      })),
+    );
+    expect(keptBy([{ id: 'dips', firstLightMs: 0, forms: charges }], SECOND_MS).get('dips')).toBe(2);
+  });
+});
+
 describe('play begun again, which the rule does not hold', () => {
   it('paints four of the four that the rule rightly keeps, when it is paused and played at 2× every 10 ms', () => {
     // The window holds in uninterrupted play alone (W1). Each play begun again takes a first step of a sixtieth of a
