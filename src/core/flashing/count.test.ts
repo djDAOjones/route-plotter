@@ -118,6 +118,74 @@ describe('the time between two moments', () => {
     expect(fourth(points)).toBeNull();
     expect(fourth(turned(points, 70_000))).toBeNull();
   });
+
+  it('is the same played either way just short of that half, which the nanosecond would round up to', () => {
+    const points = rises([100, 100], [900, 900], [1700, 1700], [2500.0004995, 2500.0004995]);
+    expect(fourth(points)).not.toBeNull();
+    expect(fourth(turned(points, 60_000))).not.toBeNull();
+  });
+
+  /** A day, the longest time a scene's settings take (`LIMITS.timeMs`), where a number is at its coarsest. */
+  const DAY_MS = 86_400_000;
+  /** From 0 to 1, evenly, with as many decimals as a number holds. */
+  const share = fc.maxSafeNat().map((most) => most / Number.MAX_SAFE_INTEGER);
+  /** Four instants, the last of them this long after the first. */
+  const four = (firstMs: number, lastMs: number) =>
+    rises([firstMs, firstMs], [firstMs + 800, firstMs + 800], [firstMs + 1600, firstMs + 1600], [lastMs, lastMs]);
+
+  it('is the same played either way for times of seven decimals, in a scene of up to a day', () => {
+    const TENTHS_OF_NS = 1e7;
+    let crowded = 0;
+    let clear = 0;
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 10_000, max: DAY_MS }),
+        share,
+        fc.integer({ min: 0, max: TENTHS_OF_NS - 1 }),
+        // Either side of half a microsecond past the window, where the answer turns.
+        fc.integer({ min: -8, max: 8 }),
+        (sceneMs, along, decimals, late) => {
+          const first = Math.floor(along * (sceneMs - 2402)) * TENTHS_OF_NS + decimals;
+          const last = first + 2400.0005 * TENTHS_OF_NS + late;
+          const points = four(first / TENTHS_OF_NS, last / TENTHS_OF_NS);
+          const found = countAfresh(points, LENGTH_MS) !== null;
+          if (found) crowded += 1;
+          else clear += 1;
+          expect(found).toBe(late < 0);
+          expect(countAfresh(turned(points, sceneMs), LENGTH_MS) !== null).toBe(found);
+        },
+      ),
+      { numRuns: 5000, seed: 24 },
+    );
+    expect(Math.min(crowded, clear)).toBeGreaterThan(1000);
+  });
+
+  it('is over the window played the other way too, for any four let through, whatever their times', () => {
+    let passed = 0;
+    // Close on either side of the window's own end, and as far past it as the answer could turn.
+    const late = fc.oneof(share.map((part) => (part - 0.5) * 6e-8), share.map((part) => part * 0.001));
+    fc.assert(
+      fc.property(
+        share.map((part) => 10_000 + part * (DAY_MS - 10_000)),
+        share,
+        late,
+        (sceneMs, along, lateMs) => {
+          const firstMs = along * (sceneMs - 2402);
+          const lastMs = firstMs + LENGTH_MS + lateMs;
+          const points = four(firstMs, lastMs);
+          const back = turned(points, sceneMs);
+          const backMs = (sceneMs - firstMs) - (sceneMs - lastMs);
+          if (countAfresh(points, LENGTH_MS) === null) {
+            passed += 1;
+            expect(backMs).toBeGreaterThan(LENGTH_MS);
+          }
+          if (countAfresh(back, LENGTH_MS) === null) expect(lastMs - firstMs).toBeGreaterThan(LENGTH_MS);
+        },
+      ),
+      { numRuns: 5000, seed: 24 },
+    );
+    expect(passed).toBeGreaterThan(1000);
+  });
 });
 
 describe('what counts as one', () => {

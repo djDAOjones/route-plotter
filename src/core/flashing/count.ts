@@ -49,12 +49,21 @@ interface Change extends Span {
 
 /**
  * The time from one moment to another in whole microseconds, less than nothing where the other is earlier. It is the
- * time elapsed that is rounded, never a moment: 128.0245 and 2,528.0245 would come out 2,400,001 apart. It is rounded
- * to the nanosecond first, which clears what the subtraction itself gets wrong: without that, 2,400.0005 ms falls on
- * one side of the half or the other by where in the scene it is, and a scene could pass one way and fail the other.
+ * time elapsed that is rounded, never a moment: 128.0245 and 2,528.0245 would come out 2,400,001 apart.
+ *
+ * Played backwards, the same time elapsed comes out up to 0.000000015 ms different in a scene of a day, as a number
+ * that large has no finer steps. Wherever an answer turns, two such readings can fall on either side of it, so no
+ * rounding gives one answer both ways for every time. What holds is this:
+ * - Whatever is let through is longer than the window both ways: the answer turns half a microsecond past the window's
+ *   end, far more than the two readings differ by.
+ * - For times of up to seven decimals of a millisecond, in a scene of up to a day, the answer is the same both ways.
+ *   Rounding to the seventh decimal first puts the turn midway between two such times. Those an author sets are whole
+ *   milliseconds (`integer` in `src/core/config/settings.ts`). When the lead arrives is a length over a speed, with as
+ *   many decimals as a number holds (`scheduleLead` in `src/core/timing/timeline.ts`): there, at the turn itself, the
+ *   two ways can differ, and harmlessly.
  */
 function microsBetween(fromMs: number, toMs: number): number {
-  return Math.round(Math.round((toMs - fromMs) * 1e6) / 1e3);
+  return Math.round(Math.round((toMs - fromMs) * 1e7) / 1e4);
 }
 
 /**
