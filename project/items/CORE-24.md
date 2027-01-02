@@ -341,8 +341,10 @@ to them at the section's end.
   tick late on the same clock. P4 and P5 guard play begun again and advances not
   painted. Advancing and painting stay apart. Rests on:
   `src/player/transport/transport.ts`, 181 to 184;
-  `src/editor/shell/previewLogic.ts`, 54 to 57. To prove: stage 2, by hand-run
-  clock tests of rises and of falls; each output, stage 5. (CORE-24.A4)
+  `src/editor/shell/previewLogic.ts`, 54 to 57. Held by, for any four alone: the
+  example of five spans in `src/core/flashing/counterexamples.test.ts`. To
+  prove: stage 2, by hand-run clock tests of rises and of falls; each output,
+  stage 5. (CORE-24.A4)
 - W2. Three clock cases at 2× show 2,200 scene ms to be too small: four rises in
   a painted second that covers 2,220; four, 749 apart, in one of 2,300; and four
   falls begun across 2,520. Charged whole, 2,400 is enough for this preview, and
