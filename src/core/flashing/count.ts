@@ -1,0 +1,230 @@
+// CORE-24 stage 2, part 2: the count of what shares a window (project/items/CORE-24.md, C1 and W1 to W3). It answers
+// one question: at any place, would any four rises, or any four falls, share a window? Nothing calls it before stage 3.
+//
+// 1. Four share a window where the last of them to begin does so no more than the window's length after the first of
+//    them to finish. Where they all overlap, the last begins before the first finishes, and they share one still.
+// 2. So at the moment a change begins, what matters is which others have begun and are still in reach: not over, or
+//    over no longer ago than the length. Once out of reach is out for good, as later changes only begin later. Taken in
+//    the order they begin, no more than three are ever in reach before a fourth is found: no four need be tried.
+// 3. Rises and falls are counted alike, so played backwards, where each is the other, the answer is the same (F3). A
+//    light still on at the end has no fall, so backwards it has no beginning.
+//
+// There are two counts. The tally looks only at what a new form could reach, and remembers; `countAfresh` remembers
+// nothing, so a fault in what the tally remembers shows when the two are set side by side. They share the step in 2,
+// which has no memory. Times are finite, in the scene's milliseconds, and no change ends before it begins: the caller's
+// to see to.
+
+/** The most of one kind that one window may hold at one place: the limit itself (WCAG 2.3.2). */
+const MOST = 3;
+
+/** All the time in which one change could be happening, charged whole (W3). */
+interface Span {
+  readonly fromMs: number;
+  readonly toMs: number;
+}
+
+/** One event of a cue at one place, and what it is charged for there. */
+export interface Charge {
+  readonly cue: string;
+  /** The event's name within its cue: another cue can call one of its own the same. */
+  readonly event: string;
+  readonly place: string;
+  /** When it could be brightening; null where it does not. */
+  readonly rise: Span | null;
+  /** When it could be darkening; null where it does not, as for a light still on at the end. */
+  readonly fall: Span | null;
+}
+
+/** The fourth change to share a window, for the report: where it is, and when it begins. */
+export interface Fourth {
+  readonly place: string;
+  readonly atMs: number;
+}
+
+/** One rise, or one fall, and the event it belongs to. */
+interface Change extends Span {
+  readonly cue: string;
+  readonly event: string;
+}
+
+/**
+ * The time from one moment to another in whole microseconds, less than nothing where the other is earlier. It is the
+ * time elapsed that is rounded, never a moment: 128.0245 and 2,528.0245 would come out 2,400,001 apart. It is rounded
+ * to the nanosecond first, which clears what the subtraction itself gets wrong: without that, 2,400.0005 ms falls on
+ * one side of the half or the other by where in the scene it is, and a scene could pass one way and fail the other.
+ */
+function microsBetween(fromMs: number, toMs: number): number {
+  return Math.round(Math.round((toMs - fromMs) * 1e6) / 1e3);
+}
+
+/**
+ * What is in reach once a change has begun, given what was before it: itself, and each other event not over for longer
+ * than the window. An event is there once, by whichever of its changes lasts longest.
+ */
+function begin(before: readonly Change[], change: Change, lengthUs: number): readonly Change[] {
+  let own = change;
+  const others: Change[] = [];
+  for (const other of before) {
+    if (microsBetween(other.toMs, change.fromMs) > lengthUs) continue;
+    if (other.cue !== change.cue || other.event !== change.event) others.push(other);
+    else if (other.toMs > own.toMs) own = other;
+  }
+  return [own, ...others];
+}
+
+/** Whichever fourth begins first, or is at the first place by name: one answer, in whatever order charges come. */
+function earlier(one: Fourth | null, other: Fourth | null): Fourth | null {
+  if (!one || !other) return one ?? other;
+  if (one.atMs !== other.atMs) return one.atMs < other.atMs ? one : other;
+  return one.place <= other.place ? one : other;
+}
+
+const byStart = (a: Change, b: Change) => a.fromMs - b.fromMs;
+
+/** The changes at each place, rises apart from falls, each list in the order its changes begin. */
+function sorted(charges: readonly Charge[]): { place: string; kind: 'rise' | 'fall'; changes: Change[] }[] {
+  const places = { rise: new Map<string, Change[]>(), fall: new Map<string, Change[]>() };
+  for (const { cue, event, place, rise, fall } of charges) {
+    for (const [lists, span] of [[places.rise, rise], [places.fall, fall]] as const) {
+      if (!span) continue;
+      const change = { cue, event, fromMs: span.fromMs, toMs: span.toMs };
+      const list = lists.get(place);
+      if (list) list.push(change);
+      else lists.set(place, [change]);
+    }
+  }
+  return (['rise', 'fall'] as const).flatMap((kind) =>
+    [...places[kind]].map(([place, changes]) => ({ place, kind, changes: changes.sort(byStart) })));
+}
+
+/**
+ * The whole count of a list, made afresh: the first fourth to share a window of this length, or null where none does.
+ * It keeps nothing, so it can judge what the tally kept.
+ */
+export function countAfresh(charges: readonly Charge[], lengthMs: number): Fourth | null {
+  const lengthUs = microsBetween(0, lengthMs);
+  let found: Fourth | null = null;
+  for (const { place, changes } of sorted(charges)) {
+    let inReach: readonly Change[] = [];
+    for (const change of changes) {
+      inReach = begin(inReach, change, lengthUs);
+      if (inReach.length > MOST) {
+        found = earlier(found, { place, atMs: change.fromMs });
+        break;
+      }
+    }
+  }
+  return found;
+}
+
+/** A change the tally has kept, and what is in reach as it begins, so a later form need not start from the first. */
+interface Kept {
+  readonly change: Change;
+  inReach: readonly Change[];
+}
+
+/** What a form would change in one list of the tally's, if the whole of it fits. */
+interface Plan {
+  readonly list: Kept[];
+  readonly added: readonly Kept[];
+  readonly reached: readonly (readonly [Kept, readonly Change[]])[];
+}
+
+/** How many of a list begin no later than a moment. The list is in the order its changes begin. */
+function countTo(list: readonly Kept[], atMs: number): number {
+  let low = 0;
+  let high = list.length;
+  while (low < high) {
+    const middle = (low + high) >>> 1;
+    const kept = list[middle];
+    if (kept && kept.change.fromMs <= atMs) low = middle + 1;
+    else high = middle;
+  }
+  return low;
+}
+
+/** What adding these changes to a list would do, or the moment the first fourth begins. The list is left as it is. */
+function plan(list: Kept[], changes: readonly Change[], lengthUs: number): Plan | number {
+  const fresh = new Set(changes);
+  const added: Kept[] = [];
+  const reached: (readonly [Kept, readonly Change[]])[] = [];
+  let inReach: readonly Change[] = [];
+  let at = 0;
+  // Past the reach of every new change, what the list remembers still holds, and the walk can leap to the next of them.
+  const live = () => inReach.some((change) => fresh.has(change));
+  /** Walks over what is kept, as far as the new changes reach, up to a moment. Gives a fourth's, if it meets one. */
+  const walk = (untilMs: number): number | null => {
+    for (let kept = list[at]; kept && kept.change.fromMs <= untilMs && live(); kept = list[at]) {
+      inReach = begin(inReach, kept.change, lengthUs);
+      if (inReach.length > MOST) return kept.change.fromMs;
+      reached.push([kept, inReach]);
+      at += 1;
+    }
+    return null;
+  };
+  for (const change of changes) {
+    const fourthMs = walk(change.fromMs);
+    if (fourthMs !== null) return fourthMs;
+    if (!live()) {
+      at = countTo(list, change.fromMs);
+      inReach = list[at - 1]?.inReach ?? [];
+    }
+    inReach = begin(inReach, change, lengthUs);
+    if (inReach.length > MOST) return change.fromMs;
+    added.push({ change, inReach });
+  }
+  return walk(Infinity) ?? { list, added, reached };
+}
+
+/** Puts a plan into its list. Most forms begin after all that is kept, so only what begins after them is moved. */
+function keep({ list, added, reached }: Plan): void {
+  for (const [kept, inReach] of reached) kept.inReach = inReach;
+  const [first] = added;
+  if (!first) return;
+  const after = list.splice(countTo(list, first.change.fromMs));
+  let next = 0;
+  for (const one of added) {
+    for (let kept = after[next]; kept && kept.change.fromMs <= one.change.fromMs; kept = after[next]) {
+      list.push(kept);
+      next += 1;
+    }
+    list.push(one);
+  }
+  for (; next < after.length; next += 1) {
+    const kept = after[next];
+    if (kept) list.push(kept);
+  }
+}
+
+/** A count that remembers what it has kept, so that each form is tried against it quickly. */
+export interface Tally {
+  /**
+   * Tries a form's charges beside all that is kept. Where they fit, keeps every one and gives null; where a fourth
+   * would share a window, keeps none and gives the first such fourth.
+   */
+  admit(charges: readonly Charge[]): Fourth | null;
+}
+
+/** A tally for windows of this length, with nothing kept yet. Each has its own memory. */
+export function createTally(lengthMs: number): Tally {
+  const lengthUs = microsBetween(0, lengthMs);
+  const places = { rise: new Map<string, Kept[]>(), fall: new Map<string, Kept[]>() };
+  return {
+    admit(charges) {
+      let found: Fourth | null = null;
+      const plans: (() => void)[] = [];
+      for (const { place, kind, changes } of sorted(charges)) {
+        const outcome = plan(places[kind].get(place) ?? [], changes, lengthUs);
+        if (typeof outcome === 'number') found = earlier(found, { place, atMs: outcome });
+        else {
+          plans.push(() => {
+            keep(outcome);
+            places[kind].set(place, outcome.list);
+          });
+        }
+      }
+      if (!found) for (const settle of plans) settle();
+      return found;
+    },
+  };
+}
