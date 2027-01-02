@@ -11,9 +11,20 @@ validated flash analyser is used here.
 
 ## Acceptance criteria
 
-- [ ] The contract under "What stage 1 must settle" is written and backed by
+- [x] The contract under "What stage 1 must settle" is written and backed by
   counterexample tests, and Codex has read it (its stage check, as the owner
   accepted) before any builder starts on the rule.
+
+  Evidence: the clauses C, F, W, P and O below, and the 60 tests of
+  `src/core/flashing/counterexamples.test.ts`, with a slow, plain counter of
+  their own. Codex read it in the stage's check, six readings, none with
+  anything that would stop a landing. The third read the whole contract, at
+  b1b26d4d, and the fourth its mends, at f5062a16; the rule's builder then began
+  from that commit, on a branch of its own. Limits: clauses changed after that,
+  in aa9ae23e, 0b461a47, 520e409a and d47a1b18, and later readings read them, so
+  the rule was begun before their last words. What 45d61b0a changed came after
+  the last reading. And a test holds part of a clause only where the clause says
+  `Held by:`.
 - [ ] The rule is pure, in src/core/flashing/: at most three beginnings and
   three endings in any closed window, of the length it is given, so that no real
   second as painted holds a fourth, at any place. Tests hold the edge of exactly
@@ -77,7 +88,7 @@ validated flash analyser is used here.
 
 ## Stages
 
-- [ ] Stage 1: Scoping: the contract for what is counted and what is presented,
+- [x] Stage 1: Scoping: the contract for what is counted and what is presented,
   on paper and by counterexample tests, read by Codex
 - [ ] Stage 2: the rule, pure, in src/core/flashing/
 - [ ] Stage 3: the contract's member, the composer's pass, areas and effects,
@@ -707,15 +718,27 @@ own, not promised.
 
 Updated: 2027-01-02
 
-Next step: Codex's stage check, which the owner accepted in place of a further
-plan review, then stage 1's close. Stage 2's rule, built on a branch of its own,
-waits for that.
+Next step: stage 2, the rule, in `src/core/flashing/`. It is built on the branch
+core-24/stage-2 (a85e9840), on this contract as it stood at f5062a16, and is not
+landed; nothing calls it. Left to do there: take main in; bring the words of
+`count.ts` on a scene of any length to W1's one day; give what is handed over in
+one call a limit of its own, apart from F10's units; take the record's paths out
+of its comments, which a test refuses; write its decision, with the answers to
+the abstraction plan's §16; then Codex's reading, the gate and the landing. Then
+stage 3, whose design is settled and not built.
+
+Eight assumptions wait for the owner's review: CORE-24.A2, and CORE-24.A4 to
+CORE-24.A10 (CORE-24.8). They are to be put to him in plain words, each with
+what an author would see and its undo, as this stage closes, and before stage 3
+lands, the first whose work a viewer can see.
 
 Open question: None.
 
 ## Context and sources
 
-- [The decisions](../decisions.md): PLAN-10 and CORE-24, 2026-12-28
+- [The decisions](../decisions.md): CORE-24, 2027-01-02; PLAN-10 and CORE-24,
+  2026-12-28; CORE-24's first two, on softening and on fast play, are in [the
+  archive](../decisions-2026-12.md)
 - [FEAT-02](./FEAT-02.md), [FEAT-03](./FEAT-03.md), [FEAT-10](./FEAT-10.md) and
   [FEAT-08](./FEAT-08.md): what is limited, and what waits for it
 - `reviews/codebase-abstraction-and-auditability-plan-2026-09-22.md`: §16
@@ -777,3 +800,27 @@ Open question: None.
   record slice that has not landed. Stage 2's rule is built on this contract, on
   a branch of its own, and is not landed. Nothing is ticked, and Codex's stage
   check is still to come.
+- 2027-01-02 — Stage 1 closed: the contract is written, tested by example and
+  read, and no rule is on main. Codex's sixth reading, of d47a1b18, found the
+  ten points of the fifth mended, and gave 0, 9 and 6 of its own (would stop a
+  landing, should be mended, small). Those fifteen are mended in 45d61b0a; no
+  test changed. Four of them change what the contract asks and not its words
+  alone, each put to Codex before it was written: what is charged holds at every
+  size drawn (C8); the way back from a hold takes back what was not painted
+  (P2); a feature may declare that it is not counted, only where P1 leaves it
+  out (C9); and the notice of O5 is a criterion of FEAT-08. The mended whole is
+  read again by the landing's own reading. The owner's words in force for this
+  item, by card but for the last, as they were written down (the decisions of
+  this date name the file; the session writing this did not see the cards). 26
+  Dec 2026: "Limit areas and effects (Recommended)". 27 Dec: of reveals, "Yes,
+  the same limit (Recommended)"; at the limit, "Soften it (Recommended)"; above
+  double speed, dragging and jumping, "Yes, protect those too (Recommended)". 28
+  Dec: on who checks, "Accept the stage check (Recommended)"; on a fourth cue,
+  "Two steps (Recommended)"; for step two alone, "3 seconds (Recommended)" at
+  the longest, "Leave it out (Recommended)" where a late cue cannot finish, and,
+  of a second model's own design for it, "Accept, do it fully later
+  (Recommended)"; "Keep double speed (Recommended)"; of lasting things that
+  crowd, "Keep the first three (Recommended)"; of CORE-24.A1, "Accept for now
+  (Recommended)". 29 Dec: of CORE-24.A3, "Accept for step one (Recommended)".
+  Typed on 1 Jan 2027: "for each question, go with your recommendation, and
+  carry this approach into the new writers".

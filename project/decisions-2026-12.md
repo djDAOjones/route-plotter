@@ -8811,3 +8811,178 @@ Standards: WCAG 2.2 (2.3.2, three flashes: one effect meets it at normal speed
 only, as before); record-only; house conventions, 80 characters.
 **Supersedes:** none
 **Deferred:** FEAT-10
+
+## 2026-12-28 — PLAN-10 — Fable's 70% also stands in the waiting entry
+**Decision:** Where the waiting entry says that nothing new starts once Fable
+alone passes 60%, the figure is 70% until 01:00 on 31 Dec 2026 and 60% again
+after it, because the owner raised it by card.
+**Rationale:** The card is in the entry below, "Fable's limit is 70% until the
+reset of 31 December"; a Supersedes line takes one heading, so each entry that
+gives the figure has its own. Of the entry superseded only that figure and its
+dates change: the hour rule and the stop at 85% stand, and so does "Whose the
+two usage limits are", which says where each limit came from and no more.
+Undo: his word.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** 2026-12-28 — PLAN-10 — The orchestrator waits inside the owner's
+turn
+**Deferred:** none
+
+## 2026-12-28 — PLAN-10 — Fable's limit is 70% until the reset of 31 December
+**Decision:** Until 01:00 on 31 Dec 2026 the orchestrator starts nothing new and
+asks the owner once Fable alone passes 70%, not 60%; after that reset it is 60%
+again, because the owner chose it by card.
+**Rationale:** His card of 28 Dec 2026, by 03:00, as it was written down
+(section 18 of the lane's JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md; the
+session writing this did not see the card): "Raise it to 70% (Recommended)", its
+text "Until Thursday's reset only. Work can carry on past 60%, and the full stop
+at 85% stays. Cost: less Fable left for your two other projects until then."
+(not chosen: "Keep it at 60%"; "Only the 85% stop").
+- Of the entry superseded only the figure of 60% and its dates change. The stop
+  at 85% of the week, and all else in it that is in force, stand.
+Undo: his word; by itself at the reset.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** 2026-12-25 — PLAN-10 — The owner says carry on; building stops
+at 85%
+**Deferred:** none
+
+## 2026-12-28 — PLAN-10 — The owner keeps the hour rule and accepts two others
+**Decision:** The hour rule stands, tonight too; the rule that a changed ground
+sends a grade A decision to Codex is accepted; and pull request 315 stands as
+merged, because the owner answered so by card.
+**Rationale:** Three of his four cards of 28 Dec 2026, by 03:00, as they were
+written down (section 18 of the lane's
+JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md; the session writing this did
+not see the cards). The fourth, Fable's limit, has two entries above.
+- Long pieces tonight: "No, keep the hour rule", its text "Cheapest. Cost: one
+  long piece could stop the work until morning, as happened for nearly 7 hours
+  last night." It was not the recommended option (not chosen: "Yes, just for
+  tonight (Recommended)"; "Yes, from now on"). What "The orchestrator waits
+  inside the owner's turn" says of the hour is unchanged.
+- Two of the orchestrator's working rules: "Accept both (Recommended)", its text
+  "Fewer slips like these two. Cost: an extra Codex read now and then, and more
+  handovers between writer chats." (not chosen: "Only the Codex re-read"; "Only
+  the writer limit"). It is his review of MODEL-01's "A changed ground sends a
+  grade A decision to Codex", and takes the place of "owner review pending"
+  there. The other rule, "A writer reads its own context after each part",
+  already carries his acceptance.
+- Pull request 315: "Let it stand (Recommended)", its text "Nothing changes; the
+  record already explains what happened. Cost: none, though it remains an
+  exception to the usual checks." (not chosen: "Stand, but not again"). It is
+  his review of "How pull request 315 reached main; lines paid", and takes the
+  place of "owner review pending" there.
+- Not put to him: the nineteen reworded check lines of "Open items' check lines
+  name the new second model", which still wait for his review.
+- PLAN-10.10 — retired — paid by this entry and the two above.
+Undo: his word.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-28 — PLAN-10 — The seventh slice's owed lines; LAND-01.3 paid
+**Decision:** What Codex named when the seventh record slice landed (a0a5f9b) is
+put right here or tracked by a line, and the landing tool's mend is taken as
+proved on GitHub, because that landing's log shows it finish.
+**Rationale:** From `LAND-plan-10-record-7.log` in the lane folder.
+- LAND-01.3 — retired — paid: the log says pull request 318 "is closed already",
+  then that PLAN-10 landed as a0a5f9b, the branch gone, the worktree detached at
+  origin's main, and "land exit 0".
+- PLAN-10.7 — retired — paid by this slice's entries under FEAT-10 and CORE-24.
+  Two places had disagreed on which slice it waited for; it was this one.
+
+The other limits, on entries of 28 Dec:
+- "A writer reads its own context after each part" says the writer's commit was
+  unchanged afterwards. That held when the writer stopped, no longer: 75f35540
+  became 3d7827ce at 02:51 on 28 Dec, with `tests/a11y/project.mjs` changed.
+- The same entry points to an incident under CORE-11 not yet written: CORE-11.7.
+- It does not say which Codex rule the owner accepted with it. It is MODEL-01's
+  "A changed ground sends a grade A decision to Codex": PLAN-10.10.
+- "Whose the two usage limits are" gives no words for the 60% rule staying. The
+  lane's file, section 16, a summary of the card: "The card said the other
+  limits stay: nothing new starts and the owner is asked if Fable passes 60%".
+- "A home-folder path reached the public record" makes the decision of 2 Oct a
+  project-wide habit. It concerned the generated settings alone, and absolute
+  paths were added after it.
+- That entry's search lists file names, so it cannot show a new match in a file
+  that already had one, nor read a commit message: PLAN-10.11.
+- It names Codex's read of the seventh slice's brief without its outcome:
+  `CODEX-DECISION-decisions-b16-r1.md`, gpt-6.3-astra at max, D1, "CHANGE",
+  every correction taken; the path left unchanged, as Codex ruled.
+- The lines past 80 characters: PLAN-10.4.
+Undo: none needed; corrections of fact.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-28 — FEAT-08 — Stage 2 waits for two named stages
+**Decision:** FEAT-08's stage 2 starts once FEAT-10's stage 1b and CORE-24's
+last stage, stage 5, are on main, because those now build the two things the
+owner said it waits for.
+**Rationale:** "Stage 2 waits for the fast ripple and the shared limit", of 27
+Dec, left open which item or stage builds the limit. Nothing in it changes; this
+names the builders. FEAT-08's Now says so, since `tools/brief.mjs` prints that
+part into the stage's brief.
+Undo: his word.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** FEAT-10, CORE-24
+
+## 2026-12-28 — CORE-24 — Protected above double speed and after jumps
+**Decision:** The limit also covers play above double speed, dragging and
+jumping: the picture may then be held or shown without added features, a narrow
+exception to the brief's rule on what a frame depends on, because the owner
+chose it by card.
+**Rationale:** His card of 27 Dec 2026, by 20:39, as it was written down
+(section 17 of the lane's JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md; the
+session writing this did not see the card): "Yes, protect those too
+(Recommended)", its text "Cost: the exception to your brief, and authors
+skimming at 4x won't see areas and effects." (not chosen: "Don't limit
+dragging"; "Full limit up to 4x").
+- The file's summary of the card, not its text: it named the exception to
+  `project/brief.md` (a frame may also depend on what was just shown); it said
+  that a reveal keeps its cover and never shows the whole picture, and that
+  ordinary play up to double speed still matches in preview, video and page. The
+  file adds that he has therefore accepted that narrow exception.
+- The exception. The brief has the scene a pure function of (timelineMs,
+  projectState, seed). Ordinary play in one direction at up to 2× keeps those
+  three inputs. Fast play, drags, jumps, reversals and edits may hold the
+  picture or show it without added features.
+- Whose. The protection above double speed and of dragging and jumping, its cost
+  and the reveal's cover are the owner's. How reversals and edits are treated,
+  the second for which the still form is held, and the one allowance are the
+  settled plan's, by the orchestrator; CORE-24's stage 1 settles them.
+- The claim, no wider: the preview, a video and an exported page show the same
+  thing at the same moment in ordinary play up to 2×. So above 2× the preview no
+  longer shows what a video shows, which qualifies his reason of 26 Dec for the
+  preview's exception to WCAG 2.3.3; that exception stands.
+- `project/brief.md` is unchanged here: CORE-24.2.
+Undo: record dragging and jumping as an exception, the person's own hand; or
+build the schedule for 4×.
+Standards: WCAG 2.2 (2.3.2, three flashes: not met where several overlap, and
+not claimed); record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Deferred:** CORE-24
+
+## 2026-12-28 — CORE-24 — At the limit a sequence softens, never slows
+**Decision:** Where added features would flash more than three times in a
+second, they soften and run together; the lead is not slowed and no scene gets
+longer, because the owner chose it by card.
+**Rationale:** His card of 27 Dec 2026, by 20:39, as it was written down
+(section 17 of the lane's JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md; the
+session writing this did not see the card): "Soften it (Recommended)", its text
+"Timing stays exactly as the author set it, and no scene gets longer. Cost: in
+very quick sequences, separate flashes run together." (not chosen: "Slow the
+lead instead").
+- It settles what "The owner wants one shared limit on flashing" (26 Dec) left
+  open, how a sequence is slowed or softened. His earlier cards had said "slower
+  or softer"; this narrows them to softer.
+- An author whose sequence is softened should be told. That note has no home
+  until FEAT-08's stage 3 brings the panels: CORE-24.1.
+Undo: his word.
+Standards: WCAG 2.2 (2.3.2, three flashes: not met where several overlap, and
+not claimed); record-only; house conventions, 80 characters.
+**Assumption:** CORE-24.A1 — until FEAT-08's stage 3 brings the panels, nothing
+tells an author that the limit has softened a sequence; a temporary omission, by
+the orchestrator, owner review pending — undo: hold CORE-24's last stage until
+the note can be shown.
+**Supersedes:** none
+**Deferred:** CORE-24

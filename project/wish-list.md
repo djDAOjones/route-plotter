@@ -396,3 +396,4 @@
 - CORE-24.5 — Step two of the limit, "later" (F13) — (from: CORE-24, 2027-01-02)
 - CORE-24.6 — Measure what P1 leaves uncounted — (from: CORE-24, 2027-01-02)
 - CORE-24.7 — Smooth following again (map's end) — (from: CORE-24, 2027-01-02)
+- CORE-24.8 — Owner: review A2 and A4 to A10 — (from: CORE-24, 2027-01-02)
