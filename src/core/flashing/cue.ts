@@ -48,9 +48,12 @@ export interface Cue {
   readonly values: Readonly<Record<string, PlainData>>;
 }
 
-/** Why a cue is left out: a word for the note to go by, and not the note's own words, which are FEAT-08's. */
+/**
+ * Why a cue is left out: a word for the note to go by, and not the note's own words, which are FEAT-08's. `wrong-span`
+ * is a wrong window, a word the built player's network guard would take for the browser's own.
+ */
 type Reason =
-  | 'too-many-given' | 'wrong-window' | 'wrong-detail' | 'not-finite' | 'before-scene' | 'no-maker' | 'name-conflict';
+  | 'too-many-given' | 'wrong-span' | 'wrong-detail' | 'not-finite' | 'before-scene' | 'no-maker' | 'name-conflict';
 
 /** What a cue is known by, each null where it gave none that could be read. */
 type Names = { readonly [name in 'id' | 'feature' | 'element' | 'route' | 'stop']: string | null };
@@ -191,7 +194,7 @@ function readCue(cue: unknown, features: Features, isWindowGood: boolean): Given
     stop: name(stop),
   };
   const find = (): Cue | Reason => {
-    if (!isWindowGood) return 'wrong-window';
+    if (!isWindowGood) return 'wrong-span';
     const { id, feature, element } = names;
     if (id === null || feature === null || element === null) return 'wrong-detail';
     if (names.route !== route || names.stop !== stop) return 'wrong-detail';

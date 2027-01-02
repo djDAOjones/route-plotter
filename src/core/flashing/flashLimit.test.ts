@@ -314,7 +314,7 @@ describe('a wrong thing a maker gives', () => {
   it.each(noWindows)('counts nothing in a window given as %o', (windowMs) => {
     const limited = limitAny({ cues: two, makers, windowMs });
     expect(limited.schedule).toEqual([]);
-    expect(toldIn(limited)).toEqual([['a', 'left-out', 'wrong-window'], ['b', 'left-out', 'wrong-window']]);
+    expect(toldIn(limited)).toEqual([['a', 'left-out', 'wrong-span'], ['b', 'left-out', 'wrong-span']]);
     expect(given.things).toBe(0);
   });
 
@@ -371,7 +371,7 @@ describe('a wrong thing a maker gives', () => {
     const scene = { cues: two, makers, windowMs: WINDOW_MS };
     for (const none of [undefined, null, 7, {}]) expect(limitAny(none).schedule).toEqual([]);
     const reasons = {
-      cues: ['wrong-detail'], makers: ['no-maker', 'no-maker'], windowMs: ['wrong-window', 'wrong-window'],
+      cues: ['wrong-detail'], makers: ['no-maker', 'no-maker'], windowMs: ['wrong-span', 'wrong-span'],
     };
     for (const [key, expected] of Object.entries(reasons)) {
       const limited = limitAny(Object.defineProperty({ ...scene }, key, { get: notToBeRead }));
@@ -383,7 +383,7 @@ describe('a wrong thing a maker gives', () => {
   it('leaves out every cue where the window is wrong, and asks no maker', () => {
     const limited = flashLimit({ cues: [at('a', 0), at('b', 1)], makers: new Map([['drawn', drawn]]), windowMs: 0 });
     expect(limited.schedule).toEqual([]);
-    expect(toldIn(limited)).toEqual([['a', 'left-out', 'wrong-window'], ['b', 'left-out', 'wrong-window']]);
+    expect(toldIn(limited)).toEqual([['a', 'left-out', 'wrong-span'], ['b', 'left-out', 'wrong-span']]);
     expect(given.things).toBe(0);
   });
 });

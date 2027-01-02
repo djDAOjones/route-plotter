@@ -372,7 +372,7 @@ describe('a wrong window', () => {
     const cues = [cue('b'), cue('wrong', { firstLightMs: NaN }), cue('a')];
     expect(readAny(cues, FEATURES, given)).toEqual({
       kept: [],
-      leftOut: [report('a', 'wrong-window'), report('b', 'wrong-window'), report('wrong', 'wrong-window')],
+      leftOut: [report('a', 'wrong-span'), report('b', 'wrong-span'), report('wrong', 'wrong-span')],
     });
   });
 
@@ -383,7 +383,7 @@ describe('a wrong window', () => {
       firstLightMs: told('firstLightMs'), order: told('order'), values: told('values'),
     });
     const features = { has: (feature: string) => asked.push(feature) > 0 };
-    expect(readCues([a], features, 0)).toEqual({ kept: [], leftOut: [report('a', 'wrong-window')] });
+    expect(readCues([a], features, 0)).toEqual({ kept: [], leftOut: [report('a', 'wrong-span')] });
     expect(asked).toEqual([]);
   });
 });
