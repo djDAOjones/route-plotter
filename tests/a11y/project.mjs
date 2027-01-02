@@ -11309,12 +11309,12 @@ const PROJECT = {
           await page.keyboard.press('Enter');
           await reportDialog(page).waitFor();
         };
-        // The label's word is whole with a 24 px font at 200% in a window 320 px wide (1.4.4), where a scrollbar takes
-        // 15 px: this browser draws none, so the dialog's border, 1 px, is made 15 px wider where one would be. The
-        // word's left is asked, as the label lies to the left of "Close"; not the label's own box, whose empty sides
-        // may be cut.
-        const wordWhole = async (called) => {
-          await sized([320, 800, 24, { text: 48 }]);
+        // The label's word is whole with a 24 px font at 200% in a window 320 px wide (1.4.4), `spaced` with WCAG's
+        // text spacing too (1.4.12), where a scrollbar takes 15 px: this browser draws none, so the dialog's border,
+        // 1 px, is made 15 px wider where one would be. The word's left is asked, as the label lies to the left of
+        // "Close"; not the label's own box, whose empty sides may be cut.
+        const wordWhole = async (called, spaced) => {
+          await sized([320, 800, 24, { spaced, text: 48 }]);
           const lost = await page.evaluate(async (s) => {
             const dialog = document.querySelector(s).closest('[role=dialog]'), had = dialog.style.borderInlineEndWidth;
             dialog.style.borderInlineEndWidth = '16px';
@@ -11327,7 +11327,7 @@ const PROJECT = {
             dialog.style.borderInlineEndWidth = had;
             return Math.round(10 * (edge - left)) / 10;
           }, HELP_CLOSE);
-          const at = `${called} at 320 x 800, text at 48 px, a 15 px scrollbar`;
+          const at = `${called} at 320 x 800, text at 48 px${spaced ? ', spaced out' : ''}, a 15 px scrollbar`;
           if (!(await shown())) problems.push(`${at}: no label shown`);
           if (lost > 0) problems.push(`${at}: ${lost} px of the label's word cut`);
         };
@@ -11338,7 +11338,7 @@ const PROJECT = {
           await shiftTabToClose(page);
           await measure(`${called} opened at 400 x 800, text at 32 px, by focus`, 'focus',
             { size: 32, report, rest: true, read: true });
-          await wordWhole(called);
+          for (const spaced of [false, true]) await wordWhole(called, spaced);
           for (const way of ['focus', 'hover']) {
             await opened(dialog, SIZES[0]);
             if (way === 'focus') await shiftTabToClose(page);
@@ -11383,8 +11383,8 @@ const PROJECT = {
             + 'fills a room at most 2 px lower than it, its words whole, its focus ring whole by two pictures where '
             + 'the room is 10 px more than the control, and otherwise its two sides, by the same pictures, as far as '
             + 'the room shows them, and area enough by themselves; the label\'s word is whole at 320 x 800 with text '
-            + 'at 48 px and a 15 px scrollbar; at 320 x 256, spaced out, a press of the mouse on '
-            + 'the report\'s text box or on "Copy", 16 px of it in view, gives it focus and does not move it '
+            + 'at 48 px, plain and spaced out, and a 15 px scrollbar; at 320 x 256, spaced out, a press of the mouse '
+            + 'on the report\'s text box or on "Copy", 16 px of it in view, gives it focus and does not move it '
             + `(${measured.join('; ')}); the same label, at rest, in the report at ${swept.length} widths from 320 to `
             + '1120 px, text at 32 px on the page alone and spaced out; in the last of these windows one Escape closes '
             + 'the dialog, with focus back on "Help" (D206)');

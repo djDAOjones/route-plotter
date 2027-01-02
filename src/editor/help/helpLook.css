@@ -94,10 +94,13 @@
     padding-block: 0;
   }
 }
-/* 1.4.4: the label of "Close" keeps at most 32 px at each side of its word, where Carbon's 1rem is 48 with a 24 px font
-   at 200%: in a window 320 to 332 px wide with a 15 px scrollbar, part of its "C" was past the window's edge. With text
-   up to 32 px nothing changes. */
-.cds--modal-container:has(.help-section) .cds--modal-header { --cds-tooltip-padding-inline: min(1rem, 32px); }
+/* 1.4.4, 1.4.12: in a dialog up to 9rem wide the label of "Close" has 8 px at each side of its word, not Carbon's 1rem,
+   which is 48 px with a 24 px font at 200%: in a window 320 px wide with a 15 px scrollbar, part of its "C" was past
+   the window's edge. With WCAG's text spacing as well, the word is whole there with 11 px or less; 8 leave a little for
+   a wider scrollbar. In a window from 320 px wide, no dialog is that narrow with text up to 32 px. */
+@container help-dialog (max-width: 9rem) {
+  .cds--modal-container:has(.help-section) .cds--modal-header { --cds-tooltip-padding-inline: 8px; }
+}
 /* 1.4.10, 2.4.12: in a short window the row and the heading left the content less than a control's height. There the
    dialog scrolls as one, "Close" and its label with the heading, and may fill the window, not Carbon's 90% of it, so
    that a control that fits the window can be seen whole. A narrow window does so up to a greater height, since there
